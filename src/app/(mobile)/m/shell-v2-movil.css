@@ -64,9 +64,34 @@
     color 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 .m-shell .ms2-barra .ms2-item.on {
-  background: var(--surface);
   color: var(--text);
+}
+
+/* La píldora del núcleo activo. Es un solo elemento que se DESLIZA de un destino a otro —no un
+   fondo que aparece en uno y desaparece en otro—: así el ojo sigue a dónde fue. La curva pasa un
+   poco de largo y vuelve (un resorte corto), en 500 ms. Los destinos van por encima de ella. */
+.m-shell .ms2-barra::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 10px) / 5);
+  border-radius: 999px;
+  background: var(--surface);
   box-shadow: var(--e1);
+  pointer-events: none;
+  transform: translateX(calc(var(--ms2-activo, 0) * 100%));
+  transition:
+    transform 500ms cubic-bezier(0.34, 1.26, 0.5, 1),
+    opacity 160ms linear;
+}
+.m-shell .ms2-barra[data-activo="no"]::before {
+  opacity: 0;
+}
+.m-shell .ms2-barra .ms2-item {
+  position: relative;
+  z-index: 1;
 }
 .m-shell .ms2-barra .ms2-item:active {
   transform: scale(0.96);
@@ -90,6 +115,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .m-shell .ms2-barra::before {
+    transition: none;
+  }
   .m-shell .ms2-barra .ms2-item {
     transition: none;
   }
@@ -270,4 +298,45 @@
   fill: var(--accent);
   stroke: var(--surface);
   stroke-width: 2;
+}
+
+/* ── Movimiento del Hoy móvil (M2) ───────────────────────────────────────────────────────────────
+   Todo dentro de `no-preference`: quien pidió menos movimiento ve el gráfico ya dibujado, que es
+   también el estado sin animaciones. Nada dura más de un segundo ni se repite. */
+@media (prefers-reduced-motion: no-preference) {
+  /* El real se traza de izquierda a derecha, como se fue gastando el mes. */
+  .m-shell:has(.ms2-barra) .ms2-hoy-real {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: ms2-trazo 900ms cubic-bezier(0.2, 0, 0, 1) 120ms forwards;
+  }
+  /* El área y el punto de hoy llegan cuando el trazo ya pasó por ahí. */
+  .m-shell:has(.ms2-barra) .ms2-hoy-area {
+    opacity: 0;
+    animation: ms2-aparece 420ms linear 620ms forwards;
+  }
+  .m-shell:has(.ms2-barra) .ms2-hoy-punto {
+    opacity: 0;
+    animation: ms2-aparece 200ms linear 980ms forwards;
+  }
+  /* El titular entra con un paso corto hacia arriba. */
+  .m-shell:has(.ms2-barra) .ms2-hoy-titular {
+    animation: ms2-entra 380ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+}
+@keyframes ms2-trazo {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ms2-aparece {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ms2-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
