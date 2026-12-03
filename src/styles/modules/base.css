@@ -838,3 +838,240 @@
   font-weight: 600;
   text-decoration: underline;
 }
+
+/* ── Ingresos, leídos (Flujo · Ingresos) ───────────────────────────────────── */
+
+/* Igual que en Gastos: el nombre largo de una fuente se recorta, no ensancha la página. */
+[data-ingresos-leidos],
+[data-ingresos-leidos] > *,
+[data-ingresos-leidos] > .cols-2 > * {
+  min-width: 0;
+}
+.ing-titular {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 20px 32px;
+  align-items: center;
+}
+@media (max-width: 860px) {
+  .ing-titular {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ing-titular-cifra {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.ing-sub-cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ing-subtitulo {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+/* La barra «de dónde viene»: lo recibido por fuente y, al final, lo que falta. */
+.ing-barra {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--chip);
+}
+.ing-barra > i {
+  display: block;
+  min-width: 3px;
+  background: var(--muted-2);
+}
+/* Lo que falta por recibir no es un dato observado: va rayado, no relleno. La trama es el canal
+   que no depende del color. */
+.ing-barra > i[data-por-recibir],
+.ing-muestra[data-por-recibir] {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--muted-2) 55%, transparent) 0 3px,
+    transparent 3px 6px
+  );
+}
+.ing-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ing-leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  min-width: 0;
+}
+.ing-muestra {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--muted-2);
+}
+.ing-leyenda-nombre {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+/* El nombre puede partir renglón; su cifra no: «₡912.345.678 · 55 %» se lee de un tirón. */
+.ing-leyenda-valor {
+  flex: none;
+  white-space: nowrap;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ing-fuentes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ing-fuente {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.ing-fuente:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.ing-fuente:last-child {
+  padding-bottom: 0;
+}
+.ing-fuente-linea {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ing-fuente-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ing-fuente-monto {
+  flex: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+/* Lo que todavía no entró se muestra, pero no pesa lo mismo que lo que ya está. */
+.ing-fuente-monto[data-estado="pendiente"] {
+  font-weight: 500;
+  color: var(--muted);
+}
+.ing-fuente-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ing-estado {
+  flex: none;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ing-estado[data-estado="recibido"],
+.ing-estado[data-estado="de_mas"] {
+  color: var(--pos-texto, var(--pos));
+}
+
+/* Las barras de la historia: una por mes cerrado y, al final, el mes en curso (rayado: está a
+   medias y no se compara con los demás). */
+.ing-historia {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  height: 96px;
+}
+.ing-mes {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.ing-mes-barra {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 5px;
+  background: var(--chip);
+  overflow: hidden;
+}
+.ing-mes-barra > i {
+  display: block;
+  width: 100%;
+  border-radius: 5px 5px 0 0;
+  background: var(--chart-1);
+}
+.ing-mes[data-en-curso] .ing-mes-barra > i {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--chart-1) 0 3px,
+    color-mix(in srgb, var(--chart-1) 35%, transparent) 3px 6px
+  );
+}
+.ing-mes-etq {
+  font-size: 11px;
+  text-align: center;
+  color: var(--muted);
+}
+.ing-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 14px 0 0;
+}
+.ing-datos > div {
+  min-width: 0;
+}
+.ing-datos dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ing-datos dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.ing-nota,
+.ing-vacio {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ing-vacio {
+  margin: 0;
+  font-size: 13px;
+}
