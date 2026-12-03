@@ -13,6 +13,8 @@ import { ensureMonthlyContributions } from "@/modules/wealth/services/contributi
 import { ensureRecurringIncome } from "@/modules/financial-base/services/budget-service";
 import { userCurrentPeriod } from "@/lib/time/user-time";
 import { SetupHub, getSetupProgress } from "@/modules/setup";
+import { getLibreParaGastar } from "@/modules/financial-base";
+import { syncDerivedBudget } from "@/modules/financial-base/services/derived-budget-service";
 
 /** Datos del panel en streaming: el shell pinta de inmediato con skeletons. */
 async function DashboardContent() {
@@ -20,7 +22,13 @@ async function DashboardContent() {
   // que salen del presupuesto del mes, y un mes recién abierto sin sus fuentes
   // recurrentes los deja a medias. Mismo patrón best-effort que
   // ensureMonthlyContributions más abajo; idempotente y sólo del mes en curso.
-  await ensureRecurringIncome(await userCurrentPeriod()).catch(() => {});
+  const periodo = await userCurrentPeriod();
+  await ensureRecurringIncome(periodo).catch(() => {});
+  // Y las líneas derivadas (cuotas, aportes, primas, recurrentes): son los COMPROMISOS que el
+  // titular descuenta. Sin materializarlas, quien abre el mes por el panel —y no por Gastos— vería
+  // un «libre para gastar» inflado por todo lo que todavía no se presupuestó. Mismo patrón que
+  // `loadBaseView`; idempotente y solo del mes en curso.
+  await syncDerivedBudget(periodo).catch(() => {});
 
   const data = await getDashboardData();
 
@@ -73,9 +81,16 @@ async function DashboardContent() {
   // es el único lugar donde viven las recomendaciones. `getSurplusDecision` sigue existiendo y
   // lo consumen ese módulo y el asesor; lo que se quitó es el render duplicado.
 
+  // El titular. Best-effort: si falla, la franja lo dice en el lugar de la cifra y el resto del
+  // panel sigue — un `null` acá nunca se pinta como un cero.
+  const libre = await getLibreParaGastar().catch(() => null);
+
   // Hub de configuración: estado de los cuatro asistentes DERIVADO del dato real
   // (sin banderas). Best-effort: si la lectura falla, el panel sigue sin la tarjeta.
   const setupProgress = await getSetupProgress().catch(() => []);
+  // El hub COMPLETADO sale del panel: cuatro tarjetas «Listo» no piden ninguna decisión. Mientras
+  // quede un asistente sin terminar, sigue acá, porque eso sí es algo por hacer.
+  const hubPendiente = setupProgress.some((w) => w.status !== "listo");
 
   return (
     <>
@@ -91,18 +106,23 @@ async function DashboardContent() {
           <DemoBanner />
         </div>
       ) : null}
-      <Observations observations={observations} />
-      {setupProgress.length > 0 ? <SetupHub progress={setupProgress} /> : null}
       <DashboardView
         name={data.name}
         summary={data.summary}
         currency={data.currency}
         health={data.health}
-        insights={data.insights}
         panel={data.panel}
+        kpis={data.kpis}
+        libre={libre}
+        senales={<Observations observations={observations.slice(0, 3)} />}
         demo={!data.configured}
         showGreeting={false}
       />
+      {hubPendiente ? (
+        <div style={{ marginTop: 18 }}>
+          <SetupHub progress={setupProgress} />
+        </div>
+      ) : null}
     </>
   );
 }
