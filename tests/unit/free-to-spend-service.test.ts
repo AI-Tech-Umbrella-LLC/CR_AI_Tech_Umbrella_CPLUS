@@ -132,6 +132,19 @@ describe("getLibreParaGastar", () => {
     expect(r.gastoAHoy).toBe(510_000 + 10_000);
   });
 
+  it("un ingreso extra ya cobrado sube lo libre; el capital que vuelve, no", async () => {
+    const base = (await getLibreParaGastar()).monto;
+    h.txns.push({ ...gasto({ amount: 1_850_000 }), kind: "ingreso" }); // el salario: lo esperado
+    expect((await getLibreParaGastar()).monto).toBe(base);
+    h.txns.push({ ...gasto({ amount: 100_000 }), kind: "ingreso" }); // un extra
+    expect((await getLibreParaGastar()).monto).toBe(base + 100_000);
+    h.txns.push(
+      { ...gasto({ amount: 500_000, linkedKind: "holding", linkedId: "h1" }), kind: "ingreso" },
+      { ...gasto({ amount: 300_000, linkedKind: "goal", linkedId: "g1" }), kind: "ingreso" },
+    );
+    expect((await getLibreParaGastar()).monto).toBe(base + 100_000);
+  });
+
   it("un pago vinculado a la deuda cubre su cuota aunque caiga en otro sobre", async () => {
     h.txns.push(gasto({ amount: 185_000, linkedKind: "debt", linkedId: "d1", categoryId: "otra" }));
     const r = await getLibreParaGastar();

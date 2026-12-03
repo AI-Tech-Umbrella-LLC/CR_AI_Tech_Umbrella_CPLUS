@@ -46,6 +46,12 @@ export type EntradaLibreParaGastar = {
   /** Día de hoy en la zona del usuario (1…diasDelMes). */
   hoy: number;
   ingresoEsperado: number;
+  /**
+   * Lo que ya entró este mes. Si supera lo esperado, manda: un ingreso extra que ya está en la
+   * cuenta es plata libre de verdad, y un titular que no lo ve le dice a alguien que no puede
+   * gastar lo que acaba de cobrar. Nunca baja el esperado: que falte por cobrar no lo reduce.
+   */
+  ingresoReal?: number;
   /** Presupuesto de gasto TOTAL del mes: incluye los compromisos. */
   presupuestoGasto: number;
   compromisos: CompromisoDelMes[];
@@ -74,6 +80,7 @@ export type LibreParaGastar = {
   monto: number;
   moneda: string;
   /** Los tres términos, para el tooltip de la fórmula. */
+  /** Lo esperado del mes, o lo que ya entró si lo superó. */
   ingresoEsperado: number;
   gastoAHoy: number;
   compromisosPendientes: number;
@@ -230,13 +237,14 @@ export function calcularLibreParaGastar(entrada: EntradaLibreParaGastar): LibreP
   else if (Math.abs(desvio) <= presupuestoVariable * TOLERANCIA_RITMO) veredicto = "al_ritmo";
   else veredicto = desvio > 0 ? "por_encima" : "por_debajo";
 
-  const monto = round2(entrada.ingresoEsperado - gastoAHoy - compromisosPendientes);
+  const ingreso = Math.max(entrada.ingresoEsperado, entrada.ingresoReal ?? 0);
+  const monto = round2(ingreso - gastoAHoy - compromisosPendientes);
   const diasRestantes = dias - hoy + 1;
 
   return {
     monto,
     moneda: entrada.moneda,
-    ingresoEsperado: round2(entrada.ingresoEsperado),
+    ingresoEsperado: round2(ingreso),
     gastoAHoy: round2(gastoAHoy),
     compromisosPendientes: round2(compromisosPendientes),
     compromisos,

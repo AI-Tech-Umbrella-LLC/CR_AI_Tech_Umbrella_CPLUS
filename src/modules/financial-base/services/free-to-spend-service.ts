@@ -63,6 +63,14 @@ export async function getLibreParaGastar(ctx?: AuthContext): Promise<LibreParaGa
       vinculoId: t.linkedId,
     }));
 
+  // Lo que ya entró, sin el capital que vuelve: vender una inversión o retirar de una meta no es
+  // ingreso del mes (la misma frontera de `engine/month-flow`). Los dividendos quedan fuera con
+  // ellos a propósito —separarlos pide leer el libro de dividendos—: ya están en lo esperado por
+  // su línea derivada, y dejarlos fuera solo puede quedarse corto, nunca prometer de más.
+  const ingresoReal = movimientos
+    .filter((t) => t.kind === "ingreso" && t.linkedKind !== "goal" && t.linkedKind !== "holding")
+    .reduce((s, t) => s + convertir(t.amount, t.currency), 0);
+
   // Los días de cobro solo se conocen en las fuentes con ancla (`nextDate`). Si falta el día de
   // UNA sola, el reparto por tramos se haría con el ingreso a medias: mejor la recta, que no
   // afirma nada que no se sepa.
@@ -82,6 +90,7 @@ export async function getLibreParaGastar(ctx?: AuthContext): Promise<LibreParaGa
     diasDelMes: diaDe(periodo.to),
     hoy: hoyISO >= periodo.from && hoyISO <= periodo.to ? diaDe(hoyISO) : diaDe(periodo.to),
     ingresoEsperado: presupuesto.budgetIncome,
+    ingresoReal,
     presupuestoGasto: presupuesto.budgetExpense,
     compromisos,
     gastos,

@@ -64,6 +64,16 @@ describe("los tres términos del titular", () => {
     expect(r.porDia).toBe(0);
   });
 
+  it("si ya entró más de lo esperado, manda lo que entró; si entró menos, lo esperado", () => {
+    const base = calcularLibreParaGastar(entrada());
+    const conExtra = calcularLibreParaGastar(entrada({ ingresoReal: 2_000_000 }));
+    expect(conExtra.ingresoEsperado).toBe(2_000_000);
+    expect(conExtra.monto).toBe(base.monto + 150_000);
+    const aMedioCobrar = calcularLibreParaGastar(entrada({ ingresoReal: 900_000 }));
+    expect(aMedioCobrar.ingresoEsperado).toBe(1_850_000);
+    expect(aMedioCobrar.monto).toBe(base.monto);
+  });
+
   it("pagar un compromiso lo saca de los pendientes sin cambiar lo libre", () => {
     const antes = calcularLibreParaGastar(entrada());
     const despues = calcularLibreParaGastar(
