@@ -522,3 +522,141 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ── Hoy · Panel (Home v2): las seis franjas ───────────────────────────────────────────────
+   Prefijo `hoy-`. El titular es la única cifra grande de la pantalla; todo lo demás va un
+   escalón abajo a propósito. */
+.hoy-titular {
+  display: grid;
+  gap: 24px;
+}
+.hoy-titular.con-ritmo {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+}
+@media (max-width: 1000px) {
+  .hoy-titular.con-ritmo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.hoy-titular-cifra {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.hoy-titular-ritmo {
+  min-width: 0;
+}
+.hoy-veredicto {
+  margin: 0;
+}
+/* El veredicto es una frase, no una cifra corta: la píldora de `.delta` tiene que poder partir en
+   dos renglones a 390 px sin salirse de la tarjeta. */
+.hoy-veredicto .delta {
+  display: inline-block;
+  border-radius: 12px;
+  padding: 5px 11px;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: normal;
+}
+.hoy-veredicto .delta.warn {
+  color: var(--warn-texto);
+  background: var(--warn-soft);
+}
+.hoy-nota {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.hoy-titular-pie {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+.hoy-enlace {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pos-texto);
+  text-decoration: none;
+}
+.hoy-titular-pie .hoy-enlace {
+  margin-top: 0;
+}
+.hoy-enlace:hover {
+  text-decoration: underline;
+}
+
+.hoy-contexto {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 880px) {
+  .hoy-contexto {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.hoy-ctx {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.hoy-ctx-valor {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.hoy-ctx-valor.tono-pos {
+  color: var(--pos-texto);
+}
+.hoy-ctx-valor.tono-neg {
+  color: var(--neg-texto);
+}
+.hoy-ctx-detalle {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.hoy-accion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.hoy-accion-texto {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.hoy-accion-titulo {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 14px;
+}
+.hoy-accion-cuerpo {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.hoy-accion-ir {
+  flex: none;
+}
+
+.hoy-registro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
