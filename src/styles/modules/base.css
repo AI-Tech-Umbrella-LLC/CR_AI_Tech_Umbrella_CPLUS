@@ -490,3 +490,235 @@
   color: var(--muted);
   max-width: 60ch;
 }
+
+/* ── Treemap de gasto (Flujo · Gastos) ─────────────────────────────────────── */
+
+/* El lienzo: bandas (grupos) y tejas (sobres) colocadas en px por `disponerTreemap`. */
+.tmg-lienzo {
+  position: relative;
+  height: 100%;
+}
+.tmg-espera {
+  position: absolute;
+  inset: 0;
+}
+.tmg-banda,
+.tmg-teja {
+  position: absolute;
+  box-sizing: border-box;
+  /* Entrar a un grupo es un acercamiento: las tejas crecen desde donde estaban. */
+  transition:
+    left var(--tmg-dur) var(--ease-std),
+    top var(--tmg-dur) var(--ease-std),
+    width var(--tmg-dur) var(--ease-std),
+    height var(--tmg-dur) var(--ease-std),
+    opacity 180ms linear,
+    background-color var(--dur-micro) var(--ease-std);
+  --tmg-dur: 340ms;
+}
+/* El color del grupo nunca va pleno: mezclado con el fondo de la tarjeta, el texto conserva
+   contraste en los dos temas con cualquiera de los seis colores (hay un test que lo mide). */
+.tmg-banda {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tmg-color) 40%, var(--surface));
+  cursor: pointer;
+}
+/* El relleno es suave para que el texto se lea; el CONTORNO lleva el color pleno, que es el que
+   llega a 3:1 contra la tarjeta (WCAG 1.4.11): el borde de cada rectángulo es parte del dato. */
+.tmg-banda,
+.tmg-teja {
+  border: 1px solid var(--tmg-color);
+}
+.tmg-banda-rotulo {
+  position: absolute;
+  inset: 0 8px auto;
+  height: 23px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text);
+}
+.tmg-banda-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+}
+.tmg-banda-monto {
+  flex: none;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.tmg-teja {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 8px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--tmg-color) 20%, var(--surface));
+  cursor: pointer;
+}
+/* Una teja muda no lleva relleno: con `border-box`, el relleno es un tamaño MÍNIMO, y una teja de
+   4 px de alto se salía de su banda por los 12 px de relleno. */
+.tmg-teja[data-rotulo="nada"] {
+  padding: 0;
+}
+.tmg-teja:hover {
+  background: color-mix(in srgb, var(--tmg-color) 30%, var(--surface));
+}
+/* Adentro de un grupo el clic ya no lleva a ningún lado: el cursor no puede prometerlo. */
+.tmg-lienzo[data-nivel="grupo"] .tmg-teja {
+  cursor: default;
+  border-radius: 7px;
+}
+/* Con el lienzo entero para un solo grupo, el rótulo puede leerse a la distancia de un brazo. */
+.tmg-lienzo[data-nivel="grupo"] .tmg-teja:not([data-rotulo="nada"]) {
+  padding: 9px 11px;
+}
+.tmg-lienzo[data-nivel="grupo"] .tmg-teja-nombre {
+  font-size: 13.5px;
+  line-height: 18px;
+}
+.tmg-lienzo[data-nivel="grupo"] .tmg-teja-monto {
+  font-size: 12px;
+  line-height: 16px;
+}
+.tmg-teja-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--text);
+}
+.tmg-teja-monto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  opacity: 0.78;
+}
+/* Mientras dura el acercamiento, las tejas que crecen pasan por encima de las que se van. */
+.tmg-lienzo[data-nivel="grupo"] .tmg-teja:not([data-oculta]) {
+  z-index: 1;
+}
+.tmg-banda[data-oculta],
+.tmg-teja[data-oculta] {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tmg-banda,
+  .tmg-teja {
+    transition: none;
+  }
+}
+
+/* El tooltip sigue al puntero y se abre hacia el lado donde hay sitio: no puede salirse de la
+   tarjeta ni tapar el rectángulo que describe. */
+.tmg-tip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  white-space: nowrap;
+  transform: translate(12px, 12px);
+}
+.tmg-tip[data-lado="izquierda"] {
+  transform: translate(calc(-100% - 12px), 12px);
+}
+.tmg-tip[data-altura="arriba"] {
+  transform: translate(12px, calc(-100% - 12px));
+}
+.tmg-tip[data-lado="izquierda"][data-altura="arriba"] {
+  transform: translate(calc(-100% - 12px), calc(-100% - 12px));
+}
+
+/* Los botones de grupo: la leyenda del treemap y, a la vez, su control de teclado. En una
+   pantalla angosta van en UNA fila que se desliza: ocho botones apilados ocuparían más alto que
+   el gráfico que controlan. */
+.tmg-grupos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+  /* El ancho del carril lo pone la tarjeta, no sus botones: sin esto, la fila sin saltos de abajo
+     ensancha la tarjeta entera hasta que quepan los ocho (medido: 1332 px en una pantalla de 390). */
+  min-width: 0;
+  contain: inline-size;
+}
+@media (max-width: 640px) {
+  .tmg-grupos {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    /* El borde de foco de los botones no puede quedar cortado por el recorte del carril. */
+    padding: 3px;
+    margin: -3px -3px 1px;
+  }
+  .tmg-grupos::-webkit-scrollbar {
+    display: none;
+  }
+}
+.tmg-grupo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-micro) var(--ease-std);
+}
+.tmg-grupo:hover {
+  background: var(--chip);
+}
+/* El activo se marca con relleno Y con el borde, no solo con color. */
+.tmg-grupo[aria-pressed="true"] {
+  background: var(--chip);
+  border-color: var(--text);
+  color: var(--text);
+}
+.tmg-grupo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tmg-muestra {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.tmg-parte {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.tmg-nota {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+/* Con el dedo, 44 px de alto: el botón es la forma de entrar a un grupo sin puntería. */
+@media (pointer: coarse) {
+  .tmg-grupo {
+    min-height: 44px;
+    padding: 6px 14px;
+  }
+}
