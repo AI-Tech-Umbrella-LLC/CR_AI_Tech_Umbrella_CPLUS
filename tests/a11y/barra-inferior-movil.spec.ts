@@ -107,12 +107,15 @@ test("el núcleo activo se mueve al navegar de verdad", async ({ browser }) => {
 test("la barra y el botón de crear comparten línea sin pisarse, y cada destino se puede tocar", async ({
   browser,
 }) => {
-  // `/m` (Inicio) monta el botón de crear: es el caso con las dos piezas a la vez.
-  const { ctx, page } = await abrir(browser, "/m");
+  // `/m/gastos` monta el botón de crear con cualquier cuenta (el Inicio de una cuenta recién
+  // sembrada no siempre lo hace): es el caso con las dos piezas a la vez. Se ESPERA el botón: es
+  // de cliente, y medirlo al instante lo daba por ausente.
+  const { ctx, page } = await abrir(browser, "/m/gastos");
+  await page.locator(".m-shell .m-fab").first().waitFor({ state: "visible", timeout: 20_000 });
   const barra = await caja(page, BARRA);
   const boton = await caja(page, ".m-shell .m-fab");
   expect(barra, "no se midió la barra").not.toBeNull();
-  expect(boton, "Inicio debería montar el botón de crear").not.toBeNull();
+  expect(boton, "Gastos debería montar el botón de crear").not.toBeNull();
 
   expect(sePisan(barra!, boton!), "la barra pisa el botón de crear").toBe(false);
   expect(Math.abs(barra!.y - boton!.y), "no están en la misma línea").toBeLessThanOrEqual(1);
@@ -155,7 +158,15 @@ test("no tapa el final del contenido ni la barra legal", async ({ browser }) => 
     const pad =
       document.querySelector(".m-shell .m-scroll .m-pad") ??
       document.querySelector(".m-shell .m-scroll");
-    const ultimo = pad?.lastElementChild?.getBoundingClientRect() ?? null;
+    // Lo último que está EN EL FLUJO. El botón de crear es hijo de `.m-pad` pero va `fixed`: medirlo
+    // a él es medir la línea de la barra, no el final del contenido.
+    const enFlujo = [...(pad?.children ?? [])].filter((el) => {
+      const cs = getComputedStyle(el);
+      return (
+        cs.position !== "fixed" && cs.display !== "none" && el.getBoundingClientRect().height > 0
+      );
+    });
+    const ultimo = enFlujo[enFlujo.length - 1]?.getBoundingClientRect() ?? null;
     return { barraTop: barra.top, finContenido: ultimo ? ultimo.bottom : null };
   }, BARRA);
   expect(m.finContenido, "no se midió el final del contenido").not.toBeNull();
