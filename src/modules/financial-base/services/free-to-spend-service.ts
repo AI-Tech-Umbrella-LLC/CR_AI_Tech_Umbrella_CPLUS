@@ -1,0 +1,90 @@
+/**
+ * «Libre para gastar» del mes en curso: junta el presupuesto y los movimientos del periodo y se
+ * los entrega al motor puro (`engine/free-to-spend.ts`), que es quien decide.
+ *
+ * Solo LEE. No materializa el mes: los ingresos recurrentes (`ensureRecurringIncome`) y las líneas
+ * derivadas (`syncDerivedBudget`) los escribe la carga de la página, igual que en `/gastos`
+ * (`loadBaseView`). Un servicio de lectura que escribe se termina llamando desde el contexto del
+ * asesor y escribe donde nadie lo espera.
+ *
+ * El gasto usa la MISMA regla que `getRealTotals` (todo lo que no es ingreso y cuenta en el
+ * presupuesto), para que este titular y el «Gastado» de Flujo · Gastos sean el mismo número.
+ */
+import "server-only";
+import type { AuthContext } from "@/lib/auth/auth-context";
+import { convertCurrency } from "@/lib/fx";
+import { getFxRates } from "@/lib/market-data/fx-rates";
+import { userCurrentPeriod, userToday } from "@/lib/time/user-time";
+import { getBudgetTotals } from "@/modules/financial-base/services/budget-service";
+import { listTransactions } from "@/modules/financial-base/services/transaction-service";
+import {
+  calcularLibreParaGastar,
+  imputarCompromisos,
+  type CobroEsperado,
+  type LibreParaGastar,
+  type LineaDeGasto,
+  type MovimientoDeGasto,
+} from "@/modules/financial-base/engine/free-to-spend";
+
+/** `2026-12-18` → 18. */
+function diaDe(iso: string): number {
+  return Number(iso.slice(8, 10)) || 1;
+}
+
+export async function getLibreParaGastar(ctx?: AuthContext): Promise<LibreParaGastar> {
+  // El día de hoy sale de la zona del usuario, nunca del reloj del servidor.
+  const [periodo, hoyISO] = await Promise.all([userCurrentPeriod(ctx), userToday(ctx)]);
+  const [presupuesto, movimientos, tasas] = await Promise.all([
+    getBudgetTotals(periodo, ctx),
+    listTransactions(periodo, {}, undefined, ctx), // sin capar: el titular tiene que ser exacto
+    getFxRates(),
+  ]);
+  const moneda = presupuesto.currency;
+  const convertir = (monto: number, de: string) => convertCurrency(monto, de, moneda, tasas);
+
+  const lineas: LineaDeGasto[] = presupuesto.items
+    .filter((it) => it.type === "expense")
+    .map((it) => ({
+      id: it.id,
+      nombre: it.name,
+      monto: convertir(it.amount, it.currency),
+      categoriaId: it.categoryId,
+      origen: it.sourceKind,
+      origenId: it.sourceId,
+    }));
+
+  const gastosDelMes: MovimientoDeGasto[] = movimientos
+    .filter((t) => t.kind !== "ingreso" && t.countsInBudget !== false)
+    .map((t) => ({
+      dia: diaDe(t.occurredOn),
+      valor: convertir(t.amount, t.currency),
+      categoriaId: t.categoryId ?? null,
+      vinculoTipo: t.linkedKind,
+      vinculoId: t.linkedId,
+    }));
+
+  // Los días de cobro solo se conocen en las fuentes con ancla (`nextDate`). Si falta el día de
+  // UNA sola, el reparto por tramos se haría con el ingreso a medias: mejor la recta, que no
+  // afirma nada que no se sepa.
+  const ingresos = presupuesto.items.filter((it) => it.type === "income");
+  const conDia = ingresos.filter(
+    (it) => it.nextDate && it.nextDate >= periodo.from && it.nextDate <= periodo.to,
+  );
+  const cobros: CobroEsperado[] | undefined =
+    ingresos.length > 0 && conDia.length === ingresos.length
+      ? conDia.map((it) => ({ dia: diaDe(it.nextDate!), monto: convertir(it.amount, it.currency) }))
+      : undefined;
+
+  const { compromisos, gastos } = imputarCompromisos(lineas, gastosDelMes);
+
+  return calcularLibreParaGastar({
+    moneda,
+    diasDelMes: diaDe(periodo.to),
+    hoy: hoyISO >= periodo.from && hoyISO <= periodo.to ? diaDe(hoyISO) : diaDe(periodo.to),
+    ingresoEsperado: presupuesto.budgetIncome,
+    presupuestoGasto: presupuesto.budgetExpense,
+    compromisos,
+    gastos,
+    cobros,
+  });
+}

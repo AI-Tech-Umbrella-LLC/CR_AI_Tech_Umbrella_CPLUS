@@ -7,6 +7,27 @@ export { computeHealthScore } from "./engine/health";
 export { classifyTxnFlow, aggregateMonthFlow } from "./engine/month-flow";
 export type { MonthFlow, FlowClass, MonthFlowRow } from "./engine/month-flow";
 export { getMonthFlow } from "./services/month-flow-service";
+// F3 · piloto: «Libre para gastar» (titular de Hoy y trayectoria de Gastos)
+export {
+  calcularLibreParaGastar,
+  imputarCompromisos,
+  fraccionIdealPorDia,
+  TOLERANCIA_RITMO,
+  DIAS_DE_MES_RECIEN_ABIERTO,
+} from "./engine/free-to-spend";
+export type {
+  LibreParaGastar,
+  VeredictoLibre,
+  PuntoDeRitmo,
+  CompromisoPendiente,
+  EntradaLibreParaGastar,
+  CompromisoDelMes,
+  GastoDelMes,
+  CobroEsperado,
+  LineaDeGasto,
+  MovimientoDeGasto,
+} from "./engine/free-to-spend";
+export { getLibreParaGastar } from "./services/free-to-spend-service";
 // Piloto Inicio · Delta 1: helpers de datos
 export { unbudgetedExpenseShare } from "./engine/budget-coverage";
 export type { BudgetCoverage, KeyedValue } from "./engine/budget-coverage";
