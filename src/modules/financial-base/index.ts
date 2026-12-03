@@ -28,6 +28,8 @@ export type {
   MovimientoDeGasto,
 } from "./engine/free-to-spend";
 export { getLibreParaGastar } from "./services/free-to-spend-service";
+export { lecturaDelRitmo, serieDelRitmo } from "./engine/ritmo-lectura";
+export type { LecturaRitmo, TonoRitmo, PuntoRitmoGrafico } from "./engine/ritmo-lectura";
 // Piloto Inicio · Delta 1: helpers de datos
 export { unbudgetedExpenseShare } from "./engine/budget-coverage";
 export type { BudgetCoverage, KeyedValue } from "./engine/budget-coverage";
@@ -129,3 +131,5 @@ export {
   type AutoMerged,
   type DuplicateHint,
 } from "@/modules/financial-base/services/reconcile-service";
+// El gráfico del ritmo del mes: lo comparten Hoy · Panel (dashboard) y Flujo · Gastos.
+export { RitmoDelMes } from "./components/v2/ritmo-del-mes";

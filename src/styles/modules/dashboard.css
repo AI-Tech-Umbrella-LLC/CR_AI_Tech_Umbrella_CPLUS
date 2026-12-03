@@ -548,12 +548,12 @@
 .hoy-titular-ritmo {
   min-width: 0;
 }
-.hoy-veredicto {
+.ritmo-veredicto {
   margin: 0;
 }
 /* El veredicto es una frase, no una cifra corta: la píldora de `.delta` tiene que poder partir en
    dos renglones a 390 px sin salirse de la tarjeta. */
-.hoy-veredicto .delta {
+.ritmo-veredicto .delta {
   display: inline-block;
   border-radius: 12px;
   padding: 5px 11px;
@@ -561,7 +561,7 @@
   line-height: 1.4;
   white-space: normal;
 }
-.hoy-veredicto .delta.warn {
+.ritmo-veredicto .delta.warn {
   color: var(--warn-texto);
   background: var(--warn-soft);
 }
@@ -659,4 +659,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+/* El pie de la trayectoria del mes (Flujo · Gastos): el mismo veredicto del titular de Hoy. */
+.ritmo-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+}
+.ritmo-detalle {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
