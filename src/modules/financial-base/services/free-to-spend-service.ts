@@ -15,7 +15,10 @@ import type { AuthContext } from "@/lib/auth/auth-context";
 import { convertCurrency } from "@/lib/fx";
 import { getFxRates } from "@/lib/market-data/fx-rates";
 import { userCurrentPeriod, userToday } from "@/lib/time/user-time";
-import { getBudgetTotals } from "@/modules/financial-base/services/budget-service";
+import {
+  getBudgetTotals,
+  type BudgetTotals,
+} from "@/modules/financial-base/services/budget-service";
 import { listTransactions } from "@/modules/financial-base/services/transaction-service";
 import {
   calcularLibreParaGastar,
@@ -31,6 +34,27 @@ function diaDe(iso: string): number {
   return Number(iso.slice(8, 10)) || 1;
 }
 
+/**
+ * Las líneas de gasto de un presupuesto, en la moneda de visualización y con la forma que pide
+ * `imputarCompromisos`. Vive acá, en un solo sitio, porque decide qué ES un compromiso para toda
+ * la app: «libre para gastar» y Recurrentes tienen que leer las mismas líneas de la misma manera.
+ */
+export function lineasDeGastoDe(
+  items: BudgetTotals["items"],
+  convertir: (monto: number, de: string) => number,
+): LineaDeGasto[] {
+  return items
+    .filter((it) => it.type === "expense")
+    .map((it) => ({
+      id: it.id,
+      nombre: it.name,
+      monto: convertir(it.amount, it.currency),
+      categoriaId: it.categoryId,
+      origen: it.sourceKind,
+      origenId: it.sourceId,
+    }));
+}
+
 export async function getLibreParaGastar(ctx?: AuthContext): Promise<LibreParaGastar> {
   // El día de hoy sale de la zona del usuario, nunca del reloj del servidor.
   const [periodo, hoyISO] = await Promise.all([userCurrentPeriod(ctx), userToday(ctx)]);
@@ -42,16 +66,7 @@ export async function getLibreParaGastar(ctx?: AuthContext): Promise<LibreParaGa
   const moneda = presupuesto.currency;
   const convertir = (monto: number, de: string) => convertCurrency(monto, de, moneda, tasas);
 
-  const lineas: LineaDeGasto[] = presupuesto.items
-    .filter((it) => it.type === "expense")
-    .map((it) => ({
-      id: it.id,
-      nombre: it.name,
-      monto: convertir(it.amount, it.currency),
-      categoriaId: it.categoryId,
-      origen: it.sourceKind,
-      origenId: it.sourceId,
-    }));
+  const lineas = lineasDeGastoDe(presupuesto.items, convertir);
 
   const gastosDelMes: MovimientoDeGasto[] = movimientos
     .filter((t) => t.kind !== "ingreso" && t.countsInBudget !== false)
