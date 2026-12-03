@@ -28,6 +28,8 @@ export type {
   MovimientoDeGasto,
 } from "./engine/free-to-spend";
 export { getLibreParaGastar } from "./services/free-to-spend-service";
+export { lecturaDelRitmo, serieDelRitmo } from "./engine/ritmo-lectura";
+export type { LecturaRitmo, TonoRitmo, PuntoRitmoGrafico } from "./engine/ritmo-lectura";
 // Piloto Inicio · Delta 1: helpers de datos
 export { unbudgetedExpenseShare } from "./engine/budget-coverage";
 export type { BudgetCoverage, KeyedValue } from "./engine/budget-coverage";
