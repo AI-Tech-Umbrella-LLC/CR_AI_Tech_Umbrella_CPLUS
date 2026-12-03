@@ -14,6 +14,10 @@
  *   3. **El orden es por monto**, de mayor a menor, en los dos niveles: un treemap es un ranking.
  */
 import type { CategoryNode } from "@/modules/financial-base/services/categories-service";
+import { parteLegible } from "@/modules/financial-base/engine/parte-legible";
+
+// Se reexporta: quien pinta el árbol escribe sus partes con la misma función.
+export { parteLegible };
 
 export type TotalesPorCategoria = Record<string, { label: string; value: number }>;
 
@@ -88,14 +92,6 @@ export function arbolDeGasto(
     .sort((a, b) => b.valor - a.valor || a.nombre.localeCompare(b.nombre, "es"));
 
   return { grupos, total, fueraDelArbol: round2(fueraDelArbol) };
-}
-
-/** `42 %`, `0,4 %`, `< 0,1 %`: un sobre chico no puede leerse «0 %» si gastó algo. */
-export function parteLegible(parte: number): string {
-  const pct = parte * 100;
-  if (pct >= 10) return `${Math.round(pct)} %`;
-  if (pct >= 0.1) return `${pct.toFixed(1).replace(".", ",")} %`;
-  return pct > 0 ? "< 0,1 %" : "0 %";
 }
 
 /** La frase que resume el árbol para quien no lo ve: es el `aria-label` del gráfico. */
