@@ -68,7 +68,9 @@ export function HoyTitularMovil({
             <path className="ms2-hoy-rejilla" d={`M0 20H${ancho}M0 65H${ancho}M0 110H${ancho}`} />
             <path className="ms2-hoy-ideal" d={vm.ritmo.ideal} />
             <path className="ms2-hoy-area" d={vm.ritmo.area} />
-            <path className="ms2-hoy-real" d={vm.ritmo.real} />
+            {/* `pathLength` normaliza el largo del trazo a 1: es lo que permite revelarlo de izquierda
+                a derecha con una sola animación, mida lo que mida. */}
+            <path className="ms2-hoy-real" d={vm.ritmo.real} pathLength={1} />
             <circle className="ms2-hoy-punto" cx={vm.ritmo.hoy.x} cy={vm.ritmo.hoy.y} r="4.5" />
           </svg>
         </div>
