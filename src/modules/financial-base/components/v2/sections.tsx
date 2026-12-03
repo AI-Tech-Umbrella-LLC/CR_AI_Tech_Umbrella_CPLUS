@@ -99,6 +99,8 @@ import type {
   Transaction,
 } from "@/modules/financial-base/types";
 import { monthParam, type RangeKey } from "@/modules/financial-base/engine/period";
+import { arbolDeGasto } from "@/modules/financial-base/engine/arbol-gasto";
+import { TreemapGasto } from "@/modules/financial-base/components/v2/treemap-gasto";
 
 /**
  * La paleta de las donas de CATEGORÍA. Son los seis tonos de gráfico, que es la única paleta
@@ -678,6 +680,15 @@ export function IncomeExpenseSection({
           sub={`gasto real ${delRango}`}
         />
       </section>
+
+      {/* El mismo gasto de la dona de arriba (`expenseByKey`, del RANGO), ahora con su jerarquía:
+          grupo → sobre. La dona dice cuáles son las seis categorías más grandes; esto dice de qué
+          grupo son y cuánto pesa cada grupo entero. */}
+      <TreemapGasto
+        arbol={arbolDeGasto(real.expenseByKey, view.tree)}
+        currency={currency}
+        subtitulo={`por grupo y sobre · gasto real ${delRango}`}
+      />
 
       <div className="card">
         <div className="card-head">
