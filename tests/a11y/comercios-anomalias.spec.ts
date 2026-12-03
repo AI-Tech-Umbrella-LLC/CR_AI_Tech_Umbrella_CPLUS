@@ -96,3 +96,39 @@ test("axe limpio, y en el teléfono nada desborda", async ({ browser }) => {
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
   await ctx.close();
 });
+
+/**
+ * La cuenta sembrada tiene comercios de nombre corto («Maxi Palí»), y con ellos la pantalla nunca
+ * desbordó. Un banco escribe «COMPASS*PARQUEO MULTIPLAZA ESCAZU SAN JOSE CR»: con eso la tarjeta
+ * —hija de una grilla— tomaba el ancho del texto y ensanchaba TODA la página en el teléfono. Acá
+ * se le pone ese nombre a una fila real y se mide.
+ */
+test("un nombre de comercio larguísimo se recorta: no ensancha la página", async ({ browser }) => {
+  const { ctx, page } = await abrir(browser, 390, 844);
+  const fila = page.locator(`${SECCION} [data-comercios] .gan-fila`).first();
+  await expect(fila.locator(".gan-nombre")).toBeVisible();
+  await fila.evaluate((li) => {
+    li.querySelector(".gan-nombre")!.textContent =
+      "COMPASS*PARQUEO MULTIPLAZA ESCAZU SAN JOSE CR — Corporación de Supermercados Unidos, S.A.";
+    // Y el detalle, con una referencia sin un solo espacio donde partir.
+    li.querySelector(".gan-sub")!.textContent =
+      "TRANSFERENCIASINPE-MOVIL-88889999-REFERENCIA-20261203-000123456789-ABCDEFGHIJ";
+  });
+  const m = await fila.evaluate((li) => {
+    const nombre = li.querySelector<HTMLElement>(".gan-nombre")!;
+    const monto = li.querySelector(".gan-monto")!.getBoundingClientRect();
+    const tarjeta = li.closest(".card")!.getBoundingClientRect();
+    return {
+      desborde: document.documentElement.scrollWidth - window.innerWidth,
+      tarjetaDerecha: Math.round(tarjeta.right),
+      ancho: window.innerWidth,
+      recortado: nombre.scrollWidth > nombre.clientWidth,
+      montoAdentro: monto.right <= tarjeta.right && monto.width > 0,
+    };
+  });
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.tarjetaDerecha).toBeLessThanOrEqual(m.ancho);
+  expect(m.recortado, "el nombre largo debe recortarse con puntos suspensivos").toBe(true);
+  expect(m.montoAdentro, "el monto se sigue viendo entero").toBe(true);
+  await ctx.close();
+});

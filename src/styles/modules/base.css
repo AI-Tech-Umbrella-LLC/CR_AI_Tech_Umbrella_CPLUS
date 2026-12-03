@@ -725,6 +725,14 @@
 
 /* ── Comercios y anomalías del gasto (Flujo · Gastos) ──────────────────────── */
 
+/* Un nombre de comercio largo («COMPASS*PARQUEO MULTIPLAZA ESCAZU SAN JOSE CR») se recorta con
+   puntos suspensivos: no ensancha la página. Para eso la sección y sus dos tarjetas tienen que
+   poder encogerse por debajo de su contenido — son hijas de una grilla y, sin esto, su ancho
+   mínimo es el del texto más largo que lleven adentro. */
+[data-gasto-analitica],
+[data-gasto-analitica] > * {
+  min-width: 0;
+}
 .gan-cab {
   display: flex;
   align-items: flex-start;
@@ -771,6 +779,8 @@
   font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  /* El detalle sí parte renglón, incluso en medio de una referencia sin espacios. */
+  overflow-wrap: anywhere;
 }
 /* La barra compara; el número de arriba informa. Un solo color: todas son la misma serie. */
 .gan-barra {
