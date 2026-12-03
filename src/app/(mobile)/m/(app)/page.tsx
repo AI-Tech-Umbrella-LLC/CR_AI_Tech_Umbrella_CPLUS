@@ -2,7 +2,13 @@ import Link from "next/link";
 import { getUser } from "@/lib/auth/session";
 import { getDashboardData, getHomeCardsData } from "@/modules/dashboard";
 import { userHour, userCurrentPeriod, userToday } from "@/lib/time/user-time";
-import { listTransactions, type Transaction, type Period } from "@/modules/financial-base";
+import {
+  getLibreParaGastar,
+  listTransactions,
+  type Transaction,
+  type Period,
+} from "@/modules/financial-base";
+import { mShellV2Enabled } from "@/lib/flags";
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
 import { getExpenseJarsAsOf } from "@/modules/financial-base/services/expense-jars-service";
 import { getLiquidityAfterByTxn } from "@/modules/financial-base/services/liquidity-service";
@@ -24,6 +30,7 @@ import { MHomeCardError } from "../components/home-cards/card-shell";
 import { ProximaAccionFicha } from "../components/home-cards/proxima-accion";
 import { ProximaAccionAlerta } from "../components/home-cards/proxima-accion-alerta";
 import { MobileHeader } from "../components/mobile-header";
+import { HoyTitularMovil } from "../components/hoy-titular-movil";
 import { HomeAddLauncher } from "../components/home-add-launcher";
 import { SetupHub, getSetupProgress } from "@/modules/setup";
 import { getActionPlan } from "@/modules/actions";
@@ -97,7 +104,7 @@ export default async function MobileHome() {
   // `data` (panel) alimenta el saludo, los accesos y la próxima acción; `homeCards` (Delta 1)
   // alimenta las 9 fichas; `view`+`liq` dan a "Movimientos recientes" la MISMA capacidad que
   // Transacciones (editar/borrar + detalle del viaje del dinero).
-  const [data, recent, homeCards, view, liq, plan] = await Promise.all([
+  const [data, recent, homeCards, view, liq, plan, libre] = await Promise.all([
     getDashboardData({ previewDemo: preview }),
     preview
       ? Promise.resolve([] as Transaction[])
@@ -108,6 +115,9 @@ export default async function MobileHome() {
     // Próxima mejor acción: la misma que /m/mis-acciones muestra arriba. `undefined` = no se
     // pudo cargar (ficha de error); `null` = cargó y no hay nada que proponer (no se pinta).
     preview ? Promise.resolve(null) : getActionPlan().catch(() => undefined),
+    // Hoy móvil (pista M · M3): solo con el shell v2. Con la bandera apagada ni se consulta, así
+    // que `/m` de producción no cambia ni en lo que pinta ni en lo que le cuesta.
+    !preview && mShellV2Enabled() ? getLibreParaGastar().catch(() => null) : Promise.resolve(null),
   ]);
 
   const { panel, insights } = data;
@@ -160,6 +170,10 @@ export default async function MobileHome() {
             <SetupHub progress={setupProgress} mobile />
           </div>
         ) : null}
+
+        {/* El titular de Hoy: cuánto queda libre para gastar y si se va al ritmo. Va primero —es
+            la respuesta a «¿cómo voy hoy?»— y solo existe con el shell v2. */}
+        {libre ? <HoyTitularMovil libre={libre} hoyISO={await userToday()} /> : null}
 
         {/* Qué hacer, antes de cómo estoy: la próxima mejor acción va arriba del carrusel.
             Si el plan no cargó se muestra la ficha de error como cualquier otra; si cargó y no

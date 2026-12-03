@@ -64,9 +64,34 @@
     color 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 .m-shell .ms2-barra .ms2-item.on {
-  background: var(--surface);
   color: var(--text);
+}
+
+/* La píldora del núcleo activo. Es un solo elemento que se DESLIZA de un destino a otro —no un
+   fondo que aparece en uno y desaparece en otro—: así el ojo sigue a dónde fue. La curva pasa un
+   poco de largo y vuelve (un resorte corto), en 500 ms. Los destinos van por encima de ella. */
+.m-shell .ms2-barra::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 10px) / 5);
+  border-radius: 999px;
+  background: var(--surface);
   box-shadow: var(--e1);
+  pointer-events: none;
+  transform: translateX(calc(var(--ms2-activo, 0) * 100%));
+  transition:
+    transform 500ms cubic-bezier(0.34, 1.26, 0.5, 1),
+    opacity 160ms linear;
+}
+.m-shell .ms2-barra[data-activo="no"]::before {
+  opacity: 0;
+}
+.m-shell .ms2-barra .ms2-item {
+  position: relative;
+  z-index: 1;
 }
 .m-shell .ms2-barra .ms2-item:active {
   transform: scale(0.96);
@@ -90,6 +115,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .m-shell .ms2-barra::before {
+    transition: none;
+  }
   .m-shell .ms2-barra .ms2-item {
     transition: none;
   }
@@ -119,4 +147,196 @@
    `mobile.css` ya reserva exactamente esto). */
 .m-shell:has(.ms2-barra) .m-scroll {
   padding-bottom: calc(var(--fab-gap) + var(--fab-size) + 16px + env(safe-area-inset-bottom));
+}
+
+/* ── Hoy móvil (M3): el titular «libre para gastar» y el ritmo del mes ──────────────────────────
+   Como todo en este archivo, cada regla depende de `.ms2-barra`: sin el shell v2 no aplica nada
+   (y el componente tampoco se monta). */
+
+.m-shell:has(.ms2-barra) .ms2-hoy {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-titular {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 2px 0;
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-etq {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+/* La única cifra grande de la pantalla. `nowrap` + tamaño fluido: un monto de nueve dígitos no
+   puede partirse en dos renglones ni salirse de un teléfono de 320 px. */
+.m-shell:has(.ms2-barra) .ms2-hoy-cifra {
+  font-family: var(--font-display);
+  font-size: clamp(34px, 11.5vw, 46px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text);
+}
+/* El veredicto va ESCRITO; el color y el icono lo refuerzan, no lo sustituyen. */
+.m-shell:has(.ms2-barra) .ms2-hoy-veredicto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  min-height: 28px;
+  padding: 4px 11px 4px 9px;
+  /* 14 px y no 999: en una línea es una píldora igual, y cuando la frase ocupa dos renglones
+     sigue siendo una caja y no un óvalo. */
+  border-radius: 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-veredicto svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-veredicto[data-tono="pos"] {
+  color: var(--accent-on-soft);
+  background: var(--accent-soft);
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-veredicto[data-tono="aviso"] {
+  color: color-mix(in srgb, var(--warning) 72%, var(--text));
+  background: var(--warning-soft);
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-veredicto[data-tono="neg"] {
+  color: color-mix(in srgb, var(--danger) 78%, var(--text));
+  background: var(--danger-soft);
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-pie {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.m-shell:has(.ms2-barra) .ms2-hoy-ritmo-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-ritmo-titulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-leyenda {
+  display: flex;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-leyenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+/* La muestra repite la MARCA de cada serie: trazo lleno para el real, discontinuo para el ideal. */
+.m-shell:has(.ms2-barra) .ms2-hoy-leyenda i {
+  width: 14px;
+  height: 0;
+  border-top: 2px solid var(--accent);
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-leyenda i[data-serie="ideal"] {
+  border-top: 2px dashed var(--text-dim);
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-grafico {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-rejilla {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 8%, transparent);
+  stroke-width: 1;
+}
+/* El ideal no es un dato observado: va discontinuo y en neutro. */
+.m-shell:has(.ms2-barra) .ms2-hoy-ideal {
+  fill: none;
+  stroke: var(--text-dim);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  stroke-linecap: round;
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-area {
+  fill: color-mix(in srgb, var(--accent) 14%, transparent);
+  stroke: none;
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-real {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.m-shell:has(.ms2-barra) .ms2-hoy-punto {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+/* ── Movimiento del Hoy móvil (M2) ───────────────────────────────────────────────────────────────
+   Todo dentro de `no-preference`: quien pidió menos movimiento ve el gráfico ya dibujado, que es
+   también el estado sin animaciones. Nada dura más de un segundo ni se repite. */
+@media (prefers-reduced-motion: no-preference) {
+  /* El real se traza de izquierda a derecha, como se fue gastando el mes. */
+  .m-shell:has(.ms2-barra) .ms2-hoy-real {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: ms2-trazo 900ms cubic-bezier(0.2, 0, 0, 1) 120ms forwards;
+  }
+  /* El área y el punto de hoy llegan cuando el trazo ya pasó por ahí. */
+  .m-shell:has(.ms2-barra) .ms2-hoy-area {
+    opacity: 0;
+    animation: ms2-aparece 420ms linear 620ms forwards;
+  }
+  .m-shell:has(.ms2-barra) .ms2-hoy-punto {
+    opacity: 0;
+    animation: ms2-aparece 200ms linear 980ms forwards;
+  }
+  /* El titular entra con un paso corto hacia arriba. */
+  .m-shell:has(.ms2-barra) .ms2-hoy-titular {
+    animation: ms2-entra 380ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+}
+@keyframes ms2-trazo {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ms2-aparece {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ms2-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }

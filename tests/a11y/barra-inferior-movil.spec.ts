@@ -198,6 +198,92 @@ test("no tapa el final del contenido ni la barra legal", async ({ browser }) => 
   await ctx.close();
 });
 
+test("la píldora del activo cae exactamente sobre su núcleo, y sin movimiento si se pidió", async ({
+  browser,
+}) => {
+  for (const ruta of ["/m", "/m/gastos", "/m/patrimonio"]) {
+    const { ctx, page } = await abrir(browser, ruta);
+    const m = await page.evaluate((sel) => {
+      const nav = document.querySelector<HTMLElement>(sel)!;
+      const activo = nav.querySelector<HTMLElement>('.ms2-item[aria-current="page"]');
+      const cs = getComputedStyle(nav, "::before");
+      const tx = new DOMMatrixReadOnly(cs.transform).m41;
+      const n = nav.getBoundingClientRect();
+      const izquierda =
+        n.left + parseFloat(getComputedStyle(nav).borderLeftWidth) + parseFloat(cs.left) + tx;
+      const a = activo?.getBoundingClientRect() ?? null;
+      return {
+        marcado: nav.getAttribute("data-activo"),
+        opacidad: cs.opacity,
+        transicion: cs.transitionDuration,
+        pildora: { x: izquierda, w: parseFloat(cs.width) },
+        activo: a ? { x: a.left, w: a.width } : null,
+      };
+    }, BARRA);
+    expect(m.activo, `${ruta}: no hay núcleo activo`).not.toBeNull();
+    expect(m.marcado).toBe("si");
+    expect(m.opacidad).toBe("1");
+    expect(Math.abs(m.pildora.x - m.activo!.x), `${ruta}: la píldora está corrida`).toBeLessThan(1);
+    expect(
+      Math.abs(m.pildora.w - m.activo!.w),
+      `${ruta}: la píldora no mide lo que el destino`,
+    ).toBeLessThan(1);
+    // `abrir` pide `reducedMotion: "reduce"`: la píldora salta, no se desliza.
+    expect(
+      m.transicion.split(",").every((d) => parseFloat(d) === 0),
+      m.transicion,
+    ).toBe(true);
+    await ctx.close();
+  }
+});
+
+test("Hoy móvil: una cifra grande, el veredicto escrito y el ritmo con su descripción", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m");
+  const hoy = page.locator(".m-shell [data-hoy-movil]");
+  // La cuenta de CI tiene presupuesto en el mes en curso: el titular existe con la bandera.
+  await hoy.waitFor({ state: "visible", timeout: 30_000 });
+  await expect(hoy.locator(".ms2-hoy-cifra")).toHaveCount(1);
+  const frase = (await hoy.locator(".ms2-hoy-veredicto").innerText()).trim();
+  expect(frase, `frase: «${frase}»`).toMatch(
+    /ritmo|recién iniciado|presupuesto de gasto|más de lo que entra/,
+  );
+  const m = await page.evaluate(() => {
+    const cifra = document.querySelector(".ms2-hoy-cifra")!;
+    const r = cifra.getBoundingClientRect();
+    const px = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+    // Las demás cifras de la primera pantalla: ninguna puede competir con el titular.
+    const otras = [...document.querySelectorAll(".m-shell .m-pad *")]
+      .filter((el) => el !== cifra && !cifra.contains(el) && el.children.length === 0)
+      .filter((el) => /\d/.test(el.textContent ?? "") && el.getBoundingClientRect().height > 0)
+      .map(px);
+    return {
+      cifra: px(cifra),
+      mayorDeLasDemas: Math.max(0, ...otras),
+      cabe: r.left >= 0 && r.right <= window.innerWidth,
+      desborde: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
+  expect(m.cabe, "la cifra se sale de la pantalla").toBe(true);
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(
+    m.cifra - m.mayorDeLasDemas,
+    `titular ${m.cifra} px · la mayor de las demás ${m.mayorDeLasDemas} px`,
+  ).toBeGreaterThanOrEqual(6);
+  // Si hay ritmo que dibujar, el dibujo se describe con palabras.
+  const grafico = hoy.locator("svg.ms2-hoy-grafico");
+  if ((await grafico.count()) > 0) {
+    expect((await grafico.getAttribute("aria-label")) ?? "").toMatch(/^Ritmo del mes: llevás /);
+  }
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-hoy-movil]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {
