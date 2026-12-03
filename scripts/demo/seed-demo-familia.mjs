@@ -1151,6 +1151,9 @@ const gasto = (fecha, desc, monto, catKey, nature, extra = {}) =>
     confirmed_by_user: true,
     counts_in_budget: true,
     linked_kind: "none",
+    // El comercio, cuando la descripción ES un comercio (ver `COMERCIOS`). Va antes de `extra`:
+    // quien lo declara a mano (las cuotas, con su banco) manda.
+    merchant_or_source: COMERCIOS.has(desc) ? desc : null,
     _nature: nature,
     ...extra,
   });
@@ -1200,6 +1203,40 @@ const MISC = [
 const FARMA = ["Farmacia La Bomba", "Farmacia Fischel", "Consulta pediatra", "Clínica dental"];
 const ROPA = ["Zara", "Bershka", "Universal", "Payless"];
 const CUIDADO = ["Barbería El Corte", "Salón de belleza Marta", "Farmacia — cuidado personal"];
+const STREAMING = ["Netflix", "Disney+", "HBO Max", "Spotify Familiar"];
+
+/**
+ * Los gastos del guion cuya descripción ES el comercio. `gasto()` les escribe además
+ * `merchant_or_source` con ese mismo texto, que es lo que agrega «¿qué comercios?» en Flujo ·
+ * Gastos: sin esto la demo tenía comercio en 5 filas (las cuotas, con su banco) y la lista de
+ * comercios salía vacía.
+ *
+ * Dos reglas:
+ *
+ *  - **Mismo texto que la descripción.** Las listas de movimientos pintan
+ *    `merchantOrSource || description`, así que con el mismo texto no cambia ni una captura.
+ *  - **Solo lo que es un comercio.** «Consulta pediatra», «Peaje Ruta 27» o «Bazar del barrio»
+ *    son gastos, no comercios: se quedan sin comercio, que es también lo que pasa con parte del
+ *    gasto de una cuenta real. Los servicios («Internet — Kölbi») tampoco: su descripción no es
+ *    el nombre del proveedor.
+ *
+ * No consume números del generador (`rnd`): los montos y las fechas del guion no se mueven.
+ */
+const COMERCIOS = new Set([
+  ...SUPERS,
+  ...GAS,
+  ...RESTOS,
+  ...ROPA,
+  ...STREAMING,
+  "Ferretería EPA",
+  "Librería Universal",
+  "Amazon",
+  "Aliexpress",
+  "Farmacia La Bomba",
+  "Farmacia Fischel",
+  "Barbería El Corte",
+  "Salón de belleza Marta",
+]);
 
 const PERFIL = {
   antes: {
