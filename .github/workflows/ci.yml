@@ -77,6 +77,12 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
+      # Presupuesto de peso (F5 del rediseño): el JS de arranque de cada ruta, medido sobre el
+      # build que se acaba de hacer, contra `qa/presupuesto-peso.json`. Es un trinquete: una ruta
+      # que engorda falla acá y quien la engordó sube su tope en el mismo PR, a la vista. Imprime
+      # la tabla siempre, también cuando pasa: es de donde salen los números para ajustarlo.
+      - name: Presupuesto de peso
+        run: node scripts/ci/presupuesto-peso.mjs
 
   # Guard BLOQUEANTE: toda la cadena de migraciones debe aplicar sobre una BD
   # LIMPIA. Corto (~30-60s: solo Supabase CLI + Docker; sin Node/build/Playwright).

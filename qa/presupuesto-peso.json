@@ -1,0 +1,183 @@
+{
+  "nota": "JS de arranque por ruta, en kB gzip (scripts/ci/presupuesto-peso.mjs). Cada tope es lo medido el 3-dic-2026 sobre main 62979434 + 3 % + 2 kB. Es un trinquete: si un cambio hace pesar más una ruta, el tope se sube en el mismo PR y se dice por qué; si la aligera, se baja.",
+  "porDefectoKb": 350,
+  "rutas": {
+    "/": {
+      "kb": 221
+    },
+    "/asistente": {
+      "kb": 303
+    },
+    "/bienvenida": {
+      "kb": 258
+    },
+    "/configuracion": {
+      "kb": 533
+    },
+    "/configurar": {
+      "kb": 515
+    },
+    "/configurar/[wizard]": {
+      "kb": 515
+    },
+    "/control-financiero": {
+      "kb": 320
+    },
+    "/dashboard": {
+      "kb": 516
+    },
+    "/deudas": {
+      "kb": 328
+    },
+    "/deudas/[debtId]": {
+      "kb": 312
+    },
+    "/dev/ui": {
+      "kb": 473
+    },
+    "/eliminar-cuenta": {
+      "kb": 215
+    },
+    "/empezar": {
+      "kb": 222
+    },
+    "/empezar/pagar": {
+      "kb": 215
+    },
+    "/faqs": {
+      "kb": 220
+    },
+    "/gastos": {
+      "kb": 611
+    },
+    "/ingresos": {
+      "kb": 545
+    },
+    "/invitacion/aceptar": {
+      "kb": 220
+    },
+    "/invitacion/nombre": {
+      "kb": 220
+    },
+    "/login": {
+      "kb": 221
+    },
+    "/m": {
+      "kb": 579
+    },
+    "/m/[...rest]": {
+      "kb": 255
+    },
+    "/m/asistente": {
+      "kb": 320
+    },
+    "/m/configurar": {
+      "kb": 541
+    },
+    "/m/configurar/[wizard]": {
+      "kb": 541
+    },
+    "/m/deudas": {
+      "kb": 528
+    },
+    "/m/gastos": {
+      "kb": 347
+    },
+    "/m/indicadores": {
+      "kb": 519
+    },
+    "/m/ingresos": {
+      "kb": 332
+    },
+    "/m/inversiones": {
+      "kb": 539
+    },
+    "/m/libertad": {
+      "kb": 520
+    },
+    "/m/login": {
+      "kb": 359
+    },
+    "/m/metas": {
+      "kb": 528
+    },
+    "/m/mi-base-financiera": {
+      "kb": 323
+    },
+    "/m/mi-perfil-financiero": {
+      "kb": 305
+    },
+    "/m/mis-acciones": {
+      "kb": 553
+    },
+    "/m/patrimonio": {
+      "kb": 526
+    },
+    "/m/perfil": {
+      "kb": 566
+    },
+    "/m/perfil-financiero": {
+      "kb": 296
+    },
+    "/m/perfil/plan": {
+      "kb": 324
+    },
+    "/m/proteccion": {
+      "kb": 526
+    },
+    "/m/reset-password": {
+      "kb": 260
+    },
+    "/m/signup": {
+      "kb": 261
+    },
+    "/m/sin-plan": {
+      "kb": 324
+    },
+    "/m/transacciones": {
+      "kb": 354
+    },
+    "/mi-base-financiera": {
+      "kb": 545
+    },
+    "/mi-perfil-financiero": {
+      "kb": 502
+    },
+    "/mi-rich-life": {
+      "kb": 502
+    },
+    "/mis-acciones": {
+      "kb": 521
+    },
+    "/patrimonio": {
+      "kb": 514
+    },
+    "/patrimonio/indicadores": {
+      "kb": 503
+    },
+    "/patrimonio/proteccion": {
+      "kb": 502
+    },
+    "/privacidad": {
+      "kb": 215
+    },
+    "/reset-password": {
+      "kb": 220
+    },
+    "/reset-password/nueva": {
+      "kb": 220
+    },
+    "/signup": {
+      "kb": 221
+    },
+    "/suscripcion": {
+      "kb": 305
+    },
+    "/terminos": {
+      "kb": 215
+    },
+    "/transacciones": {
+      "kb": 548
+    }
+  }
+}
