@@ -133,3 +133,14 @@ export {
 } from "@/modules/financial-base/services/reconcile-service";
 // El gráfico del ritmo del mes: lo comparten Hoy · Panel (dashboard) y Flujo · Gastos.
 export { RitmoDelMes } from "./components/v2/ritmo-del-mes";
+// Comercios y anomalías del gasto (F3 · piloto): motores puros y su servicio de solo lectura.
+export { agregarComercios, claveDeComercio } from "./engine/comercios";
+export type { ComercioAgregado, ComerciosDelPeriodo, GastoConComercio } from "./engine/comercios";
+export { detectarAnomaliasDeGasto, ANOMALIA } from "./engine/anomalias-gasto";
+export type {
+  AnomaliaDeGasto,
+  AnomaliaDeMovimiento,
+  AnomaliaDeCategoria,
+} from "./engine/anomalias-gasto";
+export { getAnaliticaDeGasto } from "./services/gasto-analitica-service";
+export type { AnaliticaDeGasto, AnomaliaConNombre } from "./services/gasto-analitica-service";
