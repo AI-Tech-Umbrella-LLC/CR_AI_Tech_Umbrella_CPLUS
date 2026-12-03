@@ -25,7 +25,11 @@
  * dos podrían verse iguales hoy y dejar de serlo en cuanto el producto decida animar; el diff se
  * negaría entonces, que es lo correcto, en vez de descubrirlo por un parpadeo.
  */
-export const BANDERAS_UI = ["NEXT_PUBLIC_NAV_V2", "NEXT_PUBLIC_QA_SIN_ANIMACION"] as const;
+export const BANDERAS_UI = [
+  "NEXT_PUBLIC_NAV_V2",
+  "NEXT_PUBLIC_QA_SIN_ANIMACION",
+  "NEXT_PUBLIC_M_SHELL_V2",
+] as const;
 
 /** Cómo se llama la cabecera que las transporta. */
 export const CABECERA_BANDERAS = "x-cartera-banderas";

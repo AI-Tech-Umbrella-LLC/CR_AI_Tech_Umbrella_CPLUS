@@ -1,0 +1,213 @@
+/**
+ * La barra inferior de `/m` (shell v2, pista M) en un navegador de verdad. Portón, no inventario.
+ *
+ * Los ítems y el núcleo activo se prueban en `tests/unit/barra-inferior-movil.test.ts`; acá va lo
+ * que solo se ve corriendo: que la barra y el botón de crear comparten línea sin pisarse, que no
+ * tapa el contenido ni la barra legal, que `aria-current` se mueve al navegar de verdad y que no
+ * trae ninguna regla de accesibilidad nueva.
+ *
+ * Requiere el servidor construido con `NEXT_PUBLIC_M_SHELL_V2=1` (el job `E2E nav-v2`); con la
+ * bandera apagada los casos se saltan solos, y `scripts/ci/verificar-bandera-nav.mjs` convierte ese
+ * salto en un fallo cuando el job dice haberla encendido.
+ */
+import AxeBuilder from "@axe-core/playwright";
+import { test, expect, type Browser, type Page } from "@playwright/test";
+
+import { apareceA, irA } from "./navegar";
+import { ESTADO_SESION } from "./sesion";
+import { congelarReloj } from "./reloj";
+
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+/** `/m` es un teléfono: no se mide a otro ancho. */
+const ANCHO = { width: 390, height: 844 };
+const BARRA = ".m-shell nav.ms2-barra";
+
+let banderaEncendida = false;
+
+/** La bandera se MIDE, no se supone: sin esta sonda todos los casos se saltarían en silencio. */
+test.beforeAll(async ({ browser }) => {
+  const ctx = await browser.newContext({ storageState: ESTADO_SESION, viewport: ANCHO });
+  const page = await ctx.newPage();
+  await congelarReloj(page);
+  await irA(page, "/m", ".m-shell");
+  // La barra es de cliente (lee la ruta): se ESPERA un rato corto en vez de contarla al instante.
+  banderaEncendida = await apareceA(page, BARRA);
+  await ctx.close();
+});
+
+test.beforeEach(() => {
+  test.skip(!banderaEncendida, "requiere NEXT_PUBLIC_M_SHELL_V2=1 en el build del servidor");
+});
+
+async function abrir(browser: Browser, ruta: string) {
+  const ctx = await browser.newContext({
+    storageState: ESTADO_SESION,
+    viewport: ANCHO,
+    colorScheme: "light",
+    reducedMotion: "reduce",
+  });
+  const page = await ctx.newPage();
+  // El reloj del navegador, congelado: sin esto el spec mide el día en que corre.
+  await congelarReloj(page);
+  // La barra ES lo que mide este spec: se espera ella, no un hueco en la red.
+  await irA(page, ruta, BARRA);
+  return { ctx, page };
+}
+
+type Caja = { x: number; y: number; w: number; h: number };
+
+async function caja(page: Page, selector: string): Promise<Caja | null> {
+  return page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return null;
+    return { x: r.left, y: r.top, w: r.width, h: r.height };
+  }, selector);
+}
+
+const sePisan = (a: Caja, b: Caja) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+test("los cinco núcleos, todos dentro de /m", async ({ browser }) => {
+  const { ctx, page } = await abrir(browser, "/m");
+  const enlaces = page.locator(`${BARRA} a`);
+  await expect(enlaces).toHaveText(["Hoy", "Flujo", "Planes", "Patrimonio", "Asesor"]);
+  const hrefs = await enlaces.evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""));
+  // Un enlace a la web sacaría de la app.
+  expect(
+    hrefs.filter((h) => h !== "/m" && !h.startsWith("/m/")),
+    "destinos de la barra que NO son de /m",
+  ).toEqual([]);
+  // Son RUTAS, no paneles: no hay tablist que un lector anuncie con flechas.
+  await expect(page.locator(`${BARRA}[role="tablist"]`)).toHaveCount(0);
+  await ctx.close();
+});
+
+test("el núcleo activo se mueve al navegar de verdad", async ({ browser }) => {
+  const { ctx, page } = await abrir(browser, "/m/gastos");
+  const barra = page.locator(BARRA);
+  await expect(barra.getByRole("link", { name: "Flujo" })).toHaveAttribute("aria-current", "page");
+  await expect(barra.locator('[aria-current="page"]')).toHaveCount(1);
+
+  await barra.getByRole("link", { name: "Planes" }).click();
+  await page.waitForURL(/\/m\/metas/, { timeout: 20_000 });
+  const barra2 = page.locator(BARRA);
+  await expect(barra2.getByRole("link", { name: "Planes" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(barra2.getByRole("link", { name: "Flujo" })).not.toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await ctx.close();
+});
+
+test("la barra y el botón de crear comparten línea sin pisarse, y cada destino se puede tocar", async ({
+  browser,
+}) => {
+  // `/m/gastos` monta el botón de crear con cualquier cuenta (el Inicio de una cuenta recién
+  // sembrada no siempre lo hace): es el caso con las dos piezas a la vez. Se ESPERA el botón: es
+  // de cliente, y medirlo al instante lo daba por ausente.
+  const { ctx, page } = await abrir(browser, "/m/gastos");
+  await page.locator(".m-shell .m-fab").first().waitFor({ state: "visible", timeout: 20_000 });
+  const barra = await caja(page, BARRA);
+  const boton = await caja(page, ".m-shell .m-fab");
+  expect(barra, "no se midió la barra").not.toBeNull();
+  expect(boton, "Gastos debería montar el botón de crear").not.toBeNull();
+
+  expect(sePisan(barra!, boton!), "la barra pisa el botón de crear").toBe(false);
+  expect(Math.abs(barra!.y - boton!.y), "no están en la misma línea").toBeLessThanOrEqual(1);
+  expect(Math.abs(barra!.h - boton!.h), "no miden lo mismo de alto").toBeLessThanOrEqual(1);
+  // Ninguna de las dos se sale de la pantalla.
+  expect(barra!.x).toBeGreaterThanOrEqual(0);
+  expect(boton!.x + boton!.w).toBeLessThanOrEqual(ANCHO.width);
+
+  const destinos = await page.locator(`${BARRA} a`).evaluateAll((els) =>
+    els.map((e) => {
+      const r = e.getBoundingClientRect();
+      const etq = e.querySelector(".ms2-etq");
+      return {
+        w: r.width,
+        h: r.height,
+        recorta: etq ? etq.scrollWidth > etq.clientWidth : true,
+      };
+    }),
+  );
+  for (const d of destinos) {
+    expect(d.w, "destino más angosto que 44 px").toBeGreaterThanOrEqual(44);
+    expect(d.h, "destino más bajo que 44 px").toBeGreaterThanOrEqual(44);
+    expect(d.recorta, "una etiqueta se recorta").toBe(false);
+  }
+  await ctx.close();
+});
+
+test("no tapa el final del contenido ni la barra legal", async ({ browser }) => {
+  const { ctx, page } = await abrir(browser, "/m/gastos");
+
+  // La barra vive en el layout y aparece ANTES que el contenido de la pantalla, que llega por
+  // streaming: bajar «hasta el fondo» en ese momento es bajar hasta el fondo del esqueleto, y
+  // después la lista crece por debajo (así falló en CI: «el contenido termina en 2229»). Se
+  // espera el botón de crear —lo monta la pantalla, no el layout— y se baja hasta que el alto
+  // del documento deje de cambiar y el fondo esté de verdad a la vista. Quien se desplaza es el
+  // documento: `.m-scroll` no tiene overflow propio.
+  await page.locator(".m-shell .m-fab").first().waitFor({ state: "visible", timeout: 30_000 });
+  await expect(async () => {
+    const antes = await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      return document.documentElement.scrollHeight;
+    });
+    await page.waitForTimeout(400);
+    const ahora = await page.evaluate(() => ({
+      alto: document.documentElement.scrollHeight,
+      fondo: window.scrollY + window.innerHeight,
+    }));
+    expect(ahora.alto, "la pantalla todavía está creciendo").toBe(antes);
+    expect(ahora.fondo, "no se llegó al fondo del documento").toBeGreaterThanOrEqual(
+      ahora.alto - 1,
+    );
+  }).toPass({ timeout: 20_000 });
+  const m = await page.evaluate((sel) => {
+    const barra = document.querySelector(sel)!.getBoundingClientRect();
+    const pad =
+      document.querySelector(".m-shell .m-scroll .m-pad") ??
+      document.querySelector(".m-shell .m-scroll");
+    // Lo último que está EN EL FLUJO. El botón de crear es hijo de `.m-pad` pero va `fixed`: medirlo
+    // a él es medir la línea de la barra, no el final del contenido.
+    const enFlujo = [...(pad?.children ?? [])].filter((el) => {
+      const cs = getComputedStyle(el);
+      return (
+        cs.position !== "fixed" && cs.display !== "none" && el.getBoundingClientRect().height > 0
+      );
+    });
+    const ultimo = enFlujo[enFlujo.length - 1]?.getBoundingClientRect() ?? null;
+    return { barraTop: barra.top, finContenido: ultimo ? ultimo.bottom : null };
+  }, BARRA);
+  expect(m.finContenido, "no se midió el final del contenido").not.toBeNull();
+  expect(
+    m.finContenido!,
+    `el contenido termina en ${m.finContenido} y la barra empieza en ${m.barraTop}`,
+  ).toBeLessThanOrEqual(m.barraTop + 1);
+
+  // Este job deja los términos PENDIENTES para que la barra legal se monte: no pueden pisarse.
+  const legal = await caja(page, ".legal-accept-bar");
+  const barra = await caja(page, BARRA);
+  if (legal)
+    expect(sePisan(legal, barra!), "la barra legal y la de navegación se pisan").toBe(false);
+  await ctx.close();
+});
+
+test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
+  browser,
+}) => {
+  for (const ruta of ["/m", "/m/patrimonio"]) {
+    const { ctx, page } = await abrir(browser, ruta);
+    const r = await new AxeBuilder({ page }).include(BARRA).withTags(TAGS).analyze();
+    expect(
+      r.violations.map((v) => `${v.id}(${v.nodes.length})`),
+      `${ruta}: violaciones dentro de la barra`,
+    ).toEqual([]);
+    await ctx.close();
+  }
+});

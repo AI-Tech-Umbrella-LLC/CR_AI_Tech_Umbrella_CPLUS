@@ -907,6 +907,9 @@ jobs:
         run: npm run build
         env:
           NEXT_PUBLIC_NAV_V2: "1"
+          # El shell móvil v2 (pista M) va en el mismo build: es otra bandera de navegación que
+          # se inlinea al compilar, y un job propio costaría otro build entero para seis casos.
+          NEXT_PUBLIC_M_SHELL_V2: "1"
 
       # Se comprueba el ARTEFACTO, no el código de salida: un build que no arranca deja el
       # `.next` anterior y todo lo que viene después mide la versión equivocada.
@@ -927,8 +930,9 @@ jobs:
           exit 1
         env:
           NEXT_PUBLIC_NAV_V2: "1"
+          NEXT_PUBLIC_M_SHELL_V2: "1"
 
-      - name: Specs de la bandera (15 pruebas)
+      - name: Specs de las banderas de navegación
         env:
           E2E_EMAIL: ${{ vars.E2E_EMAIL || 'e2e@ci.local' }}
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
@@ -936,7 +940,7 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_NAME: /tmp/nav-v2.json
         run: >
           npx playwright test -c playwright.a11y.config.ts --reporter=list,json
-          bottom-nav-v2 command-palette mobile-nav-v2 barra-legal
+          bottom-nav-v2 command-palette mobile-nav-v2 barra-legal barra-inferior-movil
 
       # Y la bandera se verifica por el RESULTADO, no por un grep al bundle: si llegó, ningún
       # caso se saltó por su causa. Ver el porqué en el propio script.
