@@ -55,6 +55,14 @@ export type InsightKind =
    * KINDS_SIN_RECONCILIAR en insights-service.
    */
   | "frecuencia_ingreso_revisar"
+  /**
+   * Un gasto del mes se salió de lo normal: una categoría va por encima de 1,3 × su promedio de
+   * tres meses, o un movimiento supera con margen lo habitual en su categoría (las dos reglas de
+   * `financial-base/engine/anomalias-gasto`). Es una observación, no una alarma. La clave lleva
+   * el mes (`anomalia:2026-12:{categoryId}`): al cambiar de mes, o si el gasto deja de ser
+   * anómalo, el detector deja de emitirla y se resuelve sola.
+   */
+  | "gasto_fuera_de_lo_normal"
   /** Tocaba cobrar un dividendo configurado y todavía no se registró. Se
    *  auto-resuelve al registrarlo (el detector deja de emitirlo). */
   | "dividendo_por_cobrar"

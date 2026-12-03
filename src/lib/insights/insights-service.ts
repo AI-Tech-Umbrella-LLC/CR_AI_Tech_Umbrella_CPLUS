@@ -159,6 +159,27 @@ export async function refreshInsights(ctx?: AuthContext): Promise<void> {
     detected.push(...(await detectDamageSignals(debts, mes, ctx)));
     detected.push(...(await detectMonthRhythm(mes, ctx)));
 
+    // ── Gasto fuera de lo normal ──
+    // Las dos reglas de anomalía del blueprint (movimiento muy por encima de lo habitual en su
+    // categoría; categoría 30 % sobre su promedio de tres meses). Es una lectura —una consulta
+    // de siete meses de movimientos— y corre solo cuando la pasada entera corre (la guarda de
+    // frescura de arriba). Best-effort: si falla, el resto de los insights sale igual.
+    try {
+      const { getAnaliticaDeGasto } =
+        await import("@/modules/financial-base/services/gasto-analitica-service");
+      const { detectGastoAnomalo } = await import("@/lib/insights/detectors");
+      const analitica = await getAnaliticaDeGasto(ctx);
+      detected.push(
+        ...detectGastoAnomalo({
+          mes: analitica.mes,
+          anomalias: analitica.anomalias,
+          currency: analitica.moneda,
+        }),
+      );
+    } catch {
+      // best-effort.
+    }
+
     // ── Salud del feed de precios ──
     // Va acá y no en la valuación porque es una lectura de estado, no un efecto: mira qué tan
     // viejo está el store para las posiciones cotizadas de ESTE usuario. Best-effort, como el
