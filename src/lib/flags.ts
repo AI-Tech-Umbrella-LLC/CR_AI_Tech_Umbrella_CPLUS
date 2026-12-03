@@ -15,3 +15,15 @@
 export function navV2Enabled(): boolean {
   return process.env.NEXT_PUBLIC_NAV_V2 === "1";
 }
+
+/**
+ * Shell móvil v2 (pista M del rediseño): la barra inferior de cinco núcleos en `/m`.
+ *
+ * Bandera PROPIA, y no `NAV_V2`, a propósito: el binario de iOS es un WebView de `/m` de
+ * producción, así que lo que se enciende acá se ve en el teléfono de quien tenga la app —y de
+ * quien la esté revisando en la tienda—. Tiene que poder encenderse sola y en su momento.
+ * Estricta a `"1"`, igual que `navV2Enabled`.
+ */
+export function mShellV2Enabled(): boolean {
+  return process.env.NEXT_PUBLIC_M_SHELL_V2 === "1";
+}

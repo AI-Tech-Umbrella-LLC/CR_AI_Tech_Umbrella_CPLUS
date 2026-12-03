@@ -1,0 +1,122 @@
+/* ============================================================
+   SHELL MÓVIL v2 — la barra inferior de /m, detrás de NEXT_PUBLIC_M_SHELL_V2
+   ============================================================
+   Prefijo `ms2-`. `mobile.css` no se toca: TODA regla de este archivo depende de `.ms2-barra`,
+   que solo existe en el DOM con la bandera encendida. Con la bandera apagada no aplica ni una
+   declaración —lo comprueba `tests/unit/shell-v2-movil-css.test.ts`—, y por eso este archivo
+   puede cargarse siempre.
+
+   Capas: la escalera de `.m-shell` es topbar 20, FAB 50, drawer 60, hojas 70, diálogos 80,
+   toast 90. La barra va en 40: por encima del contenido y de la barra superior, por debajo del
+   botón de crear y de todo lo que se abre encima. */
+
+.m-shell .ms2-barra {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left));
+  right: calc(12px + env(safe-area-inset-right));
+  /* La misma línea del botón de crear, con sus mismas variables: si el botón cambia de tamaño
+     o de separación, la barra lo sigue sin repetir un número. */
+  bottom: calc(var(--fab-gap) + env(safe-area-inset-bottom));
+  height: var(--fab-size);
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 5px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--ov-bg);
+  -webkit-backdrop-filter: blur(var(--ov-blur)) saturate(var(--ov-sat));
+  backdrop-filter: blur(var(--ov-blur)) saturate(var(--ov-sat));
+  box-shadow: var(--e2);
+}
+
+/* Sin `backdrop-filter`, o con «reducir transparencia», el cristal pasa a sólido: que las
+   etiquetas se lean no puede depender del efecto. La misma regla del resto del cristal. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .m-shell .ms2-barra {
+    background: var(--surface);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .m-shell .ms2-barra {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.m-shell .ms2-barra .ms2-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  border-radius: 999px;
+  color: var(--text-muted);
+  /* Se declara lo que NO debe heredarse de un enlace, que es la lección del repo. */
+  text-decoration: none;
+  font-style: normal;
+  letter-spacing: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 200ms cubic-bezier(0.2, 0, 0, 1),
+    color 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.m-shell .ms2-barra .ms2-item.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--e1);
+}
+.m-shell .ms2-barra .ms2-item:active {
+  transform: scale(0.96);
+}
+.m-shell .ms2-barra .ms2-ico {
+  width: 21px;
+  height: 21px;
+  flex: none;
+}
+.m-shell .ms2-barra .ms2-item.on .ms2-ico {
+  color: var(--accent);
+}
+.m-shell .ms2-barra .ms2-etq {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-shell .ms2-barra .ms2-item {
+    transition: none;
+  }
+  .m-shell .ms2-barra .ms2-item:active {
+    transform: none;
+  }
+}
+
+/* ── El botón de crear, al lado de la barra ──────────────────────────────────────────────
+   Hoy va centrado. Con la barra presente pasa a su derecha, en la misma línea, y la barra le
+   cede el sitio. Donde la pantalla no monta botón, la barra ocupa todo el ancho. */
+.m-shell:has(.ms2-barra) .m-fab {
+  left: auto;
+  right: calc(12px + env(safe-area-inset-right));
+  transform: none;
+}
+/* `transform` SUSTITUYE: sin repetir acá el `:active`, el de `mobile.css` devolvería el
+   `translateX(-50%)` del centrado y el botón saltaría media anchura al tocarlo. */
+.m-shell:has(.ms2-barra) .m-fab:active {
+  transform: scale(0.95);
+}
+.m-shell:has(.m-fab) .ms2-barra {
+  right: calc(12px + var(--fab-size) + 8px + env(safe-area-inset-right));
+}
+
+/* El contenido reserva el alto de la barra también donde no hay botón de crear (donde lo hay,
+   `mobile.css` ya reserva exactamente esto). */
+.m-shell:has(.ms2-barra) .m-scroll {
+  padding-bottom: calc(var(--fab-gap) + var(--fab-size) + 16px + env(safe-area-inset-bottom));
+}

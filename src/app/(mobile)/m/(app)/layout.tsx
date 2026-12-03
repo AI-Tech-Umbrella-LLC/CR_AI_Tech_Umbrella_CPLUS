@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getUser } from "@/lib/auth/session";
@@ -17,6 +18,8 @@ import { AndroidBackHandler } from "../components/android-back-handler";
 import { WidgetSnapshotWriter } from "../components/widget-snapshot-writer";
 import { MobileRhythmNudge } from "../components/mobile-rhythm-nudge";
 import { PurchasesBootstrap } from "../components/purchases-bootstrap";
+import { BarraInferiorMovil } from "../components/barra-inferior-movil";
+import { mShellV2Enabled } from "@/lib/flags";
 
 /**
  * Layout de las pantallas AUTENTICADAS del móvil. Usa la sesión existente
@@ -113,6 +116,15 @@ export default async function MobileAppLayout({ children }: { children: React.Re
               no puede quedar encerrado por un aviso legal. */}
           {terminosPendientes ? <AceptarTerminosBanner /> : null}
           {children}
+          {/* Shell v2 (pista M): los cinco núcleos, abajo. Detrás de su propia bandera, apagada
+              en producción. Va DESPUÉS del contenido: es `position: fixed`, y así el orden de
+              tabulación llega primero a la pantalla y después a la navegación. `Suspense`
+              porque lee los parámetros de la URL para marcar el núcleo activo. */}
+          {mShellV2Enabled() ? (
+            <Suspense fallback={null}>
+              <BarraInferiorMovil />
+            </Suspense>
+          ) : null}
         </ToastProvider>
       </CurrencyProvider>
     </TimezoneProvider>
