@@ -1,23 +1,20 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { DonutChart, PremiumLineChart, type DonutDatum } from "@/components/charts/lazy";
+import { DonutChart, type DonutDatum } from "@/components/charts/lazy";
 import {
   ChartFrame,
   LeyendaDona,
-  LeyendaSeries,
   describirDona,
-  describirGrafico,
   filasLeyenda,
-  tablaDeDatos,
   tablaDona,
 } from "@/components/charts/core";
-import type { SerieDef } from "@/components/charts/core";
 import { KpiHero } from "@/components/kpi/kpi-hero";
 import { HelpTip } from "@/components/shared/help-tip";
 import { Icon } from "@/components/ui/icon";
 import { AgentMark } from "@/components/ui/agent-mark";
 import { formatMoney, formatCompact, formatPercent } from "@/lib/format";
 import { EXPENSE_NATURES, NATURE_COLOR } from "@/modules/financial-base/constants";
+import { RitmoDelMes } from "@/modules/financial-base";
 import type {
   BaseSummary,
   ExpenseNature,
@@ -144,11 +141,6 @@ export function DashboardView({
   );
 }
 
-const SERIES_RITMO: SerieDef[] = [
-  { clave: "Real", etiqueta: "Real", color: "var(--chart-1)", marca: "linea" },
-  { clave: "Ideal", etiqueta: "Ideal", color: "var(--muted-2)", marca: "linea", guion: true },
-];
-
 const CLASE_TONO = { pos: "up", neg: "down", aviso: "warn", neutro: "flat" } as const;
 
 function TitularHoy({ titular, currency }: { titular: TitularHoyVM | null; currency: string }) {
@@ -173,7 +165,7 @@ function TitularHoy({ titular, currency }: { titular: TitularHoyVM | null; curre
     <section className={`card card-pad hoy-titular${hayRitmo ? " con-ritmo" : ""}`}>
       <div className="hoy-titular-cifra">
         <KpiHero etiqueta={titular.etiqueta} valor={titular.valor} moneda={titular.moneda} />
-        <p className="hoy-veredicto">
+        <p className="ritmo-veredicto hoy-veredicto">
           <span className={`delta ${CLASE_TONO[titular.tono]}`}>{titular.frase}</span>
         </p>
         {titular.nota ? <p className="hoy-nota">{titular.nota}</p> : null}
@@ -202,33 +194,7 @@ function TitularHoy({ titular, currency }: { titular: TitularHoyVM | null; curre
 
       {hayRitmo ? (
         <div className="hoy-titular-ritmo">
-          <ChartFrame
-            titulo="Ritmo del mes"
-            subtitulo={`gasto acumulado · día ${titular.hoy}`}
-            alto={200}
-            estado="datos"
-            descripcion={describirGrafico({
-              titulo: "Gasto acumulado real del mes frente al ritmo ideal",
-              serie: titular.ritmo
-                .filter((p) => p.Real !== undefined)
-                .map((p) => ({ x: p.x, y: p.Real ?? null })),
-              formato: fmt,
-            })}
-            tabla={tablaDeDatos(titular.ritmo, SERIES_RITMO, fmt, "Día")}
-            leyenda={<LeyendaSeries series={SERIES_RITMO} />}
-          >
-            <PremiumLineChart
-              data={titular.ritmo}
-              xKey="x"
-              currency={currency}
-              series={SERIES_RITMO.map((s) => ({
-                key: s.clave,
-                label: s.etiqueta,
-                color: s.color,
-                dashed: s.guion,
-              }))}
-            />
-          </ChartFrame>
+          <RitmoDelMes serie={titular.ritmo} hoy={titular.hoy} currency={currency} />
         </div>
       ) : null}
     </section>

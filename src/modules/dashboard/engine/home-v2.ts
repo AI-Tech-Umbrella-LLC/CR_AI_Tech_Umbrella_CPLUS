@@ -5,12 +5,13 @@
  * La pantalla contesta una pregunta en el titular —«¿cuánto puedo gastar sin desviarme?»— y debajo
  * las tres que la explican. Todo lo que es texto sale de acá para que se pueda probar sin navegador.
  */
-import type { LibreParaGastar } from "@/modules/financial-base";
+import { lecturaDelRitmo, serieDelRitmo } from "@/modules/financial-base";
+import type { LibreParaGastar, PuntoRitmoGrafico, TonoRitmo } from "@/modules/financial-base";
 import type { DashboardKpis } from "@/modules/dashboard/engine/kpis";
 
-export type TonoHoy = "pos" | "neg" | "aviso" | "neutro";
+export type TonoHoy = TonoRitmo;
 
-export type PuntoRitmoHoy = { x: string; Ideal: number; Real?: number };
+export type PuntoRitmoHoy = PuntoRitmoGrafico;
 
 export type TitularHoyVM = {
   /** `flujo` cuando no hay presupuesto de gasto: sin él «libre para gastar» no tiene contra qué. */
@@ -40,6 +41,9 @@ export function titularDeHoy(
 ): TitularHoyVM | null {
   if (!libre) return null;
 
+  // La frase y el tono salen de `lecturaDelRitmo`: la misma lectura que usa Flujo · Gastos.
+  const { frase, tono } = lecturaDelRitmo(libre, fmt);
+
   if (libre.veredicto === "sin_presupuesto") {
     const flujo = kpis.flujo;
     return {
@@ -47,34 +51,13 @@ export function titularDeHoy(
       etiqueta: "Flujo del mes",
       valor: flujo ? flujo.real : libre.monto,
       moneda: libre.moneda,
-      frase:
-        "Este mes no tiene presupuesto de gasto. Repartilo y acá vas a ver cuánto te queda libre.",
-      tono: "aviso",
+      frase,
+      tono,
       nota: null,
       formula: null,
       ritmo: [],
       hoy: libre.hoy,
     };
-  }
-
-  const abs = fmt(Math.abs(libre.desvio));
-  let frase: string;
-  let tono: TonoHoy;
-  if (libre.monto < 0) {
-    frase = `Ya gastaste o comprometiste ${fmt(-libre.monto)} más de lo que entra este mes.`;
-    tono = "neg";
-  } else if (libre.veredicto === "mes_recien_abierto") {
-    frase = "Mes recién iniciado: todavía no hay ritmo que medir.";
-    tono = "neutro";
-  } else if (libre.veredicto === "por_encima") {
-    frase = `Vas ${abs} por encima del ritmo ideal.`;
-    tono = "aviso";
-  } else if (libre.veredicto === "por_debajo") {
-    frase = `Vas ${abs} por debajo del ritmo ideal.`;
-    tono = "pos";
-  } else {
-    frase = "Vas al ritmo del mes.";
-    tono = "pos";
   }
 
   return {
@@ -90,11 +73,7 @@ export function titularDeHoy(
       gasto: libre.gastoAHoy,
       compromisos: libre.compromisosPendientes,
     },
-    ritmo: libre.ritmo.map((p) =>
-      p.real === null
-        ? { x: String(p.dia), Ideal: p.ideal }
-        : { x: String(p.dia), Ideal: p.ideal, Real: p.real },
-    ),
+    ritmo: serieDelRitmo(libre),
     hoy: libre.hoy,
   };
 }
