@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -22,9 +23,18 @@ export function BarraInferiorMovil() {
   const searchParams = useSearchParams();
   const items = itemsDeBarraMovil(pathname, searchParams?.toString() ?? null);
   if (items.length === 0) return null;
+  const indiceActivo = items.findIndex((it) => it.activo);
 
   return (
-    <nav className="ms2-barra" aria-label="Núcleos">
+    <nav
+      className="ms2-barra"
+      aria-label="Núcleos"
+      /* La píldora del núcleo activo es UNA, y se desliza: su posición es el índice del activo.
+         La barra vive en el layout y no se remonta al navegar, así que el cambio de índice es
+         una transición y no un salto. Sin activo (una ruta sin núcleo) la píldora se oculta. */
+      data-activo={indiceActivo >= 0 ? "si" : "no"}
+      style={{ "--ms2-activo": Math.max(indiceActivo, 0) } as CSSProperties}
+    >
       {items.map((it) => (
         <Link
           key={it.id}

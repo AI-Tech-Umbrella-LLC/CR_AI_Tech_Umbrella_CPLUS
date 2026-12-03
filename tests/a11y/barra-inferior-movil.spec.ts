@@ -198,6 +198,45 @@ test("no tapa el final del contenido ni la barra legal", async ({ browser }) => 
   await ctx.close();
 });
 
+test("la píldora del activo cae exactamente sobre su núcleo, y sin movimiento si se pidió", async ({
+  browser,
+}) => {
+  for (const ruta of ["/m", "/m/gastos", "/m/patrimonio"]) {
+    const { ctx, page } = await abrir(browser, ruta);
+    const m = await page.evaluate((sel) => {
+      const nav = document.querySelector<HTMLElement>(sel)!;
+      const activo = nav.querySelector<HTMLElement>('.ms2-item[aria-current="page"]');
+      const cs = getComputedStyle(nav, "::before");
+      const tx = new DOMMatrixReadOnly(cs.transform).m41;
+      const n = nav.getBoundingClientRect();
+      const izquierda =
+        n.left + parseFloat(getComputedStyle(nav).borderLeftWidth) + parseFloat(cs.left) + tx;
+      const a = activo?.getBoundingClientRect() ?? null;
+      return {
+        marcado: nav.getAttribute("data-activo"),
+        opacidad: cs.opacity,
+        transicion: cs.transitionDuration,
+        pildora: { x: izquierda, w: parseFloat(cs.width) },
+        activo: a ? { x: a.left, w: a.width } : null,
+      };
+    }, BARRA);
+    expect(m.activo, `${ruta}: no hay núcleo activo`).not.toBeNull();
+    expect(m.marcado).toBe("si");
+    expect(m.opacidad).toBe("1");
+    expect(Math.abs(m.pildora.x - m.activo!.x), `${ruta}: la píldora está corrida`).toBeLessThan(1);
+    expect(
+      Math.abs(m.pildora.w - m.activo!.w),
+      `${ruta}: la píldora no mide lo que el destino`,
+    ).toBeLessThan(1);
+    // `abrir` pide `reducedMotion: "reduce"`: la píldora salta, no se desliza.
+    expect(
+      m.transicion.split(",").every((d) => parseFloat(d) === 0),
+      m.transicion,
+    ).toBe(true);
+    await ctx.close();
+  }
+});
+
 test("Hoy móvil: una cifra grande, el veredicto escrito y el ritmo con su descripción", async ({
   browser,
 }) => {
