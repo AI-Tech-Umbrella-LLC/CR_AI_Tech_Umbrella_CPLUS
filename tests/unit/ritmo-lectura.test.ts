@@ -139,7 +139,9 @@ describe("una sola redacción en las dos pantallas", () => {
 
   it("Gastos solo la muestra del mes en curso y con presupuesto", () => {
     const src = leer("src/app/(dashboard)/gastos/page.tsx");
-    expect(src).toMatch(/enCurso \? await getLibreParaGastar\(\)\.catch\(\(\) => null\) : null/);
+    expect(src).toMatch(
+      /enCurso \? getLibreParaGastar\(\)\.catch\(\(\) => null\) : Promise\.resolve\(null\)/,
+    );
     expect(src).toContain('libre.veredicto !== "sin_presupuesto"');
   });
 });
