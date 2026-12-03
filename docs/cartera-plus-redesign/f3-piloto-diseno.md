@@ -310,3 +310,35 @@ Por honestidad con la lista: la sección 23 del blueprint también exige **axe s
 serias** y el **presupuesto de peso** antes de reemplazar una pantalla. El primero ya corre (los dos
 shards de `E2E a11y`); el segundo solo existe como criterio para ECharts y haría falta un número
 para el bundle del Home si se quiere exigir de verdad.
+
+---
+
+## 7. Correcciones posteriores al diseño (3-dic-2026)
+
+Tres afirmaciones de este documento se revisaron contra `main` (`380d0895`) antes de escribir el
+primer PR. Se dejan acá, y no reescribiendo lo de arriba, para que se vea qué cambió y por qué.
+
+1. **La «corrección previa obligatoria» (§5.3) ya está en `main`: no hace falta un PR.** El
+   diagnóstico de deuda del panel no lee el ancla. `dashboard-service.ts:214` toma
+   `deudas.valor.debts.map((d) => d.balance)`, pero ese `d` es un `DebtVM` de `getDebtsOverview`,
+   y su `balance` sale de `currentDebtBalance` (`debts-service.ts:93`, ancla replayada por los
+   pagos) — la misma función que usan Patrimonio y las fichas (`home-cards-service.ts:176`). El
+   diagnóstico de `getControlSummary` se corrigió con `deriveDebtsForEngine`. Lo cubren
+   `tests/unit/deuda-vigente-canonica.test.ts`, `debt-diagnosis-saldada.test.ts` y
+   `debt-saldada-no-abono.test.ts`. La decisión 66 se cierra por evidencia y el blueprint se
+   corrige: `debts.balance` es el ancla por diseño, y nadie que responda «cuánto debo» la lee
+   cruda.
+2. **Los aportes a inversión no son un compromiso aparte (§2).** `aporte_pendiente`
+   (`detectors.ts`) no detecta un aporte sin ejecutar: detecta un aporte ya registrado cuyo precio
+   falta confirmar. El aporte mensual de una posición recurrente se registra solo como gasto al
+   cargar Patrimonio o el panel (`ensureMonthlyContributions`), así que ya está dentro de
+   `gasto_real_a_hoy`. Los compromisos son las líneas derivadas de gasto del presupuesto
+   (`source_kind` ≠ `manual`): cuota de deuda, aporte a meta, prima de póliza y recurrentes.
+3. **El ritmo ideal no carga los compromisos como si fueran gasto repartible.** Una recta sobre
+   todo el presupuesto deja «por encima del ritmo» a quien paga el alquiler el día 1. En el
+   servicio, la parte comprometida entra en el ideal el día en que se paga y solo el presupuesto
+   variable se reparte en el mes (en recta, o por tramos de cobro cuando todas las fuentes de
+   ingreso tienen día conocido). El tipo cambia en dos cosas respecto del de §2: `ritmo[].real`
+   es `number | null` (nulo en los días que no llegaron) y se agregan `compromisos` (el detalle),
+   `diasDelMes`, `diasRestantes` y `porDia`. La franja de «al ritmo» es ±5 % del presupuesto
+   variable (`TOLERANCIA_RITMO`).
