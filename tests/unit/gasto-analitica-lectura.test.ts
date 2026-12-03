@@ -168,4 +168,14 @@ describe("en la pantalla", () => {
     expect(comp).toContain("{f.monto}");
     expect(comp).toContain("{f.parte} del gasto");
   });
+
+  it("un nombre largo se recorta, no ensancha la página: la sección y sus tarjetas pueden encogerse", () => {
+    // Son hijas de una grilla: sin `min-width: 0` su ancho mínimo es el del texto más largo, y un
+    // comercio o una fuente de nombre largo ensanchaba toda la página en el teléfono. El caso
+    // corriendo está en `tests/a11y`; esto avisa en local si alguien borra la regla.
+    const css = leer("src/styles/modules/base.css");
+    expect(css).toMatch(
+      /\[data-gasto-analitica\],\s*\[data-gasto-analitica\] > \* \{\s*min-width: 0;/,
+    );
+  });
 });
