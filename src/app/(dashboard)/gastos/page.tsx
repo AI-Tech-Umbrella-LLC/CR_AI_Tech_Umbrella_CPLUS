@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
 import { EssentialExpenseSummary } from "@/modules/wealth/components/essential-summary";
 import { getExpenseJarsAsOf } from "@/modules/financial-base/services/expense-jars-service";
@@ -8,6 +9,7 @@ import { IncomeExpenseSection } from "@/modules/financial-base/components/v2/sec
 import { createSavingsSobreAction } from "@/modules/control";
 import { PagoVinculadoButton } from "@/modules/control";
 import { userToday } from "@/lib/time/user-time";
+import { ComerciosYAnomaliasDelMes } from "@/modules/financial-base/components/v2/comercios-y-anomalias";
 import { RitmoPanel } from "@/components/shared/ritmo-panel";
 import { getSenalesRitmo, getSobresOciosos } from "@/lib/rhythm/rhythm-service";
 import { isCurrentMonth } from "@/modules/financial-base/engine/period";
@@ -125,6 +127,14 @@ export default async function Page({
            React no deja pasarle funciones desde el servidor. */
         goalActions={goalActions}
       />
+      {/* Comercios y anomalías: del mes EN CURSO, como los avisos de ritmo (contra un mes cerrado
+          no hay «este mes»). Van al final y por streaming: leen siete meses de movimientos y no
+          tienen por qué demorar el resto de la pantalla. */}
+      {enCurso ? (
+        <Suspense fallback={null}>
+          <ComerciosYAnomaliasDelMes />
+        </Suspense>
+      ) : null}
     </div>
   );
 }
