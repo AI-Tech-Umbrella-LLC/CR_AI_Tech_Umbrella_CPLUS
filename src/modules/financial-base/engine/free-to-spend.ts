@@ -79,7 +79,7 @@ export type LibreParaGastar = {
   /** El titular. Puede ser negativo: ya se gastó o comprometió más de lo que entra. */
   monto: number;
   moneda: string;
-  /** Los tres términos, para el tooltip de la fórmula. */
+  // Los tres términos, para el tooltip de la fórmula.
   /** Lo esperado del mes, o lo que ya entró si lo superó. */
   ingresoEsperado: number;
   gastoAHoy: number;
