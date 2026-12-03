@@ -146,13 +146,28 @@ test("la barra y el botón de crear comparten línea sin pisarse, y cada destino
 test("no tapa el final del contenido ni la barra legal", async ({ browser }) => {
   const { ctx, page } = await abrir(browser, "/m/gastos");
 
-  // Hasta el fondo: lo último del contenido tiene que quedar por ENCIMA de la barra.
-  await page.evaluate(() => {
-    const s = document.querySelector(".m-shell .m-scroll") ?? document.scrollingElement;
-    s?.scrollTo(0, s.scrollHeight);
-    window.scrollTo(0, document.documentElement.scrollHeight);
-  });
-  await page.waitForTimeout(300);
+  // La barra vive en el layout y aparece ANTES que el contenido de la pantalla, que llega por
+  // streaming: bajar «hasta el fondo» en ese momento es bajar hasta el fondo del esqueleto, y
+  // después la lista crece por debajo (así falló en CI: «el contenido termina en 2229»). Se
+  // espera el botón de crear —lo monta la pantalla, no el layout— y se baja hasta que el alto
+  // del documento deje de cambiar y el fondo esté de verdad a la vista. Quien se desplaza es el
+  // documento: `.m-scroll` no tiene overflow propio.
+  await page.locator(".m-shell .m-fab").first().waitFor({ state: "visible", timeout: 30_000 });
+  await expect(async () => {
+    const antes = await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      return document.documentElement.scrollHeight;
+    });
+    await page.waitForTimeout(400);
+    const ahora = await page.evaluate(() => ({
+      alto: document.documentElement.scrollHeight,
+      fondo: window.scrollY + window.innerHeight,
+    }));
+    expect(ahora.alto, "la pantalla todavía está creciendo").toBe(antes);
+    expect(ahora.fondo, "no se llegó al fondo del documento").toBeGreaterThanOrEqual(
+      ahora.alto - 1,
+    );
+  }).toPass({ timeout: 20_000 });
   const m = await page.evaluate((sel) => {
     const barra = document.querySelector(sel)!.getBoundingClientRect();
     const pad =
