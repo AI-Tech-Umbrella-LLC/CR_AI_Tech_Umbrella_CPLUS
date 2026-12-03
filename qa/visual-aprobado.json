@@ -1,990 +1,150 @@
 {
-  "pr": 962,
-  "corrida": 47183538941,
+  "pr": 1007,
+  "corrida": 47217473185,
   "capturas": [
     {
-      "ruta": "/configuracion",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "770ffef6fdcf22bf2a5e4109d94a2cc96d056ed29096d18dbcd352cefc6dcea3"
-    },
-    {
-      "ruta": "/configurar",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "895f82fbd4f5f2acb95d2518ffa9ce66a72c0dd0098cda23f8ecee51372529ea"
-    },
-    {
-      "ruta": "/suscripcion",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "9a128780d9e2f20908598248bfaf6931ef6158327cedef76c1b72b540c830170"
-    },
-    {
-      "ruta": "/mi-perfil-financiero",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "880c4d3bf6f6e3dda2b7bf664e496664ccdfae4f504f3d8932950da76e4a5fb2"
-    },
-    {
-      "ruta": "/mis-acciones__tab-progreso",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "c4aa52e58e2fb4b793e48ab49846216828664ad9310c77b4567fc3ecd1298c71"
-    },
-    {
-      "ruta": "/mis-acciones",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "a3d389f7e1bd18daed64414b2a1b046af654a185bdc336b3c89614a24c38e15e"
-    },
-    {
-      "ruta": "/mis-acciones__tab-decisiones",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "29fd65005d54a2858d77a7a837e750d4fb972f9dcd123f0236a7ff40e30a5cca"
-    },
-    {
-      "ruta": "/configuracion",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "b5daa50ec2b19e2551aad69795ed8d867e7c6e03fa212b3ab901083f935dd375"
-    },
-    {
-      "ruta": "/configurar",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "c486de0d79b973d163d3c3e6712edb53e71e0362387ea80984d315c0fb9903d2"
-    },
-    {
-      "ruta": "/suscripcion",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "1c8fa6470574ffe135790440790adc60291c678dc7028f974bedf63bc24a1f3e"
-    },
-    {
-      "ruta": "/mi-perfil-financiero",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "ef94caf1cf44e42377e87864763ddb670e31748363e6fa4a2295057ea0f81adf"
-    },
-    {
-      "ruta": "/mis-acciones",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "2f36330696e62dcbf49c53a641ed6f2650cf41cd97939c01dc3683722577e74b"
-    },
-    {
-      "ruta": "/mis-acciones__tab-progreso",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "53402577ec4acdc029121878b52aefbfe245b8d65eebb363c7df2ed5bd9d12bd"
-    },
-    {
-      "ruta": "/mis-acciones__tab-decisiones",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "3857b838dff010b629b266e474532874e2d6308e9f65089a52d346ac0763c405"
-    },
-    {
-      "ruta": "/transacciones",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "5b37911e557c559e9244a0a8674c213cc78bebea759ea8f06eb32bc553935769"
-    },
-    {
-      "ruta": "/patrimonio/proteccion",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "9c30a1d8596d14557281e9e36ed1f63bdc715635d01277b15ec035ad951442b3"
-    },
-    {
-      "ruta": "/asistente",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "e81cd523cab8a8f09462734be453fe5f07b4d92db585ec387dd216067fd68ba4"
-    },
-    {
-      "ruta": "/mis-acciones",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "e286cc96afbd13ca16de06352b947e085b0aafb890edb1b3eefa1d69d8001939"
-    },
-    {
-      "ruta": "/configurar",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "ec539d1c4a922a40a91997c8df385ef5f2ddf85ced608630c7637bcc3867ed9a"
-    },
-    {
-      "ruta": "/suscripcion",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "4d780539cdfbc1d12cf0f201d45e93f5628bba940c865f73bc73d8e7463be954"
-    },
-    {
-      "ruta": "/configuracion",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "2b897018f0260f17ecba67958bd75f620855efb70a9050242a886235f09c27f6"
-    },
-    {
-      "ruta": "/m/deudas",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "a5b5d1eb051139245260730450ebc4004bd020022271f1c1607fdb008daa5f21"
-    },
-    {
-      "ruta": "/m/indicadores",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "32cfa135e2fd59eb456eb0868224f50fc1a96d6258cf16e1b84e655e68581226"
-    },
-    {
-      "ruta": "/m/configurar",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "b28cc97636d5e80dbdcd4594338d4c31f18477a3fc828e5e55da0e69b3ab88b6"
-    },
-    {
-      "ruta": "/m/mis-acciones",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "9f96529387b88e4468a96fd7924c2a96e0d6899a16eb25ec159af14f0d89249b"
-    },
-    {
-      "ruta": "/mi-perfil-financiero",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "391526bbca438c3ec9ebcc7ceb049cb98871766c04e16e4bc3777f5b18c28529"
-    },
-    {
-      "ruta": "/patrimonio/indicadores",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "368555c43d72bfe439cc7c86e13a9a0fa6e22c6fcb37a380bf637195cbe1e901"
-    },
-    {
-      "ruta": "/control-financiero",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "db05a4e21bf208959656053a1581fef27cf28e7bdcec8c73d5f2758e2cf29246"
-    },
-    {
-      "ruta": "/configurar",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "95d4060d6adf8f8a68676b28e9d2d6c91f1f8767d8fa47c26dcb2320abceddb9"
-    },
-    {
-      "ruta": "/suscripcion",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "b487002bdc05ed13ecd22320def2aaa4d6b1f258d86b0a4911cb31e2c18e0c0a"
-    },
-    {
-      "ruta": "/transacciones",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "13724897742b1cbb62228c5f6d362eafd24562881b179f68a567afde92479b40"
-    },
-    {
-      "ruta": "/mis-acciones",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "15fd9e23ec0c72bd5afcc5d33b19cccc45071523aed905e76f3f84d65afdade8"
-    },
-    {
-      "ruta": "/configuracion",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "36b0231e82c824cd401f08e0c8ee9a2f48e79a2707fc34db48d419940ab832b6"
-    },
-    {
-      "ruta": "/deudas",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "c54109521d7a3ef952910531c63854483f6f992684bec0e2a60d6365c1001169"
-    },
-    {
-      "ruta": "/mi-perfil-financiero",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "ca03837851a23f24cfb7407e7cd9ee3543e779af572df4ffc2aa2b3deeb02276"
-    },
-    {
-      "ruta": "/m/mi-base-financiera",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "329dcb7b283dcb6e61a169d3f354eff5241f6d45b1a0c4c0f59aeedab4bec7fd"
-    },
-    {
-      "ruta": "/m/metas",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "eae591e115be41930d97e19051b7d8c8278176d5335ed6fd1b3fe9086f906f78"
-    },
-    {
-      "ruta": "/patrimonio/proteccion",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "88447994fe3cd5437dab115510e435077313972c8130ddcc91f336eb21594115"
-    },
-    {
-      "ruta": "/mi-rich-life",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "3c2a07e86e9f4c0b7ccb6ef112354bba8671fcb49313a4b8fb8b525841f11a6c"
-    },
-    {
-      "ruta": "/asistente",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "b6e1e24680eea6e84f9eac3cab03bb929b485d0be4d89c903cf42e093530471c"
-    },
-    {
-      "ruta": "/dashboard",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "ee95ccf16b0a4e735bc68ff1f3804e1d45984c465d77e71dbec1a37e524acc02"
-    },
-    {
-      "ruta": "/m/deudas",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "c363ba4541cd6df3837470540e7aa3d76f7591ca143b9efd5774819a564f7ae1"
-    },
-    {
-      "ruta": "/patrimonio",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "6a7402265ad8bdc41204c4d30c82af4ecfddd37b66daff74c656aabc6142b110"
-    },
-    {
-      "ruta": "/ingresos",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "4ea11b1884e00e5749e26606771f74e066ed7793d07809bbd6019916076cff88"
-    },
-    {
-      "ruta": "/patrimonio",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "403a6b9146d22fdca747501f6120406c445ac76d503e670f2357f85edb600236"
-    },
-    {
-      "ruta": "/ingresos",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "e069ceab96b94db041b972c3134ba6ca15bbf498e42710cd72ff2d0a2dfc0846"
-    },
-    {
-      "ruta": "/patrimonio/indicadores",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "97462bc13ed7ed17fe3c10b9058921fc2e72f225686b0232dcec21b9422dfd5e"
-    },
-    {
       "ruta": "/gastos",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "449672952e514a68a3670c2ce776e4f12d5a8e910298c2195eff1136db676082"
-    },
-    {
-      "ruta": "/mi-rich-life",
       "tema": "dark",
       "ancho": 768,
-      "sha256_despues": "59f1843ed641361df00bf3ae59a1e3e31ddee8d1ba7db620d66e92e3a4331a14"
-    },
-    {
-      "ruta": "/m/metas",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "6388d2d65f49493d585cd3704c4dfd39f16bbf41de0659df1f5653886b4770cd"
-    },
-    {
-      "ruta": "/m/inversiones",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "a7a9ac3face0c617cb7082e22dd08e4515272cda8b5610cd42f76f3f9f763a3e"
-    },
-    {
-      "ruta": "/m/configurar",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "bc75cecd078425481a06bfc364f4172561bb47e930aaca4f173f6935005b0c97"
-    },
-    {
-      "ruta": "/control-financiero",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "be4bb17fe905826bf9b2e1eb846da1ecddd163e88054486ba75e44c7100dde25"
-    },
-    {
-      "ruta": "/m/indicadores",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "eee002c9cc458f882c2bb82c0715eb7683b6fed6b35e55c31b495c8badd08422"
-    },
-    {
-      "ruta": "/ingresos",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "a089b6be0260413ff82ab8204ad9714dcf4912d54a5eb3c6e8174070bee2d7ea"
-    },
-    {
-      "ruta": "/asistente",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "402e6d0aa0ec1f602f040d64ed6e6641091f6b9a4ad7ba8bbb10c9776c9becd2"
-    },
-    {
-      "ruta": "/mi-rich-life",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "91bd3c6efe90708af275dc64b34e7ec65af6f646920afe2b98514e2aff92aa98"
-    },
-    {
-      "ruta": "/deudas",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "ee1b0e66127b807f3f8fa3342aa145e127251c0b2909eeca48a3c108427d77e7"
-    },
-    {
-      "ruta": "/suscripcion",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "c610d8e1841a855ebcd7179571dfa037f72263ac00a4873e7d4b16f38366e3bc"
-    },
-    {
-      "ruta": "/configurar",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "521e7d2dc0afe9605b5c28e860c96fbe83c3cca0604d816232fbaf4ef0d04d7c"
-    },
-    {
-      "ruta": "/patrimonio",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "5ee9f0e013eb6be8b54edcb238d23c4e927f43158fdd94ff560741a495c580ed"
-    },
-    {
-      "ruta": "/m/indicadores",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "24fa08118e647d0127347b2f8c851369698bee0c39075c0bcca42e27f2ce2596"
-    },
-    {
-      "ruta": "/m/deudas",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "abe8314f9c9f5d57ffc9e2dba4a8715ca910fa42cd07fdd4350317286c925936"
-    },
-    {
-      "ruta": "/m/mis-acciones",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "0205aa712643e0b29bfc38e257b3f1f77a028b2b6cd93c45cdab6b500144a354"
-    },
-    {
-      "ruta": "/m/configurar",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "79db1f7eb6051c3b48266124eb07324d6410e6c309eff4ba2ed8f1cbc2162d19"
-    },
-    {
-      "ruta": "/m/proteccion",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "7f1418c297869bd7d4e236a6782468d8145ed7f4d6a33c992147e953d59a9247"
-    },
-    {
-      "ruta": "/dashboard",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "850ec26a1299b3e5c8db220489aa41cdaf40e103b7acb1a4d0ef0d98c1c70302"
-    },
-    {
-      "ruta": "/m/mi-base-financiera",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "76c935764446d27a4c894957b65f416e0f6ec51b6babd2ee796909db9e504e12"
-    },
-    {
-      "ruta": "/patrimonio/indicadores",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "bfe9dea2e0efd9f2c2ec715553114e28aa119256ffd26b0702a5e3441df83604"
-    },
-    {
-      "ruta": "/configuracion",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "aafcd6e030d593f712c4e1a0a4b1cb72fe65239ef83f7774e32c7037d6a4c320"
-    },
-    {
-      "ruta": "/dashboard",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "80068300a1bb013edecd6136fb70937d562498db1dd11f3780dc9496e1c2fe39"
-    },
-    {
-      "ruta": "/suscripcion",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "24ef02c9f78dd6d10f6ca4c02527f6c3604193f14dfd6346cd01cc0444777fb4"
-    },
-    {
-      "ruta": "/configurar",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "d500113bc925b069a67b966aafa4573afbc7b7859fa54edba2ee9796673baa9c"
-    },
-    {
-      "ruta": "/m/inversiones",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "a43ab6db69efadd36f9049280a9dac8f2092cca83c0e0b5a2c32f39014ab0586"
-    },
-    {
-      "ruta": "/configuracion",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "dfe8cafbd605402754883751a71e59a579eee0f0dbde01cfbe67da0a7f967df5"
+      "sha256_despues": "5da8fadf0dfa94a8fbc35a0c8802f798975f7b58920b6cd8b44eb75ec2029c04"
     },
     {
       "ruta": "/gastos",
       "tema": "light",
       "ancho": 768,
-      "sha256_despues": "4353acbd4a993e556916a51be9bd65e1f1460378f128ceac7d2dbd8ad1d15225"
+      "sha256_despues": "6091492262690ec5cf05a334761d6016d0bc06e6adc52d1e6726c157afec31ca"
     },
     {
       "ruta": "/dashboard",
       "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "6f22add7f1e8d8628ac561b3bd46ad480dfa2a0b1599dab2a4d72e6c80b0984a"
-    },
-    {
-      "ruta": "/m/deudas",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "b714bfaba2f6e63aeb886a1b1a99f95cb9f14696406ae97816e4e9dd3504e9b4"
-    },
-    {
-      "ruta": "/m/gastos",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "0004273ddfe96b8aa36675a8e0f1f881f9853615850a06bf9d083c00a29d14ac"
-    },
-    {
-      "ruta": "/m/metas",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "9befaa338bcfaa7ea37e0b4aeb9b351935064fd5242afe45b63dae16f277196a"
-    },
-    {
-      "ruta": "/m/inversiones",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "a4088886829df6affd8354ba527ccd83486da26909454a5a19798e673801ca86"
-    },
-    {
-      "ruta": "/m",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "ec395b790197260e9a963729f6c437934ae868d608153743982be848e9198848"
-    },
-    {
-      "ruta": "/mis-acciones__tab-decisiones",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "56832f08a2a2e5a82ef3628609f19e989b1f910d2913a9af4adfd0f2b4ebdf3e"
-    },
-    {
-      "ruta": "/asistente",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "16bbbf226e28b09c71a42a7b42f4e595d0c67b2e2fe915af808df2f33c150a5d"
-    },
-    {
-      "ruta": "/control-financiero",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "b95a1804c7a47d5d131c5659f8ac0823420f9989e2e8cf43b4797c18996f589a"
-    },
-    {
-      "ruta": "/transacciones",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "785db012553964b536ffb68064078520f9e80f2b1127efcf600c34bbbb810ddd"
-    },
-    {
-      "ruta": "/patrimonio/proteccion",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "8ee32e623d4ba72cb3c6edd285bb42ee4d777766713c0fcb781b40a744e255e6"
-    },
-    {
-      "ruta": "/patrimonio",
-      "tema": "dark",
       "ancho": 1280,
-      "sha256_despues": "f9de7587f71cb2b4f8d6b1af03d55494428ad481ab885b5e8d8532cc4b1861ea"
-    },
-    {
-      "ruta": "/deudas",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "0ba7874afca436f730e913ac70389d008b9f94d721e69dd77f0bf9c8ad2262ec"
-    },
-    {
-      "ruta": "/m/ingresos",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "e0c21a82a99fc4cc8716bfe387b334fef04af62a8b67544c6377e038a98755b5"
-    },
-    {
-      "ruta": "/ingresos",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "63154009552928592399d429b3345dea10720da5dee3b16f4d61f8a714958c9e"
-    },
-    {
-      "ruta": "/m/patrimonio",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "55769db2b2bda1fe02c0617ce8379b80b1e1f969c4e2dc9ec113e8ca8f5d87d0"
-    },
-    {
-      "ruta": "/mis-acciones__tab-progreso",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "b23fac89ebb1f8a8f770ad9a8c268fd1007b50a9a3ad0f37902161066f4fddf0"
-    },
-    {
-      "ruta": "/m/perfil",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "47dfc74be814ef1b7a1e57da258c982ba0944f752db548d08c36215501ed8d4c"
+      "sha256_despues": "c919af1a9ca464c724ebf8b2f040b49f2187a85897faf2db22a75dd67ff3b7af"
     },
     {
       "ruta": "/dashboard",
       "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "cb9d13588e21d74e853f68b4d7cd97120b92d4a5883aa01fcd7c4dd5f71cb063"
-    },
-    {
-      "ruta": "/mi-perfil-financiero",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "4291c59428f3b02e1ed09cd3d66203f07f89e86e687c093b11b9c8c2cf28c168"
+      "ancho": 1280,
+      "sha256_despues": "6c12be90c88a092e737a22ae5f1610e2b35f54951d1d779f722529b697e678e0"
     },
     {
       "ruta": "/gastos",
       "tema": "dark",
       "ancho": 1280,
-      "sha256_despues": "c814bfb1abb2a7906368160603bc6cc37892065791a8c02cc3e7e476344f21ca"
+      "sha256_despues": "ba2b3e21239c3b3593dbe14d7b5a5d323583635ba900b10cb69ccc0363e87e70"
+    },
+    {
+      "ruta": "/gastos",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "6e5ac3fa54c7c7c6df3160300c9fd13ce80fe2094b8c6fb3b4563cb4361a3de3"
+    },
+    {
+      "ruta": "/dashboard",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "b2b986e903338be67df021a4f29d313f230043eda646f0d0943b8c4887732b71"
+    },
+    {
+      "ruta": "/dashboard",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "3290bdcb97c8d9b3eda209f82167aadde01e2b0a2ee11edc992c288870a1a3de"
+    },
+    {
+      "ruta": "/gastos",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "3ea9f3c4dfc4d7db46305a567727b626b4cc575fe34d54a9e233e78eb9b1c9fd"
+    },
+    {
+      "ruta": "/gastos",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "30f5ca0a841ae51adc6a2dc38f76fcf0c725f5979762a40ed19e9a7dc35649c4"
+    },
+    {
+      "ruta": "/dashboard",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "13fbf09b0e114d98042a022eceabdb659ffc37a332f21f456a4bba51d797f261"
+    },
+    {
+      "ruta": "/dashboard",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "e55b455278a1f9e35f6f4187fe165b6f999ac8324c09ed82735b9c400981572c"
+    },
+    {
+      "ruta": "/transacciones",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "d354268a386c8d2c2093b0e5bf577f343ddcd01d33f5b7e7200ad737aeda96df"
     },
     {
       "ruta": "/m/transacciones",
       "tema": "light",
       "ancho": 768,
-      "sha256_despues": "d474957bd8d9515d33f3b58dd7bca29ba7cb893b2266eb0acac6bd41d7c6defb"
+      "sha256_despues": "2a7372bfad1c03ca60dcbcf54d2e3d9cab3429beb3df41abc9110c7608a91ec5"
     },
     {
-      "ruta": "/m/metas",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "02fb0e400c864d094841546548d5c55c1f7239bc3eded95211f7f7f3fb50ebc0"
-    },
-    {
-      "ruta": "/patrimonio/indicadores",
-      "tema": "dark",
+      "ruta": "/transacciones",
+      "tema": "light",
       "ancho": 768,
-      "sha256_despues": "a595f757fa5e8a86bb3a9d2233142bc97fc53ee0893e55576790443331ff2338"
+      "sha256_despues": "c2b03f7b783b5ca23b9ece79018150d32c7438ed5a5de77030abc4036169347c"
     },
     {
-      "ruta": "/m/configurar",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "57e3fb031a88ffd0d33aff233e127c9f7c3bc62832e8f964c3666770ade4bdbe"
-    },
-    {
-      "ruta": "/m/proteccion",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "eb83786129553e4d16cdb53762f69b6fe390e2b4edaf29400ebce5b44e95e392"
-    },
-    {
-      "ruta": "/m/indicadores",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "84156250e64660ecbb7f53dddd3eed3b5c5aeacb0abc27fd6a884cebefcefaaa"
-    },
-    {
-      "ruta": "/mi-rich-life",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "9e20695793b486d3fddf946d0f7fdc0fa2759bdd8a9abd336a42d63d5f066238"
-    },
-    {
-      "ruta": "/asistente",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "c8f696e179f24d94a034c675d0f073c1920ac489ff5b5ac573041a63de4fcfe1"
-    },
-    {
-      "ruta": "/mi-perfil-financiero",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "d6cb48a0d36defbf2383137953f05fca7de4dd8b7f1b2657752cfc6bcd742074"
-    },
-    {
-      "ruta": "/mis-acciones",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "f94325c5d306b1f762b9903493c92379b26be493df3acad45e32dfd029c87b8f"
-    },
-    {
-      "ruta": "/patrimonio/proteccion",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "05e58427d5a801ff9b8f9c609abd3c3456af49c56728f29be01d60beccf81190"
-    },
-    {
-      "ruta": "/m/mi-base-financiera",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "ef15ba32ffd25f36d8dc3c1812df7a4678af08e0c81f6817d0be6756108aea56"
-    },
-    {
-      "ruta": "/control-financiero",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "e2a17448b7eadcb4585509f7e27c0c06736ac238e9d1c0e0b028df51a4337915"
-    },
-    {
-      "ruta": "/gastos",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "d54b2570ab000ffdcf824dd087f07d0cd9d46f5700356585b4f79bf5755115eb"
-    },
-    {
-      "ruta": "/patrimonio/indicadores",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "0bbb8dc8b072fe3d07277ebc411c232f7e7a94c54ff2a82a0e7bc7929a171e29"
-    },
-    {
-      "ruta": "/gastos",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "b7519d08bec4e8439ed18db04ae0b44e7fee1eaf6017be86df0968819b04ba78"
-    },
-    {
-      "ruta": "/m/ingresos",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "e976f2ffb8064081fadb875474b413bb30fd85788ae26f87c48ec8fd584f4b88"
-    },
-    {
-      "ruta": "/mi-rich-life",
+      "ruta": "/transacciones",
       "tema": "dark",
       "ancho": 1280,
-      "sha256_despues": "1ef04fc191d751c5d2f8ef6d348b4afeec62aa5fd49eaf015d5e99a87cb4fc98"
-    },
-    {
-      "ruta": "/m",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "75ac3dd0ed7300ceee970c768e9d1932c776b6c9feb10547ec3b9be326d0b15a"
-    },
-    {
-      "ruta": "/m/inversiones",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "f831a8b33644221f98814eb429dc85ef931f6259b6f9e9db2751bc72ce599b89"
-    },
-    {
-      "ruta": "/m/gastos",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "96d01b7841a541ba7e176092f58b890b7ac0d1be9841376c6390aae62f446839"
-    },
-    {
-      "ruta": "/mis-acciones__tab-progreso",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "5a81776dcdaa1027f952737194896337c0c8e6aab933586bb167e92267c858a3"
-    },
-    {
-      "ruta": "/m/patrimonio",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "35a0130c98e08eb26ed5b352e2cf7e4aa291892b27a6b121c2391a534cbeb14a"
-    },
-    {
-      "ruta": "/deudas",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "d29954ddfff66b48d538be6d9dd87ff170fc3390d9ab37761546066b562216da"
-    },
-    {
-      "ruta": "/transacciones",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "1e948bf0bd57fde8274cee688163ffe0d84fe50d02a4d7a6488ab1247b4840c1"
-    },
-    {
-      "ruta": "/m/gastos",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "89d874779ce03e04f70b4da292def0a893d462e1d71df5418cfb310fc40778fe"
-    },
-    {
-      "ruta": "/control-financiero",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "2473e405964dc5cb19c21cd9ef11e10b05c0b42864776786bcff381ccc8cae95"
-    },
-    {
-      "ruta": "/patrimonio",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "7961dfa739fc5858fe8634868158764541199f75fdfb8edfcb148539bb6dcd69"
-    },
-    {
-      "ruta": "/m/proteccion",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "16b199d01460b87cfcbb0e7343c51b8287f6b22ea13b802291c5355447d3ac59"
-    },
-    {
-      "ruta": "/patrimonio/proteccion",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "12d357cb7a70277d0b0a2d791d85d695203c59c3594aba25939acddd497f5855"
-    },
-    {
-      "ruta": "/mis-acciones__tab-decisiones",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "fe5701fb36daa39cb5be8d9301eff6ae23b8936db307700e8e5d6d793d3ccdcb"
-    },
-    {
-      "ruta": "/m/perfil",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "d617edc67b2de225478acd140583e2c065a21e949426871d01be1f6a0e63b286"
-    },
-    {
-      "ruta": "/m/transacciones",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "d55e16469daf2ff2513e6db3ba0fbef5e938615979e072c92c29a960695c44e9"
-    },
-    {
-      "ruta": "/control-financiero",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "4e4c0588876c8ba8cc6ee061144ad1319845e1a1e5eb022c31fcc89a129f8df0"
-    },
-    {
-      "ruta": "/mis-acciones__tab-decisiones",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "ef4b162d48151d7c072ad76f3f4c2fcb2a556bf05eb5b078682718265fefe2e2"
-    },
-    {
-      "ruta": "/m",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "8aebfc6271af7922e7ef4e12fd6c82758f236f4e4d4ed4a2006a1dc22dd4c7bc"
-    },
-    {
-      "ruta": "/mi-rich-life",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "0b21612bb354117799fe3b5c58ec55f74701f86f08cf8adf49c29aa00657e434"
-    },
-    {
-      "ruta": "/ingresos",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "d8778d3ec1aa2ca41eca3e290419f2dcb0e58cc19d597e007543a47df7040610"
-    },
-    {
-      "ruta": "/mis-acciones",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "d02380b07d8b0fc2bec5dd06bf4074ef4c40e68a24f9416cafb47603d3afa484"
-    },
-    {
-      "ruta": "/gastos",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "b8a1739e1f28fdb2661d9188b92939e43133a44fe1df33be74e498723a75ad1d"
-    },
-    {
-      "ruta": "/asistente",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "857bb0d3e09479326a5b97b43d5a8fbe812cd65b3951feee3e71e013c7a2119e"
-    },
-    {
-      "ruta": "/transacciones",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "0fb8feff7b38fc92f3864229607818e6c1b7e64d5f5a2a93398a9a373a5baea1"
-    },
-    {
-      "ruta": "/deudas",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "2658f02d0c8555f35f892362d65131ee4c60a228192ee15edb53204ad281beb1"
-    },
-    {
-      "ruta": "/patrimonio/proteccion",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "4ddc32012517dfb8be662c35b9eb62ce3555caed9e2466f97b9d0c2fc4cf3ee8"
-    },
-    {
-      "ruta": "/patrimonio/indicadores",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "f0a07403d23aecc679f6cb64a03317f191a69d317b50d7d6dd8409a48a8ee136"
-    },
-    {
-      "ruta": "/m/perfil",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "042f200021d641bfe03c1491e3ee8222c93e71178a413c4124a2ead253a79d99"
-    },
-    {
-      "ruta": "/mis-acciones__tab-progreso",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "871013939bd464241a6a040a90fcefdfe87243a6e2f783b6fd200e8ce6c01827"
-    },
-    {
-      "ruta": "/m/mi-base-financiera",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "96b71b78d887511069e2c621ee752e567737ec893c65835b1497d9adba1c2362"
-    },
-    {
-      "ruta": "/m/ingresos",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "2a05ceebd350234f9f666788359e7f1345fbb882d845c994944f9d3d49be8986"
-    },
-    {
-      "ruta": "/m/patrimonio",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "fd32d41d194a53751bde25de72d5446e8cf2d158acbeab533fadbc5d63210279"
-    },
-    {
-      "ruta": "/dashboard",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "c6431a2d57c7f31e746dda797a17bafa2be3d6c4d9e47ffc2117f11a366020f3"
-    },
-    {
-      "ruta": "/m/mis-acciones",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "a3805a34d0acebb4b3a4fe261ff784b95120a450495213141948657e6bd44159"
-    },
-    {
-      "ruta": "/mis-acciones__tab-progreso",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "ff0f51af939b037b561c134e1b3b6d14ec166a92a4de33df602b2e9000052b7b"
-    },
-    {
-      "ruta": "/m/ingresos",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "4c7bcebe2da1f8c12d23d857e9a1d2ddcf035eddd5d773745c470a37e5702f2f"
-    },
-    {
-      "ruta": "/m/perfil",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "9000fd68c8b412d27511679240127079c967b57d94878cd3e3f4933625c3a923"
-    },
-    {
-      "ruta": "/m/gastos",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "786890a358c2d272c6003181260d031717b6b1ae295bcfb52a09ac98ac97cd50"
-    },
-    {
-      "ruta": "/deudas",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "a32d3181109a440b9126df08d640af6008c5da24646bfa66f4b0a5400e433eed"
-    },
-    {
-      "ruta": "/mis-acciones__tab-decisiones",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "5e11bd9478edc8ad2260c79b5f558d08f0e8ef3007995db97ce259b094c22de8"
-    },
-    {
-      "ruta": "/m/mis-acciones",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "63f15ee8534bc48ebb7aa1a06f2effff9d4045dfc619446d8d636dc66f5d586f"
-    },
-    {
-      "ruta": "/transacciones",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "371779addbedccc11e3e05157b15465b1f09c39947472268b165d186ec5ae9dc"
-    },
-    {
-      "ruta": "/m",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "8da017d40d6ced2496cd6b2e6cb5e74262146d7b930b47d4c5f8a23b39384d40"
-    },
-    {
-      "ruta": "/patrimonio",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "963880720c616f8051f12bac2c2d652870c17de1f4877300a15f81055593dac7"
-    },
-    {
-      "ruta": "/m/patrimonio",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "c4d2b5aa9e2c6ed0965a4a2611c5cc6efedadbe2feab1dc331546f7ba0760e77"
-    },
-    {
-      "ruta": "/m/transacciones",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "354f3ab9f3f6c514b10c3b43b496b87bd4f1964d672eb2e9d202fd059abfe83c"
+      "sha256_despues": "019314832452181c5a4e1514ca6b809a1d679d9fbf3c308f9ee2f37039c93dc2"
     },
     {
       "ruta": "/m/transacciones",
       "tema": "dark",
       "ancho": 768,
-      "sha256_despues": "d6b170cbbc3824ef1725a1f2e3971d9986a38ef9f8992d4a697805293dd3a4ea"
+      "sha256_despues": "7ee6327d8e2fbee58fa74364d7b4c999c5b8f8e3ac1cc3758d4f6384310e9434"
     },
     {
-      "ruta": "/m/proteccion",
+      "ruta": "/transacciones",
       "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "87414e859bdc412563a321c97d43336377335b888b5b8e27c89738422eb610a5"
+      "ancho": 768,
+      "sha256_despues": "d58238c3b60fcd4574f8f06b5b94b130c429d1c6ab3e477021c1a85c2bba5951"
     },
     {
-      "ruta": "/ingresos",
+      "ruta": "/m/transacciones",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "84a3a0b0a09d1fd06cb78e1b3b48eebe78850587aac228a74a825c82ee09bcbd"
+    },
+    {
+      "ruta": "/m/transacciones",
       "tema": "dark",
       "ancho": 390,
-      "sha256_despues": "cb631a00cbbd9e4f1c96365f2ccc062878a55d5659a4cc35e91d00e55d548a19"
+      "sha256_despues": "9f092f7b34b50fc0d240bc9fc9e31d84e3551d435e70982a655ab095693798ac"
+    },
+    {
+      "ruta": "/m",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "8780c514d8069f3baf5a50607f06320817041bdae9c60c1c3e046854147101d6"
+    },
+    {
+      "ruta": "/m",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "db7881ffb5a1b2d093e0b83147592941439a1904973352318797bb3de223562c"
+    },
+    {
+      "ruta": "/m",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "4e2d0adebe1a46b654696a5c4187284a9b7b109900938f9c0fbe248554f23266"
+    },
+    {
+      "ruta": "/m",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "b818758eeb76fea775d0b962958e5f765031e85c5d1b5579b343cd0160a58921"
     }
   ]
 }
