@@ -104,6 +104,34 @@ export async function listBudgetItems(period: Period, ctx?: AuthContext): Promis
   return items;
 }
 
+/**
+ * Las líneas de INGRESO de un tramo de meses (los dos extremos incluidos), en una sola consulta.
+ *
+ * Existe para leer historia por fuente —qué trajo cada una, mes a mes— sin pedir el presupuesto
+ * doce veces. No hidrata el ancla de las plantillas (`nextDate`): quien lee historia no la usa.
+ */
+export async function listIncomeLinesBetween(
+  desde: Period,
+  hasta: Period,
+  ctx?: AuthContext,
+): Promise<BudgetItem[]> {
+  const { db: supabase, userId } = await resolveAuth(ctx);
+  const memberIds = await householdMemberIds(supabase, userId);
+  const { data } = await supabase
+    .from("budget_items")
+    .select("*")
+    .in("user_id", memberIds)
+    .eq("type", "income")
+    .gte("period_year", desde.year)
+    .lte("period_year", hasta.year);
+  const indice = (y: number, m: number) => y * 12 + m;
+  const [a, b] = [indice(desde.year, desde.month), indice(hasta.year, hasta.month)];
+  return (data ?? []).map(rowToBudgetItem).filter((it) => {
+    const i = indice(it.periodYear, it.periodMonth);
+    return i >= a && i <= b;
+  });
+}
+
 export async function createBudgetItem(input: BudgetItemInput, ctx?: AuthContext): Promise<void> {
   const { db: supabase, userId } = await resolveAuth(ctx);
   // household: las líneas manuales comparten hogar igual que las derivadas.

@@ -129,3 +129,20 @@ export {
   type AutoMerged,
   type DuplicateHint,
 } from "@/modules/financial-base/services/reconcile-service";
+// Ingresos, leídos (F4 · Ingresos): motor puro y su servicio de solo lectura.
+export {
+  leerIngresos,
+  estadoDeFuente,
+  estabilidadDe,
+  INGRESO,
+} from "./engine/ingresos-inteligencia";
+export type {
+  FuenteDeIngreso,
+  FuenteLeida,
+  MesDeIngreso,
+  EstadoDeFuente,
+  NivelDeEstabilidad,
+  InteligenciaDeIngreso,
+} from "./engine/ingresos-inteligencia";
+export { getInteligenciaDeIngreso } from "./services/ingresos-inteligencia-service";
+export type { IngresosDelMes } from "./services/ingresos-inteligencia-service";
