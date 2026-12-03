@@ -1,29 +1,63 @@
 import Link from "next/link";
-import { DonutChart, type DonutDatum } from "@/components/charts/lazy";
+import type { ReactNode } from "react";
+import { DonutChart, PremiumLineChart, type DonutDatum } from "@/components/charts/lazy";
 import {
   ChartFrame,
   LeyendaDona,
+  LeyendaSeries,
   describirDona,
+  describirGrafico,
   filasLeyenda,
+  tablaDeDatos,
   tablaDona,
 } from "@/components/charts/core";
+import type { SerieDef } from "@/components/charts/core";
+import { KpiHero } from "@/components/kpi/kpi-hero";
+import { HelpTip } from "@/components/shared/help-tip";
 import { Icon } from "@/components/ui/icon";
 import { AgentMark } from "@/components/ui/agent-mark";
 import { formatMoney, formatCompact, formatPercent } from "@/lib/format";
 import { EXPENSE_NATURES, NATURE_COLOR } from "@/modules/financial-base/constants";
-import type { BaseSummary, HealthScore, ExpenseNature } from "@/modules/financial-base";
-import type { DashboardInsights } from "@/modules/dashboard/engine/insights";
-import type { PanelVM, NorteVM, PillarVM } from "@/modules/dashboard/engine/pillars";
+import type {
+  BaseSummary,
+  ExpenseNature,
+  HealthScore,
+  LibreParaGastar,
+} from "@/modules/financial-base";
+import type { DashboardKpis } from "@/modules/dashboard/engine/kpis";
+import type { PanelVM, NorteVM } from "@/modules/dashboard/engine/pillars";
+import {
+  contextoDeHoy,
+  titularDeHoy,
+  type TarjetaContextoHoy,
+  type TitularHoyVM,
+} from "@/modules/dashboard/engine/home-v2";
 
 const NATURE_LABEL = Object.fromEntries(EXPENSE_NATURES.map((n) => [n.value, n.label]));
 
+/**
+ * Hoy · Panel (Home v2). Seis franjas con jerarquía, en este orden:
+ *
+ *   1 · Titular    — libre para gastar este mes + el ritmo del mes
+ *   2 · Contexto   — patrimonio neto · flujo del mes · compromisos
+ *   3 · Acción     — la próxima mejor decisión, una sola
+ *   4 · Señales    — lo que cambió y pide atención (la campana)
+ *   5 · Viaje      — libertad financiera y salud
+ *   6 · Registro   — las puertas para anotar lo que pasó
+ *
+ * Lo que salió de acá vive a un clic: los cuatro pilares son las pantallas de su núcleo y las
+ * perspectivas genéricas se retiraron. El criterio: el panel muestra lo que cambia cada día y lo
+ * que exige una decisión.
+ */
 export function DashboardView({
   name,
   summary,
   currency,
   health,
-  insights,
   panel,
+  kpis,
+  libre,
+  senales,
   demo = false,
   showGreeting = true,
 }: {
@@ -31,8 +65,12 @@ export function DashboardView({
   summary: BaseSummary;
   currency: string;
   health: HealthScore;
-  insights: DashboardInsights;
   panel: PanelVM;
+  kpis: DashboardKpis;
+  /** `null` = no se pudo calcular: el titular lo dice en vez de inventar un número. */
+  libre: LibreParaGastar | null;
+  /** La franja de señales la arma la página (es de servidor y lleva su server action). */
+  senales?: ReactNode;
   demo?: boolean;
   /** El saludo "Hola {name}" puede renderizarse fuera (a nivel de página) para reordenar. */
   showGreeting?: boolean;
@@ -45,9 +83,14 @@ export function DashboardView({
       value,
       color: NATURE_COLOR[nature] ?? "var(--muted-2)",
     }));
+  const fmt = (n: number) => formatMoney(n, currency);
+  const titular = titularDeHoy(libre, kpis, fmt);
+  const contexto = contextoDeHoy(libre, kpis, fmt);
 
   return (
-    <div className="grid">
+    // `data-hoy-panel` no pinta nada: es el ancla de `tests/a11y/home-v2.spec.ts`, que afirma la
+    // jerarquía de ESTA pantalla sin enredarse con la barra superior ni el menú.
+    <div className="grid" data-hoy-panel>
       {showGreeting ? (
         <div>
           <h2 className="greet">
@@ -64,17 +107,28 @@ export function DashboardView({
         </div>
       ) : null}
 
-      {/* ① NORTE: ¿más rico o más pobre? + libertad + próxima mejor decisión */}
-      <NorteBand norte={panel.norte} currency={currency} />
+      {/* 1 · Titular */}
+      <TitularHoy titular={titular} currency={currency} />
 
-      {/* ② Los 4 pilares (cada uno con su lectura My Agent C+) */}
-      <section className="dash-pillars">
-        {panel.pillars.map((p) => (
-          <PillarCard key={p.key} pillar={p} />
+      {/* 2 · Contexto */}
+      <section className="hoy-contexto" aria-label="Contexto del mes">
+        {contexto.map((t) => (
+          <TarjetaContexto key={t.clave} tarjeta={t} />
         ))}
       </section>
 
-      {/* ③ Salud financiera + Composición de gastos (reusados) */}
+      {/* 3 · Acción */}
+      <AccionHoy norte={panel.norte} />
+
+      {/* 4 · Señales */}
+      {senales}
+
+      {/* 5 · Viaje */}
+      <ViajeHoy norte={panel.norte} />
+
+      {/* Salud + composición: todavía acá, y a propósito. Su destino es Hoy · Progreso (salud) y
+          Flujo · Gastos (composición), que llegan con sus propias entregas; sacarlas antes sería
+          quitarle a alguien una lectura que hoy usa sin darle dónde encontrarla. */}
       <section className="dash-split">
         <HealthCard health={health} etiqueta={summary.indicadoresDe.etiqueta} />
         <CompositionCard
@@ -84,120 +138,175 @@ export function DashboardView({
         />
       </section>
 
-      {/* ④ Perspectivas de My Agent C+ (reusadas) */}
-      <PerspectivesCard insights={insights} />
+      {/* 6 · Registro */}
+      <RegistroHoy />
     </div>
   );
 }
 
-function NorteBand({ norte, currency }: { norte: NorteVM; currency: string }) {
-  const up = norte.trend === "mas_rico";
-  const down = norte.trend === "mas_pobre";
-  const color = up ? "var(--pos)" : down ? "var(--neg)" : "var(--muted)";
-  const bg = up ? "var(--pos-soft)" : down ? "var(--neg-soft)" : "var(--chip)";
+const SERIES_RITMO: SerieDef[] = [
+  { clave: "Real", etiqueta: "Real", color: "var(--chart-1)", marca: "linea" },
+  { clave: "Ideal", etiqueta: "Ideal", color: "var(--muted-2)", marca: "linea", guion: true },
+];
+
+const CLASE_TONO = { pos: "up", neg: "down", aviso: "warn", neutro: "flat" } as const;
+
+function TitularHoy({ titular, currency }: { titular: TitularHoyVM | null; currency: string }) {
+  const fmt = (n: number) => formatMoney(n, currency);
+
+  if (!titular) {
+    return (
+      <section className="card card-pad hoy-titular">
+        <KpiHero
+          etiqueta="Libre para gastar este mes"
+          valor={0}
+          moneda={currency}
+          error="No se pudo calcular ahora. Tus datos están bien: volvé a cargar en un momento."
+        />
+      </section>
+    );
+  }
+
+  const hayRitmo = titular.ritmo.length >= 2;
 
   return (
-    <section className="dash-norte">
-      <div className="norte-cell">
-        <div className="label">Tendencia patrimonial</div>
-        <span className="trend-pill" style={{ color, background: bg, marginTop: 10 }}>
-          <svg
-            viewBox="0 0 24 24"
-            width="13"
-            height="13"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+    <section className={`card card-pad hoy-titular${hayRitmo ? " con-ritmo" : ""}`}>
+      <div className="hoy-titular-cifra">
+        <KpiHero etiqueta={titular.etiqueta} valor={titular.valor} moneda={titular.moneda} />
+        <p className="hoy-veredicto">
+          <span className={`delta ${CLASE_TONO[titular.tono]}`}>{titular.frase}</span>
+        </p>
+        {titular.nota ? <p className="hoy-nota">{titular.nota}</p> : null}
+        <div className="hoy-titular-pie">
+          {titular.formula ? (
+            <HelpTip
+              label="Cómo se calcula"
+              text={
+                <>
+                  Ingreso esperado del mes ({fmt(titular.formula.ingreso)}) menos lo gastado a hoy (
+                  {fmt(titular.formula.gasto)}) menos lo comprometido que falta pagar (
+                  {fmt(titular.formula.compromisos)}). Es un límite, no una meta: lo que no gastes
+                  queda para tus planes.
+                </>
+              }
+            />
+          ) : null}
+          <Link
+            href={titular.modo === "flujo" ? "/mi-base-financiera" : "/gastos"}
+            className="hoy-enlace"
           >
-            <path d={down ? "m6 9 6 6 6-6" : "m6 15 6-6 6 6"} />
-          </svg>
-          {norte.trendLabel}
-        </span>
-        {norte.velocity != null ? (
-          <div className="num-xl" style={{ fontSize: 28, marginTop: 14, color }}>
-            {norte.velocity >= 0 ? "+" : "−"}
-            {formatMoney(Math.abs(norte.velocity), currency)}
-          </div>
-        ) : null}
-        <p className="muted" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 1.5 }}>
-          {norte.velocityText}
-        </p>
+            {titular.modo === "flujo" ? "Repartir el presupuesto →" : "Ver mis gastos →"}
+          </Link>
+        </div>
       </div>
 
-      <div className="norte-cell">
-        <div className="label">Libertad financiera</div>
-        {/* `null` = la fuente no cargó. Pintar "0%" ahí era afirmar que no hay ingreso
-            pasivo cuando lo que pasó es que no se pudo leer. */}
-        <div className="num-xl" style={{ fontSize: 28, marginTop: 12 }}>
-          {norte.freedomPct === null ? "—" : formatPercent(norte.freedomPct)}
+      {hayRitmo ? (
+        <div className="hoy-titular-ritmo">
+          <ChartFrame
+            titulo="Ritmo del mes"
+            subtitulo={`gasto acumulado · día ${titular.hoy}`}
+            alto={200}
+            estado="datos"
+            descripcion={describirGrafico({
+              titulo: "Gasto acumulado real del mes frente al ritmo ideal",
+              serie: titular.ritmo
+                .filter((p) => p.Real !== undefined)
+                .map((p) => ({ x: p.x, y: p.Real ?? null })),
+              formato: fmt,
+            })}
+            tabla={tablaDeDatos(titular.ritmo, SERIES_RITMO, fmt, "Día")}
+            leyenda={<LeyendaSeries series={SERIES_RITMO} />}
+          >
+            <PremiumLineChart
+              data={titular.ritmo}
+              xKey="x"
+              currency={currency}
+              series={SERIES_RITMO.map((s) => ({
+                key: s.clave,
+                label: s.etiqueta,
+                color: s.color,
+                dashed: s.guion,
+              }))}
+            />
+          </ChartFrame>
         </div>
-        <div className="freedom-bar">
-          <div
-            className="freedom-fill"
-            style={{ width: `${Math.min((norte.freedomPct ?? 0) * 100, 100)}%` }}
-          />
-        </div>
-        <p className="muted" style={{ fontSize: 11.5, marginTop: 9, lineHeight: 1.5 }}>
-          {norte.freedomText}
-        </p>
-      </div>
-
-      <div className="norte-cell norte-nba">
-        <div className="row" style={{ gap: 9, marginBottom: 10 }}>
-          <span className="nba-spark">
-            <AgentMark />
-          </span>
-          <div>
-            <div className="nba-title">Tu próxima mejor decisión</div>
-            <div className="muted" style={{ fontSize: 10.5 }}>
-              My Agent C+ · prioridad #1
-            </div>
-          </div>
-        </div>
-        <p className="muted" style={{ fontSize: 12.5, lineHeight: 1.5, margin: 0 }}>
-          {norte.nextBestAction}
-        </p>
-        {/* El panel dice cuál es; el orden completo, el porqué y qué hacer con ella viven en
-            Mis acciones. El texto de arriba no cambia: cambia adónde lleva. */}
-        <Link href="/mis-acciones" className="nba-link">
-          Ver mis acciones →
-        </Link>
-      </div>
+      ) : null}
     </section>
   );
 }
 
-function PillarCard({ pillar: p }: { pillar: PillarVM }) {
+function TarjetaContexto({ tarjeta: t }: { tarjeta: TarjetaContextoHoy }) {
   return (
-    <Link href={p.href} className="card pillar">
-      <div className="row" style={{ gap: 9 }}>
-        <span className="pillar-ic" style={{ background: p.soft, color: p.accent }}>
-          <Icon name={p.icon} width={2} />
-        </span>
-        <span className="label">{p.label}</span>
-      </div>
-      <div
-        className="num-xl"
-        style={{ fontSize: 26, marginTop: 12, color: p.sinDato ? "var(--muted)" : undefined }}
-      >
-        {p.value}
-      </div>
-      <div className="muted" style={{ fontSize: 11.5, marginTop: 7 }}>
-        {p.meta}
-      </div>
-      <div className="bar-track" style={{ marginTop: 12 }}>
-        <div className="bar-fill" style={{ width: `${p.ratio * 100}%`, background: p.barColor }} />
-      </div>
-      <div className="ai-read">
-        <span className="ai-dot">
-          <AgentMark />
-        </span>
-        <p>{p.ai}</p>
-      </div>
+    <Link href={t.href} className="card card-pad hoy-ctx">
+      <span className="label">{t.etiqueta}</span>
+      <span className={`hoy-ctx-valor tono-${t.tono}`}>{t.valor}</span>
+      <span className="hoy-ctx-detalle">{t.detalle}</span>
     </Link>
+  );
+}
+
+function AccionHoy({ norte }: { norte: NorteVM }) {
+  return (
+    <section className="card card-pad hoy-accion">
+      <span className="nba-spark">
+        <AgentMark />
+      </span>
+      <div className="hoy-accion-texto">
+        <div className="hoy-accion-titulo">Tu próxima mejor decisión</div>
+        <p className="hoy-accion-cuerpo">{norte.nextBestAction}</p>
+      </div>
+      {/* El panel dice cuál es; el orden completo, el porqué y qué hacer con ella viven en
+          Mis acciones. */}
+      <Link href="/mis-acciones" className="btn btn-primary hoy-accion-ir">
+        Ver mis acciones
+      </Link>
+    </section>
+  );
+}
+
+function ViajeHoy({ norte }: { norte: NorteVM }) {
+  return (
+    <section className="card card-pad">
+      <div className="row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
+        <div className="card-title">Tu camino a la libertad financiera</div>
+        <HelpTip text="Qué parte de tus gastos ya cubre tu ingreso pasivo. Al llegar a 100 %, tus inversiones pagan tu vida." />
+      </div>
+      {/* `null` = la fuente no cargó. Pintar «0 %» ahí sería afirmar que no hay ingreso pasivo
+          cuando lo que pasó es que no se pudo leer. */}
+      <div className="num-xl" style={{ fontSize: 28, marginTop: 8 }}>
+        {norte.freedomPct === null ? "—" : formatPercent(norte.freedomPct)}
+      </div>
+      <div className="freedom-bar">
+        <div
+          className="freedom-fill"
+          style={{ width: `${Math.min((norte.freedomPct ?? 0) * 100, 100)}%` }}
+        />
+      </div>
+      <p className="muted" style={{ fontSize: 12.5, marginTop: 10, lineHeight: 1.5 }}>
+        {norte.freedomText}
+      </p>
+      <Link href="/mis-acciones?tab=progreso" className="hoy-enlace">
+        Ver mi progreso →
+      </Link>
+    </section>
+  );
+}
+
+function RegistroHoy() {
+  return (
+    <nav className="hoy-registro" aria-label="Registrar">
+      <Link href="/gastos" className="btn btn-secondary">
+        <Icon name="plus" width={2.2} />
+        Registrar un gasto
+      </Link>
+      <Link href="/ingresos" className="btn btn-secondary">
+        <Icon name="plus" width={2.2} />
+        Registrar un ingreso
+      </Link>
+      <Link href="/transacciones" className="btn btn-secondary">
+        Revisar movimientos
+      </Link>
+    </nav>
   );
 }
 
@@ -243,7 +352,10 @@ function HealthCard({ health, etiqueta }: { health: HealthScore; etiqueta?: stri
           </svg>
           <div className="ring-center">
             <div>
-              <div className="num-xl" style={{ fontSize: 40 }}>
+              {/* 28 y no 40: el panel tiene UNA cifra grande, la del titular (42 px; 34 en pantallas
+                  estrechas). Con 40 acá, a 390 px el puntaje de salud era más grande que el
+                  titular. Lo custodia `tests/a11y/home-v2.spec.ts`. */}
+              <div className="num-xl" style={{ fontSize: 28 }}>
                 {health.score}
               </div>
               <div
@@ -351,52 +463,6 @@ function CompositionCard({
           centerSub="presupuesto"
         />
       </ChartFrame>
-    </div>
-  );
-}
-
-function PerspectivesCard({ insights }: { insights: DashboardInsights }) {
-  if (insights.insights.length === 0) return null;
-  return (
-    <div className="card card-pad">
-      <div className="row" style={{ justifyContent: "space-between", marginBottom: 8 }}>
-        <div className="card-title">Perspectivas de My Agent C+</div>
-        <span className="chip-ai">My Agent C+</span>
-      </div>
-      {insights.insights.map((i, idx) => (
-        <div
-          key={idx}
-          style={{
-            display: "flex",
-            gap: 11,
-            padding: "13px 0",
-            borderTop: idx === 0 ? "none" : "1px solid var(--border)",
-          }}
-        >
-          <span
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: 8,
-              display: "grid",
-              placeItems: "center",
-              background: "var(--accent)",
-              color: "#fff",
-              flex: "none",
-            }}
-          >
-            <AgentMark />
-          </span>
-          <div>
-            <div style={{ fontSize: 13.5, fontWeight: 600, fontFamily: "var(--font-display)" }}>
-              {i.h}
-            </div>
-            <div className="muted" style={{ fontSize: 12.5, marginTop: 3, lineHeight: 1.5 }}>
-              {i.d}
-            </div>
-          </div>
-        </div>
-      ))}
     </div>
   );
 }
