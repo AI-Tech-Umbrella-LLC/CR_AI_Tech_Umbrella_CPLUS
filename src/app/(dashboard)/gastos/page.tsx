@@ -11,6 +11,8 @@ import { userToday } from "@/lib/time/user-time";
 import { RitmoPanel } from "@/components/shared/ritmo-panel";
 import { getSenalesRitmo, getSobresOciosos } from "@/lib/rhythm/rhythm-service";
 import { isCurrentMonth } from "@/modules/financial-base/engine/period";
+import { getLibreParaGastar } from "@/modules/financial-base";
+import { TrayectoriaDelMes } from "@/modules/financial-base/components/v2/trayectoria-del-mes";
 
 /**
  * El escáner de recibos de este tab (`ScanReceiptButton`) llama a una SERVER ACTION, y una server
@@ -97,6 +99,12 @@ export default async function Page({
     }
   }
 
+  // La trayectoria del mes: el mismo «libre para gastar» del panel, con su ritmo. Solo del mes en
+  // curso —un mes cerrado no tiene ritmo que seguir—. Best-effort: un fallo acá no puede tumbar
+  // el tab de Gastos. Se LANZA acá y se espera abajo, para que corra junto con los avisos de ritmo
+  // y no después de ellos.
+  const librePendiente = enCurso ? getLibreParaGastar().catch(() => null) : Promise.resolve(null);
+
   // Avisos de ritmo: solo del mes EN CURSO. Proyectar "a este ritmo llegás a X" sobre un mes
   // ya cerrado no es un aviso, es un dato de museo — y sobre uno futuro no hay ritmo todavía.
   // Best-effort: un fallo acá no puede tumbar el tab de Gastos.
@@ -108,9 +116,15 @@ export default async function Page({
       ])
     : [{ senales: [], dia: 0 }, { ociosos: [] }];
 
+  // Sin presupuesto no hay contra qué medir: la tarjeta no se monta (ver el JSX).
+  const libre = await librePendiente;
+
   return (
     <div className="grid">
       <EssentialExpenseSummary />
+      {libre && libre.veredicto !== "sin_presupuesto" ? (
+        <TrayectoriaDelMes libre={libre} currency={view.currency} />
+      ) : null}
       <RitmoPanel senales={ritmo.senales} ociosos={ociosos.ociosos} dia={ritmo.dia} />
       <IncomeExpenseSection
         view={expenseView}
