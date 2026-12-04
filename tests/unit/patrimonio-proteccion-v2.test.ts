@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 
 import {
+  PREGUNTAS,
   patrimonioProteccionV2,
   type EntradaDeProteccion,
 } from "../../src/app/(mobile)/m/lib/patrimonio-proteccion-v2";
@@ -109,6 +110,85 @@ describe("patrimonioProteccionV2 · el titular", () => {
   });
 });
 
+describe("patrimonioProteccionV2 · el seguro social y el vehículo", () => {
+  it("con lo que dice el mockup (cotiza al seguro social), Ingresos está a medias: «Solo el seguro social»", () => {
+    const vm = armar({ cotizaSeguroSocial: true });
+    expect(ficha(vm, "ingresos")).toMatchObject({
+      estado: "parcial",
+      chip: "Parcial",
+      nota: "Solo el seguro social",
+      pregunta: "cotizaSeguroSocial",
+    });
+    // A medias no es cubierto: el titular del mockup sigue igual.
+    expect(vm.cubiertos).toBe(3);
+    expect(vm.deCuantos).toBe("de 5");
+    expect(vm.veredicto.texto).toBe("Tu casa y tus ingresos están expuestos");
+  });
+
+  it("si no cotiza, sin póliza de incapacidad queda sin cubrir; si no lo dijo, se le pregunta", () => {
+    expect(ficha(armar({ cotizaSeguroSocial: false }), "ingresos")).toMatchObject({
+      estado: "sin_cubrir",
+      nota: "Incapacidad o invalidez",
+      pregunta: "cotizaSeguroSocial",
+    });
+    expect(ficha(armar({ cotizaSeguroSocial: null }), "ingresos").nota).toBe(
+      "¿Cotizás al seguro social?",
+    );
+  });
+
+  it("con póliza de incapacidad, el seguro social ya no importa: cubierto y sin pregunta", () => {
+    const vm = armar({ polizas: [pol("incapacidad")], cotizaSeguroSocial: true });
+    expect(ficha(vm, "ingresos")).toMatchObject({ estado: "cubierto", pregunta: null });
+  });
+
+  it("sin vehículo, ese riesgo no aplica: no cuenta entre los cinco", () => {
+    const vm = armar({ polizas: [pol("vida"), pol("gastos_mayores")], tieneVehiculo: false });
+    expect(ficha(vm, "vehiculo")).toMatchObject({
+      estado: "no_aplica",
+      chip: "No aplica",
+      nota: "No tenés vehículo",
+      pregunta: "tieneVehiculo",
+    });
+    expect(vm.cubiertos).toBe(2);
+    expect(vm.deCuantos).toBe("de 4");
+    expect(vm.veredicto.texto).toBe("Tu casa y tus ingresos están expuestos");
+    const todo = armar({
+      polizas: ["vida", "gastos_mayores", "hogar", "incapacidad"].map((t) => pol(t)),
+      tieneVehiculo: false,
+    });
+    expect(todo.veredicto).toEqual({ texto: "Los cuatro riesgos tienen póliza", tono: "pos" });
+    expect(armar({ polizas: [pol("vida")], tieneVehiculo: false }).veredicto.texto).toBe(
+      "Tres de los cuatro riesgos están expuestos",
+    );
+  });
+
+  it("si no se sabe si tiene vehículo, se le pregunta; si lo tiene, es un riesgo más", () => {
+    expect(ficha(armar({ polizas: [], tieneVehiculo: null }), "vehiculo")).toMatchObject({
+      estado: "sin_cubrir",
+      nota: "¿Tenés vehículo?",
+      pregunta: "tieneVehiculo",
+    });
+    expect(ficha(armar({ polizas: [], tieneVehiculo: true }), "vehiculo")).toMatchObject({
+      estado: "sin_cubrir",
+      nota: "Choque, robo, daños a terceros",
+      pregunta: null,
+    });
+    // Con póliza de vehículo, lo tiene: no se pregunta aunque haya dicho que no.
+    expect(ficha(armar({ tieneVehiculo: false }), "vehiculo")).toMatchObject({
+      estado: "cubierto",
+      pregunta: null,
+    });
+  });
+
+  it("cada pregunta tiene su título, su porqué y sus dos respuestas", () => {
+    for (const p of Object.values(PREGUNTAS)) {
+      expect(p.titulo).toMatch(/^¿.+\?$/);
+      expect(p.nota.length).toBeGreaterThan(20);
+      expect(p.si).not.toBe(p.no);
+    }
+  });
+});
+
 describe("patrimonioProteccionV2 · una ficha por riesgo", () => {
   it("las cinco del mockup, en su orden, con su estado y su nota", () => {
     expect(armar().fichas).toEqual([
@@ -118,14 +198,23 @@ describe("patrimonioProteccionV2 · una ficha por riesgo", () => {
         estado: "cubierto",
         chip: "Cubierto",
         nota: "₡25 M de suma asegurada",
+        pregunta: null,
       },
-      { id: "salud", nombre: "Salud", estado: "cubierto", chip: "Cubierto", nota: "Con INS" },
+      {
+        id: "salud",
+        nombre: "Salud",
+        estado: "cubierto",
+        chip: "Cubierto",
+        nota: "Con INS",
+        pregunta: null,
+      },
       {
         id: "vehiculo",
         nombre: "Vehículo",
         estado: "cubierto",
         chip: "Cubierto",
         nota: "Se renueva en mar 2027",
+        pregunta: null,
       },
       {
         id: "hogar",
@@ -133,19 +222,26 @@ describe("patrimonioProteccionV2 · una ficha por riesgo", () => {
         estado: "sin_cubrir",
         chip: "Sin cubrir",
         nota: "Incendio, robo, terremoto",
+        pregunta: null,
       },
       {
         id: "ingresos",
         nombre: "Ingresos",
         estado: "sin_cubrir",
         chip: "Sin cubrir",
-        nota: "Incapacidad o invalidez",
+        nota: "¿Cotizás al seguro social?",
+        pregunta: "cotizaSeguroSocial",
       },
     ]);
   });
 
   it("sin póliza, cada ficha dice qué se arriesga", () => {
-    const vm = armar({ polizas: [], sumas: [] });
+    const vm = armar({
+      polizas: [],
+      sumas: [],
+      tieneVehiculo: true,
+      cotizaSeguroSocial: false,
+    });
     expect(vm.fichas.map((f) => [f.estado, f.nota])).toEqual([
       ["sin_cubrir", "Si faltás, quienes dependen de vos"],
       ["sin_cubrir", "Hospitalización, cirugías, consultas"],
@@ -297,9 +393,14 @@ describe("la pantalla y su cableado", () => {
   });
 
   it("los textos, los dibujos y los bordes fijos del mockup están, tal cual", () => {
+    // «Agregar póliza» vive en su propio componente (es de cliente: abre la hoja de escanear).
+    const agregar = readFileSync("src/app/(mobile)/m/components/v2/agregar-poliza-v2.tsx", "utf8");
+    expect(componente).toContain("<AgregarPolizaV2 hrefAgregar={hrefAgregar} />");
+    expect(agregar).toContain("O escaneá el documento");
+    for (const texto of ["Agregar póliza", 'border: "1.5px dashed var(--dim)"'])
+      expect(agregar).toContain(texto);
     for (const texto of [
       "Riesgos cubiertos",
-      "Agregar póliza",
       'd="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"',
       'd="M5 16l1.5-6h11L19 16M3 16h18v3H3z"',
       'd="M3 11l9-8 9 8M5 10v10h14V10"',
@@ -307,7 +408,6 @@ describe("la pantalla y su cableado", () => {
       'd="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"',
       '"inset 0 0 0 1.5px var(--c5)"',
       '"inset 0 0 0 1.5px var(--c3)"',
-      'border: "1.5px dashed var(--dim)"',
     ])
       expect(componente).toContain(texto);
   });

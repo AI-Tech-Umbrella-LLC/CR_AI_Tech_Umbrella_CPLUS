@@ -54,6 +54,7 @@ import {
   type MatchedIntent,
 } from "@/lib/ai/router";
 import { claveDeConsulta, type TurnoDelAsesor } from "@/lib/ai/basado-en";
+import { POLICY_PROMPT, leerPoliza, type PolizaEscaneada } from "@/lib/ai/poliza-escaneada";
 import { capHistory, priorAssistantReplies } from "@/lib/ai/history";
 import {
   guardMovimientos,
@@ -816,6 +817,21 @@ export async function scanReceipt(
   const extract = parseReceipt(result.text);
   return {
     extract,
+    tokensIn: result.tokensIn,
+    tokensOut: result.tokensOut,
+    provider: provider.name,
+  };
+}
+
+/** Lee una póliza de una foto: el borrador del alta de Patrimonio · Protección (`poliza-escaneada`). */
+export async function scanPolicy(
+  imageBase64: string,
+  mimeType: string,
+): Promise<{ poliza: PolizaEscaneada; tokensIn: number; tokensOut: number; provider: string }> {
+  const provider = getProvider();
+  const result = await provider.vision({ imageBase64, mimeType, prompt: POLICY_PROMPT });
+  return {
+    poliza: leerPoliza(result.text),
     tokensIn: result.tokensIn,
     tokensOut: result.tokensOut,
     provider: provider.name,
