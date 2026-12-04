@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Patrimonio · Libertad</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph {{tema}}">
+<div class="sc">
+<div class="hd">
+<div><div class="ey">Capital objetivo ₡285 M</div><h1 class="h1">Patrimonio</h1></div>
+<a class="ib av" href="Cuenta.dc.html" aria-label="Cuenta y configuración">A</a>
+</div>
+<nav class="seg" aria-label="Vistas de Patrimonio" style="justify-content:flex-end">
+<a href="Patrimonio-Resumen.dc.html">Resumen</a>
+<a href="Patrimonio-Inversiones.dc.html">Inversiones</a>
+<a href="Patrimonio-Proteccion.dc.html">Protección</a>
+<a class="on" href="Patrimonio-Libertad.dc.html">Libertad</a>
+<a href="Patrimonio-Indicadores.dc.html">Indicadores</a>
+</nav>
+<div class="hero">
+<div class="lb">Avance hacia tu libertad financiera <svg class="ic s" viewBox="0 0 24 24" role="img" aria-label="Qué significa"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17v.4"></path></svg></div>
+<div class="big">5,2 <span class="tm" style="font-size:26px">%</span></div>
+<div class="r"><span class="vd info">Llegás en {{anio}}</span><span class="chip {{antesCls}}">{{antes}}</span></div>
+</div>
+<div class="card">
+<div class="r sp"><h2 class="h2">El camino</h2><div class="r"><span class="tag pos">Dato real</span><span class="tag info">Proyección</span></div></div>
+<div class="ch">
+<svg viewBox="0 0 318 120" role="img" aria-label="Capital proyectado hasta alcanzar el objetivo">
+<path class="gr" d="M0 110H318"></path>
+<path class="gr" d="M0 24H318" style="stroke:var(--dim);stroke-dasharray:6 5"></path>
+<path class="lp" d="{{ proj }}" style="stroke:var(--c2);opacity:1;stroke-width:2.4;stroke-dasharray:1 6"></path>
+<path class="ln" d="M6 108L14 107L23 106"></path>
+<circle class="dot" cx="23" cy="106" r="4"></circle>
+<circle class="dot" cx="{{ xe }}" cy="24" r="5" style="stroke:var(--c2)"></circle>
+</svg>
+<span class="mono" style="position:absolute;left:0;top:4px">Objetivo ₡285 M</span>
+</div>
+<div class="r sp mono"><span>2024</span><span>2036</span><span>2048</span><span>2060</span></div>
+</div>
+<div class="card" style="gap:10px">
+<div class="r sp"><h2 class="h2">Con qué se calcula</h2><span class="tag warn">Supuesto</span></div>
+<div class="col">
+<span class="note">Aporte mensual a ahorro e inversión</span>
+<div class="r">
+<sc-for list="{{ aportes }}" as="a" hint-placeholder-count="3"><button class="pl {{a.cls}}" onClick="{{ a.pick }}">{{a.t}}</button></sc-for>
+</div>
+</div>
+<div class="r sp"><span>Rendimiento real</span><span class="num">6 % anual</span></div>
+<div class="r sp"><span>Gasto mensual al retirarte</span><span class="num">₡950.000</span></div>
+<p class="note">Objetivo: 25 veces tu gasto anual. Hoy tenés ₡14.895.000.</p>
+</div>
+</div>
+<div class="fd"></div>
+<nav class="tb" aria-label="Núcleos">
+<a href="Main.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Hoy</a>
+<a href="Flujo-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4M7 4L3 8M7 4l4 4M17 4v16M17 20l-4-4M17 20l4-4"></path></svg>Flujo</a>
+<a href="Planes-Metas.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>Planes</a>
+<a class="on" href="Patrimonio-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"></path></svg>Patrimonio</a>
+<a href="Asesor.dc.html"><span class="cp" aria-hidden="true">C<i>+</i></span>Asesor</a>
+</nav>
+<a class="fab" href="Registrar.dc.html" aria-label="Registrar movimiento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { aporte: 210000 };
+anios(pmt) {
+let cap = 14895000, n = 0;
+while (cap < 285000000 && n < 60) { cap = cap * 1.06 + pmt * 12; n++; }
+return n;
+}
+renderVals() {
+const s = this.state, n = this.anios(s.aporte), base = this.anios(210000);
+const anio = 2026 + n, xe = 6 + (anio - 2024) * 8.5, dif = base - n;
+return {
+tema: this.props.oscuro ? 'dark' : '',
+anio: String(anio), xe,
+proj: 'M23 106Q' + (23 + (xe - 23) * 0.66).toFixed(1) + ' 104 ' + xe.toFixed(1) + ' 24',
+antes: dif > 0 ? dif + (dif === 1 ? ' año antes' : ' años antes') : 'Con tu aporte actual',
+antesCls: dif > 0 ? 'pos' : 'neu',
+aportes: [210000, 300000, 400000].map((v) => ({ t: '₡' + v / 1000 + ' mil', cls: s.aporte === v ? 'on' : '', pick: () => this.setState({ aporte: v }) }))
+};
+}
+}
+</script>
+</body>
+</html>

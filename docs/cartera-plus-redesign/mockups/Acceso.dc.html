@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Acceso</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph {{tema}}">
+<div class="sc" style="padding:0 24px 34px;gap:0">
+<div class="col" style="flex:1;justify-content:center;align-items:flex-start;gap:14px">
+<span class="cp l" aria-hidden="true" style="width:56px;height:56px;font-size:25px">C<i>+</i></span>
+<div class="cw">CARTERA<i>+</i></div>
+<p class="sub" style="font-size:16px;max-width:280px">Sabé cuánto podés gastar hoy sin descuidar lo que viene.</p>
+</div>
+<div class="col" style="gap:10px">
+<a class="btn ink" href="Main.dc.html">Continuar con Apple</a>
+<a class="btn sec" href="Main.dc.html">Continuar con Google</a>
+<div class="r" style="gap:12px;margin:6px 0"><span style="flex:1;height:1px;background:var(--line)"></span><span class="mono">o con tu correo</span><span style="flex:1;height:1px;background:var(--line)"></span></div>
+<label class="fld">Correo electrónico<input type="email" placeholder="nombre@correo.com" autocomplete="email"></label>
+<a class="btn" href="Main.dc.html">Enviarme un enlace para entrar</a>
+<a class="lk c" href="Main.dc.html" style="align-self:center;margin-top:10px;display:inline-flex;align-items:center;gap:6px;min-height:44px"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 10v1M15 10v1M9.5 15.5c1.5 1.2 3.500 1.2 5 0M12 10v3h-1"></path></svg>Entrar con Face ID</a>
+<p class="note c">Al continuar aceptás los Términos y la Política de privacidad.</p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { tema: this.props.oscuro ? 'dark' : '' };
+}
+}
+</script>
+</body>
+</html>
