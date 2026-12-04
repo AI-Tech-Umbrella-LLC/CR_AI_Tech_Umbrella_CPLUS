@@ -22,6 +22,7 @@ export function PantallaV2({
   vistas,
   etiquetaVistas,
   separacion,
+  cabecera,
   children,
 }: {
   /** El renglón chico de arriba: «Jue 18 dic», «Día 18 de 31». */
@@ -35,16 +36,20 @@ export function PantallaV2({
   etiquetaVistas?: string;
   /** La separación entre bloques cuando el mockup de la pantalla no usa la de la hoja (14 px). */
   separacion?: number;
+  /** Lo que va a la izquierda de la cabecera en vez del ojo y el título solos (la marca del Asesor). */
+  cabecera?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="mk-ph mk-app" data-pantalla-v2>
       <div className="mk-sc" style={separacion ? { gap: separacion } : undefined}>
-        <div className="mk-hd">
-          <div>
-            <div className="mk-ey">{ojo}</div>
-            <h1 className="mk-h1">{titulo}</h1>
-          </div>
+        <div className="mk-hd" style={cabecera ? { alignItems: "center" } : undefined}>
+          {cabecera ?? (
+            <div>
+              <div className="mk-ey">{ojo}</div>
+              <h1 className="mk-h1">{titulo}</h1>
+            </div>
+          )}
           {derecha}
         </div>
         {vistas && vistas.length > 0 ? (

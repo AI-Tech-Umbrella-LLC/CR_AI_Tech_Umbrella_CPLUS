@@ -25,7 +25,8 @@ const ESPEJO_MOVIL: Record<string, readonly string[]> = {
   // Base financiera y sus tabs.
   // `/m/recurrentes` (Flujo · Recurrentes, solo en el shell v2) muestra los compromisos del mes y
   // lo que ya se pagó: cambia con el presupuesto, con un movimiento, con una deuda y con una meta.
-  "/mi-base-financiera": ["/m/mi-base-financiera", "/m/recurrentes"],
+  // `/m/asesor` (el Asesor, solo en el shell v2) saluda con lo libre para gastar del mes.
+  "/mi-base-financiera": ["/m/mi-base-financiera", "/m/recurrentes", "/m/asesor"],
   "/ingresos": ["/m/ingresos"],
   "/gastos": ["/m/gastos", "/m/recurrentes"],
   "/transacciones": ["/m/transacciones", "/m/recurrentes"],
@@ -64,6 +65,7 @@ const ESPEJO_MOVIL: Record<string, readonly string[]> = {
 /** Rutas móviles de la app, para que el test de cobertura sepa qué exigir. */
 export const RUTAS_MOVILES_APP = [
   "/m",
+  "/m/asesor",
   "/m/configurar",
   "/m/deudas",
   "/m/fondos",

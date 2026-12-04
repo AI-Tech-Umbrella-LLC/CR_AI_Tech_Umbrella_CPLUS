@@ -281,7 +281,7 @@ describe("la pantalla y su cableado", () => {
     // El modelo de navegación no cambia (la navegación anterior sigue llevando a Protección):
     // la pantalla propia se anota aparte, solo para el shell v2.
     expect(nav).toMatch(/id: "fondos",[\s\S]{0,400}hrefM: "\/m\/proteccion#fondos",/);
-    expect(RUTA_SOLO_V2).toEqual({ "planes:fondos": "/m/fondos" });
+    expect(RUTA_SOLO_V2["planes:fondos"]).toBe("/m/fondos");
     expect(vistasDe("planes", "fondos")).toEqual([
       { href: "/m/metas", etiqueta: "Metas", activa: false },
       { href: "/m/deudas", etiqueta: "Deudas", activa: false },
