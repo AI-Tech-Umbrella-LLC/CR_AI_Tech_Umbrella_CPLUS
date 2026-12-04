@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { revalidarRuta } from "@/lib/revalidation/rutas-espejo";
 import {
   investmentInputSchema,
@@ -70,6 +71,10 @@ import {
 import type { AlertDirection } from "@/modules/wealth/engine/price-alerts";
 import { isSupabaseConfigured, getUser } from "@/lib/auth/session";
 import { setDesiredMonthlyLifestyle } from "@/modules/wealth/services/lifestyle-service";
+import {
+  DATOS_DE_PROTECCION,
+  guardarDatoDeProteccion,
+} from "@/modules/wealth/services/proteccion-perfil-service";
 import { logger } from "@/lib/logger";
 
 export type ActionResult = { ok: boolean; fieldErrors?: Record<string, string>; message?: string };
@@ -649,4 +654,24 @@ export async function getHoldingContribTargetsAction(): Promise<{
 /** Pólizas para el picker de "pagar una prima". */
 export async function getPolicyPremiumTargetsAction(): Promise<{ policies: InsurancePolicy[] }> {
   return { policies: await listPolicies() };
+}
+
+/**
+ * Patrimonio · Protección: la respuesta a «¿Cotizás al seguro social?» o «¿Tenés vehículo?». Un
+ * sí o un no y nada más; se guarda en el perfil personal.
+ */
+export async function guardarDatoDeProteccionAction(raw: unknown): Promise<ActionResult> {
+  const parsed = z.object({ dato: z.enum(DATOS_DE_PROTECCION), valor: z.boolean() }).safeParse(raw);
+  if (!parsed.success) return { ok: false, message: "Respuesta inválida." };
+  if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
+  try {
+    await guardarDatoDeProteccion(parsed.data.dato, parsed.data.valor);
+    revalidarRuta("/patrimonio/proteccion");
+    return { ok: true };
+  } catch (err) {
+    logger.error("guardarDatoDeProteccion fallido", {
+      message: err instanceof Error ? err.message : "?",
+    });
+    return { ok: false, message: "No pudimos guardar tu respuesta." };
+  }
 }

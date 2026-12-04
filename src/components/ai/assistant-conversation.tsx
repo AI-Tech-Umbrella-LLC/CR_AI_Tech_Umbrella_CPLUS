@@ -143,6 +143,11 @@ export type Skin = {
   fieldInput?: string;
   /** Selects dentro de una tarjeta (moneda del alta en lote). */
   fieldSelect?: string;
+  /**
+   * «Basado en · Hoy · Sobres» debajo de cada respuesta (mockup del Asesor). Solo la piel que lo
+   * dibuja lo define; sin él, la fila no se pinta.
+   */
+  basadoEn?: { fila: string; rotulo: string; area: string };
 };
 
 const WEB_SKIN: Skin = {
@@ -270,6 +275,7 @@ const MOCKUP_SKIN: Skin = {
   sobreInput: "mkv-campo",
   fieldInput: "mkv-campo",
   fieldSelect: "mkv-campo",
+  basadoEn: { fila: "mk-r", rotulo: "mk-tag mk-neu", area: "mk-tag mk-pos" },
 };
 
 export type AssistantVariant = "panel" | "page" | "mobile" | "mockup";
@@ -335,6 +341,8 @@ type ChatMsg = {
   dbId?: string;
   /** Mensaje al que este responde. */
   quote?: Quote;
+  /** De qué partes de la app salió esta respuesta del asesor («Basado en»). */
+  basadoEn?: readonly string[];
   action?: AIActionProposal | null;
   /**
    * Estado de la propuesta de este turno. La propuesta PERTENECE al turno que la generó:
@@ -536,6 +544,7 @@ export function AssistantConversation({
               role: m.role,
               text: m.content,
               dbId: m.id,
+              ...(m.basadoEn?.length ? { basadoEn: m.basadoEn } : {}),
               ...(m.replyToId
                 ? {
                     quote: citado
@@ -691,6 +700,9 @@ export function AssistantConversation({
               role: "assistant" as const,
               text: String(data.reply ?? ""),
               action: data.action ?? null,
+              ...(Array.isArray(data.basadoEn) && data.basadoEn.length
+                ? { basadoEn: data.basadoEn.filter((a: unknown) => typeof a === "string") }
+                : {}),
               ...(data.messageIds?.assistant ? { dbId: String(data.messageIds.assistant) } : {}),
             }
           : {
@@ -834,6 +846,16 @@ export function AssistantConversation({
                 <div className={cn(s.bubble, s.bubbleAi)}>
                   {m.quote ? <QuoteStrip skin={s} quote={m.quote} /> : null}
                   <div dangerouslySetInnerHTML={{ __html: renderMarkdown(m.text) }} />
+                  {s.basadoEn && m.basadoEn?.length ? (
+                    <div className={s.basadoEn.fila} data-basado-en>
+                      <span className={s.basadoEn.rotulo}>Basado en</span>
+                      {m.basadoEn.map((a) => (
+                        <span key={a} className={s.basadoEn!.area}>
+                          {a}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               ) : (
                 <div className={cn(s.bubble, s.bubbleMe)}>

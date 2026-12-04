@@ -1790,7 +1790,8 @@ const snapsMes = [],
   snapsNW = [],
   snapsPort = [];
 let liq = apertura,
-  metasAcum = 0;
+  metasAcum = 0,
+  defensaAcum = 0;
 for (const { y, m, key, rkey } of MESES.slice(0, CERRADOS)) {
   const delMes = TX.filter((t) => t.occurred_on.startsWith(rkey));
   const income = delMes.filter((t) => t.kind === "ingreso").reduce((s, t) => s + t.amount, 0);
@@ -1820,6 +1821,9 @@ for (const { y, m, key, rkey } of MESES.slice(0, CERRADOS)) {
     (s, a) => s + a.amount,
     0,
   );
+  defensaAcum += APORTES.filter(
+    (a) => a.goal_id === G.fondo && a.occurred_on.startsWith(rkey),
+  ).reduce((s, a) => s + a.amount, 0);
   const invCRCv = 1800000,
     invUSDv = key >= "2026-05" ? 1040000 : 0;
   const activos = 52000000 + 8900000 + invCRCv + invUSDv + Math.max(0, liq) + metasAcum;
@@ -1838,6 +1842,12 @@ for (const { y, m, key, rkey } of MESES.slice(0, CERRADOS)) {
       inversiones: invCRCv + invUSDv,
       liquidez: Math.round(Math.max(0, liq)),
       metas: metasAcum,
+      // El capital que trabaja al cierre, con la definición de `capitalQueTrabaja`: inversión +
+      // productivo (no hay) + el líquido (liquidez + metas) que sobra después del fondo de
+      // emergencia. Es lo que dibuja el dato real de Patrimonio · Libertad.
+      capital: Math.round(
+        invCRCv + invUSDv + Math.max(0, Math.max(0, liq) + metasAcum - defensaAcum),
+      ),
       deudas: {
         hipoteca: Math.round(s.hipoteca),
         vehiculo: Math.round(s.carro),

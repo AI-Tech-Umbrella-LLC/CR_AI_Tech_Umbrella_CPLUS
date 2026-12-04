@@ -13,7 +13,10 @@
 /** Los tipos de póliza de la app (`PolicyType`), sin importar el módulo: acá solo se comparan. */
 type Tipo = string;
 
-type Estado = "cubierto" | "parcial" | "sin_cubrir";
+type Estado = "cubierto" | "parcial" | "sin_cubrir" | "no_aplica";
+
+/** Lo que la pantalla le puede preguntar a la persona (se guarda en su perfil). */
+export type PreguntaDeProteccion = "cotizaSeguroSocial" | "tieneVehiculo";
 
 /**
  * Los cinco riesgos del mockup, en su orden, con los tipos de póliza que cubren cada uno, cómo se
@@ -82,15 +85,37 @@ const CHIP: Record<Estado, string> = {
   cubierto: "Cubierto",
   parcial: "Parcial",
   sin_cubrir: "Sin cubrir",
+  no_aplica: "No aplica",
+};
+
+/** Lo que se pregunta y qué se contesta, para la hoja que abre la ficha. */
+export const PREGUNTAS: Record<
+  PreguntaDeProteccion,
+  { titulo: string; nota: string; si: string; no: string }
+> = {
+  cotizaSeguroSocial: {
+    titulo: "¿Cotizás al seguro social?",
+    nota: "Si te incapacitás, la CCSS paga una parte de tu salario. No reemplaza un seguro de incapacidad, pero cuenta.",
+    si: "Sí, cotizo",
+    no: "No cotizo",
+  },
+  tieneVehiculo: {
+    titulo: "¿Tenés vehículo?",
+    nota: "Si no tenés, ese riesgo no aplica y no cuenta entre los que te faltan.",
+    si: "Sí, tengo",
+    no: "No tengo",
+  },
 };
 
 export type FichaDeRiesgo = {
   id: RiesgoId;
   nombre: string;
   estado: Estado;
-  /** «Cubierto», «Parcial», «Sin cubrir». */
+  /** «Cubierto», «Parcial», «Sin cubrir», «No aplica». */
   chip: string;
   nota: string;
+  /** Si tocar la ficha abre una pregunta: el estado depende de lo que la persona conteste. */
+  pregunta: PreguntaDeProteccion | null;
 };
 
 export type PatrimonioProteccionV2 = {
@@ -115,6 +140,10 @@ export type EntradaDeProteccion = {
   primaAnual: number;
   /** Los meses de gasto esencial que cubren los fondos; `null` si no se conoce ese gasto. */
   mesesCubiertos: number | null;
+  /** Si cotiza al seguro social; `null` si no lo dijo. */
+  cotizaSeguroSocial?: boolean | null;
+  /** Si tiene vehículo (lo dijo, o tiene un crédito de vehículo vigente); `null` si no se sabe. */
+  tieneVehiculo?: boolean | null;
 };
 
 export function patrimonioProteccionV2(
@@ -133,14 +162,37 @@ export function patrimonioProteccionV2(
   const fichas: FichaDeRiesgo[] = RIESGOS.map((r) => {
     const tipos: readonly Tipo[] = r.tipos;
     const suyas = e.polizas.filter((p) => tipos.includes(p.tipo));
-    const ficha = (estado: Estado, nota: string): FichaDeRiesgo => ({
+    const ficha = (
+      estado: Estado,
+      nota: string,
+      pregunta: PreguntaDeProteccion | null = null,
+    ): FichaDeRiesgo => ({
       id: r.id,
       nombre: r.nombre,
       estado,
       chip: CHIP[estado],
       nota,
+      pregunta,
     });
-    if (suyas.length === 0) return ficha("sin_cubrir", r.sinPoliza);
+    if (suyas.length === 0) {
+      // Sin póliza, dos riesgos dependen de algo que solo la persona sabe.
+      if (r.id === "vehiculo") {
+        if (e.tieneVehiculo === false)
+          return ficha("no_aplica", "No tenés vehículo", "tieneVehiculo");
+        if (e.tieneVehiculo == null)
+          return ficha("sin_cubrir", "¿Tenés vehículo?", "tieneVehiculo");
+      }
+      if (r.id === "ingresos") {
+        if (e.cotizaSeguroSocial === true)
+          return ficha("parcial", "Solo el seguro social", "cotizaSeguroSocial");
+        return ficha(
+          "sin_cubrir",
+          e.cotizaSeguroSocial === false ? r.sinPoliza : "¿Cotizás al seguro social?",
+          "cotizaSeguroSocial",
+        );
+      }
+      return ficha("sin_cubrir", r.sinPoliza);
+    }
 
     // Con póliza, pero a medias: salud sin gastos mayores, o todas con la renovación ya pasada.
     if (r.id === "salud" && !suyas.some((p) => p.tipo === SALUD_ESENCIAL))
@@ -163,9 +215,12 @@ export function patrimonioProteccionV2(
 
   // ── El titular ──────────────────────────────────────────────────────────────────────────
   const cubiertos = fichas.filter((f) => f.estado === "cubierto").length;
-  const expuestos = RIESGOS.filter((r) => fichas.find((f) => f.id === r.id)!.estado !== "cubierto");
+  // Un riesgo que no aplica (no tiene vehículo) no cuenta: ni entre los cubiertos ni entre los que faltan.
+  const aplican = RIESGOS.filter((r) => fichas.find((f) => f.id === r.id)!.estado !== "no_aplica");
+  const expuestos = aplican.filter((r) => fichas.find((f) => f.id === r.id)!.estado !== "cubierto");
+  const losN = `Los ${EN_PALABRAS[aplican.length]!.toLowerCase()} riesgos`;
   let veredicto: PatrimonioProteccionV2["veredicto"];
-  if (expuestos.length === 0) veredicto = { texto: "Los cinco riesgos tienen póliza", tono: "pos" };
+  if (expuestos.length === 0) veredicto = { texto: `${losN} tienen póliza`, tono: "pos" };
   else if (e.polizas.length === 0)
     veredicto = { texto: "Todavía no hay pólizas registradas", tono: "warn" };
   else if (expuestos.length <= 2) {
@@ -181,9 +236,9 @@ export function patrimonioProteccionV2(
   } else
     veredicto = {
       texto:
-        expuestos.length === RIESGOS.length
-          ? "Los cinco riesgos están expuestos"
-          : `${EN_PALABRAS[expuestos.length]} de los cinco riesgos están expuestos`,
+        expuestos.length === aplican.length
+          ? `${losN} están expuestos`
+          : `${EN_PALABRAS[expuestos.length]} de los ${EN_PALABRAS[aplican.length]!.toLowerCase()} riesgos están expuestos`,
       tono: "warn",
     };
 
@@ -220,5 +275,5 @@ export function patrimonioProteccionV2(
     };
   }
 
-  return { ojo, cubiertos, deCuantos: `de ${RIESGOS.length}`, veredicto, fichas, aguante };
+  return { ojo, cubiertos, deCuantos: `de ${aplican.length}`, veredicto, fichas, aguante };
 }

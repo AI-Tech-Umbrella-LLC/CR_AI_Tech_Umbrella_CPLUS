@@ -1556,11 +1556,11 @@ test("Patrimonio · Protección v2 es el mockup: los cinco riesgos, agregar una 
   await expect(vistas.nth(2)).toHaveAttribute("aria-current", "page");
   await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Patrimonio");
 
-  // El titular: cuántos de los cinco, y el veredicto en palabras.
+  // El titular: cuántos de los cinco (cuatro si no tiene vehículo), y el veredicto en palabras.
   await expect(pat.locator(".mk-hero .mk-lb")).toHaveText("Riesgos cubiertos");
-  await expect(pat.locator(".mk-big")).toHaveText(/^[0-5] de 5$/);
+  await expect(pat.locator(".mk-big")).toHaveText(/^[0-5] de [45]$/);
   await expect(pat.locator(".mk-vd")).toHaveText(
-    /^(Tus? .+ est(á|án) expuest[ao]s?|(Tres|Cuatro) de los cinco riesgos están expuestos|Los cinco riesgos están expuestos|Los cinco riesgos tienen póliza|Todavía no hay pólizas registradas)$/,
+    /^(Tus? .+ est(á|án) expuest[ao]s?|(Tres|Cuatro) de los (cuatro|cinco) riesgos están expuestos|Los (cuatro|cinco) riesgos están expuestos|Los (cuatro|cinco) riesgos tienen póliza|Todavía no hay pólizas registradas)$/,
   );
 
   // Cinco fichas, en el orden del mockup, cada una con su estado; las cubiertas son las del titular.
@@ -1573,7 +1573,7 @@ test("Patrimonio · Protección v2 es el mockup: los cinco riesgos, agregar una 
     "Ingresos",
   ]);
   for (const chip of await fichas.locator(".mk-chip").allTextContents())
-    expect(chip).toMatch(/^(Cubierto|Parcial|Sin cubrir)$/);
+    expect(chip).toMatch(/^(Cubierto|Parcial|Sin cubrir|No aplica)$/);
   const cubiertas = await pat.locator('[data-riesgo="cubierto"]').count();
   expect((await pat.locator(".mk-big").textContent())!.trim().startsWith(`${cubiertas} `)).toBe(
     true,
@@ -1605,8 +1605,36 @@ test("Patrimonio · Protección v2 es el mockup: los cinco riesgos, agregar una 
     .analyze();
   expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
 
-  // «Agregar póliza» lleva a la pantalla anterior con el formulario de alta ya abierto.
-  await pat.locator("[data-agregar-poliza]").click();
+  // Ingresos depende de si cotiza al seguro social: la ficha lo pregunta, y con un «sí» queda a
+  // medias, como el mockup («Parcial · Solo el seguro social»). Solo si no hay póliza de ingresos.
+  const ingresos = pat.locator('[data-pregunta="cotizaSeguroSocial"]');
+  if ((await ingresos.count()) > 0) {
+    const pregunta = page.getByRole("dialog", { name: "¿Cotizás al seguro social?" });
+    // La ficha es de cliente: se insiste hasta que hidrata.
+    await expect(async () => {
+      await ingresos.click();
+      await expect(pregunta).toBeVisible({ timeout: 1_500 });
+    }).toPass({ timeout: 20_000 });
+    await expect(pregunta.locator(".mk-note")).toContainText("CCSS");
+    await pregunta.getByRole("button", { name: "Sí, cotizo" }).click();
+    await expect(pregunta).toHaveCount(0, { timeout: 10_000 });
+    await expect(ingresos.locator(".mk-note")).toHaveText("Solo el seguro social", {
+      timeout: 20_000,
+    });
+    await expect(ingresos.locator(".mk-chip")).toHaveText("Parcial");
+  }
+
+  // «Agregar póliza · O escaneá el documento»: abre las dos formas; «Llenarla a mano» lleva a la
+  // pantalla anterior con el formulario de alta ya abierto.
+  const agregar = pat.locator("[data-agregar-poliza]");
+  await expect(agregar.locator(".mk-note")).toHaveText("O escaneá el documento");
+  const hoja = page.getByRole("dialog", { name: "Agregar póliza" });
+  await expect(async () => {
+    await agregar.click();
+    await expect(hoja).toBeVisible({ timeout: 1_500 });
+  }).toPass({ timeout: 20_000 });
+  await expect(hoja.getByRole("button", { name: "Escanear el documento" })).toBeVisible();
+  await hoja.getByRole("link", { name: "Llenarla a mano" }).click();
   await page.waitForURL(/\/m\/proteccion\?administrar=1&nueva=1$/, { timeout: 20_000 });
   await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Añadir póliza" })).toBeVisible();
@@ -1659,7 +1687,7 @@ test("Patrimonio · Libertad v2 es el mockup: el avance, el año de llegada, el 
     for (const anio of eje) expect(anio).toMatch(/^\d{4}$/);
     const dentro = await camino.locator(".mk-ch").evaluate((ch) => {
       const caja = ch.getBoundingClientRect();
-      return [...ch.querySelectorAll("circle, path.mk-lp")].every((el) => {
+      return [...ch.querySelectorAll("circle, path.mk-lp, path.mk-ln")].every((el) => {
         const r = el.getBoundingClientRect();
         return (
           r.left >= caja.left - 6 &&
@@ -1670,6 +1698,19 @@ test("Patrimonio · Libertad v2 es el mockup: el avance, el año de llegada, el 
       });
     });
     expect(dentro, "el camino se sale del gráfico").toBe(true);
+    // El dato real: si la cuenta tiene cierres que guardaron su capital (la demo sembrada los
+    // tiene; la cuenta de esta corrida, no), el trazo verde termina en el punto de hoy, de donde
+    // sale la proyección.
+    const real = camino.locator("path.mk-ln[data-dato-real]");
+    expect(await real.count()).toBeLessThanOrEqual(1);
+    if ((await real.count()) === 1) {
+      const union = await camino.locator(".mk-ch svg").evaluate((svg) => {
+        const trazo = svg.querySelector("path.mk-ln")!.getBoundingClientRect();
+        const hoy = svg.querySelector('circle[r="4"]')!.getBoundingClientRect();
+        return Math.abs(trazo.right - (hoy.left + hoy.width / 2));
+      });
+      expect(union, "el dato real no llega al punto de hoy").toBeLessThan(3);
+    }
 
     // Con qué se calcula: elegir más aporte mueve el año sin volver al servidor.
     const calculo = pat.locator("[data-con-que-se-calcula]");
@@ -2239,6 +2280,64 @@ test("Flujo · Recurrentes v2: «Un cargo se repite · Sumar», si la cuenta tie
     .include(".m-shell [data-cargo-que-se-repite]")
     .analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await ctx.close();
+});
+
+test("Asesor v2: cada respuesta dice «Basado en», con las etiquetas del mockup", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/asesor");
+  // La ruta del chat rechaza el origen del servidor de pruebas («Origen no permitido»): acá se
+  // responde con lo que devuelve la ruta (cómo se calcula y se guarda lo cubren
+  // `basado-en.test.ts` y `chat-store-basado-en.test.ts`). Lo que se prueba es la pantalla.
+  await page.route("**/api/assistant/chat", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        reply: "Te alcanza, pero queda justo: en Restaurantes te quedan ₡9.000.",
+        action: null,
+        basadoEn: ["Hoy", "Sobres"],
+        messageIds: { user: null, assistant: null },
+      }),
+    }),
+  );
+  const ase = page.locator(".m-shell [data-pantalla-v2]");
+  await ase.locator("[data-asesor-v2]").waitFor({ state: "attached", timeout: 30_000 });
+  const campo = ase.getByRole("textbox", { name: "Escribile al Asesor" });
+  const enviar = ase.getByRole("button", { name: "Enviar", exact: true });
+  // El compositor es de cliente: se insiste hasta que hidrata y deja enviar.
+  await expect(async () => {
+    await campo.fill("¿Me alcanza para la cena del viernes?");
+    await expect(enviar).toBeEnabled({ timeout: 1_500 });
+  }).toPass({ timeout: 20_000 });
+  await enviar.click();
+
+  // La respuesta llega con la fila del mockup, dentro de su burbuja: «Basado en» en neutro y
+  // cada parte de la app en verde.
+  const fila = ase.locator(".mk-bu.mk-ai [data-basado-en]").last();
+  await expect(fila).toBeVisible({ timeout: 20_000 });
+  expect(await fila.locator("span").allTextContents()).toEqual(["Basado en", "Hoy", "Sobres"]);
+  await expect(fila).toHaveClass(/mk-r/);
+  await expect(fila.locator("span").first()).toHaveClass(/mk-tag mk-neu/);
+  for (const i of [1, 2]) await expect(fila.locator("span").nth(i)).toHaveClass(/mk-tag mk-pos/);
+  // En una sola fila, dentro de la burbuja.
+  const m = await fila.evaluate((el) => {
+    const tags = [...el.children].map((c) => c.getBoundingClientRect());
+    const bu = el.closest(".mk-bu")!.getBoundingClientRect();
+    return {
+      unaFila: new Set(tags.map((t) => Math.round(t.top))).size === 1,
+      dentro: tags.every((t) => t.left >= bu.left && t.right <= bu.right),
+      alto: Math.round(tags[0]!.height),
+    };
+  });
+  expect(m).toEqual({ unaFila: true, dentro: true, alto: 20 });
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
   await ctx.close();
 });
 

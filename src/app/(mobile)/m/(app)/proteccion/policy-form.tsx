@@ -25,6 +25,11 @@ export type PolicyValues = {
   premiumFrequency: string;
   currency: string;
   fundingReference?: string;
+  /**
+   * Fecha de renovación. El formulario no la pide (como el modal web), pero si la póliza se leyó
+   * de una foto y la trae, se guarda tal cual.
+   */
+  renewalDate?: string;
 };
 
 // Mismo listado (y orden) que POLICY_TYPES del modal web.
@@ -79,6 +84,7 @@ export function PolicyForm({
     premiumFrequency,
     currency: cur,
     fundingReference: fundingReference.trim() || undefined,
+    ...(initial?.renewalDate ? { renewalDate: initial.renewalDate } : {}),
   };
 
   return (

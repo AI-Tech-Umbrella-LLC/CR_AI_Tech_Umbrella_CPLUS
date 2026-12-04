@@ -1155,6 +1155,8 @@ export type ChatMessageRow = {
   // Mensaje citado, misma tabla (migración 20260808000001). ON DELETE SET NULL: si la retención
   // borra el citado, este mensaje sobrevive sin la cita.
   reply_to_message_id: string | null;
+  // «Basado en» de una respuesta del asesor (migración 20261205000001); null en el resto.
+  basado_en: string[] | null;
 };
 
 /** Informe de portafolio del carril "deep" (migración 20260805000001). Personal: RLS por dueño. */

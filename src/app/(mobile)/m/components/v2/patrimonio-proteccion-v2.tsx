@@ -2,7 +2,9 @@ import Link from "next/link";
 
 import type { PatrimonioProteccionDatos } from "../../lib/patrimonio-proteccion-datos";
 import type { FichaDeRiesgo, RiesgoId } from "../../lib/patrimonio-proteccion-v2";
+import { AgregarPolizaV2 } from "./agregar-poliza-v2";
 import { IconoV2, PantallaV2 } from "./pantalla-v2";
+import { PreguntaDeProteccionV2 } from "./pregunta-de-proteccion-v2";
 import { vistasDe } from "./vistas-v2";
 
 /** El dibujo de cada riesgo, tal cual el mockup. */
@@ -35,11 +37,14 @@ const POR_ESTADO: Record<
     chip: "mk-chip mk-neg",
     borde: "inset 0 0 0 1.5px var(--c5)",
   },
+  // No tiene vehículo: el riesgo no aplica, sin marca y en el tono apagado.
+  no_aplica: { dibujo: "mk-tm", chip: "mk-chip mk-neu", borde: undefined },
 };
 
 /**
  * Patrimonio · Protección de `/m` v2: el mockup `Patrimonio-Proteccion.dc.html`, con su marcado y
- * sus clases. De servidor, sin nada de cliente.
+ * sus clases. De servidor; lo de cliente son las dos fichas que preguntan (seguro social y
+ * vehículo) y «Agregar póliza», que lee el documento de una foto.
  */
 export function PatrimonioProteccionV2({
   datos,
@@ -88,43 +93,33 @@ export function PatrimonioProteccionV2({
       <div className="mk-g2" data-riesgos>
         {vm.fichas.map((f) => {
           const e = POR_ESTADO[f.estado];
-          return (
-            <div
-              className="mk-k"
-              style={{ gap: 8, padding: 14, boxShadow: e.borde }}
-              key={f.id}
-              data-riesgo={f.estado}
-            >
+          const estilo = { gap: 8, padding: 14, boxShadow: e.borde };
+          const contenido = (
+            <>
               <div className="mk-r mk-sp">
                 <IconoV2 className={e.dibujo}>{DIBUJO[f.id]}</IconoV2>
                 <span className={e.chip}>{f.chip}</span>
               </div>
               <b>{f.nombre}</b>
               <span className="mk-note">{f.nota}</span>
+            </>
+          );
+          return f.pregunta ? (
+            <PreguntaDeProteccionV2
+              key={f.id}
+              pregunta={f.pregunta}
+              estilo={estilo}
+              estado={f.estado}
+            >
+              {contenido}
+            </PreguntaDeProteccionV2>
+          ) : (
+            <div className="mk-k" style={estilo} key={f.id} data-riesgo={f.estado}>
+              {contenido}
             </div>
           );
         })}
-        <Link
-          className="mk-k"
-          href={hrefAgregar}
-          style={{
-            gap: 8,
-            padding: 14,
-            border: "1.5px dashed var(--dim)",
-            background: "none",
-            boxShadow: "none",
-            alignItems: "flex-start",
-            justifyContent: "center",
-            // En el mockup es un `button`, que no hereda el tamaño ni el interlineado del texto.
-            fontSize: "13.3333px",
-            lineHeight: "normal",
-          }}
-          data-agregar-poliza
-        >
-          <IconoV2 d="M12 5v14M5 12h14" />
-          <b>Agregar póliza</b>
-          <span className="mk-note">Vida, salud, hogar y más</span>
-        </Link>
+        <AgregarPolizaV2 hrefAgregar={hrefAgregar} />
       </div>
 
       <Link
