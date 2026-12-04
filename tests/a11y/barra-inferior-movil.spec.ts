@@ -1248,6 +1248,74 @@ test("Planes · Deudas v2 es el mockup: cuándo queda libre, cómo baja y cada d
   await ctx.close();
 });
 
+test("Planes · Fondos v2 es el mockup: los meses cubiertos y cada fondo con su avance", async ({
+  browser,
+}) => {
+  // Se entra como entra una persona: desde Metas, tocando la vista «Fondos».
+  const { ctx, page } = await abrir(browser, "/m/metas");
+  const planes = page.locator(".m-shell [data-pantalla-v2]");
+  await planes.locator("[data-planes-metas-v2]").waitFor({ state: "visible", timeout: 30_000 });
+  await planes.locator('nav[aria-label="Vistas de Planes"] a', { hasText: "Fondos" }).click();
+  await page.waitForURL(/\/m\/fondos$/, { timeout: 20_000 });
+  await planes.locator("[data-planes-fondos-v2]").waitFor({ state: "visible", timeout: 30_000 });
+
+  await expect(planes.locator(".mk-hd .mk-ey")).toHaveText(/^(\d+ fondos? · .+|Sin fondos)$/);
+  await expect(planes.locator(".mk-h1")).toHaveText("Planes");
+  await expect(
+    planes.locator('nav[aria-label="Vistas de Planes"] a[aria-current="page"]'),
+  ).toHaveText("Fondos");
+  await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Planes");
+
+  // El titular: los meses que cubren los fondos, y el objetivo en palabras.
+  await expect(planes.locator(".mk-hero .mk-lb")).toContainText("Tu fondo de emergencia cubre");
+  await expect(planes.locator(".mk-big")).toHaveText(/^([\d.,]+|—) meses$/);
+  await expect(planes.locator(".mk-vd")).toHaveText(
+    /^(Objetivo: [\d,]+ mes(es)? · faltan .+|Objetivo cumplido: [\d,]+ mes(es)?|Falta saber cuánto gastás en lo esencial|Todavía no hay un objetivo)$/,
+  );
+  await planes.getByRole("button", { name: "Cómo se calcula" }).click();
+  const ayuda = page.getByRole("dialog", { name: "Cómo se calcula" });
+  await expect(ayuda.locator(".mk-note")).toContainText("fondos de emergencia y de paz");
+  await page.keyboard.press("Escape");
+  await expect(ayuda).toHaveCount(0);
+
+  // Una celda por mes del objetivo, numeradas, y el dibujo dicho con palabras.
+  const meses = planes.locator("[data-meses-cubiertos]");
+  if ((await meses.count()) > 0) {
+    const celdas = await meses.locator('[role="img"] .mk-bar').count();
+    expect(celdas).toBeGreaterThanOrEqual(1);
+    expect(celdas).toBeLessThanOrEqual(12);
+    await expect(meses.locator(".mk-mono span")).toHaveCount(celdas);
+    expect((await meses.locator('[role="img"]').getAttribute("aria-label")) ?? "").toMatch(
+      /(completos?|por ciento|sin cubrir)/,
+    );
+    await expect(meses.locator(".mk-note")).toHaveText(/ por mes$/);
+  }
+
+  // Cada fondo: lo que tiene, su avance y cuándo se usa.
+  for (const fondo of await planes.locator("[data-fondo]").all()) {
+    await expect(fondo.locator(".mk-note > span").first()).toHaveText(
+      /^(\d+ % de .+|Faltan .+ de .+|Sin objetivo)$/,
+    );
+    await expect(fondo.locator(".mk-note > span").last()).toHaveText(
+      /^(Sin fecha límite|Próximo uso: \S{3} \d{4}|Vence (hoy|en \d+ días?))$/,
+    );
+  }
+
+  const m = await page.evaluate(() => ({
+    desborde: document.documentElement.scrollWidth - window.innerWidth,
+    ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+  }));
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {
