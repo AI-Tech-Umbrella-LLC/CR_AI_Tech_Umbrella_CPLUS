@@ -56,6 +56,18 @@ describe("las cifras cortas, como las escribe el mockup", () => {
     expect(cifraCorta(0, "CRC")).toBe("₡0");
   });
 
+  it("desde mil millones los miles van con punto, como todo importe de la app", () => {
+    expect(cifraCorta(1_887_650_000, "CRC")).toBe("₡1.887,65 M");
+    expect(cifraCorta(12_000_000_000, "CRC")).toBe("₡12.000 M");
+  });
+
+  it("lo que redondearía a «1.000 mil» ya se escribe en millones", () => {
+    expect(cifraCorta(999_499, "CRC")).toBe("₡999 mil");
+    expect(cifraCorta(999_500, "CRC")).toBe("₡1 M");
+    expect(cifraCorta(1_004_000, "CRC")).toBe("₡1 M");
+    expect(cifraCorta(1_010_000, "CRC")).toBe("₡1,01 M");
+  });
+
   it("con otra moneda y con negativos", () => {
     expect(cifraCorta(1_234_567, "USD")).toBe("$1,23 M");
     expect(cifraCorta(-920_000, "CRC")).toBe("−₡920 mil");
