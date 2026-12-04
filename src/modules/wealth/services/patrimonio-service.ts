@@ -63,6 +63,12 @@ export type PatrimonioServiceResult = {
   passiveIncomeMonthly: number;
   /** Ingreso mensual neto (denominador de `report.tasaInversion`), en la moneda del reporte. */
   netMonthlyIncome: number;
+  /**
+   * Aporte mensual a ahorro e inversión (inversiones recurrentes + aportes a metas): el NUMERADOR
+   * de `report.tasaInversion`, en la moneda del reporte. Se surfacea para que la proyección de
+   * libertad parta del aporte real y no de la tasa por el ingreso.
+   */
+  monthlyInvested: number;
   currency: string;
 };
 
@@ -228,6 +234,7 @@ export async function getPatrimonioReport(
     activePolicies: agg.protection.activePolicies,
     passiveIncomeMonthly: agg.passiveIncomeMonthly,
     netMonthlyIncome: agg.netMonthlyIncome,
+    monthlyInvested,
     currency,
   };
 }
