@@ -2003,6 +2003,130 @@ test("Registrar v2 es el mockup: el «+» abre la hoja, el teclado escribe el mo
   await ctx.close();
 });
 
+test("Cuenta v2 es el mockup: quién es, las preferencias, la seguridad y cerrar sesión", async ({
+  browser,
+}) => {
+  // Se llega por el círculo de la cabecera de Hoy.
+  const { ctx, page } = await abrir(browser, "/m");
+  await page
+    .locator(".m-shell [data-pantalla-v2]")
+    .getByRole("link", { name: "Cuenta y configuración" })
+    .click();
+  await page.waitForURL(/\/m\/perfil$/, { timeout: 20_000 });
+  const cuenta = page.locator(".m-shell [data-pantalla-v2]");
+  await cuenta.locator("[data-cuenta-v2]").waitFor({ state: "visible", timeout: 30_000 });
+
+  // La cabecera del mockup: volver a Hoy y «Cuenta»; ningún núcleo de la barra queda marcado.
+  await expect(cuenta.getByRole("link", { name: "Volver a Hoy" })).toHaveAttribute("href", "/m");
+  await expect(cuenta.getByRole("heading", { level: 1 })).toHaveText("Cuenta");
+  await expect(page.locator(`${BARRA} a[aria-current="page"]`)).toHaveCount(0);
+
+  // La tarjeta: la inicial, el nombre (o el correo), el plan y su estado.
+  const tarjeta = cuenta.locator("[data-cuenta-v2]");
+  await expect(tarjeta.locator(".mk-av")).toHaveText(/^\S$/);
+  await expect(tarjeta.locator("b")).not.toHaveText("");
+  await expect(tarjeta.locator(".mk-sub")).toHaveText(
+    /^(Plan \S+( · (mensual|anual|de tu hogar))?|Sin plan)$/,
+  );
+  await expect(tarjeta.locator(".mk-chip")).toHaveText(/^(Activo|No se renueva|Sin plan)$/);
+
+  // Las filas del mockup, en su orden.
+  expect(await cuenta.locator(".mk-row .mk-t b").allTextContents()).toEqual([
+    "Moneda principal",
+    "Apariencia",
+    "Reducir movimiento",
+    "Pedir Face ID al abrir",
+    "Ocultar montos al abrir",
+    "Avisos",
+    "Exportar o importar datos",
+    "Cerrar sesión",
+  ]);
+  expect(await cuenta.getByRole("heading", { level: 2 }).allTextContents()).toEqual([
+    "Preferencias",
+    "Seguridad",
+  ]);
+
+  // Reducir movimiento: prende, lo dice, y deja el shell sin animaciones.
+  const movimiento = cuenta.getByRole("button", { name: "Reducir movimiento" });
+  await expect(async () => {
+    if ((await movimiento.getAttribute("aria-pressed")) !== "true") await movimiento.click();
+    await expect(movimiento).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(page.locator("html")).toHaveAttribute("data-reducir-movimiento", "");
+  await movimiento.click();
+  await expect(movimiento).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("html")).not.toHaveAttribute("data-reducir-movimiento", "");
+
+  // La biometría es de la app del teléfono: en un navegador la fila está, apagada y quieta.
+  const biometria = cuenta.getByRole("button", { name: "Pedir Face ID al abrir" });
+  await expect(biometria).toBeDisabled();
+  await expect(biometria).toHaveAttribute("aria-pressed", "false");
+
+  // La apariencia se elige en su hoja y la fila dice lo elegido.
+  const apariencia = cuenta.getByRole("button", { name: /^Apariencia/ });
+  await apariencia.click();
+  const hoja = page.getByRole("dialog", { name: "Apariencia" });
+  await expect(hoja.locator(".mk-pl")).toHaveText(["Según el sistema", "Claro", "Oscuro"]);
+  await hoja.getByRole("button", { name: "Oscuro" }).click();
+  await expect(hoja).toHaveCount(0);
+  await expect(apariencia.locator(".mk-sub")).toHaveText("Oscuro");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const oscuro = await new AxeBuilder({ page })
+    .withTags(TAGS)
+    .include(".m-shell [data-pantalla-v2]")
+    .analyze();
+  expect(oscuro.violations.map((v) => v.id)).toEqual([]);
+  await apariencia.click();
+  await hoja.getByRole("button", { name: "Claro" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+  // La moneda ofrece las de la app, nombradas como el mockup; Escape cierra sin cambiar nada.
+  await cuenta.getByRole("button", { name: /^Moneda principal/ }).click();
+  const monedas = page.getByRole("dialog", { name: "Moneda principal" });
+  await expect(monedas.locator(".mk-pl.mk-on")).toHaveCount(1);
+  await expect(monedas.locator(".mk-pl").filter({ hasText: "Colones (₡)" })).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(monedas).toHaveCount(0);
+
+  // Los avisos: dos interruptores con nombre; no se toca ninguno (es la cuenta de CI).
+  await cuenta.getByRole("button", { name: /^Avisos/ }).click();
+  const avisos = page.getByRole("dialog", { name: "Avisos" });
+  await expect(avisos.locator(".mk-sw")).toHaveCount(2);
+  await expect(avisos.getByRole("button", { name: "En la app" })).toBeVisible();
+  await expect(avisos.getByRole("button", { name: "Por correo" })).toBeVisible();
+  const enHoja = await new AxeBuilder({ page }).withTags(TAGS).include(".mk-sh.mk-on").analyze();
+  expect(enHoja.violations.map((v) => v.id)).toEqual([]);
+  await page.keyboard.press("Escape");
+
+  // Exportar o importar: descargar los datos y el camino a los correos del banco.
+  await cuenta.getByRole("button", { name: "Exportar o importar datos" }).click();
+  const datos = page.getByRole("dialog", { name: "Exportar o importar datos" });
+  await expect(datos.getByRole("button", { name: "Descargar mis datos" })).toBeVisible();
+  await expect(datos.getByRole("link", { name: "Ir a correos del banco" })).toHaveAttribute(
+    "href",
+    "/m/perfil?administrar=1",
+  );
+  await page.keyboard.press("Escape");
+
+  // Nada se sale del teléfono, y en claro axe no encuentra nada.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(
+    0,
+  );
+  const claro = await new AxeBuilder({ page })
+    .withTags(TAGS)
+    .include(".m-shell [data-pantalla-v2]")
+    .analyze();
+  expect(claro.violations.map((v) => v.id)).toEqual([]);
+
+  // Lo que el mockup no dibuja queda a un toque: la pantalla de siempre, con su cabecera.
+  await cuenta.getByRole("link", { name: "Más opciones de la cuenta" }).click();
+  await page.waitForURL(/\/m\/perfil\?administrar=1$/, { timeout: 20_000 });
+  await expect(page.locator(".m-shell [data-cuenta-v2]")).toHaveCount(0);
+  await expect(page.getByText("Configuración", { exact: true }).first()).toBeVisible();
+
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {

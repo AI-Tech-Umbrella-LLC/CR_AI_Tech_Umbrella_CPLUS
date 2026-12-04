@@ -26,6 +26,10 @@ import { getMyReferral } from "@/lib/referrals/service";
 import { MemoryPanel } from "@/components/memory/memory-panel";
 import { listMyMemoryAction, type MemoryItem } from "@/modules/assistant";
 import { formatDecimal } from "@/lib/format";
+import { mShellV2Enabled } from "@/lib/flags";
+import { HomeAddLauncher } from "../../components/home-add-launcher";
+import { CuentaV2 } from "../../components/v2/cuenta-v2";
+import { getCuentaV2 } from "../../lib/cuenta-datos";
 
 /**
  * /m/perfil — identidad + ajustes agrupados (plan, moneda, hogar, cuenta).
@@ -40,7 +44,24 @@ function tk(n: number): string {
   return n >= 1000 ? `${formatDecimal(n / 1000, n % 1000 === 0 ? 0 : 1)}k` : formatDecimal(n, 0);
 }
 
-export default async function MobilePerfil() {
+export default async function MobilePerfil({
+  searchParams,
+}: {
+  searchParams: Promise<{ administrar?: string }>;
+}) {
+  // Shell v2 (decisión 20): la pantalla es el mockup `Cuenta.dc.html`. La de siempre, con todo lo
+  // que el mockup no dibuja (perfil financiero, suscripción, hogar, correos del banco, contraseña,
+  // borrar la cuenta), queda detrás de «Más opciones de la cuenta».
+  const { administrar } = await searchParams;
+  if (mShellV2Enabled() && !administrar) {
+    return (
+      <div className="m-scroll">
+        <CuentaV2 datos={await getCuentaV2()} />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
+
   const acc = await getAccountInfo();
   const savedTz = isSupabaseConfigured() ? await getUserTimezone().catch(() => null) : null;
   // Período y renovación de la suscripción propia (null si hereda, no paga o Stripe falla).

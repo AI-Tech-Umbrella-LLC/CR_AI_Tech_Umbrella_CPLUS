@@ -9,7 +9,10 @@ import "./shell-v2-movil.css";
 // El override del anclaje de la barra legal en `/m`. Aparte de `mobile.css` a propósito:
 // es el ajuste de UN componente compartido, no piel móvil.
 import "./legal-movil.css";
+import { mShellV2Enabled } from "@/lib/flags";
+
 import { MobileIntro } from "./components/mobile-intro";
+import { GUION_DE_PREFERENCIAS } from "./lib/cuenta-v2";
 
 /**
  * Layout raíz del grupo móvil (mobile)/m. NO hereda el shell de escritorio
@@ -51,6 +54,11 @@ export default function MobileRootLayout({ children }: { children: React.ReactNo
   // aquí obligaba a sincronizar dos atributos y dejaba el portal desincronizado.
   return (
     <div className="m-shell" data-mobile>
+      {/* Shell v2: las dos preferencias del teléfono (Cuenta · «Reducir movimiento» y «Ocultar
+          montos al abrir») se aplican antes de pintar, para que no haya un parpadeo. */}
+      {mShellV2Enabled() ? (
+        <script dangerouslySetInnerHTML={{ __html: GUION_DE_PREFERENCIAS }} />
+      ) : null}
       {/* Intro animada del logo al abrir la app (una vez por sesión; portal a body). */}
       <MobileIntro />
       {children}
