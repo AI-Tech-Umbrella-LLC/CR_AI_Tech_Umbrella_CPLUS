@@ -18,6 +18,7 @@ import {
 import { getBudgetTotals } from "@/modules/financial-base/services/budget-service";
 import { getCategoryNameMap } from "@/modules/financial-base/services/categories-service";
 import { gastosDeLaVentana } from "@/modules/financial-base/services/gasto-analitica-service";
+import { listRecurrentesSumados } from "@/modules/financial-base/services/recurrentes-sumados-service";
 
 export type CargoRepetidoConSobre = CargoRepetido & {
   /** El nombre del sobre del cobro más reciente, o `null` si no tiene. */
@@ -33,15 +34,21 @@ export type CargosRepetidosDelMes = {
 
 export async function getCargosRepetidos(ctx?: AuthContext): Promise<CargosRepetidosDelMes> {
   const periodo = await userCurrentPeriod(ctx);
-  const [{ gastos, moneda, mes }, presupuesto, nombres] = await Promise.all([
+  const [{ gastos, moneda, mes }, presupuesto, nombres, sumados] = await Promise.all([
     gastosDeLaVentana(ctx),
     getBudgetTotals(periodo, ctx),
     getCategoryNameMap(ctx),
+    listRecurrentesSumados(ctx),
   ]);
 
-  const categoriasYaRecurrentes = presupuesto.items
-    .filter((it) => it.type === "expense" && (it.sourceKind ?? "manual") !== "manual")
-    .flatMap((it) => (it.categoryId ? [it.categoryId] : []));
+  // Lo que ya está anotado: los sobres de las líneas derivadas del mes y los de los cargos que ya
+  // se sumaron (su línea va sin sobre; el sobre vive en la plantilla).
+  const categoriasYaRecurrentes = [
+    ...presupuesto.items
+      .filter((it) => it.type === "expense" && (it.sourceKind ?? "manual") !== "manual")
+      .flatMap((it) => (it.categoryId ? [it.categoryId] : [])),
+    ...sumados.map((s) => s.categoriaId),
+  ];
 
   return {
     moneda,

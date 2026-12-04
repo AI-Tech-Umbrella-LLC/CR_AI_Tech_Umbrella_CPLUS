@@ -108,6 +108,12 @@ import {
   type AutoMerged,
 } from "@/modules/financial-base/services/reconcile-service";
 import { AppError } from "@/lib/errors";
+import { getCargosRepetidos } from "@/modules/financial-base/services/cargos-repetidos-service";
+import { syncDerivedBudget } from "@/modules/financial-base/services/derived-budget-service";
+import {
+  crearRecurrenteSumado,
+  quitarRecurrenteSumado,
+} from "@/modules/financial-base/services/recurrentes-sumados-service";
 // `import type` y no runtime: en un fichero "use server" solo pueden EXPORTARSE funciones
 // async, pero importar tipos es libre y desaparece al compilar.
 import type { Jar } from "@/modules/financial-base/engine/expense-jars";
@@ -1369,5 +1375,70 @@ export async function getIncomeFormDataAction(): Promise<{
   } catch (err) {
     logger.warn("getIncomeFormData fallido", { message: err instanceof Error ? err.message : "?" });
     return { sources: [], received: {}, currency: "CRC" };
+  }
+}
+
+// ---------- Recurrentes: un cargo que se repite ----------
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Las rutas que cambian al sumar o quitar un recurrente: lo comprometido y el libre del mes. */
+function revalidarRecurrentes() {
+  revalidate();
+  revalidarRuta("/gastos");
+}
+
+/**
+ * «Un cargo se repite · Sumar» (Flujo · Recurrentes). No confía en lo que manda la pantalla: vuelve
+ * a detectar el cargo en el servidor y suma SOLO uno que sigue repitiéndose y tiene sobre. Lo deja
+ * como plantilla recurrente de gasto con su sobre, y materializa su línea del mes en curso.
+ */
+export async function sumarCargoRepetidoAction(clave: unknown): Promise<ActionResult> {
+  if (typeof clave !== "string" || !clave.trim() || clave.length > 200)
+    return { ok: false, message: "Cargo no válido." };
+  if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
+  try {
+    await requireUser();
+    const { cargos, moneda } = await getCargosRepetidos();
+    const cargo = cargos.find((c) => c.clave === clave);
+    if (!cargo) return { ok: false, message: "Ese cargo ya no aparece como repetido." };
+    if (!cargo.categoriaId)
+      return {
+        ok: false,
+        message: "Ese cargo no tiene sobre: asignale uno en Transacciones y volvé a intentarlo.",
+      };
+    await crearRecurrenteSumado({
+      nombre: cargo.nombre.trim() || "Cargo recurrente",
+      monto: cargo.monto,
+      moneda,
+      categoriaId: cargo.categoriaId,
+    });
+    await syncDerivedBudget(await userCurrentPeriod());
+    revalidarRecurrentes();
+    return { ok: true };
+  } catch (err) {
+    logger.error("sumarCargoRepetido fallido", {
+      message: err instanceof Error ? err.message : "?",
+    });
+    return { ok: false, message: "No se pudo sumar el cargo." };
+  }
+}
+
+/** Quita un cargo que se había sumado: deja de contar desde este mes; lo pasado queda como fue. */
+export async function quitarRecurrenteSumadoAction(id: unknown): Promise<ActionResult> {
+  if (typeof id !== "string" || !UUID.test(id)) return { ok: false, message: "Cargo no válido." };
+  if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
+  try {
+    await requireUser();
+    const quitado = await quitarRecurrenteSumado(id);
+    if (!quitado) return { ok: false, message: "Ese cargo ya no está entre tus recurrentes." };
+    await syncDerivedBudget(await userCurrentPeriod());
+    revalidarRecurrentes();
+    return { ok: true };
+  } catch (err) {
+    logger.error("quitarRecurrenteSumado fallido", {
+      message: err instanceof Error ? err.message : "?",
+    });
+    return { ok: false, message: "No se pudo quitar el cargo." };
   }
 }

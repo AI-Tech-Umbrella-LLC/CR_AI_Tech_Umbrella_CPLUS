@@ -2215,6 +2215,33 @@ test("El movimiento del mockup: «Ritmo del mes» se explora con el dedo", async
   await ctx.close();
 });
 
+test("Flujo · Recurrentes v2: «Un cargo se repite · Sumar», si la cuenta tiene uno", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/recurrentes");
+  const flujo = page.locator(".m-shell [data-pantalla-v2]");
+  await flujo.locator("[data-flujo-recurrentes-v2]").waitFor({ state: "visible", timeout: 30_000 });
+  const tarjeta = flujo.locator("[data-cargo-que-se-repite]");
+  // La cuenta de CI puede no tener ningún cargo que se repita: entonces la tarjeta no aparece, y
+  // eso también es lo correcto. No se toca «Sumar»: cambiaría el presupuesto de la cuenta de CI.
+  test.skip((await tarjeta.count()) === 0, "la cuenta de CI no tiene un cargo que se repita");
+  await expect(tarjeta.locator("b")).toHaveText(/^Un cargo de \S+ se repite$/);
+  await expect(tarjeta.locator(".mk-note")).toHaveText(
+    /^(.+ · )?([a-zé]+ mes seguido|\d+ meses seguidos|[A-ZÉ][a-zé]+ mes seguido)\. ¿Lo sumamos\?$/,
+  );
+  await expect(tarjeta.getByRole("button", { name: /^Sumar .+ a tus recurrentes$/ })).toHaveText(
+    "Sumar",
+  );
+  // Es la última tarjeta de la pantalla, como en el mockup.
+  await expect(flujo.locator(".mk-card").last()).toHaveAttribute("data-cargo-que-se-repite", "");
+  const axe = await new AxeBuilder({ page })
+    .withTags(TAGS)
+    .include(".m-shell [data-cargo-que-se-repite]")
+    .analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {

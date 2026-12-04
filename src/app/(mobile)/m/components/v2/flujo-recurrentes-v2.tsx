@@ -1,5 +1,6 @@
 import type { FlujoRecurrentesDatos } from "../../lib/flujo-recurrentes-datos";
 import { PAGOS_A_LA_VISTA } from "../../lib/flujo-recurrentes-v2";
+import { CargoQueSeRepiteV2 } from "./cargo-que-se-repite-v2";
 import { CifraGrandeV2, IconoV2, PantallaV2 } from "./pantalla-v2";
 import { SelectorDeMesV2 } from "./selector-de-mes-v2";
 import { VerLosPagosV2 } from "./ver-los-pagos-v2";
@@ -150,6 +151,8 @@ export function FlujoRecurrentesV2({
           <span className="mk-note">{vm.vacio.nota}</span>
         </div>
       ) : null}
+
+      <CargoQueSeRepiteV2 cargo={datos.cargo} sumados={datos.sumados} />
     </PantallaV2>
   );
 }
