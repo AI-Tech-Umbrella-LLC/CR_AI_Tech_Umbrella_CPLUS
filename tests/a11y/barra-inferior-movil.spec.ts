@@ -410,6 +410,58 @@ test("Hoy · Acciones v2 es el mockup: la lista ordenada, y cada acción abre su
   await ctx.close();
 });
 
+test("Hoy · Progreso v2 es el mockup: el ahorro, cómo cerró cada mes y los renglones", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/mis-acciones?tab=progreso");
+  const hoy = page.locator(".m-shell [data-pantalla-v2]");
+  await hoy.waitFor({ state: "visible", timeout: 30_000 });
+  await expect(hoy.locator("[data-hoy-progreso-v2]")).toBeVisible();
+
+  await expect(hoy.locator(".mk-h1")).toHaveText("Hoy");
+  const vistas = hoy.locator('nav[aria-label="Vistas de Hoy"] a');
+  await expect(vistas).toHaveText(["Panel", "Acciones", "Progreso"]);
+  await expect(vistas.nth(2)).toHaveAttribute("aria-current", "page");
+
+  // El titular: un porcentaje entero, o una raya si todavía no cerró ningún mes. Nunca un «0 %»
+  // inventado.
+  await expect(hoy.locator(".mk-lb")).toHaveText(/^Ahorro de(l| los) último/);
+  const cifra = (await hoy.locator(".mk-big").innerText()).replace(/\s+/g, " ").trim();
+  expect(cifra, `cifra: «${cifra}»`).toMatch(/^(−?\d+ %|—)$/);
+  await expect(hoy.locator(".mk-vd")).toHaveText(/objetivo de 20 %|Todavía no cerró ningún mes/);
+
+  // Seis meses, el último en curso; el dibujo se describe con palabras.
+  await expect(hoy.locator(".mk-vb > div")).toHaveCount(6);
+  await expect(hoy.locator(".mk-mono span")).toHaveCount(6);
+  expect((await hoy.locator('.mk-vb[role="img"]').getAttribute("aria-label")) ?? "").toMatch(
+    /^Libre al cierre de \S+ a \S+: .+ y \S+ en curso$/,
+  );
+  await expect(hoy.locator(".mk-card .mk-note").last()).toHaveText(/ va en curso\.$/);
+
+  // Los renglones, si hay: cada uno lleva a su pantalla dentro de la app.
+  const hrefs = await hoy
+    .locator("a.mk-row")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""));
+  expect(
+    hrefs.filter((h) => !h.startsWith("/m/")),
+    "renglones que salen de /m",
+  ).toEqual([]);
+
+  const m = await page.evaluate(() => ({
+    desborde: document.documentElement.scrollWidth - window.innerWidth,
+    ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+  }));
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {
