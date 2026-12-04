@@ -83,6 +83,10 @@
     "/m/gastos": {
       "kb": 347
     },
+    "/m/gastos/sobre/[id]": {
+      "kb": 327,
+      "porque": "Ruta nueva (detalle de un sobre, Flujo · Sobre v2). Medido 315,6 kB + 3 % + 2 kB."
+    },
     "/m/indicadores": {
       "kb": 519
     },

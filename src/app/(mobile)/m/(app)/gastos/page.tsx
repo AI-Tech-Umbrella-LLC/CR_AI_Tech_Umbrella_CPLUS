@@ -54,8 +54,8 @@ export default async function MobileGastos({
   const { mes, administrar } = await searchParams;
 
   // Shell v2 (decisión 20): Flujo · Gastos ES el mockup `Flujo-Gastos.dc.html`. La pantalla
-  // anterior queda detrás de «Administrar sobres» (y, por ahora, de tocar un sobre): ahí se crean,
-  // se les cambia el presupuesto y se registra en ellos.
+  // anterior queda detrás de «Administrar sobres»: ahí se crean, se les cambia el presupuesto y
+  // se registra en ellos. Tocar un sobre abre su detalle (`/m/gastos/sobre/<id>`).
   if (view && mShellV2Enabled() && !administrar) {
     const { vm, selector, moneda } = await getFlujoGastosV2(mes, RUTA, view);
     return (
@@ -65,6 +65,7 @@ export default async function MobileGastos({
           selector={selector}
           fmt={(n) => formatMoney(n, moneda, 0)}
           hrefSobres={`${RUTA}?administrar=1`}
+          rutaDeSobre={`${RUTA}/sobre`}
         />
         <HomeAddLauncher />
       </div>

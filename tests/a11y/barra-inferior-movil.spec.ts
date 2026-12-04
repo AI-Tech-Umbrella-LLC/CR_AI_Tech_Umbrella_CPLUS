@@ -750,6 +750,85 @@ test("Flujo · Gastos v2 es el mockup: lo gastado, el mapa de sobres y los que p
   await ctx.close();
 });
 
+test("Flujo · Sobre v2 es el mockup: tocar un sobre abre su detalle, con su gráfico y sus comercios", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/gastos");
+  const gastos = page.locator(".m-shell [data-flujo-gastos-v2]");
+  await gastos.waitFor({ state: "visible", timeout: 30_000 });
+
+  // Se entra como entra una persona: tocando un sobre del mapa (o de la lista, si no hay mapa).
+  const sobre = page
+    .locator(
+      '.m-shell a.mk-tmc[href*="/m/gastos/sobre/"], .m-shell a.mk-col[href*="/m/gastos/sobre/"]',
+    )
+    .first();
+  test.skip((await sobre.count()) === 0, "la cuenta de CI no tiene ningún sobre con gasto");
+  await sobre.click();
+  await page.waitForURL(/\/m\/gastos\/sobre\/.+/, { timeout: 20_000 });
+
+  const detalle = page.locator(".m-shell [data-flujo-sobre-v2]");
+  await detalle.waitFor({ state: "visible", timeout: 30_000 });
+  await expect(detalle.locator(".mk-ey")).toHaveText("Flujo · Gastos");
+  await expect(detalle.getByRole("heading", { level: 1 })).not.toBeEmpty();
+  await expect(detalle.locator(".mk-hero .mk-lb")).toHaveText(
+    /^Gastado · (sobre de .+|sin presupuesto)$/,
+  );
+  await expect(detalle.locator(".mk-big")).toHaveCount(1);
+  await expect(detalle.locator(".mk-vd")).toHaveText(
+    /^(Pasado por .+ · .+|Quedan .+ · .+|Sin presupuesto para comparar)$/,
+  );
+
+  // El gráfico: el trazo de lo acumulado, descrito con palabras, y el eje con «hoy».
+  const grafico = detalle.locator('[data-como-se-lleno] svg[role="img"]');
+  if ((await grafico.count()) > 0) {
+    expect((await grafico.getAttribute("aria-label")) ?? "").toMatch(
+      /^Gasto acumulado del sobre: (cruzó su límite el día \d+|lleva .+ al día \d+)$/,
+    );
+    await expect(
+      detalle.locator("[data-como-se-lleno] .mk-mono span").filter({ hasText: "hoy" }),
+    ).toHaveCount(1);
+    // El punto de hoy queda dentro del lienzo.
+    const dentro = await detalle.locator("[data-como-se-lleno] .mk-ch").evaluate((ch) => {
+      const caja = ch.getBoundingClientRect();
+      const punto = ch.querySelector(".mk-dot")!.getBoundingClientRect();
+      return (
+        punto.top >= caja.top - 6 &&
+        punto.bottom <= caja.bottom + 6 &&
+        punto.right <= caja.right + 6
+      );
+    });
+    expect(dentro, "el punto de hoy se sale del gráfico").toBe(true);
+  }
+
+  await expect(detalle.locator("[data-donde-mas] .mk-h2")).toHaveText("Dónde más");
+  await expect(detalle.locator("[data-donde-mas] .mk-lk")).toHaveText(/^\d+ movimientos?$/);
+
+  const m = await page.evaluate(() => {
+    const cifra = document.querySelector(".m-shell .mk-big")!;
+    const rango = document.createRange();
+    rango.selectNodeContents(cifra);
+    return {
+      desborde: document.documentElement.scrollWidth - window.innerWidth,
+      cifraCabe: rango.getBoundingClientRect().right <= cifra.getBoundingClientRect().right + 0.5,
+    };
+  });
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // La barra inferior sigue ahí, con Flujo marcado, y se vuelve a Gastos.
+  await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Flujo");
+  await detalle.getByRole("link", { name: "Volver a Gastos" }).click();
+  await page.waitForURL(/\/m\/gastos$/, { timeout: 20_000 });
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {
