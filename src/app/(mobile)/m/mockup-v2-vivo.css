@@ -55,6 +55,52 @@
   z-index: 30;
 }
 
+/* ── Hoy · Acciones ───────────────────────────────────────────────────────────────────────────
+   El pie de cada tarjeta lleva un chip y una píldora en un renglón. A 390 px caben como en el
+   mockup; en un teléfono más angosto, o con un importe de nueve cifras, la píldora baja de
+   renglón en vez de empujar la tarjeta fuera de la pantalla. */
+.m-shell [data-accion] > .mk-sp {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.m-shell [data-accion] > .mk-sp > .mk-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Un título largo (el nombre de una meta entre comillas) parte donde haga falta. */
+.m-shell [data-accion] b,
+.m-shell [data-accion-v2] .mk-h3 {
+  overflow-wrap: anywhere;
+}
+
+/* ── Hoy · Acción (la página empujada) ────────────────────────────────────────────────────────
+   En el mockup es una página que entra desde la derecha y tapa la barra inferior. Acá es una
+   ruta: la barra se oculta mientras está abierta y la entrada es la misma, con la curva `--push`
+   del mockup. */
+.m-shell:has([data-accion-v2]) .ms2-barra {
+  display: none;
+}
+/* Mientras entra, la página está fuera de la ventana por la derecha: sin esto el documento se
+   ensancha ese instante y el teléfono deja arrastrar de costado. */
+.m-shell .m-scroll:has(> [data-accion-v2]) {
+  overflow-x: clip;
+}
+@keyframes mkv-push {
+  from {
+    transform: translateX(103%);
+  }
+}
+.m-shell [data-accion-v2] {
+  animation: mkv-push 0.42s var(--push) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-shell [data-accion-v2] {
+    animation: none;
+  }
+}
+
 /* ── La única diferencia de color con el mockup ───────────────────────────────────────────────
    Dos colores de texto no llegan, por décimas, al contraste mínimo de lectura (4,5:1) sobre el
    fondo de la pantalla: el verde de «pos» (4,28:1) y el ocre de «warn» (4,23:1). Van un 4 % más
