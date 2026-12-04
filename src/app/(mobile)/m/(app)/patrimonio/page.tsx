@@ -16,6 +16,11 @@ import {
   mAmount,
 } from "../../components/content-kit";
 import { PatrimonioManager } from "./patrimonio-manager";
+import { mShellV2Enabled } from "@/lib/flags";
+import { HomeAddLauncher } from "../../components/home-add-launcher";
+import { PatrimonioResumenV2 } from "../../components/v2/patrimonio-resumen-v2";
+import { inicialDeLaCuenta } from "../../lib/inicial-v2";
+import { getPatrimonioResumenV2 } from "../../lib/patrimonio-resumen-datos";
 
 /**
  * /m/patrimonio — "Patrimonio" (nombre canónico de nav.ts). Reutiliza el barrel rich-life (getRichLifeSummary:
@@ -25,7 +30,32 @@ import { PatrimonioManager } from "./patrimonio-manager";
  */
 export const dynamic = "force-dynamic"; // datos por sesión
 
-export default async function MobilePatrimonio() {
+const RUTA = "/m/patrimonio";
+
+export default async function MobilePatrimonio({
+  searchParams,
+}: {
+  searchParams: Promise<{ administrar?: string }>;
+}) {
+  // Shell v2 (decisión 20): Patrimonio · Resumen ES el mockup `Patrimonio-Resumen.dc.html`. La
+  // pantalla anterior queda detrás de «Administrar patrimonio»: ahí se anotan y se editan los
+  // activos y los pasivos.
+  const { administrar } = await searchParams;
+  if (mShellV2Enabled() && !administrar) {
+    const [datos, inicial] = await Promise.all([getPatrimonioResumenV2(), inicialDeLaCuenta()]);
+    return (
+      <div className="m-scroll">
+        <PatrimonioResumenV2
+          datos={datos}
+          fmt={(n) => formatMoney(n, datos.moneda, 0)}
+          inicial={inicial}
+          hrefAdministrar={`${RUTA}?administrar=1`}
+        />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
+
   const summary = await getRichLifeSummary();
   const { snapshot, assets, allAssets, liabilities, currency } = summary;
   const ind = snapshot.indicators;

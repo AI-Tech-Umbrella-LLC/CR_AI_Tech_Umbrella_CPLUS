@@ -152,7 +152,9 @@ test("el eyebrow sale del modelo, y Asesor no tiene barra", async ({ browser }) 
   await a.ctx.close();
 
   // Y donde dirían lo mismo, no se pinta: «PATRIMONIO» sobre «Patrimonio» solo repite.
-  const { ctx, page } = await abrirMovil(browser, "/m/patrimonio");
+  // Con el shell v2, Patrimonio · Resumen es el mockup; la cabecera anterior queda en la
+  // pantalla de administrar.
+  const { ctx, page } = await abrirMovil(browser, "/m/patrimonio?administrar=1");
   await expect(page.locator(".m-topbar .m-hd-title")).toHaveText("Patrimonio");
   // Conteo DIRECTO otra vez: el parpadeo se arregló en el origen —el esqueleto ya no adivina
   // el texto— y no hay ningún estado intermedio que esperar. Si vuelve, este caso lo caza en
