@@ -733,3 +733,27 @@ html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-am {
 .m-shell .mk-scr {
   touch-action: pan-y;
 }
+
+/* ── Acceso ───────────────────────────────────────────────────────────────────────────────────
+   En el mockup la pantalla es el marco del teléfono (844 de alto) y la marca se centra en lo que
+   sobra arriba de los botones. Acá el marco es la ventana: el contenido mide al menos su alto, con
+   el relleno del mockup (0 24 34) más el área segura del teléfono. */
+.m-shell [data-acceso-v2] > .mk-sc {
+  min-height: 100dvh;
+  /* Arriba, al menos 24 px: en un teléfono bajo no sobra alto para centrar la marca, y sin esto
+     el isotipo quedaba pegado al borde. */
+  padding: max(24px, env(safe-area-inset-top, 0px)) 24px
+    calc(34px + env(safe-area-inset-bottom, 0px));
+}
+/* El botón de Google en el navegador va dentro de su formulario: que mida lo que los demás. */
+.m-shell [data-acceso-v2] form > .mk-btn {
+  width: 100%;
+}
+/* Lo que falló al entrar, dicho donde se lee. */
+.m-shell [data-acceso-v2] .mkv-error {
+  color: var(--neg);
+  font:
+    600 12px/1.4 var(--font-manrope),
+    Manrope,
+    sans-serif;
+}

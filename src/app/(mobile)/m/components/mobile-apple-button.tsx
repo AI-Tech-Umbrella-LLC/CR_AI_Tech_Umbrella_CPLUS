@@ -33,7 +33,12 @@ function AppleFace() {
   );
 }
 
-export function MobileAppleButton() {
+export function MobileAppleButton({
+  className = "m-oauth m-oauth-apple",
+}: {
+  /** La piel del botón: la de siempre, o la del mockup (`mk-btn mk-ink`) en Acceso v2. */
+  className?: string;
+} = {}) {
   const [visible, setVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +73,7 @@ export function MobileAppleButton() {
     <>
       <button
         type="button"
-        className="m-oauth m-oauth-apple"
+        className={className}
         onClick={handleClick}
         disabled={loading}
         aria-busy={loading}
