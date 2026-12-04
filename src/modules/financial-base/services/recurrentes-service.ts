@@ -20,6 +20,7 @@ import {
   leerLibreDeUnMes,
   lineasDeGastoDe,
 } from "@/modules/financial-base/services/free-to-spend-service";
+import { sobresDeRecurrentes } from "@/modules/financial-base/services/recurrentes-sumados-service";
 import type { Period } from "@/modules/financial-base/types";
 
 export type RecurrentesDelMesDatos = RecurrentesDelMes & {
@@ -40,10 +41,11 @@ export async function getRecurrentesDelMes(
   periodoPedido?: Period,
 ): Promise<RecurrentesDelMesDatos> {
   const periodo = periodoPedido ?? (await userCurrentPeriod(ctx));
-  const [{ libre, pagos }, presupuestoAnterior, tasas] = await Promise.all([
+  const [{ libre, pagos }, presupuestoAnterior, tasas, sobreDeRecurrente] = await Promise.all([
     leerLibreDeUnMes(periodo, ctx),
     getBudgetTotals(previousMonthPeriod(periodo), ctx),
     getFxRates(),
+    sobresDeRecurrentes(ctx),
   ]);
   const pagadoEl: Record<string, number> = {};
   for (const p of pagos)
@@ -53,8 +55,12 @@ export async function getRecurrentesDelMes(
   // El mes pasado se convierte con las tasas de HOY, igual que el mes en curso: comparar una
   // cuota en dólares contra sí misma con dos tipos de cambio distintos mediría el dólar, no la
   // cuota.
-  const lineasAnteriores = lineasDeGastoDe(presupuestoAnterior.items, (monto, de) =>
-    convertCurrency(monto, de, libre.moneda, tasas),
+  // Con los mismos sobres que el mes en curso: si no, un cargo sumado tendría otro id el mes
+  // pasado y se leería como «nuevo» en vez de compararse consigo mismo.
+  const lineasAnteriores = lineasDeGastoDe(
+    presupuestoAnterior.items,
+    (monto, de) => convertCurrency(monto, de, libre.moneda, tasas),
+    sobreDeRecurrente,
   );
   // Sin movimientos: del mes pasado solo importa cuánto ERA cada compromiso, no si se pagó.
   const { compromisos: anteriores } = imputarCompromisos(lineasAnteriores, []);
