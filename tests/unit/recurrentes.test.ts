@@ -318,6 +318,41 @@ describe("getRecurrentesDelMes", () => {
     expect(r.pagado + r.falta).toBe(r.total);
   });
 
+  it("dice qué día se pagó cada compromiso: el primer pago, y nada de lo que no se pagó", async () => {
+    h.txns = [
+      pago({ amount: 20_000, linkedKind: "policy", linkedId: "p1", occurredOn: "2027-01-09" }),
+      pago({ amount: 25_000, linkedKind: "policy", linkedId: "p1", occurredOn: "2027-01-03" }),
+      pago({ amount: 100, currency: "USD", linkedKind: "debt", linkedId: "d1" }),
+      // Un gasto de un sobre variable no es el pago de ningún compromiso.
+      pago({ amount: 80_000, categoryId: "sup", occurredOn: "2027-01-02" }),
+    ];
+    const r = await getRecurrentesDelMes();
+    expect(r.pagadoEl).toEqual({ "policy:p1": 3, "debt:d1": 5 });
+  });
+
+  it("un mes cerrado se lee igual: su presupuesto contra el anterior, y «hoy» es su último día", async () => {
+    h.txns = [
+      pago({ amount: 160_000, categoryId: "edu", occurredOn: "2026-12-04" }),
+      pago({ amount: 45_000, linkedKind: "policy", linkedId: "p1", occurredOn: "2026-12-11" }),
+    ];
+    const r = await getRecurrentesDelMes(undefined, {
+      month: 12,
+      year: 2026,
+      from: "2026-12-01",
+      to: "2026-12-31",
+      label: "Diciembre 2026",
+    });
+    expect(r.mes).toBe("2026-12");
+    expect(new Set(h.pedidos)).toEqual(new Set(["2026-12", "2026-11"]));
+    expect(r).toMatchObject({ hoy: 31, diasDelMes: 31 });
+    expect(r.compromisos.map((x) => [x.id, x.estado])).toEqual([
+      ["debt:d1", "pendiente"],
+      ["sobre:edu", "pagado"],
+      ["policy:p1", "pagado"],
+    ]);
+    expect(r.pagadoEl).toEqual({ "sobre:edu": 4, "policy:p1": 11 });
+  });
+
   it("sin presupuesto el mes pasado: no hay referencia, y no se inventa un «nuevo»", async () => {
     h.items["2026-12"] = [];
     const r = await getRecurrentesDelMes();
