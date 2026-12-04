@@ -41,6 +41,9 @@ export { createInvestmentAlert, type CreateAlertInput } from "./services/price-a
 export { getPatrimonioReport, getPatrimonioReportForUser } from "./services/patrimonio-service";
 export type { PatrimonioServiceResult } from "./services/patrimonio-service";
 export type { PatrimonioReport, PatrimonioLevel, Hito } from "./engine/patrimonio-engine";
+export { capitalQueTrabaja } from "./engine/patrimonio-engine";
+export { sumAssetsByClass } from "./engine/patrimonio-mappers";
+export { leerFondosDeDefensa } from "./services/fondos-de-defensa-service";
 export type { EssentialBreakdown } from "./engine/essential-expense";
 export type { CommitmentBreakdown } from "./engine/total-commitment";
 // Dimensionamiento de los fondos de defensa (F1).

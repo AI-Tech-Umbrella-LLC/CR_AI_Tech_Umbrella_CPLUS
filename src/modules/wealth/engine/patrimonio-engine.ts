@@ -226,6 +226,24 @@ const safeRatio = (num: number, den: number): number => (den > 0 ? num / den : 0
  */
 export const TASA_RETIRO = 0.08;
 
+/**
+ * El capital que TRABAJA: inversión + productivo + el líquido que sobra después de los fondos de
+ * defensa. Una sola definición para el reporte, las lecturas «millonario» y el cierre mensual
+ * (`net_worth_snapshots.breakdown.capital`), que dibuja la historia de Patrimonio · Libertad.
+ *
+ * ⚠️ NO "arreglar" quitando el descuento del colchón: los fondos de defensa
+ * (fondo_emergencia/paz) están earmarkeados como colchón de seguridad; contarlos
+ * acá como capital generador de renta sería usarlos DOS veces (colchón Y renta).
+ * El líquido invertible restante (ahorro de sobra) sí trabaja. Nunca < 0.
+ */
+export function capitalQueTrabaja(
+  a: { liquido: number; inversion: number; productivo: number },
+  fondosDeDefensa: number,
+): number {
+  const liquidoInvertible = Math.max(0, a.liquido - fondosDeDefensa);
+  return Math.max(0, a.inversion + a.productivo + liquidoInvertible);
+}
+
 /** El capital que, a TASA_RETIRO, genera `gastoMensual` para siempre. */
 export function numeroPatrimonial(gastoMensual: number, tasa: number = TASA_RETIRO): number {
   return tasa > 0 ? (gastoMensual * 12) / tasa : 0;
@@ -263,13 +281,7 @@ export function computePatrimonio(input: PatrimonioInput): PatrimonioReport {
 
   const liquidWealth = a.liquido;
   // Capital que TRABAJA: inversión + productivo + (líquido − fondos de defensa).
-  // ⚠️ NO "arreglar" quitando el descuento del colchón: los fondos de defensa
-  // (fondo_emergencia/paz) están earmarkeados como colchón de seguridad; contarlos
-  // acá como capital generador de renta sería usarlos DOS veces (colchón Y renta).
-  // El líquido invertible restante (ahorro de sobra) sí trabaja. Nunca < 0.
-  const defenseFunds = input.defenseFundsBalance ?? 0;
-  const liquidoInvertible = Math.max(0, liquidWealth - defenseFunds);
-  const investableWealth = Math.max(0, a.inversion + a.productivo + liquidoInvertible);
+  const investableWealth = capitalQueTrabaja(a, input.defenseFundsBalance ?? 0);
   const productiveWealth = a.productivo;
   const protectedWealth = input.protectedCoverage;
 
@@ -390,7 +402,7 @@ export function computePatrimonio(input: PatrimonioInput): PatrimonioReport {
     investableWealth: round2(investableWealth),
     productiveWealth: round2(productiveWealth),
     protectedWealth: round2(protectedWealth),
-    defenseFundsBalance: round2(defenseFunds),
+    defenseFundsBalance: round2(input.defenseFundsBalance ?? 0),
     numeroDeSeguridad: round2(numeroDeSeguridad),
     numeroDeIndependencia: round2(numeroDeIndependencia),
     numeroDeLibertad: numeroDeLibertad == null ? null : round2(numeroDeLibertad),
@@ -431,8 +443,7 @@ export function millonarioReadings(input: PatrimonioInput): MillonarioReadings {
   const totalAssets = a.liquido + a.inversion + a.productivo + a.uso_personal + a.especial;
   const netWorth = totalAssets - input.totalLiabilities;
   // Mismo capital-que-trabaja que el motor (con el descuento del colchón de defensa).
-  const liquidoInvertible = Math.max(0, a.liquido - (input.defenseFundsBalance ?? 0));
-  const investableWealth = Math.max(0, a.inversion + a.productivo + liquidoInvertible);
+  const investableWealth = capitalQueTrabaja(a, input.defenseFundsBalance ?? 0);
   // "Libertad millonario" = independencia al 8% (sostener la vida actual). Mismo gasto de
   // referencia que el reporte: compromiso total (fallback a la lista base).
   const gastoReferencia = gastoDeReferencia(input.monthlyExpenses, input.monthlyCommitment);

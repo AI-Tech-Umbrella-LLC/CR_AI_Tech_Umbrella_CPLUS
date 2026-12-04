@@ -3,8 +3,8 @@
  * (`patrimonio-libertad-v2.tsx` y `el-camino-v2.tsx`) no deciden un texto, un trazo ni un año.
  *
  * La pantalla es la del mockup `Patrimonio-Libertad.dc.html`: el avance hacia el capital
- * objetivo, en qué año se llega, «El camino» (hoy y la proyección hasta el objetivo) y «Con qué
- * se calcula», con tres aportes para probar.
+ * objetivo, en qué año se llega, «El camino» (el dato real de los cierres, hoy y la proyección
+ * hasta el objetivo) y «Con qué se calcula», con tres aportes para probar.
  *
  * Nada se decide de nuevo: el capital objetivo, el capital que trabaja y el avance son los del
  * motor de patrimonio; los años para llegar con cada aporte son los de la proyección que ya usa
@@ -45,6 +45,8 @@ export type PatrimonioLibertadV2 = {
   escenarios: EscenarioDeLibertad[];
   camino: {
     hoy: { x: number; y: number };
+    /** El trazo del dato real: de los cierres guardados hasta hoy; `null` sin cierres. */
+    real: string | null;
     /** «Objetivo ₡285 M». */
     objetivo: string;
     eje: string[];
@@ -77,7 +79,15 @@ export type EntradaDeLibertad = {
   rendimiento: number;
   /** Los aportes a probar con sus años para llegar (`null`: nunca). El primero es el actual. */
   escenarios: { aporte: number; anios: number | null }[];
+  /**
+   * El capital que trabajaba en cada cierre guardado, ya en la moneda de la pantalla, en orden.
+   * El del mes en curso no se usa: ese punto es el de hoy.
+   */
+  historia?: readonly { periodo: string; capital: number }[];
 };
+
+/** Cuántos años de historia se dibujan como máximo: más atrás el camino se aplasta. */
+export const ANIOS_DE_HISTORIA = 10;
 
 export function patrimonioLibertadV2(
   entrada: EntradaDeLibertad,
@@ -110,6 +120,18 @@ export function patrimonioLibertadV2(
   const capital = Math.max(0, e.capital);
   const yaLlego = capital >= e.objetivo;
 
+  // ── El dato real: los cierres anteriores a este mes, como mucho diez años atrás ─────────
+  const mesDeHoy = e.hoyISO.slice(0, 7);
+  const historia = (e.historia ?? [])
+    .filter((h) => h.periodo.slice(0, 7) < mesDeHoy && Number.isFinite(h.capital))
+    .map((h) => ({
+      cuando: Number(h.periodo.slice(0, 4)) + (Number(h.periodo.slice(5, 7)) - 1) / 12,
+      capital: Math.max(0, h.capital),
+    }))
+    .filter((h) => h.cuando >= anioHoy - ANIOS_DE_HISTORIA);
+  // El eje arranca el año del primer cierre (como el mockup, que empieza dos años atrás).
+  const anioInicio = Math.min(anioHoy, ...historia.map((h) => Math.floor(h.cuando)));
+
   // El aporte actual, y solo los que de verdad son más que ese.
   const [actual, ...mas] = e.escenarios;
   const aProbar = actual ? [actual, ...mas.filter((s) => s.aporte > actual.aporte)] : [];
@@ -117,15 +139,23 @@ export function patrimonioLibertadV2(
     anios === null || anios > ANIOS_A_LA_VISTA ? null : hoy + anios;
   const llegadaBase = actual ? cuandoLlega(actual.anios) : null;
 
-  // ── El eje: de este año a un poco después de la llegada más lejana, en tres tramos iguales ─
+  // ── El eje: del primer cierre a un poco después de la llegada más lejana, en tres tramos ──
+  // El largo es el de siempre (de hoy a la llegada, con su holgura); el dato real entra en esa
+  // holgura, como en el mockup (2024 a 2060 con llegada en 2057). Solo si no cabe, se alarga.
+  const tramos = (anios: number) =>
+    Math.ceil((anios * HOLGURA_DEL_EJE) / TRAMOS_DEL_EJE) * TRAMOS_DEL_EJE;
   const lejos = Math.max(anioHoy, ...aProbar.map((s) => cuandoLlega(s.anios) ?? anioHoy)) - anioHoy;
-  const alcance = Math.max(
-    EJE_MINIMO,
-    Math.ceil((lejos * HOLGURA_DEL_EJE) / TRAMOS_DEL_EJE) * TRAMOS_DEL_EJE,
-  );
-  const x = (anio: number) => r1(x0 + ((x1 - x0) * (anio - anioHoy)) / alcance);
+  const necesario = lejos + (anioHoy - anioInicio);
+  const deSiempre = Math.max(EJE_MINIMO, tramos(lejos));
+  const alcance = necesario > deSiempre ? tramos(necesario) : deSiempre;
+  const x = (anio: number) => r1(x0 + ((x1 - x0) * (anio - anioInicio)) / alcance);
   const y = (cap: number) => r1(base - (base - yObjetivo) * Math.min(1, cap / e.objetivo));
   const aqui = { x: x(hoy), y: y(capital) };
+  const real = historia.length
+    ? [...historia.map((h) => `${x(h.cuando)} ${y(h.capital)}`), `${aqui.x} ${aqui.y}`]
+        .map((p, i) => `${i === 0 ? "M" : "L"}${p}`)
+        .join("")
+    : null;
 
   // ── Cada aporte: en qué año se llega y por dónde va el camino ───────────────────────────
   const tasaMensual = e.rendimiento / 100 / 12;
@@ -192,15 +222,18 @@ export function patrimonioLibertadV2(
     escenarios,
     camino: {
       hoy: aqui,
+      real,
       objetivo: `Objetivo ${fmtCorto(e.objetivo)}`,
       eje: Array.from({ length: TRAMOS_DEL_EJE + 1 }, (_, i) =>
-        String(anioHoy + (alcance / TRAMOS_DEL_EJE) * i),
+        String(anioInicio + (alcance / TRAMOS_DEL_EJE) * i),
       ),
-      descripcion: yaLlego
-        ? "El capital ya alcanzó el objetivo"
-        : principal?.proyeccion
-          ? `Capital proyectado hasta alcanzar el objetivo: ${principal.llegas.texto.toLowerCase()}`
-          : "El capital de hoy frente al objetivo; con este aporte no hay proyección",
+      descripcion: `${real ? `Dato real desde ${anioInicio}. ` : ""}${
+        yaLlego
+          ? "El capital ya alcanzó el objetivo"
+          : principal?.proyeccion
+            ? `Capital proyectado hasta alcanzar el objetivo: ${principal.llegas.texto.toLowerCase()}`
+            : "El capital de hoy frente al objetivo; con este aporte no hay proyección"
+      }`,
     },
     supuestos: {
       rendimiento: `${enteroODecimal(e.rendimiento)} % anual`,

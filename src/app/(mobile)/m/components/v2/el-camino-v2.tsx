@@ -69,6 +69,7 @@ export function ElCaminoV2({ vm }: { vm: PatrimonioLibertadV2 }) {
                   }}
                 />
               ) : null}
+              {c.real ? <path className="mk-ln" d={c.real} data-dato-real /> : null}
               <circle className="mk-dot" cx={c.hoy.x} cy={c.hoy.y} r="4" />
               {e && e.llegada !== null ? (
                 <circle
