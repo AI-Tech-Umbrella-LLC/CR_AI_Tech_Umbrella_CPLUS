@@ -21,7 +21,9 @@ function useCapa(): Element | null {
  * La hoja del mockup (`sh mv` sobre `dim`): sube desde abajo con el resorte del mockup, con su
  * agarre, su título y su botón de cerrar. Es un diálogo de verdad: toma el foco al abrirse, lo
  * devuelve al cerrarse, se cierra con Escape o tocando afuera, y mientras está cerrada no existe
- * para el teclado ni para un lector de pantalla.
+ * para el teclado ni para un lector de pantalla: `inert` la saca del foco y `aria-hidden` del
+ * árbol de accesibilidad (cerrada sigue en el documento, fuera de la vista, para poder subir con
+ * el resorte del mockup; sin `aria-hidden` seguía contando como un diálogo abierto).
  */
 export function HojaV2({
   abierta,
@@ -70,6 +72,7 @@ export function HojaV2({
         aria-label={titulo}
         tabIndex={-1}
         inert={!abierta}
+        aria-hidden={abierta ? undefined : true}
       >
         <span className="mk-grab" />
         <div className="mk-r mk-sp">
