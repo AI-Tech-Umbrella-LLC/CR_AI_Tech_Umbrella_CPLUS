@@ -35,7 +35,12 @@ import {
 } from "@/modules/financial-base/engine/ingresos-inteligencia";
 import type { BudgetItem } from "@/modules/financial-base/types";
 
-export type IngresosDelMes = InteligenciaDeIngreso & { moneda: string; mes: string };
+export type IngresosDelMes = InteligenciaDeIngreso & {
+  moneda: string;
+  mes: string;
+  /** El ingreso total de los últimos meses cerrados (hasta 6), del más viejo al más nuevo. */
+  serie: { mes: string; total: number }[];
+};
 
 /** Meses de historia que se leen, además del mes en curso. */
 export const MESES_DE_HISTORIA_DE_INGRESO = 12;
@@ -145,5 +150,9 @@ export async function getInteligenciaDeIngreso(ctx?: AuthContext): Promise<Ingre
     ...leerIngresos({ mes, fuentes: [...delMes.values()], sinFuente, historia }),
     moneda,
     mes,
+    serie: [...historia]
+      .sort((a, b) => a.mes.localeCompare(b.mes))
+      .slice(-6)
+      .map((h) => ({ mes: h.mes, total: Math.round(h.total * 100) / 100 })),
   };
 }

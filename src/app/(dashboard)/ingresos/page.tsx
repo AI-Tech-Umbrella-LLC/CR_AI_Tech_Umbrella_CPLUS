@@ -1,6 +1,10 @@
+import { Suspense } from "react";
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
 import { BaseHeader } from "@/modules/financial-base/components/v2/base-header";
 import { IncomeExpenseSection } from "@/modules/financial-base/components/v2/sections";
+import { IngresosLeidosDelMes } from "@/modules/financial-base/components/v2/ingresos-leidos";
+import { isCurrentMonth } from "@/modules/financial-base/engine/period";
+import { userToday } from "@/lib/time/user-time";
 
 /** Ingresos — ruta propia. Lee del mismo modelo V2 (budget_items + transactions). */
 export default async function Page({
@@ -22,6 +26,8 @@ export default async function Page({
     );
   }
 
+  const enCurso = isCurrentMonth(view.period, await userToday());
+
   return (
     <div className="grid">
       <BaseHeader
@@ -29,6 +35,14 @@ export default async function Page({
         sub="Planificado vs real y registro del mes."
         period={view.period}
       />
+      {/* Ingresos, leídos: solo del mes EN CURSO (lo esperado, lo que falta y la estimación del
+          mes que sigue no significan nada sobre un mes cerrado). Por streaming: lee trece meses y
+          no tiene por qué demorar la tabla de abajo. */}
+      {enCurso ? (
+        <Suspense fallback={null}>
+          <IngresosLeidosDelMes />
+        </Suspense>
+      ) : null}
       <IncomeExpenseSection view={view} kind="income" />
     </div>
   );

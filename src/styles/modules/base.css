@@ -838,3 +838,465 @@
   font-weight: 600;
   text-decoration: underline;
 }
+
+/* ── Ingresos, leídos (Flujo · Ingresos) ───────────────────────────────────── */
+
+/* Igual que en Gastos: el nombre largo de una fuente se recorta, no ensancha la página. */
+[data-ingresos-leidos],
+[data-ingresos-leidos] > *,
+[data-ingresos-leidos] > .cols-2 > * {
+  min-width: 0;
+}
+.ing-titular {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 20px 32px;
+  align-items: center;
+}
+@media (max-width: 860px) {
+  .ing-titular {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ing-titular-cifra {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.ing-sub-cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ing-subtitulo {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+/* La barra «de dónde viene»: lo recibido por fuente y, al final, lo que falta. */
+.ing-barra {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--chip);
+}
+.ing-barra > i {
+  display: block;
+  min-width: 3px;
+  background: var(--muted-2);
+}
+/* Lo que falta por recibir no es un dato observado: va rayado, no relleno. La trama es el canal
+   que no depende del color. */
+.ing-barra > i[data-por-recibir],
+.ing-muestra[data-por-recibir] {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--muted-2) 55%, transparent) 0 3px,
+    transparent 3px 6px
+  );
+}
+.ing-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ing-leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  min-width: 0;
+}
+.ing-muestra {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--muted-2);
+}
+.ing-leyenda-nombre {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+/* El nombre puede partir renglón; su cifra no: «₡912.345.678 · 55 %» se lee de un tirón. */
+.ing-leyenda-valor {
+  flex: none;
+  white-space: nowrap;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ing-fuentes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ing-fuente {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.ing-fuente:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.ing-fuente:last-child {
+  padding-bottom: 0;
+}
+.ing-fuente-linea {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ing-fuente-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ing-fuente-monto {
+  flex: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+/* Lo que todavía no entró se muestra, pero no pesa lo mismo que lo que ya está. */
+.ing-fuente-monto[data-estado="pendiente"] {
+  font-weight: 500;
+  color: var(--muted);
+}
+.ing-fuente-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ing-estado {
+  flex: none;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ing-estado[data-estado="recibido"],
+.ing-estado[data-estado="de_mas"] {
+  color: var(--pos-texto, var(--pos));
+}
+
+/* Las barras de la historia: una por mes cerrado y, al final, el mes en curso (rayado: está a
+   medias y no se compara con los demás). */
+.ing-historia {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  height: 96px;
+}
+.ing-mes {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.ing-mes-barra {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 5px;
+  background: var(--chip);
+  overflow: hidden;
+}
+.ing-mes-barra > i {
+  display: block;
+  width: 100%;
+  border-radius: 5px 5px 0 0;
+  background: var(--chart-1);
+}
+.ing-mes[data-en-curso] .ing-mes-barra > i {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--chart-1) 0 3px,
+    color-mix(in srgb, var(--chart-1) 35%, transparent) 3px 6px
+  );
+}
+.ing-mes-etq {
+  font-size: 11px;
+  text-align: center;
+  color: var(--muted);
+}
+.ing-datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 14px 0 0;
+}
+.ing-datos > div {
+  min-width: 0;
+}
+.ing-datos dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ing-datos dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.ing-nota,
+.ing-vacio {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ing-vacio {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* ── Resumen del mes (Flujo · Resumen) ─────────────────────────────────────── */
+
+/* Un nombre largo (un compromiso, un monto de nueve cifras) no ensancha la pantalla: las
+   tarjetas del resumen pueden encogerse por debajo de su contenido, y el texto se recorta. */
+[data-resumen-del-mes],
+[data-resumen-del-mes] > *,
+[data-resumen-del-mes] > .cols-2 > * {
+  min-width: 0;
+}
+.rdm-titular {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 20px 32px;
+  align-items: center;
+}
+@media (max-width: 860px) {
+  .rdm-titular {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.rdm-cifra {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.rdm-avances {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.rdm-avance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rdm-linea {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rdm-nombre {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+.rdm-nombre:hover {
+  text-decoration: underline;
+}
+.rdm-valor {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.rdm-valor b {
+  font-weight: 600;
+  color: var(--text);
+}
+.rdm-barra {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--chip);
+}
+.rdm-barra > i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--chart-1);
+}
+.rdm-avance[data-avance="gastos"] .rdm-barra > i {
+  background: var(--chart-2);
+}
+/* Pasarse del presupuesto no se dice solo con color: la nota de abajo lo escribe. */
+.rdm-barra[data-excedido] > i {
+  background: var(--chart-5);
+}
+/* La marca de hoy: un trazo que sobresale de la barra, en el color del texto. */
+.rdm-barra > u {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text);
+  text-decoration: none;
+}
+.rdm-nota,
+.rdm-vacio {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rdm-vacio {
+  font-size: 13px;
+}
+.rdm-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.rdm-leyenda {
+  display: flex;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.rdm-leyenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.rdm-leyenda i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+.rdm-leyenda i[data-serie="entra"],
+.rdm-par > i[data-serie="entra"] {
+  background: var(--chart-1);
+}
+.rdm-leyenda i[data-serie="sale"],
+.rdm-par > i[data-serie="sale"] {
+  background: var(--chart-2);
+}
+.rdm-meses {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  height: 120px;
+}
+.rdm-mes {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.rdm-par {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  border-bottom: 1px solid var(--border);
+}
+.rdm-par > i {
+  display: block;
+  width: min(18px, 42%);
+  border-radius: 4px 4px 0 0;
+}
+/* El mes en curso está a medias: sus barras van rayadas y no se comparan con las demás. */
+.rdm-mes[data-en-curso] .rdm-par > i[data-serie="entra"] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--chart-1) 0 3px,
+    color-mix(in srgb, var(--chart-1) 35%, transparent) 3px 6px
+  );
+}
+.rdm-mes[data-en-curso] .rdm-par > i[data-serie="sale"] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--chart-2) 0 3px,
+    color-mix(in srgb, var(--chart-2) 35%, transparent) 3px 6px
+  );
+}
+.rdm-mes-etq {
+  font-size: 11px;
+  text-align: center;
+  color: var(--muted);
+}
+.rdm-total {
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.rdm-compromisos {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.rdm-compromisos li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+.rdm-compromisos li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.rdm-compromiso-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.rdm-compromiso-monto {
+  flex: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.rdm-enlace {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+}
