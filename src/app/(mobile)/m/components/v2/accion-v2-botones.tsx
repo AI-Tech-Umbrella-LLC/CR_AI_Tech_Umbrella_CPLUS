@@ -10,7 +10,8 @@ import { dismissAction, markActionDone, snoozeAction } from "@/modules/actions/a
 import { proximoRecordatorio } from "@/modules/actions/components/action-buttons";
 import type { ActionImpact } from "@/modules/actions/types";
 
-import { useToast } from "../form-kit";
+import { dejarAviso } from "./aviso-pendiente-v2";
+import { useAvisoV2 } from "./hoja-v2";
 
 /**
  * Los botones del detalle de una acción. Los dos del mockup —el principal y «Ahora no»— y, debajo,
@@ -33,20 +34,17 @@ export function AccionV2Botones({
   href: string;
 }) {
   const router = useRouter();
-  const toast = useToast();
+  // El aviso del mockup (`toast`). Lo que salió bien lleva a la lista, y lo avisa ella.
+  const [aviso, avisar] = useAvisoV2();
   const [pendiente, iniciar] = useTransition();
 
   const decidir = (fn: () => Promise<{ ok: boolean; message?: string }>, exito: string) =>
     iniciar(async () => {
       const res = await fn();
-      toast.show(
-        res.ok ? exito : (res.message ?? "No se pudo guardar. Probá de nuevo."),
-        res.ok ? "success" : "error",
-      );
-      if (res.ok) {
-        router.replace("/m/mis-acciones");
-        router.refresh();
-      }
+      if (!res.ok) return avisar(res.message ?? "No se pudo guardar. Probá de nuevo.", "mal");
+      dejarAviso(exito);
+      router.replace("/m/mis-acciones");
+      router.refresh();
     });
 
   return (
@@ -87,6 +85,7 @@ export function AccionV2Botones({
           No me sirve
         </button>
       </div>
+      {aviso}
     </>
   );
 }

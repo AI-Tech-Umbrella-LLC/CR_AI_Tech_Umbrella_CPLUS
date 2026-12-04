@@ -2132,6 +2132,83 @@ test("Cuenta v2 es el mockup: quién es, las preferencias, la seguridad y cerrar
   await ctx.close();
 });
 
+test("El movimiento del mockup: la app queda detrás de la hoja", async ({ browser }) => {
+  const { ctx, page } = await abrir(browser, "/m");
+  const hoy = page.locator(".m-shell [data-pantalla-v2]");
+  await hoy.waitFor({ state: "visible", timeout: 30_000 });
+
+  // ── La app «detrás»: con una hoja abierta, el contenido, la barra y el «+» se achican al 93 %.
+  const escalas = () =>
+    page.evaluate((barra) => {
+      const de = (q: string) => {
+        const el = document.querySelector(q);
+        return el ? getComputedStyle(el).scale : "falta";
+      };
+      return [de(".m-shell .mk-app > .mk-sc"), de(barra), de(".m-shell .m-fab")];
+    }, BARRA);
+  expect(await escalas()).toEqual(["none", "none", "none"]);
+  const mas = page.locator(".m-shell").getByRole("button", { name: "Registrar movimiento" });
+  const hoja = page.getByRole("dialog", { name: "Registrar un movimiento" });
+  await expect(async () => {
+    if (!(await hoja.isVisible())) await mas.click();
+    await expect(hoja).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect.poll(escalas).toEqual(["0.93", "0.93", "0.93"]);
+  // Una elección encima no la achica otra vez, y al cerrarla sigue detrás de la hoja.
+  await hoja.locator('[data-pildora="fecha"]').click();
+  await expect(page.getByRole("dialog", { name: "¿Qué día fue?" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  expect(await escalas()).toEqual(["0.93", "0.93", "0.93"]);
+  // Al cerrar la hoja todo vuelve a su tamaño y a su origen de siempre.
+  await page.keyboard.press("Escape");
+  await expect(hoja).toHaveCount(0);
+  await expect.poll(escalas).toEqual(["none", "none", "none"]);
+  await expect
+    .poll(() =>
+      page.evaluate(() => [
+        document.querySelectorAll(".mkv-detras, .mkv-vuelve").length,
+        (document.querySelector(".m-shell .m-fab") as HTMLElement).style.transformOrigin,
+      ]),
+    )
+    .toEqual([0, ""]);
+
+  await ctx.close();
+});
+
+test("El movimiento del mockup: «Ritmo del mes» se explora con el dedo", async ({ browser }) => {
+  const { ctx, page } = await abrir(browser, "/m");
+  const hoy = page.locator(".m-shell [data-pantalla-v2]");
+  await hoy.waitFor({ state: "visible", timeout: 30_000 });
+  // Al pasar por el gráfico aparecen el cursor y la etiqueta del día; al salir, se van.
+  const grafico = hoy.locator("[data-ritmo-explorable]");
+  test.skip((await grafico.count()) === 0, "la cuenta de CI no tiene ritmo que dibujar este mes");
+  // Al centro de la ventana: lejos de la barra y de lo que flota sobre ella.
+  await grafico.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const caja = (await grafico.boundingBox())!;
+  await expect(hoy.locator(".mk-tip")).toHaveCount(0);
+  await page.mouse.move(caja.x + caja.width * 0.05, caja.y + caja.height / 2);
+  const etiqueta = hoy.locator(".mk-tip");
+  await expect(etiqueta).toHaveText(/^Día 1 · \S+ · ideal \S+$/);
+  await expect(hoy.locator(".mk-cx")).toHaveCount(1);
+  // La etiqueta no se sale de la tarjeta ni ensancha la página.
+  const medidas = await page.evaluate(() => {
+    const t = document.querySelector(".m-shell .mk-tip")!.getBoundingClientRect();
+    return {
+      izquierda: t.left,
+      derecha: t.right,
+      sobra: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
+  expect(medidas.izquierda).toBeGreaterThanOrEqual(0);
+  expect(medidas.derecha).toBeLessThanOrEqual(ANCHO.width);
+  expect(medidas.sobra).toBe(0);
+  // Al salir del gráfico, se van.
+  await page.mouse.move(caja.x + caja.width / 2, caja.y - 120);
+  await expect(etiqueta).toHaveCount(0);
+
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {

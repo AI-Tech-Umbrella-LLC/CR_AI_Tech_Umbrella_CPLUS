@@ -7,6 +7,7 @@ import { hoyPanelV2 } from "../../lib/hoy-panel-v2";
 import { LIENZO_RITMO } from "../../lib/hoy-movil";
 import { OjoDeMontos } from "./ojo-de-montos";
 import { CifraGrandeV2, IconoV2, PantallaV2 } from "./pantalla-v2";
+import { RitmoExplorableV2 } from "./ritmo-explorable-v2";
 import { vistasDe } from "./vistas-v2";
 
 const CLASE_DE_TONO = {
@@ -90,7 +91,7 @@ export function HoyPanelV2({
               </span>
             </div>
           </div>
-          <div className="mk-ch">
+          <RitmoExplorableV2 dias={vm.ritmo.exploracion}>
             <svg viewBox={`0 0 ${ancho} ${alto}`} role="img" aria-label={vm.ritmo.descripcion}>
               <path className="mk-gr" d={`M0 20H${ancho}M0 65H${ancho}M0 110H${ancho}`} />
               <path className="mk-ld" d={vm.ritmo.ideal} />
@@ -103,7 +104,7 @@ export function HoyPanelV2({
                 <circle className="mk-dot" cx={vm.ritmo.hoy.x} cy={vm.ritmo.hoy.y} r="5" />
               </svg>
             </div>
-          </div>
+          </RitmoExplorableV2>
           <div className="mk-r mk-sp mk-mono" aria-hidden="true">
             {vm.ritmo.eje.map((d) => (
               <span key={d.texto} className={d.hoy ? "mk-tp" : undefined}>
