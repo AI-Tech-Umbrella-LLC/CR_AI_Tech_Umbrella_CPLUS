@@ -1316,6 +1316,109 @@ test("Planes · Fondos v2 es el mockup: los meses cubiertos y cada fondo con su 
   await ctx.close();
 });
 
+test("Patrimonio · Resumen v2 es el mockup: el neto, cómo ha crecido y de qué está hecho", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/patrimonio");
+  const pat = page.locator(".m-shell [data-pantalla-v2]");
+  await pat.locator("[data-patrimonio-resumen-v2]").waitFor({ state: "visible", timeout: 30_000 });
+
+  await expect(pat.locator(".mk-hd .mk-ey")).toHaveText("Lo que tenés menos lo que debés");
+  await expect(pat.locator(".mk-h1")).toHaveText("Patrimonio");
+  const vistas = pat.locator('nav[aria-label="Vistas de Patrimonio"] a');
+  expect(await vistas.allTextContents()).toEqual([
+    "Resumen",
+    "Inversiones",
+    "Protección",
+    "Libertad",
+    "Indicadores",
+  ]);
+  await expect(vistas.first()).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Patrimonio");
+
+  // El titular: una cifra y lo que cambió este mes, en palabras.
+  await expect(pat.locator(".mk-hero .mk-lb")).toHaveText("Patrimonio neto");
+  await expect(pat.locator(".mk-big")).toHaveCount(1);
+  await expect(pat.locator(".mk-vd")).toHaveText(
+    /^([+−].+ este mes( · [+−][\d.,]+ %)?|Sin cambios este mes|Primer mes con registro)$/,
+  );
+
+  // Cómo ha crecido: tres rangos, uno marcado; cambiar de rango no vuelve al servidor.
+  const crecido = pat.locator("[data-como-ha-crecido]");
+  await expect(crecido.locator(".mk-h2")).toHaveText("Cómo ha crecido");
+  const rangos = crecido.locator("button.mk-pl");
+  if ((await rangos.count()) > 0) {
+    expect(await rangos.allTextContents()).toEqual(["6 M", "1 A", "Todo"]);
+    await expect(rangos.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await rangos.nth(2).click();
+    await expect(rangos.nth(2)).toHaveAttribute("aria-pressed", "true");
+    await expect(rangos.nth(1)).toHaveAttribute("aria-pressed", "false");
+    const dibujo = crecido.locator('svg[role="img"]');
+    if ((await dibujo.count()) > 0) {
+      expect((await dibujo.getAttribute("aria-label")) ?? "").toMatch(
+        /^Patrimonio neto de todo el registro: (sube|baja) de .+ a .+|se mantiene en .+$/,
+      );
+      const dentro = await crecido.locator(".mk-ch").evaluate((ch) => {
+        const caja = ch.getBoundingClientRect();
+        const linea = ch.querySelector("path.mk-ln")!.getBoundingClientRect();
+        return linea.top >= caja.top - 2 && linea.bottom <= caja.bottom + 2;
+      });
+      expect(dentro, "el trazo se sale del gráfico").toBe(true);
+      await expect(crecido.locator(".mk-mono .mk-tp")).toHaveCount(1);
+    }
+  } else {
+    await expect(crecido.locator(".mk-note")).toContainText("Todavía no hay historia");
+  }
+
+  // De qué está hecho: la barra reparte el 100 % y cada tramo tiene su renglón.
+  const hecho = pat.locator("[data-de-que-esta-hecho]");
+  if ((await hecho.count()) > 0) {
+    await expect(hecho.locator(".mk-note")).toHaveText(/^Activos .+$/);
+    const tramos = hecho.locator(".mk-stk i");
+    const cuantos = await tramos.count();
+    if (cuantos > 0) {
+      const suma = await tramos.evaluateAll((is) =>
+        is.reduce((s, i) => s + parseFloat((i as HTMLElement).style.width), 0),
+      );
+      expect(Math.abs(suma - 100), `la barra suma ${suma} %`).toBeLessThan(1);
+      await expect(hecho.locator(".mk-col .mk-dt")).toHaveCount(
+        cuantos + (await hecho.locator("[data-deudas]").count()),
+      );
+    }
+    const deudas = hecho.locator("[data-deudas]");
+    if ((await deudas.count()) > 0) {
+      await expect(deudas.locator(".mk-num")).toHaveText(/^−/);
+      await expect(deudas).toHaveAttribute("href", "/m/deudas");
+    }
+  }
+
+  const m = await page.evaluate(() => {
+    const cifra = document.querySelector(".m-shell .mk-big")!;
+    const rango = document.createRange();
+    rango.selectNodeContents(cifra);
+    return {
+      desborde: document.documentElement.scrollWidth - window.innerWidth,
+      ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+      cifraCabe: rango.getBoundingClientRect().right <= cifra.getBoundingClientRect().right + 0.5,
+    };
+  });
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+  expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // Anotar y editar activos y pasivos sigue a un toque: la pantalla anterior.
+  await pat.getByRole("link", { name: "Administrar patrimonio" }).click();
+  await page.waitForURL(/\/m\/patrimonio\?administrar=1$/, { timeout: 20_000 });
+  await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {
