@@ -22,6 +22,12 @@ function clamp01(n: number): number {
 }
 
 /**
+ * El objetivo de ahorro de la casa: 20 % del ingreso. Es la vara del puntaje de salud y la que
+ * Hoy · Progreso nombra («4 puntos sobre tu objetivo de 20 %»): un solo número, en un solo sitio.
+ */
+export const OBJETIVO_DE_TASA_DE_AHORRO = 0.2;
+
+/**
  * @param ind              Indicadores de la base financiera.
  * @param investmentRate   Tasa de inversión activa (0-1). Cuando está presente,
  *                         aporta hasta +5 pts bonus al score (capeado en 100).
@@ -47,7 +53,7 @@ export function computeHealthScore(
   const tasaAhorro = savingsRate ?? ind.savingsRate;
 
   // Tasa de ahorro: meta 20% → 30 pts.
-  const savingsPts = clamp01(tasaAhorro / 0.2) * 30;
+  const savingsPts = clamp01(tasaAhorro / OBJETIVO_DE_TASA_DE_AHORRO) * 30;
   // Ratio de deuda: menor es mejor; 0% → 25 pts, ≥50% → 0.
   const debtPts = (1 - clamp01(ind.debtWeight / 0.5)) * 25;
   // Flujo libre positivo: 25 pts si positivo, proporcional si negativo.

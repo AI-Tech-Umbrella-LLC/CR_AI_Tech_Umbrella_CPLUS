@@ -9,7 +9,9 @@ import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { MobileHeader } from "../../components/mobile-header";
 import { AccionV2 } from "../../components/v2/accion-v2";
 import { HoyAccionesV2 } from "../../components/v2/hoy-acciones-v2";
+import { HoyProgresoV2 } from "../../components/v2/hoy-progreso-v2";
 import { buscarAccion } from "../../lib/hoy-acciones-v2";
+import { getHoyProgresoV2 } from "../../lib/hoy-progreso-datos";
 import { inicialDeLaCuenta } from "../../lib/inicial-v2";
 import { AccionesManager } from "./acciones-manager";
 
@@ -29,10 +31,20 @@ export default async function MobileMisAcciones({
 }) {
   const { accion, tab } = await searchParams;
 
-  // Shell v2 (decisión 20): Hoy · Acciones ES el mockup `Hoy-Acciones.dc.html`, y cada acción se
-  // abre en la página empujada de `Movimiento.dc.html`. «Progreso» todavía es la pantalla
-  // anterior: tiene su propio mockup y entra en su propio cambio.
-  if (mShellV2Enabled() && tab !== "progreso") {
+  // Shell v2 (decisión 20): Hoy · Progreso ES el mockup `Hoy-Progreso.dc.html`.
+  if (mShellV2Enabled() && tab === "progreso") {
+    const [vm, inicial] = await Promise.all([getHoyProgresoV2(), inicialDeLaCuenta()]);
+    return (
+      <div className="m-scroll">
+        <HoyProgresoV2 vm={vm} inicial={inicial} />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
+
+  // Y Hoy · Acciones ES el mockup `Hoy-Acciones.dc.html`; cada acción se abre en la página
+  // empujada de `Movimiento.dc.html`.
+  if (mShellV2Enabled()) {
     const [plan, progress, hoyISO, tz, inicial] = await Promise.all([
       getActionPlan(),
       getActionProgress(),

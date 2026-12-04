@@ -233,8 +233,8 @@ describe("las pantallas son el mockup, y solo con el shell v2", () => {
     expect(botones).toContain("Ahora no");
   });
 
-  it("con la bandera apagada la página es la de siempre, y «Progreso» todavía no cambia", () => {
-    expect(pagina).toMatch(/if \(mShellV2Enabled\(\) && tab !== "progreso"\) \{/);
+  it("con la bandera apagada la página es la de siempre", () => {
+    expect(pagina).toMatch(/if \(mShellV2Enabled\(\)\) \{/);
     // La pantalla anterior sigue entera después de la rama nueva.
     expect(pagina).toContain("<AccionesManager");
     expect(pagina.indexOf("<HoyAccionesV2")).toBeLessThan(pagina.indexOf("<AccionesManager"));

@@ -15,6 +15,7 @@ import { userCurrentPeriod } from "@/lib/time/user-time";
 import { getDisplayCurrency } from "@/modules/financial-base/services/base-service";
 import { getCategoryNameMap } from "@/modules/financial-base/services/categories-service";
 import { listTransactions } from "@/modules/financial-base/services/transaction-service";
+import type { LinkedKind } from "@/modules/financial-base/types";
 import {
   ANOMALIA,
   detectarAnomaliasDeGasto,
@@ -40,8 +41,14 @@ export type AnaliticaDeGasto = {
 /** Exceso mínimo para avisar: 1 % del gasto mensual promedio de la ventana. */
 const PARTE_RELEVANTE = 0.01;
 
-/** Un gasto de la ventana, con la marca de si ya pertenece a una deuda, una meta o una póliza. */
-export type GastoDeLaVentana = MovimientoDeGasto & { vinculado: boolean };
+/**
+ * Un gasto de la ventana, con la marca de si ya pertenece a una deuda, una meta o una póliza, y a
+ * cuál (`vinculo`): lo que fue a una meta o a una inversión es ahorro, no consumo.
+ */
+export type GastoDeLaVentana = MovimientoDeGasto & {
+  vinculado: boolean;
+  vinculo: LinkedKind | null;
+};
 
 /**
  * Los gastos que cuentan en el presupuesto, del mes en curso y los seis anteriores, ya en la
@@ -71,6 +78,7 @@ export async function gastosDeLaVentana(
       fecha: t.occurredOn,
       comercio: t.merchantOrSource,
       vinculado: Boolean(t.linkedKind && t.linkedKind !== "none"),
+      vinculo: t.linkedKind && t.linkedKind !== "none" ? t.linkedKind : null,
     }));
   return { gastos, moneda, mes };
 }

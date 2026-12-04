@@ -2,7 +2,7 @@
 export { monthlyize } from "./engine/monthlyize";
 export type { Frequency } from "./engine/monthlyize";
 export { computeBaseIndicators } from "./engine/base-engine";
-export { computeHealthScore } from "./engine/health";
+export { computeHealthScore, OBJETIVO_DE_TASA_DE_AHORRO } from "./engine/health";
 // A-01: Flujo del mes canónico
 export { classifyTxnFlow, aggregateMonthFlow } from "./engine/month-flow";
 export type { MonthFlow, FlowClass, MonthFlowRow } from "./engine/month-flow";
@@ -140,8 +140,15 @@ export type {
   AnomaliaDeMovimiento,
   AnomaliaDeCategoria,
 } from "./engine/anomalias-gasto";
-export { getAnaliticaDeGasto } from "./services/gasto-analitica-service";
-export type { AnaliticaDeGasto, AnomaliaConNombre } from "./services/gasto-analitica-service";
+export { getAnaliticaDeGasto, gastosDeLaVentana } from "./services/gasto-analitica-service";
+export type {
+  AnaliticaDeGasto,
+  AnomaliaConNombre,
+  GastoDeLaVentana,
+} from "./services/gasto-analitica-service";
+// Hoy · Progreso: el histórico real mes a mes, el mismo de los gráficos de Flujo.
+export { getRealHistory } from "./services/transaction-service";
+export type { HistoryPoint } from "./services/transaction-service";
 // Ingresos, leídos (F4 · Ingresos): motor puro y su servicio de solo lectura.
 export {
   leerIngresos,
