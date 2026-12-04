@@ -968,6 +968,116 @@ test("Flujo · Transacciones v2 es el mockup: buscar, filtrar y los renglones qu
   await ctx.close();
 });
 
+test("Flujo · Recurrentes v2 es el mockup: lo comprometido, el mes de un vistazo y lo que falta", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/recurrentes");
+  const flujo = page.locator(".m-shell [data-pantalla-v2]");
+  await flujo.locator("[data-flujo-recurrentes-v2]").waitFor({ state: "visible", timeout: 30_000 });
+
+  // La cabecera del mockup, con «Recurrentes» (la quinta vista) marcada y entera a la vista.
+  await expect(flujo.locator(".mk-hd .mk-ey")).toHaveText(/^Día \d+ de \d+$/);
+  await expect(flujo.locator(".mk-h1")).toHaveText("Flujo");
+  const vistas = flujo.locator('nav[aria-label="Vistas de Flujo"] a');
+  expect(await vistas.allTextContents()).toEqual([
+    "Resumen",
+    "Ingresos",
+    "Gastos",
+    "Transacciones",
+    "Recurrentes",
+  ]);
+  const activa = flujo.locator('nav[aria-label="Vistas de Flujo"] a[aria-current="page"]');
+  await expect(activa).toHaveText("Recurrentes");
+  await expect(async () => {
+    const cabe = await activa.evaluate((a) => {
+      const r = a.getBoundingClientRect();
+      return r.left >= 0 && r.right <= window.innerWidth - 19;
+    });
+    expect(cabe, "la vista activa queda cortada").toBe(true);
+  }).toPass({ timeout: 5_000 });
+  // La barra inferior sigue marcando Flujo.
+  await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Flujo");
+
+  // El titular: cuántos pagos, una cifra y lo que falta dicho en palabras.
+  await expect(flujo.locator(".mk-hero .mk-lb")).toHaveText(/^Comprometido cada mes · \d+ pagos?$/);
+  await expect(flujo.locator(".mk-big")).toHaveCount(1);
+  await expect(flujo.locator(".mk-vd")).toHaveText(
+    /^(Faltan? \d+ pagos?: .+ antes del \d+|Todo pagado este mes|Sin pagos recurrentes)$/,
+  );
+
+  // El mes de un vistazo: cada punto dentro de la línea, la marca de hoy y el dibujo en palabras.
+  const vistazo = flujo.locator("[data-el-mes-de-un-vistazo]");
+  if ((await vistazo.count()) > 0) {
+    await expect(vistazo.locator(".mk-h2")).toHaveText("El mes de un vistazo");
+    const linea = vistazo.locator('[role="img"]');
+    expect((await linea.getAttribute("aria-label")) ?? "").toMatch(
+      /^(\d+ pagos? hechos? (el|entre el) \d+|\d+ pendientes? (el|entre el) \d+)/,
+    );
+    await expect(linea.locator("[data-hoy]")).toHaveCount(1);
+    const dentro = await linea.evaluate((el) => {
+      const caja = el.getBoundingClientRect();
+      // La línea se dibuja 12 px más ancha que su caja a cada lado; un punto de 22 px en el día 1
+      // o en el último llega justo hasta ahí.
+      return [...el.querySelectorAll("i.mk-dt")].every((p) => {
+        const r = p.getBoundingClientRect();
+        return r.left >= caja.left - 12 && r.right <= caja.right + 12 && r.width >= 8;
+      });
+    });
+    expect(dentro, "un punto se sale de la línea del mes").toBe(true);
+    await expect(vistazo.locator(".mk-mono span").filter({ hasText: "hoy" })).toHaveCount(1);
+  }
+
+  // Lo que falta: a lo sumo tres a la vista, cada uno con cuándo; «Ver los N» los abre todos.
+  const falta = flujo.locator("[data-lo-que-falta]");
+  if ((await falta.count()) > 0) {
+    await expect(falta.locator(".mk-h2")).toHaveText("Lo que falta");
+    const filas = falta.locator(".mk-row");
+    expect(await filas.count()).toBeLessThanOrEqual(3);
+    for (const cuando of await filas.locator(".mk-t span").allTextContents())
+      expect(cuando, `cuándo: «${cuando}»`).toMatch(
+        /^([A-ZÁÉ]\S{2} \d{1,2} · (hoy|mañana|ayer|en \d+ días|hace \d+ días)|Este mes)$/,
+      );
+    const verLos = falta.getByRole("button", { name: /^Ver los \d+$/ });
+    if ((await verLos.count()) > 0) {
+      const cuantos = Number((await verLos.textContent())!.replace(/\D/g, ""));
+      await verLos.click();
+      const hoja = page.getByRole("dialog", { name: "Lo que falta" });
+      await expect(hoja).toBeVisible();
+      await expect(hoja.locator(".mk-row")).toHaveCount(cuantos);
+      await page.keyboard.press("Escape");
+      await expect(hoja).toHaveCount(0);
+    }
+  }
+
+  const m = await page.evaluate(() => {
+    const cifra = document.querySelector(".m-shell .mk-big")!;
+    const rango = document.createRange();
+    rango.selectNodeContents(cifra);
+    return {
+      desborde: document.documentElement.scrollWidth - window.innerWidth,
+      ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+      cifraCabe: rango.getBoundingClientRect().right <= cifra.getBoundingClientRect().right + 0.5,
+    };
+  });
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+  expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // Un mes cerrado no habla de «hoy» ni promete: dice qué quedó, sin marca en la línea.
+  await flujo.getByRole("button", { name: "Mes anterior" }).click();
+  await page.waitForURL(/\/m\/recurrentes\?mes=\d{4}-\d{2}$/, { timeout: 20_000 });
+  await expect(flujo.locator(".mk-hd .mk-ey")).toHaveText("Mes cerrado");
+  await expect(flujo.locator(".mk-hero .mk-lb")).toHaveText(/^Comprometido ese mes · \d+ pagos?$/);
+  await expect(flujo.locator("[data-hoy]")).toHaveCount(0);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {

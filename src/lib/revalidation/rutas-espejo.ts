@@ -23,14 +23,16 @@ import { revalidatePath } from "next/cache";
  */
 const ESPEJO_MOVIL: Record<string, readonly string[]> = {
   // Base financiera y sus tabs.
-  "/mi-base-financiera": ["/m/mi-base-financiera"],
+  // `/m/recurrentes` (Flujo · Recurrentes, solo en el shell v2) muestra los compromisos del mes y
+  // lo que ya se pagó: cambia con el presupuesto, con un movimiento, con una deuda y con una meta.
+  "/mi-base-financiera": ["/m/mi-base-financiera", "/m/recurrentes"],
   "/ingresos": ["/m/ingresos"],
-  "/gastos": ["/m/gastos"],
-  "/transacciones": ["/m/transacciones"],
+  "/gastos": ["/m/gastos", "/m/recurrentes"],
+  "/transacciones": ["/m/transacciones", "/m/recurrentes"],
 
   // Control: en móvil las metas viven en /m/metas y las deudas en /m/deudas.
-  "/deudas": ["/m/deudas"],
-  "/control-financiero": ["/m/metas"],
+  "/deudas": ["/m/deudas", "/m/recurrentes"],
+  "/control-financiero": ["/m/metas", "/m/recurrentes"],
   // `/ahorro` no existe como ruta web (gotcha conocido en CLAUDE.md), pero varias
   // acciones la revalidan igual. Se mapea de todos modos: cuesta nada y el día
   // que alguien limpie esas llamadas, el móvil ya no depende de ellas.
@@ -74,6 +76,7 @@ export const RUTAS_MOVILES_APP = [
   "/m/perfil",
   "/m/perfil/plan",
   "/m/proteccion",
+  "/m/recurrentes",
   "/m/sin-plan",
   "/m/transacciones",
 ] as const;

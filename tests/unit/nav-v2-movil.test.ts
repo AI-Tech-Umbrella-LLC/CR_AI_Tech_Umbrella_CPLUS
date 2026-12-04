@@ -42,8 +42,8 @@ describe("grupos del drawer", () => {
 
   it("no ofrece pantallas que no existen (`nueva` / `futura`)", () => {
     const ids = grupos.flatMap((g) => g.items.map((i) => i.id));
-    // `recurrentes` es `nueva` (sin ruta) y `libertad` es `futura` (con hrefM, pero la
-    // pantalla no cuenta como destino del modelo todavía).
+    // `recurrentes` es `nueva` y `libertad` es `futura`: las dos tienen `hrefM` (existen en el
+    // shell v2), pero no cuentan como destino del modelo todavía.
     expect(ids).not.toContain("recurrentes");
     expect(ids).not.toContain("libertad");
   });

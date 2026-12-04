@@ -117,7 +117,9 @@ export const NUCLEOS: readonly Nucleo[] = [
         id: "recurrentes",
         name: "Recurrentes",
         href: null,
-        hrefM: null,
+        // Solo existe en el shell v2 del teléfono (`/m/recurrentes`): sigue `nueva`, así que la
+        // navegación anterior no la ofrece.
+        hrefM: "/m/recurrentes",
         status: "nueva",
         nota: "cobros y pagos recurrentes",
       },
