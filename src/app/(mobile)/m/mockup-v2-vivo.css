@@ -40,6 +40,14 @@
   padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
 }
 
+/* Mientras está la barra de aceptación de términos (va fija, encima del botón de registrar), la
+   pantalla deja lugar también para ella: sin esto, el último control de una pantalla corta quedaba
+   debajo de la barra y no había forma de alcanzarlo. 76 px = los 64 de la barra + su separación. */
+.m-shell:has(.legal-accept-bar) .mk-sc,
+body:has(.legal-accept-bar) .m-shell .mk-sc {
+  padding-bottom: calc(196px + env(safe-area-inset-bottom, 0px));
+}
+
 /* Las vistas del núcleo: en el mockup las que no caben quedan recortadas; acá se deslizan. */
 .m-shell .mk-seg {
   overflow-x: auto;

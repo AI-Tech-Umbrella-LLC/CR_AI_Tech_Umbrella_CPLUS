@@ -209,8 +209,16 @@ test("no tapa el final del contenido ni la barra legal", async ({ browser }) => 
   // Este job deja los términos PENDIENTES para que la barra legal se monte: no pueden pisarse.
   const legal = await caja(page, ".legal-accept-bar");
   const barra = await caja(page, BARRA);
-  if (legal)
+  if (legal) {
     expect(sePisan(legal, barra!), "la barra legal y la de navegación se pisan").toBe(false);
+    // En una pantalla copiada del mockup, el último bloque tampoco queda debajo de la barra
+    // legal: en una pantalla corta no habría cómo desplazarse para alcanzarlo.
+    if ((await page.locator(".m-shell [data-pantalla-v2]").count()) > 0)
+      expect(
+        m.finContenido!,
+        `el contenido termina en ${m.finContenido} y la barra legal empieza en ${legal.y}`,
+      ).toBeLessThanOrEqual(legal.y + 1);
+  }
   await ctx.close();
 });
 
