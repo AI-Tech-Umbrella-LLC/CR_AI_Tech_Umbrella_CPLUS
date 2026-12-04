@@ -1,5 +1,5 @@
 /**
- * «Libre para gastar» del mes en curso: junta el presupuesto y los movimientos del periodo y se
+ * «Libre para gastar»: junta el presupuesto y los movimientos del periodo y se
  * los entrega al motor puro (`engine/free-to-spend.ts`), que es quien decide.
  *
  * Solo LEE. No materializa el mes: los ingresos recurrentes (`ensureRecurringIncome`) y las líneas
@@ -19,6 +19,7 @@ import {
   getBudgetTotals,
   type BudgetTotals,
 } from "@/modules/financial-base/services/budget-service";
+import type { Period } from "@/modules/financial-base/types";
 import { listTransactions } from "@/modules/financial-base/services/transaction-service";
 import {
   calcularLibreParaGastar,
@@ -56,8 +57,23 @@ export function lineasDeGastoDe(
 }
 
 export async function getLibreParaGastar(ctx?: AuthContext): Promise<LibreParaGastar> {
+  return (await leerLibreDeUnMes(await userCurrentPeriod(ctx), ctx)).libre;
+}
+
+/** Un pago del mes que cubre un compromiso: a cuál, qué día y cuánto. */
+export type PagoDeCompromiso = { compromisoId: string; dia: number; valor: number };
+
+/**
+ * La lectura de un mes: su «libre para gastar» y los pagos que cubrieron cada compromiso. Es la
+ * misma cuenta para el mes en curso y para uno cerrado (ahí «hoy» es el último día): Recurrentes
+ * mira un mes anterior con esto, sin volver a decidir qué es un compromiso ni qué lo paga.
+ */
+export async function leerLibreDeUnMes(
+  periodo: Period,
+  ctx?: AuthContext,
+): Promise<{ libre: LibreParaGastar; pagos: PagoDeCompromiso[] }> {
   // El día de hoy sale de la zona del usuario, nunca del reloj del servidor.
-  const [periodo, hoyISO] = await Promise.all([userCurrentPeriod(ctx), userToday(ctx)]);
+  const hoyISO = await userToday(ctx);
   const [presupuesto, movimientos, tasas] = await Promise.all([
     getBudgetTotals(periodo, ctx),
     listTransactions(periodo, {}, undefined, ctx), // sin capar: el titular tiene que ser exacto
@@ -100,7 +116,7 @@ export async function getLibreParaGastar(ctx?: AuthContext): Promise<LibreParaGa
 
   const { compromisos, gastos } = imputarCompromisos(lineas, gastosDelMes);
 
-  return calcularLibreParaGastar({
+  const libre = calcularLibreParaGastar({
     moneda,
     diasDelMes: diaDe(periodo.to),
     hoy: hoyISO >= periodo.from && hoyISO <= periodo.to ? diaDe(hoyISO) : diaDe(periodo.to),
@@ -111,4 +127,12 @@ export async function getLibreParaGastar(ctx?: AuthContext): Promise<LibreParaGa
     gastos,
     cobros,
   });
+  return {
+    libre,
+    pagos: gastos.flatMap((g) =>
+      g.compromisoId && g.valor > 0
+        ? [{ compromisoId: g.compromisoId, dia: g.dia, valor: g.valor }]
+        : [],
+    ),
+  };
 }
