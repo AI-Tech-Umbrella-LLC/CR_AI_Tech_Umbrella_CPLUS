@@ -40,23 +40,29 @@ export type AnaliticaDeGasto = {
 /** Exceso mínimo para avisar: 1 % del gasto mensual promedio de la ventana. */
 const PARTE_RELEVANTE = 0.01;
 
-export async function getAnaliticaDeGasto(
+/** Un gasto de la ventana, con la marca de si ya pertenece a una deuda, una meta o una póliza. */
+export type GastoDeLaVentana = MovimientoDeGasto & { vinculado: boolean };
+
+/**
+ * Los gastos que cuentan en el presupuesto, del mes en curso y los seis anteriores, ya en la
+ * moneda de visualización. En un solo sitio: la analítica de Gastos y los cargos repetidos de
+ * Recurrentes tienen que leer los mismos movimientos de la misma manera.
+ */
+export async function gastosDeLaVentana(
   ctx?: AuthContext,
-  { limiteComercios = 8 }: { limiteComercios?: number } = {},
-): Promise<AnaliticaDeGasto> {
+): Promise<{ gastos: GastoDeLaVentana[]; moneda: string; mes: string }> {
   const periodo = await userCurrentPeriod(ctx);
   const mes = periodo.from.slice(0, 7);
   const desde = `${mesAnterior(mes, ANOMALIA.mesesMovimiento)}-01`;
 
-  const [movimientos, moneda, tasas, nombres] = await Promise.all([
+  const [movimientos, moneda, tasas] = await Promise.all([
     // Sin capar: una ventana recortada movería la media y la σ de cada categoría.
     listTransactions({ ...periodo, from: desde }, {}, undefined, ctx),
     getDisplayCurrency(ctx),
     getFxRates(),
-    getCategoryNameMap(ctx),
   ]);
 
-  const gastos: MovimientoDeGasto[] = movimientos
+  const gastos = movimientos
     .filter((t) => t.kind !== "ingreso" && t.countsInBudget !== false)
     .map((t) => ({
       id: t.id,
@@ -64,7 +70,19 @@ export async function getAnaliticaDeGasto(
       valor: convertCurrency(t.amount, t.currency, moneda, tasas),
       fecha: t.occurredOn,
       comercio: t.merchantOrSource,
+      vinculado: Boolean(t.linkedKind && t.linkedKind !== "none"),
     }));
+  return { gastos, moneda, mes };
+}
+
+export async function getAnaliticaDeGasto(
+  ctx?: AuthContext,
+  { limiteComercios = 8 }: { limiteComercios?: number } = {},
+): Promise<AnaliticaDeGasto> {
+  const [{ gastos, moneda, mes }, nombres] = await Promise.all([
+    gastosDeLaVentana(ctx),
+    getCategoryNameMap(ctx),
+  ]);
 
   const delMes = gastos.filter((g) => g.fecha.slice(0, 7) === mes);
   const previos = gastos.filter((g) => g.fecha.slice(0, 7) < mes);
