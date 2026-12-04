@@ -14,6 +14,11 @@ import {
   mAmount,
 } from "../../components/content-kit";
 import { GoalManager } from "./goal-manager";
+import { mShellV2Enabled } from "@/lib/flags";
+import { HomeAddLauncher } from "../../components/home-add-launcher";
+import { PlanesMetasV2 } from "../../components/v2/planes-metas-v2";
+import { inicialDeLaCuenta } from "../../lib/inicial-v2";
+import { getPlanesMetasV2 } from "../../lib/planes-metas-datos";
 
 /**
  * /m/metas — "Metas": metas de ahorro con progreso + lectura del MOTOR DE
@@ -28,7 +33,33 @@ const SEMAFORO: Record<string, { label: string; color: string }> = {
   amarillo: { label: "Atención", color: "var(--warning)" },
   rojo: { label: "En riesgo", color: "var(--danger)" },
 };
-export default async function MobileMetas() {
+const RUTA = "/m/metas";
+
+export default async function MobileMetas({
+  searchParams,
+}: {
+  searchParams: Promise<{ administrar?: string }>;
+}) {
+  // Shell v2 (decisión 20): Planes · Metas ES el mockup `Planes-Metas.dc.html`. La pantalla
+  // anterior queda detrás de «Administrar metas»: ahí se crean y se editan, se les aporta y se
+  // les retira.
+  const { administrar } = await searchParams;
+  if (mShellV2Enabled() && !administrar) {
+    const fmtDe = (moneda: string) => (n: number) => formatMoney(n, moneda, 0);
+    const [datos, inicial] = await Promise.all([getPlanesMetasV2(fmtDe), inicialDeLaCuenta()]);
+    return (
+      <div className="m-scroll">
+        <PlanesMetasV2
+          datos={datos}
+          fmt={fmtDe(datos.moneda)}
+          inicial={inicial}
+          hrefAdministrar={`${RUTA}?administrar=1`}
+        />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
+
   const [summary, currency, tree] = await Promise.all([
     getControlSummary(),
     getDisplayCurrency(),
