@@ -176,8 +176,11 @@
   background: var(--chip);
 }
 
+/* Parte renglón cuando no cabe: seis opciones («1 mes … Todo el tiempo») miden ~460 px y, sin
+   esto, el control ensanchaba toda la página de Ingresos en un teléfono. Donde cabe, no cambia. */
 .seg {
   display: inline-flex;
+  flex-wrap: wrap;
   padding: 3px;
   background: var(--chip);
   border-radius: 10px;
