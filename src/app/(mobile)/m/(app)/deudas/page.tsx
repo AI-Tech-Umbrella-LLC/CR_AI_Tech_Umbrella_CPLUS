@@ -24,6 +24,11 @@ import {
 } from "../../components/content-kit";
 import { DebtManager, type DebtItem } from "./debt-manager";
 import { DebtCalculatorMobile } from "./debt-calculator-mobile";
+import { mShellV2Enabled } from "@/lib/flags";
+import { HomeAddLauncher } from "../../components/home-add-launcher";
+import { PlanesDeudasV2 } from "../../components/v2/planes-deudas-v2";
+import { inicialDeLaCuenta } from "../../lib/inicial-v2";
+import { getPlanesDeudasV2 } from "../../lib/planes-deudas-datos";
 
 /**
  * /m/deudas — "Deudas y Préstamos": deuda total, estrategia de pago (avalancha/bola de
@@ -46,7 +51,27 @@ function fmtDate(iso: string | null): string {
   return formatDayMonthLong(d);
 }
 
-export default async function MobileDeudas() {
+const RUTA = "/m/deudas";
+
+export default async function MobileDeudas({
+  searchParams,
+}: {
+  searchParams: Promise<{ administrar?: string }>;
+}) {
+  // Shell v2 (decisión 20): Planes · Deudas ES el mockup `Planes-Deudas.dc.html`. La pantalla
+  // anterior queda detrás de «Administrar deudas»: ahí se registran y se editan, se les anota un
+  // pago y está la calculadora.
+  const { administrar } = await searchParams;
+  if (mShellV2Enabled() && !administrar) {
+    const [datos, inicial] = await Promise.all([getPlanesDeudasV2(), inicialDeLaCuenta()]);
+    return (
+      <div className="m-scroll">
+        <PlanesDeudasV2 datos={datos} inicial={inicial} hrefAdministrar={`${RUTA}?administrar=1`} />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
+
   const rates = await getIndexRates();
   const ov = await getDebtsOverview(rates);
   const { currency, debts, freeCashflow, raw } = ov;
