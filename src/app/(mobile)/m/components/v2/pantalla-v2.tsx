@@ -1,8 +1,9 @@
-import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
 import "../../mockup-v2.css";
 import "../../mockup-v2-vivo.css";
+
+import { VistasNavV2 } from "./vistas-nav-v2";
 
 export type VistaV2 = { href: string; etiqueta: string; activa?: boolean };
 
@@ -47,18 +48,7 @@ export function PantallaV2({
           {derecha}
         </div>
         {vistas && vistas.length > 0 ? (
-          <nav className="mk-seg" aria-label={etiquetaVistas}>
-            {vistas.map((v) => (
-              <Link
-                key={v.href}
-                href={v.href}
-                className={v.activa ? "mk-on" : undefined}
-                aria-current={v.activa ? "page" : undefined}
-              >
-                {v.etiqueta}
-              </Link>
-            ))}
-          </nav>
+          <VistasNavV2 vistas={vistas} etiqueta={etiquetaVistas} />
         ) : null}
         {children}
       </div>
