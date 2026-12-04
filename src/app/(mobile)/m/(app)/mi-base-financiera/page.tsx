@@ -53,7 +53,7 @@ function variance(pct: number): { text: string; over: boolean; flat: boolean } {
 export default async function MobileMiBase({
   searchParams,
 }: {
-  searchParams: Promise<{ mes?: string }>;
+  searchParams: Promise<{ mes?: string; administrar?: string }>;
 }) {
   // La carga de siempre va primero también con el shell v2: es la que materializa el mes (ingresos
   // recurrentes y líneas derivadas), y los servicios de lectura de la pantalla nueva cuentan con eso.
@@ -61,8 +61,8 @@ export default async function MobileMiBase({
 
   // Shell v2 (decisión 20): Flujo · Resumen ES el mockup `Flujo-Resumen.dc.html`. Una cuenta sin
   // base todavía sigue viendo la pantalla que la lleva a registrar.
-  if (view && mShellV2Enabled()) {
-    const { mes } = await searchParams;
+  const { mes, administrar } = await searchParams;
+  if (view && mShellV2Enabled() && !administrar) {
     const { vm, selector, moneda } = await getFlujoResumenV2(mes, RUTA);
     const recurrentes = NUCLEOS.find((n) => n.id === "flujo")?.tabs.find(
       (t) => t.id === "recurrentes",
@@ -74,6 +74,7 @@ export default async function MobileMiBase({
           selector={selector}
           fmt={(n) => formatMoney(n, moneda, 0)}
           hrefRecurrentes={recurrentes?.hrefM ?? null}
+          hrefAdministrar={`${RUTA}?administrar=1`}
         />
         <HomeAddLauncher />
       </div>

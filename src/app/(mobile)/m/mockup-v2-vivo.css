@@ -67,6 +67,19 @@
   font-size: min(46px, calc(100cqw / (var(--mk-largo) * 0.64)));
 }
 
+/* ── Cabeceras de tarjeta y leyendas ──────────────────────────────────────────────────────────
+   Un título con su chip («Qué tan estable es» + «Varía ±4 % en 6 meses») o una leyenda de varias
+   fuentes caben en un renglón a 390 px, como en el mockup. En un teléfono más angosto, o con
+   nombres largos, bajan de renglón en vez de sacar la tarjeta de la pantalla. */
+.m-shell .mk-card > .mk-r.mk-sp,
+.m-shell [data-leyenda] {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.m-shell [data-leyenda] > span {
+  max-width: 100%;
+}
+
 /* ── Hoy · Acciones ───────────────────────────────────────────────────────────────────────────
    El pie de cada tarjeta lleva un chip y una píldora en un renglón. A 390 px caben como en el
    mockup; en un teléfono más angosto, o con un importe de nueve cifras, la píldora baja de

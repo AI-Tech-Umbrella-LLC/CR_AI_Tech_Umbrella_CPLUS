@@ -16,6 +16,7 @@ export function FlujoResumenV2({
   selector,
   fmt,
   hrefRecurrentes,
+  hrefAdministrar,
 }: {
   vm: FlujoResumenVM;
   selector: SelectorDeMes;
@@ -23,6 +24,8 @@ export function FlujoResumenV2({
   fmt: (n: number) => string;
   /** La pantalla de Recurrentes, si ya existe: a ella lleva «Ver los N». */
   hrefRecurrentes: string | null;
+  /** Dónde se ve el presupuesto contra lo real y se ajusta la liquidez (la pantalla anterior). */
+  hrefAdministrar: string;
 }) {
   return (
     <PantallaV2
@@ -152,6 +155,14 @@ export function FlujoResumenV2({
           )}
         </div>
       ) : null}
+
+      {/* Lo que el mockup no dibuja y la app ya hacía: el presupuesto contra lo real, línea por
+          línea, y el ajuste de la liquidez. Queda a un toque, como píldora del mismo mockup. */}
+      <div className="mk-r" style={{ justifyContent: "center" }}>
+        <Link className="mk-pl" href={hrefAdministrar}>
+          Presupuesto y liquidez
+        </Link>
+      </div>
     </PantallaV2>
   );
 }

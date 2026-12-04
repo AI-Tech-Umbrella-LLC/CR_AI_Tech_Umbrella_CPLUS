@@ -557,6 +557,86 @@ test("Flujo · Resumen v2 es el mockup: balance, avances, seis meses, compromiso
   await ctx.close();
 });
 
+test("Flujo · Ingresos v2 es el mockup: lo recibido, de dónde viene, cada fuente y su estabilidad", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/ingresos");
+  const flujo = page.locator(".m-shell [data-pantalla-v2]");
+  await flujo.waitFor({ state: "visible", timeout: 30_000 });
+  await expect(flujo.locator("[data-flujo-ingresos-v2]")).toBeVisible();
+
+  await expect(flujo.locator(".mk-ey")).toHaveText(/^Día \d+ de \d+$/);
+  await expect(flujo.locator(".mk-h1")).toHaveText("Flujo");
+  const vistas = flujo.locator('nav[aria-label="Vistas de Flujo"] a');
+  await expect(vistas.nth(1)).toHaveText("Ingresos");
+  await expect(vistas.nth(1)).toHaveAttribute("aria-current", "page");
+  await expect(flujo.locator("[data-selector-de-mes] b")).toHaveText(/^[A-Z][a-z]{2} \d{4}$/);
+
+  // El titular: lo recibido, contra lo esperado, y lo que falta dicho en palabras.
+  await expect(flujo.locator(".mk-hero .mk-lb")).toHaveText(
+    /^(Recibido · de .+ esperados|Recibido este mes)$/,
+  );
+  await expect(flujo.locator(".mk-big")).toHaveCount(1);
+  await expect(flujo.locator(".mk-vd")).toHaveText(
+    /^(Entró todo lo esperado|Falta 1 ingreso: .+|Faltan \d+ ingresos: .+|Todavía no hay ingresos este mes)$/,
+  );
+
+  // La barra «De dónde viene» y su leyenda dicen lo mismo; el dibujo se describe con palabras.
+  const deDonde = flujo.locator("[data-de-donde]");
+  if ((await deDonde.count()) > 0) {
+    const tramos = await deDonde.locator(".mk-stk i").count();
+    expect(tramos).toBeGreaterThan(0);
+    await expect(deDonde.locator("[data-leyenda] > span")).toHaveCount(tramos);
+    expect((await deDonde.locator(".mk-stk").getAttribute("aria-label")) ?? "").toMatch(
+      /^.+ \d+ %(, .+ \d+ %)*$/,
+    );
+  }
+
+  // Cada fuente: nombre, cuándo entró o cuándo se espera, y su importe.
+  const filas = flujo.locator("[data-fuentes] .mk-row");
+  for (const detalle of await filas.locator(".mk-t span").allInnerTexts())
+    expect(detalle, `detalle: «${detalle}»`).toMatch(
+      /^(Recibido( el \d{1,2} \S{3})?( · (fijo|variable|no estaba previsto|más de lo esperado))?|Recibido .+ de .+|Se espera el \d{1,2} \S{3}|Por recibir|Sin fuente asignada)$/,
+    );
+
+  // La estabilidad: un chip que la nombra y seis columnas descritas.
+  const estabilidad = flujo.locator("[data-estabilidad]");
+  await expect(estabilidad.locator(".mk-h2")).toHaveText("Qué tan estable es");
+  await expect(estabilidad.locator(".mk-chip")).toHaveText(
+    /^(Varía ±\d+ % en \d+ meses|Todavía sin historia)$/,
+  );
+  await expect(estabilidad.locator(".mk-vb > div")).toHaveCount(6);
+  expect((await estabilidad.locator(".mk-vb").getAttribute("aria-label")) ?? "").toMatch(
+    /^Ingresos de \S+ a \S+\. /,
+  );
+
+  const m = await page.evaluate(() => {
+    const cifra = document.querySelector(".m-shell .mk-big")!;
+    const rango = document.createRange();
+    rango.selectNodeContents(cifra);
+    return {
+      desborde: document.documentElement.scrollWidth - window.innerWidth,
+      ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+      cifraCabe: rango.getBoundingClientRect().right <= cifra.getBoundingClientRect().right + 0.5,
+    };
+  });
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+  expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // Agregar, editar y marcar recibida una fuente sigue a un toque: la pantalla anterior.
+  await flujo.getByRole("link", { name: "Administrar fuentes" }).click();
+  await page.waitForURL(/\/m\/ingresos\?administrar=1$/, { timeout: 20_000 });
+  await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {
