@@ -324,3 +324,10 @@ body .m-shell:has(.m-rhythm-nudge) .mk-sc {
   --pos: #2d6e43;
   --warn: #84591b;
 }
+
+/* ── Patrimonio · Indicadores ─────────────────────────────────────────────────────────────────
+   En el mockup la etiqueta de una ficha va en un renglón. A 390 px cabe; en una pantalla angosta
+   «Inflación interanual» se salía de la ficha: ahí baja al segundo renglón. */
+.m-shell [data-indicadores] .mk-k .mk-l {
+  white-space: normal;
+}

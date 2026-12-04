@@ -1713,6 +1713,108 @@ test("Patrimonio · Libertad v2 es el mockup: el avance, el año de llegada, el 
   await ctx.close();
 });
 
+test("Patrimonio · Indicadores v2 es el mockup: el dólar, su serie, cuatro indicadores y qué significa para vos", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/indicadores");
+  const pat = page.locator(".m-shell [data-pantalla-v2]");
+  await pat
+    .locator("[data-patrimonio-indicadores-v2]")
+    .waitFor({ state: "visible", timeout: 30_000 });
+
+  // La cabecera del mockup: la fuente y de cuándo es el dato, con «Indicadores» marcada y a la vista.
+  await expect(pat.locator(".mk-hd .mk-ey")).toHaveText(
+    /^Fuente: BCCR · (actualizado (hoy|ayer)|dato del \d{1,2} [a-z]{3}|sin datos todavía)$/,
+  );
+  await expect(pat.locator(".mk-h1")).toHaveText("Patrimonio");
+  const vistas = pat.locator('nav[aria-label="Vistas de Patrimonio"] a');
+  await expect(vistas.nth(4)).toHaveText("Indicadores");
+  await expect(vistas.nth(4)).toHaveAttribute("aria-current", "page");
+  await expect(vistas.nth(4)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Patrimonio");
+
+  // El titular: el dólar de venta y lo que cambió, sin afirmar un «ayer» que no fue.
+  await expect(pat.locator(".mk-hero .mk-lb")).toHaveText("Dólar · tipo de cambio de venta");
+  await expect(pat.locator(".mk-big")).toHaveText(/^(₡[\d.]+,\d{2}|—)$/);
+  await expect(pat.locator(".mk-vd")).toHaveText(
+    /^([+−]₡[\d.]+,\d{2} frente (a ayer|al dato anterior)|Sin cambios frente (a ayer|al dato anterior)|Primer dato registrado|Todavía no hay datos del BCCR)$/,
+  );
+
+  // La serie: tres rangos; cambiar de rango cambia el título sin volver al servidor.
+  const serie = pat.locator("[data-serie-del-dolar]");
+  const rangos = serie.locator("button.mk-pl");
+  expect(await rangos.allTextContents()).toEqual(["30 D", "1 A", "5 A"]);
+  await expect(rangos.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(serie.locator(".mk-h2")).toHaveText("Últimos 30 días");
+  await rangos.nth(2).click();
+  await expect(rangos.nth(2)).toHaveAttribute("aria-pressed", "true");
+  await expect(serie.locator(".mk-h2")).toHaveText("Últimos 5 años");
+  const dibujo = serie.locator('svg[role="img"]');
+  if ((await dibujo.count()) > 0) {
+    expect((await dibujo.getAttribute("aria-label")) ?? "").toMatch(
+      /^Serie del tipo de cambio de venta: ((sube|baja) de ₡.+ a ₡.+|se mantiene en ₡.+)$/,
+    );
+    const dentro = await serie.locator(".mk-ch").evaluate((ch) => {
+      const caja = ch.getBoundingClientRect();
+      const linea = ch.querySelector("path.mk-ln")!.getBoundingClientRect();
+      return linea.top >= caja.top - 2 && linea.bottom <= caja.bottom + 2;
+    });
+    expect(dentro, "el trazo se sale del gráfico").toBe(true);
+  } else {
+    await expect(serie.locator(".mk-note")).toContainText("Todavía no hay datos suficientes");
+  }
+  await rangos.first().click();
+  await expect(serie.locator(".mk-h2")).toHaveText("Últimos 30 días");
+
+  // Cuatro fichas, las del mockup, cada una con un valor o con la raya de «sin dato».
+  const fichas = pat.locator("[data-indicadores] .mk-k");
+  expect(await fichas.locator(".mk-l").allTextContents()).toEqual([
+    "Dólar · compra",
+    "Tasa básica pasiva",
+    "Inflación interanual",
+    "Política monetaria",
+  ]);
+  const valores = await fichas.locator(".mk-v").allTextContents();
+  expect(valores[0]).toMatch(/^(₡[\d.]+,\d{2}|—)$/);
+  for (const v of valores.slice(1)) expect(v).toMatch(/^(−?[\d.]+,\d{2} %|—)$/);
+  // Ninguna etiqueta se sale de su ficha.
+  const seSale = await fichas.evaluateAll((ks) =>
+    ks.some((k) => {
+      const caja = k.getBoundingClientRect();
+      const r = document.createRange();
+      r.selectNodeContents(k.querySelector(".mk-l")!);
+      return r.getBoundingClientRect().right > caja.right - 11;
+    }),
+  );
+  expect(seSale, "una etiqueta se sale de su ficha").toBe(false);
+
+  // Qué significa para vos: lo dice con las deudas de la persona, y lleva a Planes · Deudas.
+  const paraVos = pat.locator("[data-para-vos]");
+  await expect(paraVos).toHaveAttribute("href", "/m/deudas");
+  await expect(paraVos.locator(".mk-note")).toHaveText(
+    /^(Si la tasa básica sube 1 punto, .+ cuestan? unos .+ más al mes\.|No tenés deudas atadas a la tasa básica: si sube, tus cuotas no cambian\.)$/,
+  );
+
+  const m = await page.evaluate(() => ({
+    desborde: document.documentElement.scrollWidth - window.innerWidth,
+    ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+  }));
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // El resto de los indicadores sigue a un toque: la pantalla anterior.
+  await pat.getByRole("link", { name: "Todos los indicadores" }).click();
+  await page.waitForURL(/\/m\/indicadores\?administrar=1$/, { timeout: 20_000 });
+  await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {
