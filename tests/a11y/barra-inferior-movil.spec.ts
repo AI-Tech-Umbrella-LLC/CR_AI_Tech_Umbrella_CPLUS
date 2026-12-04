@@ -72,7 +72,20 @@ const sePisan = (a: Caja, b: Caja) =>
 test("los cinco núcleos, todos dentro de /m", async ({ browser }) => {
   const { ctx, page } = await abrir(browser, "/m");
   const enlaces = page.locator(`${BARRA} a`);
-  await expect(enlaces).toHaveText(["Hoy", "Flujo", "Planes", "Patrimonio", "Asesor"]);
+  await expect(enlaces).toHaveCount(5);
+  // El nombre de cada destino es su etiqueta. La ficha «C+» del asesor es un dibujo: no se lee.
+  await expect(page.locator(`${BARRA} a .ms2-etq`)).toHaveText([
+    "Hoy",
+    "Flujo",
+    "Planes",
+    "Patrimonio",
+    "Asesor",
+  ]);
+  for (const nombre of ["Hoy", "Flujo", "Planes", "Patrimonio", "Asesor"])
+    await expect(
+      page.locator(BARRA).getByRole("link", { name: nombre, exact: true }),
+      `el lector no anuncia «${nombre}» a secas`,
+    ).toHaveCount(1);
   const hrefs = await enlaces.evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""));
   // Un enlace a la web sacaría de la app.
   expect(
