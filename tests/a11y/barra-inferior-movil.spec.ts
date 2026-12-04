@@ -829,6 +829,145 @@ test("Flujo · Sobre v2 es el mockup: tocar un sobre abre su detalle, con su gr�
   await ctx.close();
 });
 
+test("Flujo · Transacciones v2 es el mockup: buscar, filtrar y los renglones que se deslizan", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/transacciones");
+  const flujo = page.locator(".m-shell [data-pantalla-v2]");
+  await flujo
+    .locator("[data-flujo-transacciones-v2]")
+    .waitFor({ state: "visible", timeout: 30_000 });
+
+  // La cabecera del mockup, con «Transacciones» marcada y ENTERA a la vista: es la cuarta vista y
+  // no entra a 390 px, así que la tira arranca corrida, como la dibuja el mockup.
+  await expect(flujo.locator(".mk-hd .mk-ey")).toHaveText(/^Día \d+ de \d+$/);
+  await expect(flujo.locator(".mk-h1")).toHaveText("Flujo");
+  const activa = flujo.locator('nav[aria-label="Vistas de Flujo"] a[aria-current="page"]');
+  await expect(activa).toHaveText("Transacciones");
+  await expect(async () => {
+    const cabe = await activa.evaluate((a) => {
+      const r = a.getBoundingClientRect();
+      return r.left >= 0 && r.right <= window.innerWidth - 19;
+    });
+    expect(cabe, "la vista activa queda cortada").toBe(true);
+  }).toPass({ timeout: 5_000 });
+
+  // El buscador y las píldoras, con los textos del mockup.
+  const buscador = flujo.getByLabel("Buscar movimientos");
+  await expect(buscador).toHaveAttribute("placeholder", "Buscar comercio, sobre o monto");
+  const pildoras = flujo.locator("[data-filtros] button");
+  expect((await pildoras.allTextContents()).slice(0, 3)).toEqual(["Todo", "Gastos", "Ingresos"]);
+  await expect(pildoras.first()).toHaveAttribute("aria-pressed", "true");
+
+  const filas = flujo.locator("[data-movimiento]");
+  const total = await filas.count();
+  test.skip(total === 0, "la cuenta de CI no tiene movimientos este mes");
+
+  // Cada día lleva su rótulo y su neto.
+  for (const rotulo of await flujo.locator("[data-dia] h2.mk-ey").allTextContents())
+    expect(rotulo, `día: «${rotulo}»`).toMatch(/^(Hoy · \S{3}|[A-ZÁÉ]\S{2}) \d{1,2}$/);
+  for (const neto of await flujo.locator("[data-dia] .mk-mono").allTextContents())
+    expect(neto, `neto: «${neto}»`).toMatch(/^[+−]?\D{1,4}[\d.,\s]+$/);
+  // Cada renglón: título, detalle e importe.
+  await expect(filas.first().locator(".mk-t b")).not.toBeEmpty();
+  await expect(filas.first().locator(".mk-t > span")).not.toBeEmpty();
+  await expect(filas.first().locator(".mk-a")).toHaveText(/\d/);
+
+  // Buscar lo que no existe lo dice; borrar la búsqueda devuelve todo.
+  await buscador.fill("zzzzzz");
+  await expect(flujo.locator("[data-sin-movimientos]")).toHaveText("Nada coincide con «zzzzzz».");
+  await expect(filas).toHaveCount(0);
+  await buscador.fill("");
+  await expect(filas).toHaveCount(total);
+
+  // Una píldora filtra sin volver al servidor, y «Todo» devuelve todo.
+  await pildoras.nth(1).click();
+  await expect(pildoras.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(pildoras.first()).toHaveAttribute("aria-pressed", "false");
+  expect(await filas.count()).toBeLessThanOrEqual(total);
+  await pildoras.first().click();
+  await expect(filas).toHaveCount(total);
+
+  // Un renglón que se puede gestionar: tocarlo lo corre los 144 px del mockup y deja ver «Sobre» y
+  // «Borrar». Cerrado, esos botones no existen para el teclado. Acá no se borra ni se cambia nada.
+  const renglon = flujo.locator(".mkv-desliza:not(:has(.mk-warn)) > button.mk-row").first();
+  if ((await renglon.count()) > 0) {
+    const acciones = renglon.locator("xpath=following-sibling::div[1]");
+    expect(await acciones.evaluate((el) => (el as HTMLElement).inert)).toBe(true);
+    await renglon.click();
+    await expect(renglon).toHaveAttribute("aria-expanded", "true");
+    await expect(async () => {
+      const corrido = await renglon.evaluate(
+        (el) => new DOMMatrix(getComputedStyle(el).transform).m41,
+      );
+      expect(Math.round(corrido)).toBe(-144);
+    }).toPass({ timeout: 5_000 });
+    expect(await acciones.evaluate((el) => (el as HTMLElement).inert)).toBe(false);
+    const botones = await acciones.locator("button").evaluateAll((bs) =>
+      bs.map((b) => {
+        const r = b.getBoundingClientRect();
+        return { texto: b.textContent, ancho: Math.round(r.width), dentro: r.right <= innerWidth };
+      }),
+    );
+    expect(botones).toEqual([
+      { texto: "Sobre", ancho: 72, dentro: true },
+      { texto: "Borrar", ancho: 72, dentro: true },
+    ]);
+
+    // «Borrar» pregunta antes: una hoja que tapa la barra, se lee bien y se cierra con Escape.
+    await acciones.getByRole("button", { name: "Borrar" }).click();
+    const borrar = page.getByRole("dialog", { name: "Borrar movimiento" });
+    await expect(borrar).toBeVisible();
+    await expect(borrar.locator(".mk-note")).toHaveText(/ · .+\. No se puede deshacer\.$/);
+    const tapada = await page.evaluate((sel) => {
+      const b = document.querySelector(sel)!.getBoundingClientRect();
+      const arriba = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return Boolean(arriba?.closest(".mkv-capa"));
+    }, BARRA);
+    expect(tapada, "la hoja no tapa la barra inferior").toBe(true);
+    const enLaHoja = await new AxeBuilder({ page })
+      .include(".m-shell .mkv-capa")
+      .withTags(TAGS)
+      .analyze();
+    expect(enLaHoja.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(borrar).toHaveCount(0);
+
+    // «Sobre» abre la hoja de sobres con el actual marcado; se cierra sin elegir.
+    await acciones.getByRole("button", { name: "Sobre" }).click();
+    const sobres = page.getByRole("dialog", { name: "Cambiar de sobre" });
+    await expect(sobres).toBeVisible();
+    expect(await sobres.locator('.mk-pl[aria-pressed="true"]').count()).toBeLessThanOrEqual(1);
+    await sobres.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await expect(sobres).toHaveCount(0);
+
+    // Con el teclado se cierra igual que se abrió, y no se borró nada.
+    await renglon.focus();
+    await page.keyboard.press("Enter");
+    await expect(renglon).toHaveAttribute("aria-expanded", "false");
+    await expect(filas).toHaveCount(total);
+  }
+
+  const m = await page.evaluate(() => ({
+    desborde: document.documentElement.scrollWidth - window.innerWidth,
+    ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+  }));
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // Editar, dividir, cuentas, reglas e importación siguen a un toque: la pantalla anterior.
+  await flujo.getByRole("link", { name: "Administrar movimientos" }).click();
+  await page.waitForURL(/\/m\/transacciones\?administrar=1$/, { timeout: 20_000 });
+  await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {
