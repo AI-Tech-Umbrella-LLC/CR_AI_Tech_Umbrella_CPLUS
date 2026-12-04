@@ -423,6 +423,8 @@ describe("la pantalla y su cableado", () => {
     expect(lista).toContain("aria-expanded={fila.sinSobre ? undefined : abierta}");
     expect(lista).toContain("inert={!abierta && corrido === null}");
     expect(hoja).toContain("inert={!abierta}");
+    // Cerrada sigue en el documento (para subir con el resorte): sin esto contaba como un diálogo.
+    expect(hoja).toContain("aria-hidden={abierta ? undefined : true}");
     expect(hoja).toContain('role="dialog"');
     expect(hoja).toContain('e.key === "Escape"');
   });
