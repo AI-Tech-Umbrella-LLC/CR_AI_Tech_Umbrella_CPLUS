@@ -147,7 +147,11 @@ export type {
   GastoDeLaVentana,
 } from "./services/gasto-analitica-service";
 // Flujo · Resumen y Recurrentes: qué día se paga cada compromiso.
-export { fechasDeCompromisos, FECHA_DE_COMPROMISO } from "./engine/fechas-de-compromisos";
+export {
+  fechasDeCompromisos,
+  diaHabitual,
+  FECHA_DE_COMPROMISO,
+} from "./engine/fechas-de-compromisos";
 export type { FechaDeCompromiso, PagoPasado } from "./engine/fechas-de-compromisos";
 // Hoy · Progreso: el histórico real mes a mes, el mismo de los gráficos de Flujo.
 export { getRealHistory } from "./services/transaction-service";

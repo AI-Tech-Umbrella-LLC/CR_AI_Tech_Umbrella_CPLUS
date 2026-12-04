@@ -30,6 +30,13 @@ export type FuenteDeIngreso = {
   real: number;
   /** Tiene recurrencia (no es un ingreso extraordinario declarado). */
   recurrente: boolean;
+  /** El día en que entró lo de este mes (el último cobro), `YYYY-MM-DD`; `null` si no entró nada. */
+  recibidoEl?: string | null;
+  /**
+   * El día en que se espera, `YYYY-MM-DD`: el que la fuente tiene agendado o, si no, el día en que
+   * suele entrar. `null` si no hay de dónde sacarlo. El motor no lo usa: viaja hasta la pantalla.
+   */
+  seEsperaEl?: string | null;
 };
 
 export type MesDeIngreso = {

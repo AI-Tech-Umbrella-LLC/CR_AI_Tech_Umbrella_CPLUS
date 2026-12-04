@@ -276,3 +276,87 @@ describe("getInteligenciaDeIngreso", () => {
     expect(r).toMatchObject({ real: 0, esperado: 0, fuentes: [], sinFuente: 0 });
   });
 });
+
+describe("cuándo entró y cuándo se espera cada fuente", () => {
+  it("lo recibido lleva la fecha de su último cobro del mes", async () => {
+    h.lineas = [linea("l-dic", "2026-12")];
+    h.txns = [ingreso("2026-12-01", 500_000, "l-dic"), ingreso("2026-12-15", 500_000, "l-dic")];
+    const r = await getInteligenciaDeIngreso();
+    expect(r.fuentes[0]).toMatchObject({ real: 1_000_000, recibidoEl: "2026-12-15" });
+  });
+
+  it("lo pendiente con día agendado: ese día", async () => {
+    h.lineas = [linea("l-dic", "2026-12", { nextDate: "2026-12-30" })];
+    const r = await getInteligenciaDeIngreso();
+    expect(r.fuentes[0]).toMatchObject({ estado: "pendiente", seEsperaEl: "2026-12-30" });
+    expect(r.fuentes[0]!.recibidoEl ?? null).toBeNull();
+  });
+
+  it("un día agendado de OTRO mes no es el de este", async () => {
+    h.lineas = [linea("l-dic", "2026-12", { nextDate: "2027-01-15" })];
+    const r = await getInteligenciaDeIngreso();
+    expect(r.fuentes[0]!.seEsperaEl).toBeNull();
+  });
+
+  it("sin día agendado, el día en que suele entrar (dos meses o más)", async () => {
+    h.lineas = [linea("l-dic", "2026-12"), linea("l-nov", "2026-11"), linea("l-oct", "2026-10")];
+    h.txns = [ingreso("2026-11-28", 1_000_000, "l-nov"), ingreso("2026-10-28", 1_000_000, "l-oct")];
+    const r = await getInteligenciaDeIngreso();
+    expect(r.fuentes[0]!.seEsperaEl).toBe("2026-12-28");
+  });
+
+  it("con un solo mes de historia no se afirma un día", async () => {
+    h.lineas = [linea("l-dic", "2026-12"), linea("l-nov", "2026-11")];
+    h.txns = [ingreso("2026-11-28", 1_000_000, "l-nov")];
+    const r = await getInteligenciaDeIngreso();
+    expect(r.fuentes[0]!.seEsperaEl).toBeNull();
+  });
+
+  it("el día agendado manda sobre la costumbre", async () => {
+    h.lineas = [
+      linea("l-dic", "2026-12", { nextDate: "2026-12-05" }),
+      linea("l-nov", "2026-11"),
+      linea("l-oct", "2026-10"),
+    ];
+    h.txns = [ingreso("2026-11-28", 1_000_000, "l-nov"), ingreso("2026-10-28", 1_000_000, "l-oct")];
+    const r = await getInteligenciaDeIngreso();
+    expect(r.fuentes[0]!.seEsperaEl).toBe("2026-12-05");
+  });
+});
+
+describe("los totales por mes y el mes pedido", () => {
+  it("entrega el ingreso de cada mes cerrado, del más viejo al más nuevo", async () => {
+    h.lineas = [linea("l-dic", "2026-12"), linea("l-nov", "2026-11"), linea("l-oct", "2026-10")];
+    h.txns = [
+      ingreso("2026-12-01", 1_000_000, "l-dic"),
+      ingreso("2026-11-01", 900_000, "l-nov"),
+      ingreso("2026-10-01", 800_000, "l-oct"),
+    ];
+    const r = await getInteligenciaDeIngreso();
+    expect(r.meses).toEqual([
+      { mes: "2026-10", total: 800_000 },
+      { mes: "2026-11", total: 900_000 },
+    ]);
+  });
+
+  it("con un mes pedido lee ESE mes, y su historia termina en el anterior", async () => {
+    h.lineas = [linea("l-dic", "2026-12"), linea("l-nov", "2026-11"), linea("l-oct", "2026-10")];
+    h.txns = [
+      ingreso("2026-12-01", 1_000_000, "l-dic"),
+      ingreso("2026-11-01", 900_000, "l-nov"),
+      ingreso("2026-10-01", 800_000, "l-oct"),
+    ];
+    const noviembre = {
+      month: 11,
+      year: 2026,
+      from: "2026-11-01",
+      to: "2026-11-30",
+      label: "nov 2026",
+    };
+    const r = await getInteligenciaDeIngreso(undefined, noviembre);
+    expect(r.mes).toBe("2026-11");
+    expect(r.real).toBe(900_000);
+    expect(r.meses).toEqual([{ mes: "2026-10", total: 800_000 }]);
+    expect(h.pedidoLineas).toMatchObject({ hasta: "2026-11" });
+  });
+});
