@@ -4,6 +4,8 @@
  *  - el capital objetivo (el de libertad si hay estilo de vida definido; si no, el de
  *    independencia), el capital que trabaja, el avance y el aporte mensual a ahorro e inversión:
  *    el reporte de patrimonio de siempre (`getPatrimonioReport`);
+ *  - el dato real del camino: el capital que trabajaba en cada cierre mensual
+ *    (`getCapitalHistory`, `net_worth_snapshots.breakdown.capital`);
  *  - los años para llegar con el aporte actual y con más aporte: la proyección que ya usa el
  *    asesor (`yearsToFreedom`), con su rendimiento supuesto. Es una función pura: no llama a
  *    ningún modelo.
@@ -13,10 +15,13 @@
 import "server-only";
 
 import { yearsToFreedom } from "@/lib/ai/tools";
+import { convertCurrency } from "@/lib/fx";
+import { getFxRates } from "@/lib/market-data/fx-rates";
 import { formatCompact, formatDecimal, formatMoney } from "@/lib/format";
 import { userToday } from "@/lib/time/user-time";
 import { TASA_RETIRO } from "@/modules/wealth/engine/patrimonio-engine";
-// Ruta directa y NO el barrel de wealth: re-exporta componentes con gráficos.
+// Rutas directas y NO los barrels de wealth y rich-life: re-exportan componentes con gráficos.
+import { getCapitalHistory } from "@/modules/rich-life/services/net-worth-snapshot-service";
 import { getPatrimonioReport } from "@/modules/wealth/services/patrimonio-service";
 
 import { patrimonioLibertadV2, type PatrimonioLibertadV2 } from "./patrimonio-libertad-v2";
@@ -27,11 +32,22 @@ export type PatrimonioLibertadDatos = { vm: PatrimonioLibertadV2 };
 const MAS_APORTE = [50, 100];
 
 export async function getPatrimonioLibertadV2(): Promise<PatrimonioLibertadDatos> {
-  const [resultado, hoyISO] = await Promise.all([
+  const [resultado, hoyISO, cierres, tasas] = await Promise.all([
     getPatrimonioReport().catch(() => null),
     userToday(),
+    getCapitalHistory().catch(() => []),
+    getFxRates().catch(() => null),
   ]);
   const moneda = resultado?.currency ?? "CRC";
+  // Cada cierre en su moneda; a la de la pantalla con las tasas de hoy (un cierre sin moneda se
+  // escribió en la principal, que es la del reporte). Sin tasas, solo los de la misma moneda.
+  const historia = cierres.flatMap((c) => {
+    const de = c.currency ?? moneda;
+    if (de === moneda) return [{ periodo: c.period, capital: c.capital }];
+    return tasas
+      ? [{ periodo: c.period, capital: convertCurrency(c.capital, de, moneda, tasas) }]
+      : [];
+  });
   const r = resultado?.report;
   const proyeccion = r
     ? yearsToFreedom(
@@ -58,6 +74,7 @@ export async function getPatrimonioLibertadV2(): Promise<PatrimonioLibertadDatos
         gastoMensual: hay ? (hay.p.numero_de_libertad * TASA_RETIRO) / 12 : 0,
         tasaDelObjetivo: TASA_RETIRO * 100,
         rendimiento: hay?.p.rendimiento_supuesto_pct ?? 0,
+        historia,
         escenarios: hay
           ? [
               { aporte: hay.p.aporte_mensual, anios: hay.p.anios_para_libertad },

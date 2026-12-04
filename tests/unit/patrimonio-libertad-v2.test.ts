@@ -8,6 +8,7 @@ import { describe, it, expect } from "vitest";
 
 import {
   ANIOS_A_LA_VISTA,
+  ANIOS_DE_HISTORIA,
   LIENZO_DE_LIBERTAD,
   patrimonioLibertadV2,
   type EntradaDeLibertad,
@@ -292,6 +293,83 @@ describe("patrimonioLibertadV2 · el camino", () => {
       "2030",
       "2032",
     ]);
+  });
+});
+
+describe("patrimonioLibertadV2 · el dato real", () => {
+  /** Como el mockup: dos cierres de años anteriores y hoy en enero de 2026. */
+  const historia = [
+    { periodo: "2024-01-01", capital: 8_000_000 },
+    { periodo: "2025-01-01", capital: 11_000_000 },
+  ];
+  const conHistoria = armar({ historia });
+  const c = conHistoria.camino!;
+
+  it("sin cierres guardados no hay dato real y el eje arranca este año", () => {
+    expect(armar().camino!.real).toBeNull();
+    expect(armar({ historia: [] }).camino!.eje[0]).toBe("2026");
+  });
+
+  it("el eje arranca el año del primer cierre y el dato real entra en la holgura, como el mockup", () => {
+    // 31 años desde hoy con su holgura son 36; 2024 + 36 = 2060 y la llegada (2057) cabe.
+    expect(c.eje).toEqual(["2024", "2036", "2048", "2060"]);
+    expect(conHistoria.escenarios[0]!.llegada).toBeCloseTo(6 + 33 * 8.5, 1);
+  });
+
+  it("si con la historia la llegada no cabe, el eje se alarga lo justo", () => {
+    const vm = armar({
+      escenarios: [{ aporte: 1, anios: 3 }],
+      historia: [{ periodo: "2018-01-01", capital: 1_000_000 }],
+    });
+    // Desde hoy serían 6 años; con ocho de historia hacen falta 11 → 12,65 → 15.
+    expect(vm.camino!.eje).toEqual(["2018", "2023", "2028", "2033"]);
+    expect(vm.escenarios[0]!.llegada!).toBeLessThanOrEqual(x1);
+  });
+
+  it("el dato real va del primer cierre al punto de hoy, por cada cierre, a su altura", () => {
+    const p = puntosDe(c.real!);
+    expect(p).toHaveLength(3);
+    expect(p[0]![0]).toBe(x0);
+    expect(p[2]).toEqual([c.hoy.x, c.hoy.y]);
+    // Los puntos del mockup: 2024 en 6, 2025 en 14,5 (8,5 px por año) y hoy en 23.
+    expect(p[1]![0]).toBeCloseTo(14.5, 1);
+    expect(p[2]![0]).toBe(23);
+    expect(p[0]![1]).toBeGreaterThan(p[1]![1]);
+    expect(p[1]![1]).toBeGreaterThan(p[2]![1]);
+    for (const [, y] of p) expect(y).toBeLessThanOrEqual(base);
+  });
+
+  it("la proyección sigue saliendo de hoy, ahora más a la derecha", () => {
+    const p = puntosDe(conHistoria.escenarios[0]!.proyeccion!);
+    expect(p[0]).toEqual([c.hoy.x, c.hoy.y]);
+    expect(c.hoy.x).toBeGreaterThan(x0);
+    expect(conHistoria.escenarios[0]!.llegada!).toBeLessThanOrEqual(x1);
+  });
+
+  it("el cierre del mes en curso no se dibuja: ese punto es el de hoy", () => {
+    const p = puntosDe(
+      armar({ historia: [...historia, { periodo: "2026-01-01", capital: 1 }] }).camino!.real!,
+    );
+    expect(p).toHaveLength(3);
+  });
+
+  it(`no se dibujan más de ${ANIOS_DE_HISTORIA} años hacia atrás`, () => {
+    const vm = armar({ historia: [{ periodo: "2010-06-01", capital: 1_000_000 }, ...historia] });
+    expect(vm.camino!.eje[0]).toBe("2024");
+    expect(puntosDe(vm.camino!.real!)).toHaveLength(3);
+  });
+
+  it("un cierre por encima del objetivo no se sale del lienzo", () => {
+    const p = puntosDe(
+      armar({ historia: [{ periodo: "2025-06-01", capital: 999_000_000 }] }).camino!.real!,
+    );
+    expect(p[0]![1]).toBe(yObjetivo);
+  });
+
+  it("el dibujo dice desde cuándo es dato real", () => {
+    expect(c.descripcion).toBe(
+      "Dato real desde 2024. Capital proyectado hasta alcanzar el objetivo: llegás en 2057",
+    );
   });
 });
 

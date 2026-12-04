@@ -31,6 +31,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { computeWealthBreakdown } from "@/lib/ai/wealth-breakdown";
 import { computeRichLifeIndicators } from "@/modules/rich-life/engine/rich-life-engine";
 import { aggregateNetWorth } from "@/modules/rich-life/services/rich-life-service";
+import { capitalQueTrabaja, leerFondosDeDefensa, sumAssetsByClass } from "@/modules/wealth";
 
 /** Mes al que pertenece el snapshot. Estructural: no acopla al `Period` de financial-base. */
 export type PeriodoMes = { year: number; month: number };
@@ -136,6 +137,7 @@ async function upsertNetWorthSnapshot(
 ): Promise<NetWorthSnapshotPoint | null> {
   const period = periodKey(periodo);
   const desglose = computeWealthBreakdown(assets);
+  const capital = await capitalDelCierre(db, userId, assets, currency);
 
   const { error } = await db.from("net_worth_snapshots").upsert(
     {
@@ -147,7 +149,8 @@ async function upsertNetWorthSnapshot(
       net_worth: Math.round(ind.netWorth),
       // La moneda va en `breakdown` porque la tabla no tiene columna propia y NO se
       // migra: quien lee la serie necesita saber en qué moneda están las cifras.
-      breakdown: { currency, ...(desglose ?? {}) },
+      // `capital`: el capital que trabaja al cierre (la historia de Patrimonio · Libertad).
+      breakdown: { currency, ...(desglose ?? {}), ...(capital === null ? {} : { capital }) },
     },
     { onConflict: "user_id,period" },
   );
@@ -164,6 +167,27 @@ async function upsertNetWorthSnapshot(
     totalLiabilities: Math.round(ind.totalLiabilities),
     currency,
   };
+}
+
+/**
+ * El capital que trabaja al cierre, con la MISMA definición que el reporte de patrimonio
+ * (`capitalQueTrabaja`): inversión + productivo + el líquido que sobra después de los fondos de
+ * defensa. Best-effort: si no se pueden leer los fondos, el cierre se guarda sin este dato (la
+ * historia de Libertad salta ese mes) en vez de guardar un capital inflado con el colchón.
+ */
+async function capitalDelCierre(
+  db: SupabaseClient<Database>,
+  userId: string,
+  assets: { assetClass: string; value: number }[],
+  currency: string,
+): Promise<number | null> {
+  try {
+    const fondos = await leerFondosDeDefensa(db, await householdMemberIds(db, userId), currency);
+    return Math.round(capitalQueTrabaja(sumAssetsByClass(assets), fondos));
+  } catch (err) {
+    logger.warn("net-worth-snapshot: sin capital que trabaja", { userId, err });
+    return null;
+  }
 }
 
 /**
@@ -281,4 +305,54 @@ async function readNetWorthHistory(
   }
 
   return [...porPeriodo.values()].sort((a, b) => a.period.localeCompare(b.period));
+}
+
+export type CapitalDelMes = {
+  /** Día 1 del mes, "YYYY-MM-01". */
+  period: string;
+  /** El capital que trabaja al cierre, en `currency`. */
+  capital: number;
+  currency: string | null;
+};
+
+/**
+ * La historia del capital que trabaja: los cierres que lo guardaron (`breakdown.capital`), en
+ * orden. Los cierres anteriores a que se empezara a guardar NO se reconstruyen: sus fondos de
+ * defensa de entonces no se conocen, y el dato real no se inventa.
+ */
+export async function getCapitalHistory(ctx?: AuthContext): Promise<CapitalDelMes[]> {
+  const { db: supabase, userId } = await resolveAuth(ctx);
+  const memberIds = await householdMemberIds(supabase, userId);
+  const { data } = await supabase
+    .from("net_worth_snapshots")
+    .select("user_id,period,breakdown")
+    .in("user_id", memberIds)
+    .order("period", { ascending: true });
+  return capitalesPorMes(data ?? [], userId);
+}
+
+/** Puro: una fila por mes (la propia gana, como en `readNetWorthHistory`), solo las que traen capital. */
+export function capitalesPorMes(
+  filas: readonly { user_id: string; period: string; breakdown: unknown }[],
+  userId: string,
+): CapitalDelMes[] {
+  const porPeriodo = new Map<string, CapitalDelMes & { propia: boolean }>();
+  for (const r of filas) {
+    const bd = (r.breakdown ?? {}) as { capital?: unknown; currency?: unknown };
+    const capital =
+      typeof bd.capital === "number" && Number.isFinite(bd.capital) ? bd.capital : null;
+    if (capital === null) continue;
+    const propia = r.user_id === userId;
+    const previo = porPeriodo.get(r.period);
+    if (previo && (previo.propia || !propia)) continue;
+    porPeriodo.set(r.period, {
+      period: r.period,
+      capital,
+      currency: typeof bd.currency === "string" ? bd.currency : null,
+      propia,
+    });
+  }
+  return [...porPeriodo.values()]
+    .sort((a, b) => a.period.localeCompare(b.period))
+    .map(({ period, capital, currency }) => ({ period, capital, currency }));
 }
