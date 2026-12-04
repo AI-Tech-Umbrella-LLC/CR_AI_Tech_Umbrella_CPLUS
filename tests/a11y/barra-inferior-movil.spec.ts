@@ -183,7 +183,10 @@ test("no tapa el final del contenido ni la barra legal", async ({ browser }) => 
   }).toPass({ timeout: 20_000 });
   const m = await page.evaluate((sel) => {
     const barra = document.querySelector(sel)!.getBoundingClientRect();
+    // En una pantalla copiada del mockup el contenido son los bloques de `.mk-sc` (la pantalla
+    // entera mide hasta el final del documento, con su propio aire para la barra).
     const pad =
+      document.querySelector(".m-shell [data-pantalla-v2] .mk-sc") ??
       document.querySelector(".m-shell .m-scroll .m-pad") ??
       document.querySelector(".m-shell .m-scroll");
     // Lo último que está EN EL FLUJO. El botón de crear es hijo de `.m-pad` pero va `fixed`: medirlo
@@ -633,6 +636,94 @@ test("Flujo · Ingresos v2 es el mockup: lo recibido, de dónde viene, cada fuen
   // Agregar, editar y marcar recibida una fuente sigue a un toque: la pantalla anterior.
   await flujo.getByRole("link", { name: "Administrar fuentes" }).click();
   await page.waitForURL(/\/m\/ingresos\?administrar=1$/, { timeout: 20_000 });
+  await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
+  await ctx.close();
+});
+
+test("Flujo · Gastos v2 es el mockup: lo gastado, el mapa de sobres y los que piden atención", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/gastos");
+  const flujo = page.locator(".m-shell [data-pantalla-v2]");
+  await flujo.waitFor({ state: "visible", timeout: 30_000 });
+  await expect(flujo.locator("[data-flujo-gastos-v2]")).toBeVisible();
+
+  await expect(flujo.locator(".mk-ey")).toHaveText(/^Día \d+ de \d+$/);
+  await expect(flujo.locator(".mk-h1")).toHaveText("Flujo");
+  const vistas = flujo.locator('nav[aria-label="Vistas de Flujo"] a');
+  await expect(vistas.nth(2)).toHaveText("Gastos");
+  await expect(vistas.nth(2)).toHaveAttribute("aria-current", "page");
+
+  // El titular: lo gastado contra lo presupuestado, y el mismo veredicto del ritmo que dice Hoy.
+  await expect(flujo.locator(".mk-hero .mk-lb")).toHaveText(
+    /^(Gastado · de .+ presupuestados|Gastado este mes)$/,
+  );
+  await expect(flujo.locator(".mk-big")).toHaveCount(1);
+  await expect(flujo.locator(".mk-vd")).not.toBeEmpty();
+
+  // El mapa: cada caja es un enlace con nombre para quien no la ve, dentro del lienzo y sin
+  // pisarse con las demás.
+  const mapa = flujo.locator("[data-en-que-se-fue] .mk-tmap");
+  if ((await mapa.count()) > 0) {
+    const cajas = await mapa.locator("a.mk-tmc").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          nombre: el.getAttribute("aria-label") ?? "",
+          x: r.left,
+          y: r.top,
+          w: r.width,
+          h: r.height,
+        };
+      }),
+    );
+    const lienzo = (await mapa.boundingBox())!;
+    expect(cajas.length).toBeGreaterThan(0);
+    expect(cajas.length).toBeLessThanOrEqual(7);
+    for (const c of cajas) {
+      expect(c.nombre, "una caja sin nombre").toMatch(/^.+: .+$/);
+      expect(c.x).toBeGreaterThanOrEqual(lienzo.x - 0.5);
+      expect(c.y).toBeGreaterThanOrEqual(lienzo.y - 0.5);
+      expect(c.x + c.w).toBeLessThanOrEqual(lienzo.x + lienzo.width + 0.5);
+      expect(c.y + c.h).toBeLessThanOrEqual(lienzo.y + lienzo.height + 0.5);
+    }
+    for (let i = 0; i < cajas.length; i++)
+      for (let j = i + 1; j < cajas.length; j++)
+        expect(
+          sePisan(cajas[i]!, cajas[j]!),
+          `«${cajas[i]!.nombre}» pisa a «${cajas[j]!.nombre}»`,
+        ).toBe(false);
+  }
+
+  // Los sobres que piden atención: a lo sumo tres, cada uno con su barra.
+  const sobres = flujo.locator("[data-sobres] a.mk-col");
+  expect(await sobres.count()).toBeLessThanOrEqual(3);
+  for (let i = 0; i < (await sobres.count()); i++)
+    await expect(sobres.nth(i).locator(".mk-bar")).toHaveCount(1);
+
+  const m = await page.evaluate(() => {
+    const cifra = document.querySelector(".m-shell .mk-big")!;
+    const rango = document.createRange();
+    rango.selectNodeContents(cifra);
+    return {
+      desborde: document.documentElement.scrollWidth - window.innerWidth,
+      ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+      cifraCabe: rango.getBoundingClientRect().right <= cifra.getBoundingClientRect().right + 0.5,
+    };
+  });
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+  expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // Crear un sobre, cambiarle el presupuesto y registrar en él sigue a un toque.
+  await flujo.getByRole("link", { name: "Administrar sobres" }).click();
+  await page.waitForURL(/\/m\/gastos\?administrar=1$/, { timeout: 20_000 });
   await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
   await ctx.close();
 });
