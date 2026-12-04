@@ -10,8 +10,10 @@ import { calcularLibreParaGastar } from "@/modules/financial-base/engine/free-to
 import { trazosDelRitmo } from "../../src/app/(mobile)/m/lib/hoy-movil";
 import {
   cifraCorta,
+  ETIQUETA_DEL_RITMO,
   cuentaSinDatos,
   ejeDelRitmo,
+  exploracionDelRitmo,
   hoyPanelV2,
   ojoDeHoy,
   veredictoEnPildora,
@@ -114,6 +116,55 @@ describe("la proyección del ritmo", () => {
   it("el último día del mes no hay nada que proyectar", () => {
     const l = libre({ hoy: 31, gastos: [{ dia: 31, valor: 500_000 }] });
     expect(trazosDelRitmo(l.ritmo, l.hoy, { conProyeccion: true })!.proyeccion).toBeNull();
+  });
+});
+
+describe("explorar el gráfico con el dedo", () => {
+  it("un punto por cada día que ya pasó; los que no llegaron no se exploran", () => {
+    const dias = exploracionDelRitmo(libre().ritmo, fmt);
+    expect(dias.map((d) => d.dia)).toEqual(Array.from({ length: 18 }, (_, i) => i + 1));
+    expect(exploracionDelRitmo(libre({ hoy: 1 }).ritmo, fmt).map((d) => d.dia)).toEqual([1]);
+    expect(exploracionDelRitmo(libre({ hoy: 31 }).ritmo, fmt)).toHaveLength(31);
+  });
+
+  it("cada día dice lo gastado hasta ahí y lo que marcaba el ritmo ideal", () => {
+    const l = libre();
+    const dias = exploracionDelRitmo(l.ritmo, fmt);
+    const diez = l.ritmo[9]!;
+    expect(dias[9]!.texto).toBe(`Día 10 · ${fmt(diez.real as number)} · ideal ${fmt(diez.ideal)}`);
+    expect(dias[0]!.texto).toMatch(/^Día 1 · ₡\d+ · ideal ₡\d+$/);
+    // Lo gastado es el acumulado: crece (o se queda) de un día al siguiente.
+    const gastado = dias.map((d) => Number(/· ₡(\d+) ·/.exec(d.texto)![1]));
+    expect(gastado.every((g, i) => i === 0 || g >= gastado[i - 1]!)).toBe(true);
+  });
+
+  it("el cursor cae donde el gráfico dibuja ese día: el 1 en el margen, el último día en el otro", () => {
+    const todos = exploracionDelRitmo(libre({ hoy: 31 }).ritmo, fmt);
+    // Lienzo de 318 con 6 de margen: 6/318 y 312/318.
+    expect(todos[0]!.izquierda).toBe(1.9);
+    expect(todos[30]!.izquierda).toBe(98.1);
+    expect(todos[15]!.izquierda).toBe(50);
+    // Y coincide con el punto de «hoy» del trazo.
+    const l = libre();
+    const hoy = exploracionDelRitmo(l.ritmo, fmt).at(-1)!;
+    const trazo = trazosDelRitmo(l.ritmo, l.hoy)!;
+    expect(hoy.izquierda).toBeCloseTo((trazo.hoy.x / 318) * 100, 1);
+  });
+
+  it("la etiqueta sigue al cursor, pero entre el 40 y el 60 % para no salirse del gráfico", () => {
+    expect(ETIQUETA_DEL_RITMO).toEqual({ desde: 40, hasta: 60 });
+    const todos = exploracionDelRitmo(libre({ hoy: 31 }).ritmo, fmt);
+    expect(todos[0]!.etiqueta).toBe(40);
+    expect(todos[30]!.etiqueta).toBe(60);
+    expect(todos[15]!.etiqueta).toBe(50);
+    expect(todos.every((d) => d.etiqueta >= 40 && d.etiqueta <= 60)).toBe(true);
+  });
+
+  it("la pantalla la entrega con el ritmo, y sin ritmo no hay qué explorar", () => {
+    expect(hoyPanelV2(libre(), fmt, "2026-12-18").ritmo?.exploracion).toHaveLength(18);
+    expect(hoyPanelV2(libre({ presupuestoGasto: 0 }), fmt, "2026-12-18").ritmo).toBeNull();
+    expect(exploracionDelRitmo([], fmt)).toEqual([]);
+    expect(exploracionDelRitmo([{ dia: 1, ideal: 10, real: 5 }], fmt)).toEqual([]);
   });
 });
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ActionPlan } from "@/modules/actions/types";
 
 import { hoyAccionesV2, type IconoDeAccion, type TonoDeAccion } from "../../lib/hoy-acciones-v2";
+import { AvisoPendienteV2 } from "./aviso-pendiente-v2";
 import { IconoV2, PantallaV2 } from "./pantalla-v2";
 import { vistasDe } from "./vistas-v2";
 
@@ -112,6 +113,8 @@ export function HoyAccionesV2({
           <IconoV2 className="mk-tm" d="M9 6l6 6-6 6" />
         </Link>
       ) : null}
+      {/* Lo que se decidió en el detalle de una acción se avisa acá, al volver a la lista. */}
+      <AvisoPendienteV2 />
     </PantallaV2>
   );
 }

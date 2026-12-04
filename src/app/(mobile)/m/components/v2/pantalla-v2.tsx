@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import "../../mockup-v2.css";
 import "../../mockup-v2-vivo.css";
@@ -62,29 +62,11 @@ export function PantallaV2({
   );
 }
 
-/** Parte «₡505.000» en símbolo y cifra: el mockup pinta el símbolo más chico y en gris. */
-export function partesDeImporte(texto: string): { simbolo: string; cifra: string } {
-  const m = /^([^\d]*)(.*)$/.exec(texto);
-  return { simbolo: (m?.[1] ?? "").trim(), cifra: m?.[2] ?? texto };
-}
-
 /**
- * La cifra grande de una pantalla (`big` del mockup): el símbolo más chico y en gris, y el número
- * en 46 px. `--mk-largo` le dice a la hoja cuántos caracteres tiene, para que un importe de nueve
- * cifras se achique hasta caber en un teléfono angosto en vez de cortarse (`mockup-v2-vivo.css`).
- * Con los importes del mockup no cambia nada: sigue en 46 px.
+ * La cifra grande de una pantalla (`big` del mockup). Es `CifraQueRuedaV2`: cuando cambia con la
+ * pantalla abierta, rueda de la anterior a la nueva, como en el mockup.
  */
-export function CifraGrandeV2({ texto }: { texto: string }) {
-  const { simbolo, cifra } = partesDeImporte(texto);
-  return (
-    <div className="mk-big" style={{ "--mk-largo": cifra.length + 1 } as CSSProperties}>
-      <span className="mk-tm" style={{ fontSize: 26, marginRight: 2 }}>
-        {simbolo}
-      </span>
-      {cifra}
-    </div>
-  );
-}
+export { CifraQueRuedaV2 as CifraGrandeV2, partesDeImporte } from "./cifra-que-rueda-v2";
 
 /** Un ícono de trazo del mockup: `viewBox` 24, sin relleno. `chico` es la variante `.ic.s`. */
 export function IconoV2({

@@ -9,7 +9,13 @@
 import { currencySymbol, formatDecimal, formatMoney } from "@/lib/format";
 import type { LibreParaGastar } from "@/modules/financial-base";
 
-import { hoyMovil, trazosDelRitmo, type HoyMovilVM, type TrazosDelRitmo } from "./hoy-movil";
+import {
+  LIENZO_RITMO,
+  hoyMovil,
+  trazosDelRitmo,
+  type HoyMovilVM,
+  type TrazosDelRitmo,
+} from "./hoy-movil";
 
 export type CifraDeHoy = { etiqueta: string; valor: string; detalle: string };
 
@@ -21,11 +27,56 @@ export type HoyPanelV2 = Omit<HoyMovilVM, "ritmo"> & {
         descripcion: string;
         /** Los días al pie del gráfico; `hoy` marca el de hoy («18 · hoy»). */
         eje: { texto: string; hoy: boolean }[];
+        /** Lo que dice cada día al arrastrar sobre el gráfico, del 1 a hoy. */
+        exploracion: DiaDelRitmo[];
       })
     | null;
   /** Ingreso · Gastado · Compromisos, en ese orden. */
   cifras: [CifraDeHoy, CifraDeHoy, CifraDeHoy];
 };
+
+/** Un día del gráfico al explorarlo con el dedo (`scrub` del mockup `Movimiento.dc.html`). */
+export type DiaDelRitmo = {
+  dia: number;
+  /** Dónde va el cursor, en % del ancho del gráfico. */
+  izquierda: number;
+  /** Dónde va la etiqueta: sigue al cursor, pero entre el 40 y el 60 % para no salirse. */
+  etiqueta: number;
+  /** «Día 12 · ₡560.000 · ideal ₡540.000». */
+  texto: string;
+};
+
+/** Entre qué % del ancho se mueve la etiqueta, como en el mockup. */
+export const ETIQUETA_DEL_RITMO = { desde: 40, hasta: 60 } as const;
+
+/**
+ * Lo que se lee al arrastrar sobre «Ritmo del mes»: un punto por cada día que ya pasó, con lo
+ * gastado hasta ese día y lo que marcaba el ritmo ideal. Los días que no llegaron no se exploran.
+ */
+export function exploracionDelRitmo(
+  ritmo: LibreParaGastar["ritmo"],
+  fmt: (n: number) => string,
+): DiaDelRitmo[] {
+  const { ancho, margen } = LIENZO_RITMO;
+  const dias = ritmo.length;
+  if (dias < 2) return [];
+  return ritmo.flatMap((p) => {
+    if (p.real === null) return [];
+    const izquierda = r1(
+      ((margen + ((p.dia - 1) / (dias - 1)) * (ancho - 2 * margen)) / ancho) * 100,
+    );
+    return [
+      {
+        dia: p.dia,
+        izquierda,
+        etiqueta: Math.min(ETIQUETA_DEL_RITMO.hasta, Math.max(ETIQUETA_DEL_RITMO.desde, izquierda)),
+        texto: `Día ${p.dia} · ${fmt(p.real)} · ideal ${fmt(p.ideal)}`,
+      },
+    ];
+  });
+}
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
 
 const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"] as const;
 // «set», como en los mockups y en el habla de Costa Rica.
@@ -118,6 +169,7 @@ export function hoyPanelV2(
             ...trazos,
             descripcion: base.ritmo.descripcion,
             eje: ejeDelRitmo(libre.hoy, libre.diasDelMes),
+            exploracion: exploracionDelRitmo(libre.ritmo, fmt),
           }
         : null,
     cifras: [
