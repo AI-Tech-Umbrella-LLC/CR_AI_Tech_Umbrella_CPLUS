@@ -48,6 +48,8 @@ const PARTE_RELEVANTE = 0.01;
 export type GastoDeLaVentana = MovimientoDeGasto & {
   vinculado: boolean;
   vinculo: LinkedKind | null;
+  /** El id de la entidad vinculada: con `vinculo`, dice de QUÉ deuda, meta o póliza es el pago. */
+  vinculoId: string | null;
 };
 
 /**
@@ -79,6 +81,7 @@ export async function gastosDeLaVentana(
       comercio: t.merchantOrSource,
       vinculado: Boolean(t.linkedKind && t.linkedKind !== "none"),
       vinculo: t.linkedKind && t.linkedKind !== "none" ? t.linkedKind : null,
+      vinculoId: t.linkedKind && t.linkedKind !== "none" ? (t.linkedId ?? null) : null,
     }));
   return { gastos, moneda, mes };
 }
