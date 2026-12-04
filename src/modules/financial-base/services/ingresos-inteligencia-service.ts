@@ -25,6 +25,7 @@ import { userCurrentPeriod } from "@/lib/time/user-time";
 import { getDisplayCurrency } from "@/modules/financial-base/services/base-service";
 import { listIncomeLinesBetween } from "@/modules/financial-base/services/budget-service";
 import { listTransactions } from "@/modules/financial-base/services/transaction-service";
+import { diaHabitual } from "@/modules/financial-base/engine/fechas-de-compromisos";
 import { previousMonthPeriod } from "@/modules/financial-base/engine/period";
 import { monthlyPlanned, type Frequency } from "@/modules/financial-base/engine/monthlyize";
 import {
@@ -33,9 +34,14 @@ import {
   type InteligenciaDeIngreso,
   type MesDeIngreso,
 } from "@/modules/financial-base/engine/ingresos-inteligencia";
-import type { BudgetItem } from "@/modules/financial-base/types";
+import type { BudgetItem, Period } from "@/modules/financial-base/types";
 
-export type IngresosDelMes = InteligenciaDeIngreso & { moneda: string; mes: string };
+export type IngresosDelMes = InteligenciaDeIngreso & {
+  moneda: string;
+  mes: string;
+  /** El ingreso total de cada mes cerrado de la ventana, del más viejo al más nuevo. */
+  meses: { mes: string; total: number }[];
+};
 
 /** Meses de historia que se leen, además del mes en curso. */
 export const MESES_DE_HISTORIA_DE_INGRESO = 12;
@@ -54,8 +60,12 @@ export function claveDeFuente(it: Pick<BudgetItem, "recurringItemId" | "name">):
   return `nombre:${nombre}`;
 }
 
-export async function getInteligenciaDeIngreso(ctx?: AuthContext): Promise<IngresosDelMes> {
-  const periodo = await userCurrentPeriod(ctx);
+export async function getInteligenciaDeIngreso(
+  ctx?: AuthContext,
+  /** El mes a leer; sin él, el que está en curso. */
+  periodoPedido?: Period,
+): Promise<IngresosDelMes> {
+  const periodo = periodoPedido ?? (await userCurrentPeriod(ctx));
   let desde = periodo;
   for (let i = 0; i < MESES_DE_HISTORIA_DE_INGRESO; i++) desde = previousMonthPeriod(desde);
 
@@ -87,6 +97,7 @@ export async function getInteligenciaDeIngreso(ctx?: AuthContext): Promise<Ingre
 
   // Las fuentes de ESTE mes, una por clave (dos líneas de la misma plantilla se suman).
   const delMes = new Map<string, FuenteDeIngreso>();
+  const agendado = new Map<string, string>();
   for (const l of lineas) {
     if (l.periodYear !== periodo.year || l.periodMonth !== periodo.month) continue;
     const clave = claveDeFuente(l);
@@ -105,10 +116,15 @@ export async function getInteligenciaDeIngreso(ctx?: AuthContext): Promise<Ingre
     } else {
       delMes.set(clave, { clave, nombre: l.name, esperado, real: 0, recurrente });
     }
+    // El día agendado, si la fuente tiene uno dentro de este mes.
+    if (l.nextDate && l.nextDate >= periodo.from && l.nextDate <= periodo.to)
+      agendado.set(clave, l.nextDate);
   }
 
   const porMes = new Map<string, MesDeIngreso>();
   let sinFuente = 0;
+  /** Las fechas en que entró cada fuente en los meses anteriores: de ahí sale la costumbre. */
+  const cobrosPrevios = new Map<string, string[]>();
   for (const t of movimientos) {
     if (t.kind !== "ingreso") continue;
     // Capital que vuelve: no es ingreso del mes.
@@ -119,10 +135,15 @@ export async function getInteligenciaDeIngreso(ctx?: AuthContext): Promise<Ingre
 
     if (suMes === mes) {
       const fuente = clave ? delMes.get(clave) : undefined;
-      if (fuente) fuente.real += valor;
-      else sinFuente += valor;
+      if (fuente) {
+        fuente.real += valor;
+        if (!fuente.recibidoEl || t.occurredOn > fuente.recibidoEl)
+          fuente.recibidoEl = t.occurredOn;
+      } else sinFuente += valor;
       continue;
     }
+    if (clave && suMes < mes)
+      cobrosPrevios.set(clave, [...(cobrosPrevios.get(clave) ?? []), t.occurredOn]);
     const m = porMes.get(suMes) ?? { mes: suMes, total: 0, porFuente: {} };
     m.total += valor;
     if (clave) m.porFuente[clave] = (m.porFuente[clave] ?? 0) + valor;
@@ -141,9 +162,23 @@ export async function getInteligenciaDeIngreso(ctx?: AuthContext): Promise<Ingre
     p = previousMonthPeriod(p);
   }
 
+  // Cuándo se espera cada fuente: el día agendado manda; si no, el día en que suele entrar.
+  const diasDelMes = Number(periodo.to.slice(8, 10));
+  for (const f of delMes.values()) {
+    const habitual = diaHabitual(cobrosPrevios.get(f.clave) ?? []);
+    f.seEsperaEl =
+      agendado.get(f.clave) ??
+      (habitual === null
+        ? null
+        : `${mes}-${String(Math.min(habitual, diasDelMes)).padStart(2, "0")}`);
+  }
+
   return {
     ...leerIngresos({ mes, fuentes: [...delMes.values()], sinFuente, historia }),
     moneda,
     mes,
+    meses: historia
+      .map((h) => ({ mes: h.mes, total: h.total }))
+      .sort((a, b) => a.mes.localeCompare(b.mes)),
   };
 }

@@ -44,6 +44,24 @@ function mediana(valores: number[]): number {
   return o.length % 2 === 1 ? o[m]! : Math.round((o[m - 1]! + o[m]!) / 2);
 }
 
+/**
+ * El día del mes en que algo suele ocurrir, a partir de las fechas en que ocurrió: el primer
+ * movimiento de cada mes, y la mediana entre meses. `null` si no se repitió en al menos dos meses
+ * distintos. Sirve igual para un pago que para un cobro (el día en que suele entrar un ingreso).
+ */
+export function diaHabitual(fechas: string[]): number | null {
+  const primeroPorMes = new Map<string, number>();
+  for (const f of fechas) {
+    const mes = f.slice(0, 7);
+    const dia = Number(f.slice(8, 10)) || 1;
+    const previo = primeroPorMes.get(mes);
+    if (previo === undefined || dia < previo) primeroPorMes.set(mes, dia);
+  }
+  return primeroPorMes.size >= FECHA_DE_COMPROMISO.mesesMinimos
+    ? mediana([...primeroPorMes.values()])
+    : null;
+}
+
 /** ¿Este pago es de este compromiso? El id lo arma `imputarCompromisos`: `<origen>:<id>`. */
 function esDelCompromiso(id: string, p: PagoPasado): boolean {
   const corte = id.indexOf(":");
@@ -82,16 +100,8 @@ export function fechasDeCompromisos(entrada: {
       continue;
     }
     // El primer pago de cada mes: si un mes se pagó en dos partes, la fecha es la de la primera.
-    const primeroPorMes = new Map<string, number>();
-    for (const p of previos) {
-      if (!esDelCompromiso(id, p)) continue;
-      const m = p.fecha.slice(0, 7);
-      const dia = Number(p.fecha.slice(8, 10)) || 1;
-      const previo = primeroPorMes.get(m);
-      if (previo === undefined || dia < previo) primeroPorMes.set(m, dia);
-    }
-    if (primeroPorMes.size >= FECHA_DE_COMPROMISO.mesesMinimos)
-      fechas.set(id, enElMes(mediana([...primeroPorMes.values()]), "costumbre"));
+    const habitual = diaHabitual(previos.filter((p) => esDelCompromiso(id, p)).map((p) => p.fecha));
+    if (habitual !== null) fechas.set(id, enElMes(habitual, "costumbre"));
   }
   return fechas;
 }
