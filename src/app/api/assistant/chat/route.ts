@@ -12,6 +12,7 @@ import {
   normalizeDebtsForTool,
   type ToolContext,
 } from "@/lib/ai/orchestrator";
+import { basadoEn } from "@/lib/ai/basado-en";
 import { matchIntent } from "@/lib/ai/router";
 import { buildFinancialContext } from "@/lib/ai/context-engine";
 import { scopeForIntent, type ToolNeed } from "@/lib/ai/lazy-context";
@@ -409,9 +410,12 @@ export async function POST(req: Request) {
     // Persistir el turno en el chat del usuario (best-effort; no bloquea la respuesta si falla).
     // Se guarda el mensaje CRUDO, no el anotado con la cita: la anotación es andamiaje del prompt
     // y, persistida, se vería en el hilo y la citaría el próximo que responda a este mensaje.
+    // «Basado en» (mockup del Asesor): de qué partes de la app salió la respuesta. Se guarda con el
+    // mensaje para que siga ahí al recargar el hilo.
+    const fuentes = basadoEn(result.fuentes ?? {});
     const ids = await appendChatMessages(undefined, [
       { role: "user", content: parsed.data.message, replyToMessageId: quote ? quoteRef : null },
-      { role: "assistant", content: result.reply },
+      { role: "assistant", content: result.reply, basadoEn: fuentes },
     ]);
 
     // Hilo de coaching persistente: resumen DETERMINISTA (prioridad + acción YA resuelta) que sobrevive
@@ -453,6 +457,7 @@ export async function POST(req: Request) {
       {
         reply: result.reply,
         action: result.action,
+        basadoEn: fuentes,
         messageIds: { user: ids[0] ?? null, assistant: ids[1] ?? null },
         ...(quoteMissing ? { quoteMissing: true } : {}),
       },

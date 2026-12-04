@@ -53,6 +53,7 @@ import {
   type RouterLane,
   type MatchedIntent,
 } from "@/lib/ai/router";
+import { claveDeConsulta, type TurnoDelAsesor } from "@/lib/ai/basado-en";
 import { capHistory, priorAssistantReplies } from "@/lib/ai/history";
 import {
   guardMovimientos,
@@ -80,7 +81,14 @@ export async function resolveDeterministic(
   ctx: FinancialContext,
   toolContext: ToolContext,
 ): Promise<
-  | (AIChatResponse & { tokensIn: number; tokensOut: number; provider: string; lane: RouterLane })
+  | (AIChatResponse & {
+      tokensIn: number;
+      tokensOut: number;
+      provider: string;
+      lane: RouterLane;
+      /** De dónde salió el dato («Basado en»). */
+      fuentes: TurnoDelAsesor;
+    })
   | null
 > {
   const routed = await resolveMatchedIntent(matched, ctx, toolContext).catch((err: unknown) => {
@@ -100,6 +108,7 @@ export async function resolveDeterministic(
     tokensOut: routed.tokensOut,
     provider: `router:${routed.lane}`,
     lane: routed.lane,
+    fuentes: { intent: matched.intent, params: matched.params },
   };
 }
 
@@ -518,6 +527,8 @@ export async function financeChatWithTools(
      * orquestador: acá se detecta, allá se persiste (`recordAiEvent`). Vacío = no frenó nada.
      */
     guards?: string[];
+    /** De dónde salió el dato («Basado en»): el intent que contestó, o lo que leyó el razonamiento. */
+    fuentes?: TurnoDelAsesor;
   }
 > {
   if (!toolContext || !provider.chatWithTools) {
@@ -541,6 +552,7 @@ export async function financeChatWithTools(
         tokensOut: routed.tokensOut,
         provider: `router:${routed.lane}`,
         lane: routed.lane,
+        fuentes: { intent: routed.intent ?? null, params: routed.params ?? null },
       };
     }
   } catch {
@@ -556,6 +568,8 @@ export async function financeChatWithTools(
   const esConsultaLibroDiario = pareceConsultaDeLibroDiario(lastUserMessage(messages));
   /** Herramientas que EFECTIVAMENTE corrieron en este turno (la llena `registrarUso`). */
   const usadas = new Set<string>();
+  /** Qué leyeron el historial y el detalle (`historial:gasto`): solo para «Basado en». */
+  const consultas = new Set<string>();
   /** ¿`consultar_historial` trajo ≥2 puntos reales este turno? (respaldo para citar historia). */
   const hist: TurnHistorial = { conDatos: false };
   // System + toolset se HOISTEAN: el regen de confrontación (Paso 3.10) los reusa idénticos.
@@ -579,7 +593,7 @@ export async function financeChatWithTools(
     messages: capHistory(messages),
     tools: toolset,
     // Se registra QUÉ herramientas corrieron: es el dato que habilita (o no) enumerar movimientos.
-    execute: registrarUso(buildToolExecutor(toolContext), usadas, hist),
+    execute: registrarUso(buildToolExecutor(toolContext), usadas, hist, consultas),
   });
   const parsed = parseAction(result.text);
 
@@ -674,6 +688,11 @@ export async function financeChatWithTools(
     provider: provider.name,
     lane: "reasoning",
     guards: causasGuard,
+    fuentes: {
+      razono: true,
+      sobreEnFoco: focoSobre !== null && focoSobre !== undefined,
+      herramientas: [...usadas, ...consultas],
+    },
   };
 }
 
@@ -740,9 +759,13 @@ function registrarUso(
   run: AiToolExecutor,
   usadas: Set<string>,
   hist: TurnHistorial,
+  /** Opcional: qué leyó cada consulta de historial o de detalle, para «Basado en». */
+  consultas?: Set<string>,
 ): AiToolExecutor {
   return async (name, args) => {
     usadas.add(name);
+    const clave = consultas ? claveDeConsulta(name, args) : null;
+    if (clave) consultas!.add(clave);
     const out = await run(name, args);
     // `consultar_historial` con ≥2 puntos reales ⟺ payload.insuficiente === null. Es el respaldo
     // que habilita citar cifras históricas (lo consume el guard de tendencia, igual que `usadas` al
