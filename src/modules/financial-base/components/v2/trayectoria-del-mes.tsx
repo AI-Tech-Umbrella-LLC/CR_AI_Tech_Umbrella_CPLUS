@@ -1,7 +1,7 @@
 import { formatMoney } from "@/lib/format";
 import type { LibreParaGastar } from "@/modules/financial-base/engine/free-to-spend";
 import { lecturaDelRitmo, serieDelRitmo } from "@/modules/financial-base/engine/ritmo-lectura";
-import { RitmoDelMes } from "@/modules/financial-base/components/v2/ritmo-del-mes";
+import { RitmoDelMes } from "@/components/shared/ritmo-del-mes";
 
 const CLASE_TONO = { pos: "up", neg: "down", aviso: "warn", neutro: "flat" } as const;
 
