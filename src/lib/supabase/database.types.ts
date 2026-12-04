@@ -301,6 +301,8 @@ export type RecurringItemRow = Timestamps &
     frequency: string;
     next_date: string | null;
     active: boolean;
+    /** El sobre de un gasto recurrente (migración 20261204000001); null si no tiene. */
+    category_id: string | null;
   };
 
 export type ExpenseItemRow = Timestamps &

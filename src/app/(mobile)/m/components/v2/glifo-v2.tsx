@@ -24,9 +24,20 @@ const FORMAS: Record<GlifoDeMovimiento, Forma[]> = {
   inversion: [{ d: "M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5" }],
 };
 
-export function GlifoV2({ glifo }: { glifo: GlifoDeMovimiento }) {
+export function GlifoV2({
+  glifo,
+  className,
+}: {
+  glifo: GlifoDeMovimiento;
+  /** Clases del mockup que se suman a `ic` (el tamaño chico `s`, un tono). */
+  className?: string;
+}) {
   return (
-    <svg className="mk-ic" viewBox="0 0 24 24" aria-hidden="true">
+    <svg
+      className={className ? `mk-ic ${className}` : "mk-ic"}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
       {FORMAS[glifo].map((f, i) =>
         "d" in f ? <path key={i} d={f.d} /> : <circle key={i} cx={f.c[0]} cy={f.c[1]} r={f.c[2]} />,
       )}

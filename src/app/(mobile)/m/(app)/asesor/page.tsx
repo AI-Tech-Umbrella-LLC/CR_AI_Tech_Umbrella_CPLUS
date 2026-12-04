@@ -19,9 +19,9 @@ export const metadata: Metadata = { title: "Asesor · CARTERA+" };
 export default async function MobileAsesor({
   searchParams,
 }: {
-  searchParams: Promise<{ consulta?: string }>;
+  searchParams: Promise<{ consulta?: string; dictar?: string }>;
 }) {
-  const { consulta } = await searchParams;
+  const { consulta, dictar } = await searchParams;
   // La pregunta ya redactada que llega por `?consulta=` (calculadora de préstamos) viaja igual.
   const cola = consulta ? `?consulta=${encodeURIComponent(consulta)}` : "";
   if (!mShellV2Enabled()) redirect(`/m/asistente${cola}`);
@@ -29,7 +29,9 @@ export default async function MobileAsesor({
   const datos = await getAsesorV2();
   return (
     <div className="m-scroll">
-      <AsesorV2 datos={datos} borrador={consulta} />
+      {/* `?dictar=1` (el botón «Dictar» de la hoja de registrar) deja el cursor en el campo: el
+          teclado del teléfono trae el micrófono, y el Asesor propone el movimiento. */}
+      <AsesorV2 datos={datos} borrador={consulta} alCampo={Boolean(dictar)} />
       <HomeAddLauncher />
     </div>
   );
