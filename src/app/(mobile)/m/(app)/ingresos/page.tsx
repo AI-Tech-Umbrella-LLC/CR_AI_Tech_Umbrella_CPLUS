@@ -15,6 +15,10 @@ import { loadBaseView } from "@/modules/financial-base/services/base-view";
 import type { BudgetItem } from "@/modules/financial-base/types";
 import { convertCurrency } from "@/lib/fx";
 import { formatMoney, formatPercent } from "@/lib/format";
+import { mShellV2Enabled } from "@/lib/flags";
+import { HomeAddLauncher } from "../../components/home-add-launcher";
+import { FlujoIngresosV2 } from "../../components/v2/flujo-ingresos-v2";
+import { getFlujoIngresosV2 } from "../../lib/flujo-ingresos-datos";
 import { IncomeManager } from "./income-manager";
 
 /**
@@ -26,13 +30,39 @@ import { IncomeManager } from "./income-manager";
  */
 export const dynamic = "force-dynamic"; // datos por sesión
 
+const RUTA = "/m/ingresos";
+
 /** Fuente vinculada a inversiones (renta/dividendos) → read-only, como la web. */
 function isLinked(b: BudgetItem): boolean {
   return Boolean(b.holdingId) || b.sourceKind === "dividend" || b.sourceKind === "rental";
 }
 
-export default async function MobileIngresos() {
+export default async function MobileIngresos({
+  searchParams,
+}: {
+  searchParams: Promise<{ mes?: string; administrar?: string }>;
+}) {
+  // La carga de siempre va primero también con el shell v2: es la que materializa el mes.
   const view = await loadBaseView();
+  const { mes, administrar } = await searchParams;
+
+  // Shell v2 (decisión 20): Flujo · Ingresos ES el mockup `Flujo-Ingresos.dc.html`. La pantalla
+  // anterior queda detrás de «Administrar fuentes»: ahí se agregan, se editan y se marcan
+  // recibidas, cosas que el mockup no dibuja.
+  if (view && mShellV2Enabled() && !administrar) {
+    const { vm, selector, moneda } = await getFlujoIngresosV2(mes, RUTA);
+    return (
+      <div className="m-scroll">
+        <FlujoIngresosV2
+          vm={vm}
+          selector={selector}
+          fmt={(n) => formatMoney(n, moneda, 0)}
+          hrefAdministrar={`${RUTA}?administrar=1`}
+        />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
 
   if (!view) {
     return (

@@ -322,7 +322,10 @@ describe("la pantalla es el mockup, y solo con el shell v2", () => {
   });
 
   it("con la bandera apagada la página es la de siempre; y la carga que materializa el mes va primero", () => {
-    expect(pagina).toMatch(/if \(view && mShellV2Enabled\(\)\) \{/);
+    expect(pagina).toMatch(/if \(view && mShellV2Enabled\(\) && !administrar\) \{/);
+    // El presupuesto línea por línea y la liquidez siguen a un toque.
+    expect(componente).toContain("Presupuesto y liquidez");
+    expect(pagina).toContain("<LiquidityManager");
     expect(pagina.indexOf("await loadBaseView()")).toBeLessThan(
       pagina.indexOf("getFlujoResumenV2("),
     );
