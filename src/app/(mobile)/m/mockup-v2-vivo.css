@@ -616,3 +616,41 @@ body .m-shell .mk-ph:has([data-asesor-v2]) .mk-sc {
 .m-shell .mk-sh .mk-btn:disabled {
   opacity: 0.6;
 }
+
+/* ── Cuenta ───────────────────────────────────────────────────────────────────────────────────
+   En el mockup las filas son dibujos; acá las que abren algo son botones. Un botón no trae el
+   ancho, el fondo ni el borde de una fila: se le ponen, y nada más. */
+.m-shell .mk-rows > button.mk-row,
+.m-shell .mk-rows > form > button.mk-row {
+  width: 100%;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  font-size: inherit;
+}
+.m-shell .mk-rows > button.mk-row:first-child {
+  border-top: 0;
+}
+/* El interruptor que no aplica (la biometría fuera de la app del teléfono) se ve apagado y quieto. */
+.m-shell .mk-sw:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ── Las dos preferencias del teléfono (Cuenta) ───────────────────────────────────────────────
+   «Reducir movimiento» hace lo mismo que el ajuste del sistema —la hoja del mockup ya lo respeta
+   con `prefers-reduced-motion`— pero elegido acá: sin animaciones ni rebotes en todo el shell. */
+html[data-reducir-movimiento] .m-shell *,
+html[data-reducir-movimiento] .m-shell *::before,
+html[data-reducir-movimiento] .m-shell *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+/* «Ocultar montos al abrir»: lo mismo que el ojo de la cabecera (`.mk-app.mk-hide` del mockup),
+   puesto antes de pintar. Solo donde está el ojo para volver a verlos. */
+html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-big,
+html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-am {
+  filter: blur(12px);
+}
