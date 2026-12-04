@@ -1419,6 +1419,124 @@ test("Patrimonio · Resumen v2 es el mockup: el neto, cómo ha crecido y de qué
   await ctx.close();
 });
 
+test("Patrimonio · Inversiones v2 es el mockup: el valor, frente a los aportes y en qué está", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/inversiones");
+  const pat = page.locator(".m-shell [data-pantalla-v2]");
+  await pat
+    .locator("[data-patrimonio-inversiones-v2]")
+    .waitFor({ state: "visible", timeout: 30_000 });
+
+  // La cabecera del mockup: cuántas posiciones, con «Inversiones» marcada.
+  await expect(pat.locator(".mk-hd .mk-ey")).toHaveText(/^(\d+ posici(ón|ones)|Sin inversiones)$/);
+  await expect(pat.locator(".mk-h1")).toHaveText("Patrimonio");
+  const vistas = pat.locator('nav[aria-label="Vistas de Patrimonio"] a');
+  expect(await vistas.allTextContents()).toEqual([
+    "Resumen",
+    "Inversiones",
+    "Protección",
+    "Libertad",
+    "Indicadores",
+  ]);
+  await expect(vistas.nth(1)).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Patrimonio");
+
+  // El titular: una cifra y la ganancia sobre lo aportado, en palabras.
+  await expect(pat.locator(".mk-hero .mk-lb")).toHaveText("Valor de tus inversiones");
+  await expect(pat.locator(".mk-big")).toHaveCount(1);
+  await expect(pat.locator(".mk-vd")).toHaveText(
+    /^([+−].+ (sobre|bajo) lo aportado( · [+−][\d.,]+ %)?|Igual a lo aportado|Todavía no hay inversiones registradas)$/,
+  );
+
+  const frente = pat.locator("[data-valor-frente-a-aportes]");
+  const enQue = pat.locator("[data-en-que-esta]");
+  if ((await enQue.count()) > 0) {
+    // Valor frente a aportes: las dos líneas dentro del gráfico, o la nota de que falta historia.
+    await expect(frente.locator(".mk-h2")).toHaveText("Valor frente a aportes");
+    const dibujo = frente.locator('svg[role="img"]');
+    if ((await dibujo.count()) > 0) {
+      expect((await dibujo.getAttribute("aria-label")) ?? "").toMatch(
+        /^[A-Z][a-z]+ meses: el valor termina (por encima de|por debajo de|igual que) lo aportado$/,
+      );
+      const dentro = await frente.locator(".mk-ch").evaluate((ch) => {
+        const caja = ch.getBoundingClientRect();
+        return ["path.mk-ln", "path.mk-ld"].every((q) => {
+          const linea = ch.querySelector(q)!.getBoundingClientRect();
+          return linea.top >= caja.top - 2 && linea.bottom <= caja.bottom + 2;
+        });
+      });
+      expect(dentro, "un trazo se sale del gráfico").toBe(true);
+      expect(await frente.locator(".mk-note").allTextContents()).toEqual([
+        "Valor",
+        "Aportado",
+        expect.stringMatching(
+          /^(La distancia entre las dos líneas es|Las dos líneas terminan juntas)/,
+        ),
+      ]);
+    } else {
+      await expect(frente.locator(".mk-note")).toContainText("Todavía no hay historia");
+    }
+
+    // En qué está: la barra reparte el 100 % y a la vista hay tres posiciones como mucho.
+    await expect(enQue.locator(".mk-h2")).toHaveText("En qué está");
+    const tramos = enQue.locator(".mk-stk i");
+    if ((await tramos.count()) > 0) {
+      const suma = await tramos.evaluateAll((is) =>
+        is.reduce((s, i) => s + parseFloat((i as HTMLElement).style.width), 0),
+      );
+      expect(Math.abs(suma - 100), `la barra suma ${suma} %`).toBeLessThan(1);
+    }
+    const filas = enQue.locator("[data-posicion]");
+    const aLaVista = await filas.count();
+    expect(aLaVista).toBeGreaterThan(0);
+    expect(aLaVista).toBeLessThanOrEqual(3);
+    for (const detalle of await filas.locator(".mk-t span").allTextContents())
+      expect(detalle, `detalle: «${detalle}»`).toMatch(/^.+ · \d+ %$/);
+
+    // «Ver las N» abre todas en la hoja del mockup, y se cierra con Escape.
+    const verLas = enQue.getByRole("button", { name: /^Ver las \d+$/ });
+    if ((await verLas.count()) > 0) {
+      const cuantas = Number((await verLas.textContent())!.replace(/\D/g, ""));
+      await verLas.click();
+      const hoja = page.getByRole("dialog", { name: "En qué está" });
+      await expect(hoja).toBeVisible();
+      await expect(hoja.locator("[data-posicion]")).toHaveCount(cuantas);
+      await page.keyboard.press("Escape");
+      await expect(hoja).toHaveCount(0);
+    }
+  } else {
+    await expect(frente).toHaveCount(0);
+    await expect(pat.locator("[data-sin-inversiones] b")).toHaveText("Empezá por la primera");
+  }
+
+  const m = await page.evaluate(() => {
+    const cifra = document.querySelector(".m-shell .mk-big")!;
+    const rango = document.createRange();
+    rango.selectNodeContents(cifra);
+    return {
+      desborde: document.documentElement.scrollWidth - window.innerWidth,
+      ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+      cifraCabe: rango.getBoundingClientRect().right <= cifra.getBoundingClientRect().right + 0.5,
+    };
+  });
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+  expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // Registrar y editar posiciones, compras, ventas y aportes sigue a un toque: la pantalla anterior.
+  await pat.getByRole("link", { name: "Administrar inversiones" }).click();
+  await page.waitForURL(/\/m\/inversiones\?administrar=1$/, { timeout: 20_000 });
+  await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {

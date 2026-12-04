@@ -42,13 +42,14 @@ test.beforeAll(async ({ browser }) => {
   const page = await ctx.newPage();
   // El reloj del navegador, congelado: sin esto el spec mide el día en que corre.
   await congelarReloj(page);
-  await irA(page, "/m/inversiones", ".m-shell");
+  await irA(page, "/m/indicadores", ".m-shell");
   // `button.tb2-search` es del topbar de la WEB y no existe en el shell móvil: con esa
   // sonda estos cuatro casos se saltaban incluso con la bandera encendida — verde sin
   // haber probado nada, que es justo lo que la sonda venía a evitar. El detector móvil son
   // las pestañas de núcleo (`.mn2-tabs`), que `mobile-header` solo pinta bajo bandera. Se
-  // mira en `/m/inversiones`: es una pantalla que todavía lleva la cabecera anterior. Las que ya
-  // se copiaron de los mockups (Hoy, Flujo, Planes) no la llevan: navegan con la barra de abajo.
+  // mira en `/m/indicadores`: es una pantalla que todavía lleva la cabecera anterior. Las que ya
+  // se copiaron de los mockups (Hoy, Flujo, Planes y parte de Patrimonio) no la llevan: navegan
+  // con la barra de abajo.
   // Se ESPERA un rato corto: las pestañas son cliente, y contar al instante las daba por
   // ausentes en CI aunque la bandera estuviera encendida.
   banderaEncendida = await apareceA(page, ".mn2-tabs");
@@ -75,10 +76,10 @@ async function abrirMovil(browser: Browser, ruta: string) {
 }
 
 test("el drawer muestra los 5 núcleos y Configuración", async ({ browser }) => {
-  // Desde `/m/inversiones`: con el shell v2 las pantallas ya copiadas de los mockups (Hoy, Flujo,
-  // Planes) llevan en su cabecera el ojo, el mes o la cuenta, no el menú —la navegación es la
-  // barra de abajo—. El drawer sigue en las pantallas que todavía no se copiaron.
-  const { ctx, page } = await abrirMovil(browser, "/m/inversiones");
+  // Desde `/m/indicadores`: con el shell v2 las pantallas ya copiadas de los mockups (Hoy, Flujo,
+  // Planes y parte de Patrimonio) llevan en su cabecera el ojo, el mes o la cuenta, no el menú
+  // —la navegación es la barra de abajo—. El drawer sigue en las que todavía no se copiaron.
+  const { ctx, page } = await abrirMovil(browser, "/m/indicadores");
 
   await page.getByRole("button", { name: "Abrir menú" }).click();
   const grupos = page.locator(".m-menu-glabel");
@@ -107,8 +108,9 @@ test("el drawer muestra los 5 núcleos y Configuración", async ({ browser }) =>
 });
 
 test("las pestañas del núcleo navegan y marcan la activa", async ({ browser }) => {
-  // En Patrimonio, el núcleo que todavía lleva la cabecera anterior en todas sus pantallas.
-  const { ctx, page } = await abrirMovil(browser, "/m/inversiones");
+  // En Patrimonio, el núcleo donde quedan pantallas con la cabecera anterior (Indicadores y
+  // Protección; Resumen e Inversiones ya son el mockup).
+  const { ctx, page } = await abrirMovil(browser, "/m/indicadores");
 
   const tabs = page.getByRole("navigation", { name: "Secciones de Patrimonio" });
   await expect(tabs).toBeVisible();
@@ -118,7 +120,7 @@ test("las pestañas del núcleo navegan y marcan la activa", async ({ browser })
     "Protección",
     "Indicadores",
   ]);
-  await expect(tabs.getByRole("link", { name: "Inversiones" })).toHaveAttribute(
+  await expect(tabs.getByRole("link", { name: "Indicadores" })).toHaveAttribute(
     "aria-current",
     "page",
   );
@@ -129,14 +131,14 @@ test("las pestañas del núcleo navegan y marcan la activa", async ({ browser })
   // cliente — con la foto se leía el estado servido, no el final.
   await expect(page.locator('[role="tablist"]'), "no debería haber tablist").toHaveCount(0);
 
-  await tabs.getByRole("link", { name: "Indicadores" }).click();
-  await page.waitForURL(/\/m\/indicadores/, { timeout: 20_000 });
+  await tabs.getByRole("link", { name: "Protección" }).click();
+  await page.waitForURL(/\/m\/proteccion/, { timeout: 20_000 });
   const tabs2 = page.getByRole("navigation", { name: "Secciones de Patrimonio" });
-  await expect(tabs2.getByRole("link", { name: "Indicadores" })).toHaveAttribute(
+  await expect(tabs2.getByRole("link", { name: "Protección" })).toHaveAttribute(
     "aria-current",
     "page",
   );
-  await expect(tabs2.getByRole("link", { name: "Inversiones" })).not.toHaveAttribute(
+  await expect(tabs2.getByRole("link", { name: "Indicadores" })).not.toHaveAttribute(
     "aria-current",
     "page",
   );
@@ -147,7 +149,7 @@ test("las pestañas del núcleo navegan y marcan la activa", async ({ browser })
 test("el eyebrow sale del modelo, y Asesor no tiene barra", async ({ browser }) => {
   // Donde el núcleo y la pantalla se llaman distinto, el eyebrow es el NÚCLEO y no la
   // cadena que pasaba la página.
-  const a = await abrirMovil(browser, "/m/inversiones");
+  const a = await abrirMovil(browser, "/m/indicadores");
   await expect(a.page.locator(".m-topbar .ov").first()).toHaveText("Patrimonio");
   await a.ctx.close();
 

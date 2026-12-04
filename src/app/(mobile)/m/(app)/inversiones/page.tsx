@@ -15,6 +15,11 @@ import {
   mAmount,
 } from "../../components/content-kit";
 import { InversionesManager } from "./inversiones-manager";
+import { mShellV2Enabled } from "@/lib/flags";
+import { HomeAddLauncher } from "../../components/home-add-launcher";
+import { PatrimonioInversionesV2 } from "../../components/v2/patrimonio-inversiones-v2";
+import { inicialDeLaCuenta } from "../../lib/inicial-v2";
+import { getPatrimonioInversionesV2 } from "../../lib/patrimonio-inversiones-datos";
 
 /**
  * /m/inversiones — "Inversiones". Reutiliza el barrel wealth (getPortfolioReport:
@@ -24,7 +29,32 @@ import { InversionesManager } from "./inversiones-manager";
  */
 export const dynamic = "force-dynamic"; // datos por sesión + precios en vivo
 
-export default async function MobileInversiones() {
+const RUTA = "/m/inversiones";
+
+export default async function MobileInversiones({
+  searchParams,
+}: {
+  searchParams: Promise<{ administrar?: string }>;
+}) {
+  // Shell v2 (decisión 20): Patrimonio · Inversiones ES el mockup `Patrimonio-Inversiones.dc.html`.
+  // La pantalla anterior queda detrás de «Administrar inversiones»: ahí se registran y se editan
+  // las posiciones, las compras, las ventas, los dividendos y el aporte del mes.
+  const { administrar } = await searchParams;
+  if (mShellV2Enabled() && !administrar) {
+    const [datos, inicial] = await Promise.all([getPatrimonioInversionesV2(), inicialDeLaCuenta()]);
+    return (
+      <div className="m-scroll">
+        <PatrimonioInversionesV2
+          datos={datos}
+          fmt={(n) => formatMoney(n, datos.moneda, 0)}
+          inicial={inicial}
+          hrefAdministrar={`${RUTA}?administrar=1`}
+        />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
+
   // Brecha DCA: registra el aporte del mes de los holdings recurrentes (best-effort,
   // idempotente). Mismo patrón que la web /patrimonio — sin esto, un usuario solo-móvil
   // nunca vería el aporte pendiente. Luego se leen los aportes abiertos para el banner.
