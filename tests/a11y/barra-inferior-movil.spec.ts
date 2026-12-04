@@ -237,24 +237,31 @@ test("la píldora del activo cae exactamente sobre su núcleo, y sin movimiento 
   }
 });
 
-test("Hoy móvil: una cifra grande, el veredicto escrito y el ritmo con su descripción", async ({
+test("Hoy · Panel v2 es el mockup: una cifra grande, el veredicto, el ritmo y las tres cifras", async ({
   browser,
 }) => {
   const { ctx, page } = await abrir(browser, "/m");
-  const hoy = page.locator(".m-shell [data-hoy-movil]");
-  // La cuenta de CI tiene presupuesto en el mes en curso: el titular existe con la bandera.
+  const hoy = page.locator(".m-shell [data-pantalla-v2]");
+  // La cuenta de CI tiene presupuesto en el mes en curso: con la bandera, Hoy es la pantalla nueva.
   await hoy.waitFor({ state: "visible", timeout: 30_000 });
-  await expect(hoy.locator(".ms2-hoy-cifra")).toHaveCount(1);
-  const frase = (await hoy.locator(".ms2-hoy-veredicto").innerText()).trim();
+
+  // La cabecera del mockup: título, y las vistas del núcleo con «Panel» marcada.
+  await expect(hoy.locator(".mk-h1")).toHaveText("Hoy");
+  const vistas = hoy.locator('nav[aria-label="Vistas de Hoy"] a');
+  await expect(vistas).toHaveText(["Panel", "Acciones", "Progreso"]);
+  await expect(vistas.first()).toHaveAttribute("aria-current", "page");
+
+  await expect(hoy.locator(".mk-big")).toHaveCount(1);
+  const frase = (await hoy.locator(".mk-vd").innerText()).trim();
   expect(frase, `frase: «${frase}»`).toMatch(
     /ritmo|recién iniciado|presupuesto de gasto|más de lo que entra/,
   );
   const m = await page.evaluate(() => {
-    const cifra = document.querySelector(".ms2-hoy-cifra")!;
+    const cifra = document.querySelector(".mk-big")!;
     const r = cifra.getBoundingClientRect();
     const px = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
-    // Las demás cifras de la primera pantalla: ninguna puede competir con el titular.
-    const otras = [...document.querySelectorAll(".m-shell .m-pad *")]
+    // Las demás cifras de la pantalla: ninguna puede competir con el titular.
+    const otras = [...document.querySelectorAll(".m-shell [data-pantalla-v2] *")]
       .filter((el) => el !== cifra && !cifra.contains(el) && el.children.length === 0)
       .filter((el) => /\d/.test(el.textContent ?? "") && el.getBoundingClientRect().height > 0)
       .map(px);
@@ -263,21 +270,47 @@ test("Hoy móvil: una cifra grande, el veredicto escrito y el ritmo con su descr
       mayorDeLasDemas: Math.max(0, ...otras),
       cabe: r.left >= 0 && r.right <= window.innerWidth,
       desborde: document.documentElement.scrollWidth - window.innerWidth,
+      // La geometría del mockup: el ojo a 58 px del borde y la pantalla hasta el final.
+      ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+      pantalla: document.querySelector(".m-shell [data-pantalla-v2]")!.getBoundingClientRect()
+        .height,
+      documento: document.documentElement.scrollHeight,
     };
   });
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+  // El fondo de la pantalla llega hasta donde llega el desplazamiento: sin franja del shell abajo.
+  expect(
+    m.documento - m.pantalla,
+    "la pantalla no llega al final del documento",
+  ).toBeLessThanOrEqual(1);
   expect(m.cabe, "la cifra se sale de la pantalla").toBe(true);
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  // 46 px en el mockup; la que le sigue es la de las tres cifras, de 16.
+  expect(m.cifra).toBe(46);
   expect(
     m.cifra - m.mayorDeLasDemas,
     `titular ${m.cifra} px · la mayor de las demás ${m.mayorDeLasDemas} px`,
   ).toBeGreaterThanOrEqual(6);
-  // Si hay ritmo que dibujar, el dibujo se describe con palabras.
-  const grafico = hoy.locator("svg.ms2-hoy-grafico");
+
+  // Ingreso · Gastado · Compromisos, en ese orden.
+  await expect(hoy.locator(".mk-g3 .mk-k .mk-l")).toHaveText(["Ingreso", "Gastado", "Compromisos"]);
+
+  // Si hay ritmo que dibujar, el dibujo se describe con palabras y trae su eje con «hoy».
+  const grafico = hoy.locator('.mk-ch svg[role="img"]');
   if ((await grafico.count()) > 0) {
     expect((await grafico.getAttribute("aria-label")) ?? "").toMatch(/^Ritmo del mes: llevás /);
+    await expect(hoy.locator(".mk-mono .mk-tp")).toHaveText(/^\d+ · hoy$/);
   }
+
+  // Ocultar montos: el botón del mockup difumina la cifra y vuelve.
+  const ojo = hoy.getByRole("button", { name: "Ocultar montos" });
+  await ojo.click();
+  await expect(hoy).toHaveClass(/mk-hide/);
+  await hoy.getByRole("button", { name: "Mostrar montos" }).click();
+  await expect(hoy).not.toHaveClass(/mk-hide/);
+
   const r = await new AxeBuilder({ page })
-    .include(".m-shell [data-hoy-movil]")
+    .include(".m-shell [data-pantalla-v2]")
     .withTags(TAGS)
     .analyze();
   expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);

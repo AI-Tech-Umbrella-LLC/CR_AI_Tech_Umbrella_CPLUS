@@ -168,18 +168,21 @@ describe("el dibujo del ritmo", () => {
 describe("solo con el shell v2", () => {
   const leer = (ruta: string) => readFileSync(ruta, "utf8");
 
-  it("con la bandera apagada, `/m` ni consulta ni monta el titular", () => {
+  it("con la bandera apagada, `/m` ni consulta ni monta la pantalla nueva", () => {
     const src = leer("src/app/(mobile)/m/(app)/page.tsx");
     expect(src).toMatch(
       /!preview && mShellV2Enabled\(\)\s*\? getLibreParaGastar\(\)\.catch\(\(\) => null\)\s*: Promise\.resolve\(null\)/,
     );
-    expect(src).toMatch(/\{libre \? <HoyTitularMovil /);
-    // Y no hay otro camino al componente dentro de `/m`.
-    expect(src.match(/<HoyTitularMovil /g)).toHaveLength(1);
+    // Hoy · Panel v2 sale por un único camino, y solo si hubo «libre para gastar» que mostrar
+    // (una cuenta sin datos sigue viendo la pantalla que la lleva a configurar).
+    expect(src).toMatch(
+      /if \(libre && !cuentaSinDatos\(libre\)\) \{\s*return \(\s*<div className="m-scroll">\s*<HoyPanelV2/,
+    );
+    expect(src.match(/<HoyPanelV2/g)).toHaveLength(1);
   });
 
-  it("el titular es de servidor y no trae una librería de gráficos al teléfono", () => {
-    const src = leer("src/app/(mobile)/m/components/hoy-titular-movil.tsx");
+  it("la pantalla es de servidor y no trae una librería de gráficos al teléfono", () => {
+    const src = leer("src/app/(mobile)/m/components/v2/hoy-panel-v2.tsx");
     expect(src).not.toContain('"use client"');
     expect(src).not.toMatch(/recharts|echarts|charts\/lazy/);
     // El dibujo lleva su descripción; lo decorativo va oculto.
@@ -187,9 +190,14 @@ describe("solo con el shell v2", () => {
     expect(src).toContain("aria-label={vm.ritmo.descripcion}");
   });
 
-  it("sus estilos viven en el CSS del shell v2 (que solo aplica con la barra montada)", () => {
-    const css = leer("src/app/(mobile)/m/shell-v2-movil.css");
-    expect(css).toContain(".m-shell:has(.ms2-barra) .ms2-hoy-cifra");
-    expect(leer("src/app/(mobile)/m/mobile.css")).not.toContain("ms2-hoy");
+  it("sus estilos son los del mockup: ninguna clase propia, ninguna regla en `mobile.css`", () => {
+    const src = leer("src/app/(mobile)/m/components/v2/hoy-panel-v2.tsx");
+    const clases = [...src.matchAll(/className=(?:"([^"]+)"|\{`([^`]+)`\})/g)]
+      .flatMap((m) => (m[1] ?? m[2] ?? "").split(/\s+/))
+      .filter((c) => c && !c.includes("$"));
+    expect(clases.length).toBeGreaterThan(20);
+    for (const c of clases) expect(c, `«${c}» no es una clase del mockup`).toMatch(/^mk-/);
+    expect(leer("src/app/(mobile)/m/mobile.css")).not.toContain("mk-");
+    expect(leer("src/app/(mobile)/m/shell-v2-movil.css")).not.toContain("ms2-hoy");
   });
 });
