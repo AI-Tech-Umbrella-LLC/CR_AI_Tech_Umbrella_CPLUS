@@ -1078,6 +1078,93 @@ test("Flujo · Recurrentes v2 es el mockup: lo comprometido, el mes de un vistaz
   await ctx.close();
 });
 
+test("Planes · Metas v2 es el mockup: lo ahorrado, un anillo por meta y el simulador", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/metas");
+  const planes = page.locator(".m-shell [data-pantalla-v2]");
+  await planes.locator("[data-planes-metas-v2]").waitFor({ state: "visible", timeout: 30_000 });
+
+  // La cabecera del mockup: cuántas metas, el título, el botón de la cuenta y las tres vistas.
+  await expect(planes.locator(".mk-hd .mk-ey")).toHaveText(/^(\d+ metas? activas?|Sin metas)$/);
+  await expect(planes.locator(".mk-h1")).toHaveText("Planes");
+  await expect(planes.getByRole("link", { name: "Cuenta y configuración" })).toHaveAttribute(
+    "href",
+    "/m/perfil",
+  );
+  const vistas = planes.locator('nav[aria-label="Vistas de Planes"] a');
+  expect(await vistas.allTextContents()).toEqual(["Metas", "Deudas", "Fondos"]);
+  await expect(vistas.first()).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Planes");
+
+  // El titular: una cifra y si las metas van a tiempo, en palabras.
+  await expect(planes.locator(".mk-hero .mk-lb")).toHaveText(
+    /^Ahorrado para tus metas( · \d+ % del total)?$/,
+  );
+  await expect(planes.locator(".mk-big")).toHaveCount(1);
+  await expect(planes.locator(".mk-vd")).toHaveText(
+    /^((Va a tiempo|Las \d+ van a tiempo) con .+ al mes|\d+ de \d+ necesitan? más aporte|Necesita más aporte para llegar a tiempo|Todavía no hay metas con objetivo)$/,
+  );
+
+  // Una tarjeta por meta: el anillo dice lo mismo que su número, y debajo cuánto y cuándo.
+  const metas = planes.locator("[data-meta]");
+  for (const meta of await metas.all()) {
+    const numero = (await meta.locator(".mk-num").textContent()) ?? "";
+    expect(numero, `avance: «${numero}»`).toMatch(/^(\d{1,3}%|—)$/);
+    const trazo = meta.locator("circle.mk-rf");
+    if (/^[1-9]/.test(numero))
+      expect(await trazo.evaluate((c) => getComputedStyle(c).strokeDasharray)).toMatch(
+        new RegExp(`^${numero.replace("%", "")}(px)?,? 100`),
+      );
+    else await expect(trazo).toHaveCount(0);
+    await expect(meta.locator(".mk-sub")).toHaveText(/^.+ (de .+|ahorrados)$/);
+    await expect(meta.locator(".mk-note")).toHaveText(
+      /^(.+ al mes · (llega en \S{3} \d{4}|sin objetivo)|Llega en \S{3} \d{4} · necesita .+ al mes|Meta cumplida|Sin aporte mensual|Sin objetivo)$/,
+    );
+  }
+
+  // El simulador: mover el deslizador cambia cuándo llega, sin volver al servidor ni guardar.
+  const simulador = planes.locator("[data-simulador]");
+  if ((await simulador.count()) > 0) {
+    const rango = simulador.getByRole("slider", { name: "¿Y si le sumás?" });
+    const chip = simulador.locator(".mk-chip");
+    await rango.focus();
+    await page.keyboard.press("Home");
+    await expect(simulador.locator(".mk-num")).toHaveText(/^\+\D{1,4}0$/);
+    await expect(chip).toHaveText(/^(Sin cambio|Sin aporte)$/);
+    await page.keyboard.press("End");
+    await expect(chip).toHaveText(/^(\d+ mes(es)? antes|Empieza a avanzar|Sin cambio)$/);
+    await expect(simulador.locator(".mk-sub")).toHaveText(/ llega en \S{3} \d{4}$/);
+    expect((await rango.getAttribute("aria-valuetext")) ?? "").toMatch(/^\+.+ al mes$/);
+  }
+
+  const m = await page.evaluate(() => {
+    const cifra = document.querySelector(".m-shell .mk-big")!;
+    const rango = document.createRange();
+    rango.selectNodeContents(cifra);
+    return {
+      desborde: document.documentElement.scrollWidth - window.innerWidth,
+      ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+      cifraCabe: rango.getBoundingClientRect().right <= cifra.getBoundingClientRect().right + 0.5,
+    };
+  });
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+  expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // Crear, editar, aportar y retirar siguen a un toque: la pantalla anterior.
+  await planes.getByRole("link", { name: "Administrar metas" }).click();
+  await page.waitForURL(/\/m\/metas\?administrar=1$/, { timeout: 20_000 });
+  await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {
