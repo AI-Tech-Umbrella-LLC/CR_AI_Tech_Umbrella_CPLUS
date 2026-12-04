@@ -2242,6 +2242,51 @@ test("Flujo · Recurrentes v2: «Un cargo se repite · Sumar», si la cuenta tie
   await ctx.close();
 });
 
+test("Acceso v2 es el mockup: la marca, las formas de entrar, y entra de verdad", async ({
+  browser,
+}) => {
+  // Sin sesión: es la puerta de entrada.
+  const ctx = await browser.newContext({ viewport: ANCHO, colorScheme: "light" });
+  const page = await ctx.newPage();
+  await congelarReloj(page);
+  await page.goto("/m/login", { waitUntil: "networkidle" });
+  const acceso = page.locator(".m-shell [data-acceso-v2]");
+  await acceso.waitFor({ state: "visible", timeout: 30_000 });
+
+  await expect(acceso.getByRole("heading", { level: 1 })).toHaveText("CARTERA+");
+  await expect(acceso.locator(".mk-sub")).toHaveText(
+    "Sabé cuánto podés gastar hoy sin descuidar lo que viene.",
+  );
+  // En el navegador no hay Apple (solo existe dentro de la app en iOS); Google y el correo, sí.
+  await expect(acceso.getByRole("button", { name: "Continuar con Apple" })).toHaveCount(0);
+  await expect(acceso.getByRole("button", { name: "Continuar con Google" })).toBeVisible();
+  await expect(acceso.getByText("o con tu correo")).toBeVisible();
+  await expect(acceso.getByRole("link", { name: "¿Olvidaste tu contraseña?" })).toHaveAttribute(
+    "href",
+    "/m/reset-password",
+  );
+  await expect(acceso.getByRole("link", { name: "Términos" })).toHaveAttribute("href", "/terminos");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(
+    0,
+  );
+  const axe = await new AxeBuilder({ page }).withTags(TAGS).include(".m-shell").analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+  // Una contraseña equivocada se avisa y el correo queda escrito.
+  const correo = acceso.getByLabel("Correo electrónico");
+  await correo.fill(process.env.E2E_EMAIL!);
+  await acceso.getByLabel("Contraseña").fill("no-es-la-contraseña");
+  await acceso.getByRole("button", { name: "Entrar" }).click();
+  await expect(acceso.getByRole("alert")).toHaveText("Correo o contraseña incorrectos.");
+  await expect(correo).toHaveValue(process.env.E2E_EMAIL!);
+
+  // Y con la de verdad, entra a Hoy.
+  await acceso.getByLabel("Contraseña").fill(process.env.E2E_PASSWORD!);
+  await acceso.getByRole("button", { name: "Entrar" }).click();
+  await page.waitForURL(/\/m$/, { timeout: 30_000 });
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {
