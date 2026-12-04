@@ -108,8 +108,8 @@ test("el drawer muestra los 5 núcleos y Configuración", async ({ browser }) =>
 });
 
 test("las pestañas del núcleo navegan y marcan la activa", async ({ browser }) => {
-  // En Patrimonio, el núcleo donde quedan pantallas con la cabecera anterior (Indicadores y
-  // Protección; Resumen e Inversiones ya son el mockup).
+  // En Patrimonio, el núcleo donde queda una pantalla con la cabecera anterior (Indicadores;
+  // Resumen, Inversiones y Protección ya son el mockup).
   const { ctx, page } = await abrirMovil(browser, "/m/indicadores");
 
   const tabs = page.getByRole("navigation", { name: "Secciones de Patrimonio" });
@@ -133,15 +133,13 @@ test("las pestañas del núcleo navegan y marcan la activa", async ({ browser })
 
   await tabs.getByRole("link", { name: "Protección" }).click();
   await page.waitForURL(/\/m\/proteccion/, { timeout: 20_000 });
-  const tabs2 = page.getByRole("navigation", { name: "Secciones de Patrimonio" });
-  await expect(tabs2.getByRole("link", { name: "Protección" })).toHaveAttribute(
-    "aria-current",
-    "page",
+  // El destino marca «Protección» y solo esa: con el shell v2 en las vistas del mockup; sin él,
+  // en las pestañas de siempre.
+  const activa = page.locator(
+    'nav[aria-label="Vistas de Patrimonio"] a[aria-current="page"], nav[aria-label="Secciones de Patrimonio"] a[aria-current="page"]',
   );
-  await expect(tabs2.getByRole("link", { name: "Indicadores" })).not.toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(activa).toHaveCount(1);
+  await expect(activa).toHaveText("Protección");
 
   await ctx.close();
 });

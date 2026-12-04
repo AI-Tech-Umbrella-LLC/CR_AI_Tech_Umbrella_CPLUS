@@ -1537,6 +1537,82 @@ test("Patrimonio · Inversiones v2 es el mockup: el valor, frente a los aportes 
   await ctx.close();
 });
 
+test("Patrimonio · Protección v2 es el mockup: los cinco riesgos, agregar una póliza y los meses de aguante", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/proteccion");
+  const pat = page.locator(".m-shell [data-pantalla-v2]");
+  await pat
+    .locator("[data-patrimonio-proteccion-v2]")
+    .waitFor({ state: "visible", timeout: 30_000 });
+
+  // La cabecera del mockup: cuántas pólizas y lo que cuestan, con «Protección» marcada.
+  await expect(pat.locator(".mk-hd .mk-ey")).toHaveText(
+    /^(\d+ pólizas?( · .+ al mes)?|Sin pólizas)$/,
+  );
+  await expect(pat.locator(".mk-h1")).toHaveText("Patrimonio");
+  const vistas = pat.locator('nav[aria-label="Vistas de Patrimonio"] a');
+  await expect(vistas.nth(2)).toHaveText("Protección");
+  await expect(vistas.nth(2)).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Patrimonio");
+
+  // El titular: cuántos de los cinco, y el veredicto en palabras.
+  await expect(pat.locator(".mk-hero .mk-lb")).toHaveText("Riesgos cubiertos");
+  await expect(pat.locator(".mk-big")).toHaveText(/^[0-5] de 5$/);
+  await expect(pat.locator(".mk-vd")).toHaveText(
+    /^(Tus? .+ est(á|án) expuest[ao]s?|(Tres|Cuatro) de los cinco riesgos están expuestos|Los cinco riesgos están expuestos|Los cinco riesgos tienen póliza|Todavía no hay pólizas registradas)$/,
+  );
+
+  // Cinco fichas, en el orden del mockup, cada una con su estado; las cubiertas son las del titular.
+  const fichas = pat.locator("[data-riesgos] [data-riesgo]");
+  expect(await fichas.locator("b").allTextContents()).toEqual([
+    "Vida",
+    "Salud",
+    "Vehículo",
+    "Hogar",
+    "Ingresos",
+  ]);
+  for (const chip of await fichas.locator(".mk-chip").allTextContents())
+    expect(chip).toMatch(/^(Cubierto|Parcial|Sin cubrir)$/);
+  const cubiertas = await pat.locator('[data-riesgo="cubierto"]').count();
+  expect((await pat.locator(".mk-big").textContent())!.trim().startsWith(`${cubiertas} `)).toBe(
+    true,
+  );
+  // En dos columnas iguales, como el mockup.
+  const cajas = await pat
+    .locator("[data-riesgos] > *")
+    .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+  expect(cajas).toHaveLength(6);
+  expect(new Set(cajas).size, `anchos de las fichas: ${cajas.join(", ")}`).toBe(1);
+
+  // Los meses que se aguanta sin ingresos llevan a Planes · Fondos.
+  const aguante = pat.locator("[data-aguante]");
+  await expect(aguante).toHaveAttribute("href", "/m/fondos");
+  await expect(aguante.locator("b")).toHaveText(
+    /^(Sin ingresos, aguantás .+ mes(es)?|Sin ingresos, hoy no hay colchón|¿Cuánto aguantás sin ingresos\?)$/,
+  );
+
+  const m = await page.evaluate(() => ({
+    desborde: document.documentElement.scrollWidth - window.innerWidth,
+    ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+  }));
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // «Agregar póliza» lleva a la pantalla anterior con el formulario de alta ya abierto.
+  await pat.locator("[data-agregar-poliza]").click();
+  await page.waitForURL(/\/m\/proteccion\?administrar=1&nueva=1$/, { timeout: 20_000 });
+  await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Añadir póliza" })).toBeVisible();
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {

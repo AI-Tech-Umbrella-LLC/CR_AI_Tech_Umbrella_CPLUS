@@ -317,7 +317,7 @@ export function hoyProgresoV2(entrada: {
         dato: "100 %",
         tono: null,
         anillo: 100,
-        href: "/m/proteccion#fondos",
+        href: "/m/fondos",
       });
     } else {
       const progreso = f.objetivo > 0 ? Math.max(0, f.actual) / f.objetivo : 0;
@@ -332,7 +332,7 @@ export function hoyProgresoV2(entrada: {
         dato: `${pct} %`,
         tono: null,
         anillo: pct,
-        href: "/m/proteccion#fondos",
+        href: "/m/fondos",
       });
     }
   }
