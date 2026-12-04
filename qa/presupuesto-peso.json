@@ -80,6 +80,10 @@
     "/m/deudas": {
       "kb": 528
     },
+    "/m/fondos": {
+      "kb": 327,
+      "porque": "Ruta nueva (Planes · Fondos v2). Medido 317 kB + 3 %."
+    },
     "/m/gastos": {
       "kb": 347
     },

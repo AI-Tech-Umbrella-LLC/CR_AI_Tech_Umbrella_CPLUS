@@ -9,6 +9,7 @@
  */
 import type { IconName } from "@/components/ui/icon";
 import { aWeb, BOTTOM_NAV_V2, nucleoDeRuta } from "@/lib/constants/nav-v2";
+import { nucleoDeRutaSoloV2 } from "./rutas-solo-v2";
 
 export type ItemBarraMovil = {
   id: string;
@@ -36,6 +37,9 @@ export function itemsDeBarraMovil(pathname: string, search?: string | null): Ite
   // Primero por su par web, que es quien sabe desempatar por `?tab=`. Si la pantalla solo existe
   // en el móvil (`/m/libertad` no tiene ruta web propia), por su ruta móvil en el modelo.
   const nucleoDe = (r: string) => {
+    // Una pantalla que solo existe en el shell v2 (Planes · Fondos) dice de quién es.
+    const soloV2 = nucleoDeRutaSoloV2(r);
+    if (soloV2) return BOTTOM_NAV_V2.find((n) => n.id === soloV2) ?? null;
     const web = aWeb(r);
     return (
       (web ? nucleoDeRuta(web, search) : null) ??

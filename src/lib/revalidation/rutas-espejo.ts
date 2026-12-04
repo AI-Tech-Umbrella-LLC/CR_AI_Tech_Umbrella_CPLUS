@@ -32,7 +32,9 @@ const ESPEJO_MOVIL: Record<string, readonly string[]> = {
 
   // Control: en móvil las metas viven en /m/metas y las deudas en /m/deudas.
   "/deudas": ["/m/deudas", "/m/recurrentes"],
-  "/control-financiero": ["/m/metas", "/m/recurrentes"],
+  // `/m/fondos` (Planes · Fondos, solo en el shell v2) muestra los fondos de defensa y los frascos
+  // que se reinician: cambia con un aporte a una meta y con lo que se toca en Protección.
+  "/control-financiero": ["/m/metas", "/m/recurrentes", "/m/fondos"],
   // `/ahorro` no existe como ruta web (gotcha conocido en CLAUDE.md), pero varias
   // acciones la revalidan igual. Se mapea de todos modos: cuesta nada y el día
   // que alguien limpie esas llamadas, el móvil ya no depende de ellas.
@@ -40,7 +42,7 @@ const ESPEJO_MOVIL: Record<string, readonly string[]> = {
 
   // Patrimonio: el hub web se reparte en cuatro pantallas móviles.
   "/patrimonio": ["/m/patrimonio", "/m/inversiones", "/m/indicadores", "/m/libertad"],
-  "/patrimonio/proteccion": ["/m/proteccion"],
+  "/patrimonio/proteccion": ["/m/proteccion", "/m/fondos"],
   "/patrimonio/indicadores": ["/m/indicadores"],
   "/mi-rich-life": ["/m/patrimonio", "/m/libertad"],
 
@@ -64,6 +66,7 @@ export const RUTAS_MOVILES_APP = [
   "/m",
   "/m/configurar",
   "/m/deudas",
+  "/m/fondos",
   "/m/gastos",
   "/m/indicadores",
   "/m/ingresos",

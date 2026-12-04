@@ -1,5 +1,6 @@
 import { NUCLEOS } from "@/lib/constants/nav-v2";
 
+import { RUTA_SOLO_V2 } from "../../lib/rutas-solo-v2";
 import type { VistaV2 } from "./pantalla-v2";
 
 /**
@@ -14,7 +15,8 @@ export function vistasDe(nucleoId: string, activaId: string): VistaV2[] {
     t.hrefM
       ? [
           {
-            href: t.hrefM,
+            // Una vista con pantalla propia solo en el shell v2 (Fondos) va a esa pantalla.
+            href: RUTA_SOLO_V2[`${nucleoId}:${t.id}`] ?? t.hrefM,
             etiqueta: ETIQUETA_DEL_MOCKUP[`${nucleoId}:${t.id}`] ?? t.name,
             activa: t.id === activaId,
           },
