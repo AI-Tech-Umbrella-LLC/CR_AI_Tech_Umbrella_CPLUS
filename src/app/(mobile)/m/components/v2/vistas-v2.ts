@@ -11,6 +11,22 @@ export function vistasDe(nucleoId: string, activaId: string): VistaV2[] {
   const nucleo = NUCLEOS.find((n) => n.id === nucleoId);
   if (!nucleo) return [];
   return nucleo.tabs.flatMap((t) =>
-    t.hrefM ? [{ href: t.hrefM, etiqueta: t.name, activa: t.id === activaId }] : [],
+    t.hrefM
+      ? [
+          {
+            href: t.hrefM,
+            etiqueta: ETIQUETA_DEL_MOCKUP[`${nucleoId}:${t.id}`] ?? t.name,
+            activa: t.id === activaId,
+          },
+        ]
+      : [],
   );
 }
+
+/**
+ * Donde el mockup nombra una vista distinto que la navegación de la web, manda el mockup: en el
+ * teléfono no cabe «Gastos y sobres» junto a las otras cuatro.
+ */
+export const ETIQUETA_DEL_MOCKUP: Record<string, string> = {
+  "flujo:gastos": "Gastos",
+};

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import "../../mockup-v2.css";
 import "../../mockup-v2-vivo.css";
@@ -63,6 +63,30 @@ export function PantallaV2({
         {children}
       </div>
       <div className="mk-fd" />
+    </div>
+  );
+}
+
+/** Parte «₡505.000» en símbolo y cifra: el mockup pinta el símbolo más chico y en gris. */
+export function partesDeImporte(texto: string): { simbolo: string; cifra: string } {
+  const m = /^([^\d]*)(.*)$/.exec(texto);
+  return { simbolo: (m?.[1] ?? "").trim(), cifra: m?.[2] ?? texto };
+}
+
+/**
+ * La cifra grande de una pantalla (`big` del mockup): el símbolo más chico y en gris, y el número
+ * en 46 px. `--mk-largo` le dice a la hoja cuántos caracteres tiene, para que un importe de nueve
+ * cifras se achique hasta caber en un teléfono angosto en vez de cortarse (`mockup-v2-vivo.css`).
+ * Con los importes del mockup no cambia nada: sigue en 46 px.
+ */
+export function CifraGrandeV2({ texto }: { texto: string }) {
+  const { simbolo, cifra } = partesDeImporte(texto);
+  return (
+    <div className="mk-big" style={{ "--mk-largo": cifra.length + 1 } as CSSProperties}>
+      <span className="mk-tm" style={{ fontSize: 26, marginRight: 2 }}>
+        {simbolo}
+      </span>
+      {cifra}
     </div>
   );
 }

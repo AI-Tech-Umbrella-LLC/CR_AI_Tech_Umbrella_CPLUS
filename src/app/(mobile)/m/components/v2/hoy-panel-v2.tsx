@@ -6,7 +6,7 @@ import type { LibreParaGastar } from "@/modules/financial-base";
 import { hoyPanelV2 } from "../../lib/hoy-panel-v2";
 import { LIENZO_RITMO } from "../../lib/hoy-movil";
 import { OjoDeMontos } from "./ojo-de-montos";
-import { IconoV2, PantallaV2 } from "./pantalla-v2";
+import { CifraGrandeV2, IconoV2, PantallaV2 } from "./pantalla-v2";
 import { vistasDe } from "./vistas-v2";
 
 const CLASE_DE_TONO = {
@@ -15,12 +15,6 @@ const CLASE_DE_TONO = {
   aviso: "mk-warn",
   neutro: "mk-info",
 } as const;
-
-/** Parte «₡505.000» en símbolo y cifra: el mockup pinta el símbolo más chico y en gris. */
-function partes(texto: string): { simbolo: string; cifra: string } {
-  const m = /^([^\d]*)(.*)$/.exec(texto);
-  return { simbolo: (m?.[1] ?? "").trim(), cifra: m?.[2] ?? texto };
-}
 
 /**
  * Hoy · Panel de `/m` v2: el mockup `Main.dc.html`, con el mismo marcado y las mismas clases,
@@ -43,7 +37,6 @@ export function HoyPanelV2({
 }) {
   const fmt = (n: number) => formatMoney(n, libre.moneda);
   const vm = hoyPanelV2(libre, fmt, hoyISO);
-  const grande = partes(fmt(vm.monto));
   const { ancho, alto } = LIENZO_RITMO;
 
   return (
@@ -72,12 +65,7 @@ export function HoyPanelV2({
             <path d="M9.5 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17v.4" />
           </IconoV2>
         </div>
-        <div className="mk-big">
-          <span className="mk-tm" style={{ fontSize: 26, marginRight: 2 }}>
-            {grande.simbolo}
-          </span>
-          {grande.cifra}
-        </div>
+        <CifraGrandeV2 texto={fmt(vm.monto)} />
         <div className={`mk-vd ${CLASE_DE_TONO[vm.tono]}`}>
           <IconoV2 chico d={vm.tono === "pos" ? "M5 12l5 5 9-10" : "M12 8v5M12 16.5v.5"}>
             {vm.tono === "pos" ? null : <circle cx="12" cy="12" r="9" />}

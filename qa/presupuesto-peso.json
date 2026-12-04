@@ -102,7 +102,8 @@
       "kb": 528
     },
     "/m/mi-base-financiera": {
-      "kb": 323
+      "kb": 334,
+      "porque": "Flujo · Resumen v2 monta el botón de registrar del mockup, que la pantalla anterior no tenía (+11,5 kB). Medido 322,5 kB + 3 % + 2 kB."
     },
     "/m/mi-perfil-financiero": {
       "kb": 305

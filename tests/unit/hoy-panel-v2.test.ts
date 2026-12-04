@@ -40,7 +40,7 @@ describe("el ojo de la cabecera", () => {
     expect(ojoDeHoy("2026-12-18")).toBe("Vie 18 dic");
     expect(ojoDeHoy("2026-12-20")).toBe("Dom 20 dic");
     expect(ojoDeHoy("2027-01-01")).toBe("Vie 1 ene");
-    expect(ojoDeHoy("2026-09-09")).toBe("Mié 9 sep");
+    expect(ojoDeHoy("2026-09-09")).toBe("Mié 9 set");
   });
 });
 
