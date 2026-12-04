@@ -56,6 +56,8 @@ describe("planesFondosV2 · los tres fondos del mockup", () => {
 
   it("cubre 3,9 meses; el objetivo son 6 y falta la diferencia", () => {
     expect(vm.cubre).toBe("3,9");
+    // Y el mismo número, sin formato, para la pantalla de Protección.
+    expect(vm.cubreMeses).toBeCloseTo(3.9, 5);
     expect(vm.veredicto).toEqual({ texto: "Objetivo: 6 meses · faltan ₡1.260.000", tono: "info" });
   });
 
@@ -156,7 +158,7 @@ describe("planesFondosV2 · los fondos de defensa", () => {
 
   it("sin saber el gasto esencial no hay meses que contar, y se dice", () => {
     const vm = armar({ gastoMensual: 0 });
-    expect(vm).toMatchObject({ cubre: null, meses: null });
+    expect(vm).toMatchObject({ cubre: null, cubreMeses: null, meses: null });
     expect(vm.veredicto).toEqual({
       texto: "Falta saber cuánto gastás en lo esencial",
       tono: "neutro",

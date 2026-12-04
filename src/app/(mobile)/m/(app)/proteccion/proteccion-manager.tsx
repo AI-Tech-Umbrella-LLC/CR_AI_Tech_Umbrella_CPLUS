@@ -84,10 +84,17 @@ function toValues(p: InsurancePolicy): PolicyValues {
   };
 }
 
-export function ProteccionManager({ policies }: { policies: InsurancePolicy[] }) {
+export function ProteccionManager({
+  policies,
+  abrirAlta = false,
+}: {
+  policies: InsurancePolicy[];
+  /** Llega con el formulario de alta ya abierto: la ficha «Agregar póliza» del shell v2. */
+  abrirAlta?: boolean;
+}) {
   const router = useRouter();
   const toast = useToast();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(abrirAlta);
   const [editing, setEditing] = useState<InsurancePolicy | null>(null);
   const [deleting, setDeleting] = useState<InsurancePolicy | null>(null);
   const [delPending, setDelPending] = useState(false);

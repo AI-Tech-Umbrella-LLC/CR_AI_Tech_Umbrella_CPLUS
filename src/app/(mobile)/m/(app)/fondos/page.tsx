@@ -20,7 +20,11 @@ export default async function MobileFondos() {
   const [datos, inicial] = await Promise.all([getPlanesFondosV2(), inicialDeLaCuenta()]);
   return (
     <div className="m-scroll">
-      <PlanesFondosV2 datos={datos} inicial={inicial} hrefAdministrar="/m/proteccion#fondos" />
+      <PlanesFondosV2
+        datos={datos}
+        inicial={inicial}
+        hrefAdministrar="/m/proteccion?administrar=1#fondos"
+      />
       <HomeAddLauncher />
     </div>
   );

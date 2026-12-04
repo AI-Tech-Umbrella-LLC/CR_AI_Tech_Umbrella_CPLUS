@@ -19,6 +19,11 @@ import {
 import { ProteccionManager } from "./proteccion-manager";
 
 import { formatMonthTinyYear } from "@/lib/format";
+import { mShellV2Enabled } from "@/lib/flags";
+import { HomeAddLauncher } from "../../components/home-add-launcher";
+import { PatrimonioProteccionV2 } from "../../components/v2/patrimonio-proteccion-v2";
+import { inicialDeLaCuenta } from "../../lib/inicial-v2";
+import { getPatrimonioProteccionV2 } from "../../lib/patrimonio-proteccion-datos";
 /**
  * /m/proteccion — "Protección": score de defensa patrimonial, pólizas activas y
  * brechas de cobertura. Reutiliza el barrel wealth (getWealthSummary: protection
@@ -40,7 +45,32 @@ function fmtShort(iso: string | null | undefined): string {
   return formatMonthTinyYear(iso);
 }
 
-export default async function MobileProteccion() {
+const RUTA = "/m/proteccion";
+
+export default async function MobileProteccion({
+  searchParams,
+}: {
+  searchParams: Promise<{ administrar?: string; nueva?: string }>;
+}) {
+  // Shell v2 (decisión 20): Patrimonio · Protección ES el mockup `Patrimonio-Proteccion.dc.html`.
+  // La pantalla anterior queda detrás de «Administrar pólizas» y de «Agregar póliza», que la abre
+  // con el formulario de alta ya desplegado.
+  const { administrar, nueva } = await searchParams;
+  if (mShellV2Enabled() && !administrar) {
+    const [datos, inicial] = await Promise.all([getPatrimonioProteccionV2(), inicialDeLaCuenta()]);
+    return (
+      <div className="m-scroll">
+        <PatrimonioProteccionV2
+          datos={datos}
+          inicial={inicial}
+          hrefAgregar={`${RUTA}?administrar=1&nueva=1`}
+          hrefAdministrar={`${RUTA}?administrar=1`}
+        />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
+
   const summary = await getWealthSummary();
   const { protection: p, policies, currency } = summary;
   const st = statusOf(p.score);
@@ -130,7 +160,7 @@ export default async function MobileProteccion() {
         {/* Pólizas — CRUD (FAB alta · SwipeRow editar/eliminar) */}
         <MSectionHeader title="Tus pólizas" />
         <div style={{ marginBottom: p.gaps.length > 0 ? 16 : 0 }}>
-          <ProteccionManager policies={policies} />
+          <ProteccionManager policies={policies} abrirAlta={Boolean(nueva)} />
         </div>
 
         {/* Brechas de protección (diagnóstico del engine; su lógica no se toca). */}

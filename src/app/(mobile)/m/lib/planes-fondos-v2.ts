@@ -52,6 +52,8 @@ export type PlanesFondosV2 = {
   ojo: string;
   /** «3,9»: los meses que cubren los fondos de defensa; `null` si no se conoce el gasto del mes. */
   cubre: string | null;
+  /** Lo mismo, en número: lo usa Patrimonio · Protección para decir cuánto se aguanta sin ingresos. */
+  cubreMeses: number | null;
   veredicto: { texto: string; tono: "pos" | "info" | "neutro" };
   /** «Meses de gastos cubiertos»; `null` si no hay con qué medir. */
   meses: {
@@ -188,6 +190,7 @@ export function planesFondosV2(
         ? "Sin fondos"
         : `${plural(fondos.length, "1 fondo", `${fondos.length} fondos`)} · ${fmt(total)}`,
     cubre: conGasto ? fmtMeses(cubre) : null,
+    cubreMeses: conGasto ? cubre : null,
     veredicto,
     meses,
     fondos,

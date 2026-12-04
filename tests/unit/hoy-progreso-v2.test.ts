@@ -297,7 +297,7 @@ describe("el fondo", () => {
       dato: "65 %",
       tono: null,
       anillo: 65,
-      href: "/m/proteccion#fondos",
+      href: "/m/fondos",
     });
   });
 
