@@ -331,3 +331,266 @@ body .m-shell:has(.m-rhythm-nudge) .mk-sc {
 .m-shell [data-indicadores] .mk-k .mk-l {
   white-space: normal;
 }
+
+/* ── Asesor: el chat ──────────────────────────────────────────────────────────────────────────
+   En el mockup las burbujas son hijas directas de la pantalla y el compositor está clavado al
+   marco. Acá la conversación es un componente compartido con la web (`AssistantConversation`),
+   que envuelve cada mensaje y trae cosas que un artboard no tiene: responder citando, la tarjeta
+   para confirmar una acción, el campo que crece con el texto. Estas reglas son esa diferencia. */
+
+/* Cuánto lugar ocupa lo que flota sobre el botón de registrar (la barra de términos o el aviso del
+   ritmo): el compositor, la nota y el final del hilo suben eso. Sin nada flotando, cero. */
+.m-shell {
+  --mkv-flota: 0px;
+}
+.m-shell:has(.legal-accept-bar),
+body:has(.legal-accept-bar) .m-shell {
+  --mkv-flota: 76px;
+}
+body .m-shell:has(.m-rhythm-nudge) {
+  --mkv-flota: calc(var(--m-aviso-ritmo, 170px) + 12px);
+}
+
+/* El hilo: una columna con la separación de la pantalla (14 px); cada mensaje, con lo suyo
+   (responder, tarjeta) pegado debajo. La burbuja se alinea sola (`mk-ai` a la izquierda, `mk-me`
+   a la derecha) porque su envoltorio también es una columna. */
+.m-shell .mkv-hilo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: none;
+}
+.m-shell .mkv-hilo > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.m-shell .mkv-msg {
+  display: flex;
+  flex-direction: column;
+}
+/* El mockup no dibuja avatar junto a la burbuja: la marca va en la cabecera. */
+.m-shell .mkv-ava {
+  display: none;
+}
+/* Lo que el asesor escribe llega con párrafos y listas dentro de un solo bloque: se separan como
+   las partes de la burbuja del mockup (10 px), y las listas conservan su viñeta. */
+.m-shell .mk-bu.mk-ai > div:not([class]) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.m-shell .mk-bu.mk-ai > div:not([class]) > * {
+  margin: 0;
+}
+.m-shell .mk-bu.mk-ai > div:not([class]) :is(ul, ol) {
+  padding-left: 20px;
+  list-style: revert;
+}
+/* Al llegar un mensaje la pantalla baja hasta el final del hilo: que ese final quede por encima
+   del compositor, la nota y las sugerencias, no debajo. */
+.m-shell .mkv-hilo > div:last-child {
+  scroll-margin-bottom: calc(250px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
+}
+.m-shell .mk-bu {
+  overflow-wrap: anywhere;
+}
+/* Los tres puntos de «escribiendo» van dentro de una burbuja del asesor, en fila. */
+.m-shell .mk-bu.mk-ai.m-typing {
+  flex-direction: row;
+  gap: 4px;
+  padding: 16px 14px;
+}
+
+/* «Responder» (citar un mensaje) no está en el mockup y la app ya lo hacía: queda como un enlace
+   chico bajo la burbuja, del lado de quien habló. */
+.m-shell .mkv-responder {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  font:
+    600 11.5px var(--font-manrope),
+    Manrope,
+    sans-serif;
+  color: var(--dim);
+}
+.m-shell .mkv-yo .mkv-responder {
+  align-self: flex-end;
+}
+.m-shell .mkv-cita {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--s2);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.m-shell .mk-bu.mk-me .mkv-cita {
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+}
+.m-shell .mkv-respondiendo {
+  position: fixed;
+  z-index: 31;
+  left: 12px;
+  right: 12px;
+  bottom: calc(158px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--e1);
+  font-size: 12.5px;
+}
+.m-shell .mkv-respondiendo > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.m-shell .mkv-respondiendo .mk-ib {
+  width: 36px;
+  height: 36px;
+  box-shadow: none;
+  background: none;
+}
+
+/* Las sugerencias: en el mockup la fila se corta en el borde; acá se desliza con el dedo. */
+.m-shell .mkv-sugerencias {
+  margin: 0 -20px;
+  padding: 0 20px;
+  overflow-x: auto;
+  flex: none;
+  scrollbar-width: none;
+}
+.m-shell .mkv-sugerencias::-webkit-scrollbar {
+  display: none;
+}
+
+/* El compositor: en el mockup está clavado al marco, a 96 px del borde; acá, a la ventana, y sube
+   si algo flota debajo. Mide 54 px con un renglón y crece con el texto (el del mockup es de un
+   renglón): por eso el alto es mínimo y los botones se quedan abajo. */
+.m-shell .mk-cmp {
+  position: fixed;
+  z-index: 32;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(96px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
+  height: auto;
+  min-height: 54px;
+  align-items: flex-end;
+  padding: 5px 5px 5px 18px;
+}
+/* El campo es un área de texto (varios renglones), no el `input` del mockup: las mismas
+   declaraciones de `.cmp input`, más lo que un área de texto necesita para medir 44 px. */
+.m-shell .mk-cmp textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 132px;
+  box-sizing: border-box;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  font:
+    500 15px/20px var(--font-manrope),
+    Manrope,
+    sans-serif;
+  color: var(--text);
+  resize: none;
+  outline: none;
+}
+.m-shell .mk-cmp textarea::placeholder {
+  color: var(--muted);
+}
+.m-shell .mk-cmp .mk-ib {
+  box-shadow: none;
+}
+/* Escanear un recibo: en los mockups vive en Registrar; hasta que esa pantalla se copie, queda
+   acá, como botón sin fondo a la izquierda del campo. */
+.m-shell .mk-cmp .mkv-cam {
+  background: none;
+  margin-left: -10px;
+  color: var(--muted);
+}
+.m-shell .mk-cmp .mkv-cam svg,
+.m-shell .mkv-respondiendo .mk-ib svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* La nota del pie: en el mockup está clavada al marco, a 158 px del borde. */
+.m-shell .mkv-aviso {
+  position: fixed;
+  z-index: 31;
+  left: 20px;
+  right: 20px;
+  bottom: calc(158px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
+  margin: 0;
+}
+.m-shell:has(.mkv-respondiendo) .mkv-aviso {
+  display: none;
+}
+
+/* El final del hilo queda por encima de la nota y del compositor, y el degradado del pie mide los
+   200 px del mockup del Asesor (más lo que flote). */
+body .m-shell .mk-ph:has([data-asesor-v2]) .mk-sc {
+  padding-bottom: calc(196px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
+}
+.m-shell .mk-ph:has([data-asesor-v2]) .mk-fd {
+  height: calc(206px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
+  /* En el mockup el hilo termina antes del pie. Acá un hilo largo pasa por detrás de la nota y
+     del compositor: el pie es liso hasta por encima de la nota y recién ahí se desvanece. */
+  background: linear-gradient(to top, var(--canvas) calc(100% - 28px), transparent);
+}
+
+/* La tarjeta para confirmar una acción: una burbuja del asesor, a todo el ancho que da el mockup. */
+.m-shell .mkv-tarjeta {
+  gap: 8px;
+  /* Lleva campos para corregir (fecha, monto, sobre): usa todo el ancho, no el de una burbuja. */
+  max-width: none;
+  align-self: stretch;
+}
+.m-shell .mkv-tarjeta .mkv-campo {
+  padding: 0 12px;
+}
+/* El aviso dentro de la tarjeta, con el ocre del mockup (el anterior no llegaba al contraste). */
+.m-shell .mkv-tarjeta .ac-rc-warn {
+  border-left-color: var(--warn);
+  color: var(--warn);
+}
+.m-shell .mkv-botones {
+  flex-wrap: wrap;
+}
+/* Un campo dentro de la tarjeta: las declaraciones de `.fld input` del mockup. */
+.m-shell .mkv-campo {
+  height: 50px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 0 14px;
+  font:
+    500 15px var(--font-manrope),
+    Manrope,
+    sans-serif;
+  color: var(--text);
+  width: 100%;
+}
+/* El componente de la conversación entrega varias piezas sueltas (el hilo, las sugerencias, el
+   compositor): su envoltorio no pinta caja, para que sigan siendo hijas de la pantalla. */
+.m-shell .mkv-asesor {
+  display: contents;
+}
+/* El aviso de cuánto se guarda la conversación no encabeza el hilo, como en la pantalla anterior:
+   está en la hoja «Conversaciones anteriores», que es donde el mockup pone esa historia. */
+.m-shell .mkv-retencion {
+  display: none;
+}

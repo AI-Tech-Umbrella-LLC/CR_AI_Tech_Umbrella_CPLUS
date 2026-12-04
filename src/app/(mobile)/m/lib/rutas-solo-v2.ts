@@ -9,6 +9,9 @@
  */
 export const RUTA_SOLO_V2: Readonly<Record<string, string>> = {
   "planes:fondos": "/m/fondos",
+  // El Asesor de siempre (`/m/asistente`) es una pantalla completa sin barra; el del mockup lleva
+  // la barra y el botón de registrar, así que tiene su ruta dentro del shell.
+  "asesor:chat": "/m/asesor",
 };
 
 /** El núcleo dueño de una ruta que solo existe en el shell v2; `null` si la ruta no es de estas. */

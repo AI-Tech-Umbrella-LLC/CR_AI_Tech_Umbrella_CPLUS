@@ -9,7 +9,7 @@
  */
 import type { IconName } from "@/components/ui/icon";
 import { aWeb, BOTTOM_NAV_V2, nucleoDeRuta } from "@/lib/constants/nav-v2";
-import { nucleoDeRutaSoloV2 } from "./rutas-solo-v2";
+import { nucleoDeRutaSoloV2, RUTA_SOLO_V2 } from "./rutas-solo-v2";
 
 export type ItemBarraMovil = {
   id: string;
@@ -60,7 +60,9 @@ export function itemsDeBarraMovil(pathname: string, search?: string | null): Ite
     id: n.id,
     etiqueta: n.name,
     icon: n.icon,
-    hrefM: n.hrefM,
+    // Si la pantalla de entrada del núcleo tiene su versión solo-v2 (el Asesor), la barra —que
+    // solo existe en el shell v2— lleva directo ahí.
+    hrefM: RUTA_SOLO_V2[`${n.id}:${n.tabs.find((t) => t.hrefM === n.hrefM)?.id ?? ""}`] ?? n.hrefM,
     activo: activo?.id === n.id,
   }));
 }

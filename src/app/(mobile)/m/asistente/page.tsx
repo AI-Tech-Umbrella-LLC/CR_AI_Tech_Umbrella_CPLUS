@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth/session";
 import { getPrimaryCurrency } from "@/modules/financial-base";
 import { knownUserTz } from "@/lib/time/user-time";
+import { mShellV2Enabled } from "@/lib/flags";
 
 import { MobileAssistant } from "./mobile-assistant";
 
@@ -24,6 +25,11 @@ export default async function MobileAsistente({
   const { consulta } = await searchParams;
   const user = await getUser();
   if (!user) redirect("/m/login");
+  // Shell v2 (decisión 20): el Asesor ES el mockup `Asesor.dc.html`, con la barra inferior, y
+  // vive en `/m/asesor`. Quien llegue por la ruta de siempre (un enlace viejo, la calculadora
+  // de préstamos con su `?consulta=`) va para allá con lo que traía.
+  if (mShellV2Enabled())
+    redirect(`/m/asesor${consulta ? `?consulta=${encodeURIComponent(consulta)}` : ""}`);
 
   // La PRINCIPAL (no la de visualización del topbar): es la moneda con la que se captura.
   // Va por prop, igual que la zona horaria, porque esta ruta vive FUERA del grupo (app),

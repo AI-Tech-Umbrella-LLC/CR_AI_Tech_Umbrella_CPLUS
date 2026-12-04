@@ -1815,6 +1815,101 @@ test("Patrimonio · Indicadores v2 es el mockup: el dólar, su serie, cuatro ind
   await ctx.close();
 });
 
+test("Asesor v2 es el mockup: la cabecera, el saludo, las sugerencias y el compositor sobre la barra", async ({
+  browser,
+}) => {
+  // Se llega por la barra, que con el shell v2 lleva al Asesor del mockup.
+  const { ctx, page } = await abrir(browser, "/m");
+  await page.locator(BARRA).getByRole("link", { name: "Asesor", exact: true }).click();
+  await page.waitForURL(/\/m\/asesor$/, { timeout: 20_000 });
+  const ase = page.locator(".m-shell [data-pantalla-v2]");
+  await ase.locator("[data-asesor-v2]").waitFor({ state: "attached", timeout: 30_000 });
+  await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Asesor");
+
+  // La cabecera del mockup: la marca, el ojo, el título y las conversaciones.
+  await expect(ase.locator(".mk-hd .mk-cp.mk-l")).toHaveText("C+");
+  await expect(ase.locator(".mk-hd .mk-ey")).toHaveText("My Agent C+");
+  await expect(ase.locator(".mk-h1")).toHaveText("Asesor");
+
+  // El saludo abre el hilo, en una burbuja del asesor, y dice algo de la persona o invita a preguntar.
+  const burbujas = ase.locator(".mkv-hilo .mk-bu");
+  await expect(burbujas.first()).toHaveClass(/mk-ai/);
+  await expect(burbujas.first()).toHaveText(/^Buenas(, .+)?\. .+[.?]$/);
+  // Sin avatar ni aviso de retención encabezando el hilo: eso va en la cabecera y en su hoja.
+  await expect(ase.locator(".mkv-ava").first()).toBeHidden();
+
+  // «Conversaciones anteriores» dice hasta dónde llega la conversación y se cierra con Escape.
+  await ase.getByRole("button", { name: "Conversaciones anteriores" }).click();
+  const hoja = page.getByRole("dialog", { name: "Conversaciones anteriores" });
+  await expect(hoja).toBeVisible();
+  await expect(hoja.locator(".mk-note").first()).toContainText(
+    "Tu historial de chat se guarda por",
+  );
+  await expect(hoja.getByRole("button", { name: "Enviarme por correo la de hoy" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(hoja).toHaveCount(0);
+
+  // Las sugerencias del mockup, con el mes que corre.
+  const sugerencias = ase.locator(".mkv-sugerencias .mk-pl");
+  await expect(sugerencias).toHaveCount(3);
+  await expect(sugerencias.first()).toHaveText(/^¿Cómo cierro [a-z]+\?$/);
+
+  // El compositor: el campo con su texto, enviar apagado hasta que hay algo escrito, y todo por
+  // encima de la barra y de lo que flote (acá, la barra de términos), sin taparse entre sí.
+  const campo = ase.getByRole("textbox", { name: "Escribile al Asesor" });
+  await expect(campo).toHaveAttribute("placeholder", "Preguntá sobre tu plata");
+  const enviar = ase.getByRole("button", { name: "Enviar", exact: true });
+  await expect(enviar).toBeDisabled();
+  await campo.fill("Hola");
+  await expect(enviar).toBeEnabled();
+  await campo.fill("");
+  const cajas = await page.evaluate((sel) => {
+    const caja = (q: string) => {
+      const el = document.querySelector(q);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    };
+    return {
+      compositor: caja(".m-shell .mk-cmp"),
+      nota: caja(".m-shell .mkv-aviso"),
+      barra: caja(sel),
+      legal: caja(".legal-accept-bar"),
+      ultimo: caja(".m-shell .mkv-sugerencias"),
+      alto: window.innerHeight,
+    };
+  }, BARRA);
+  expect(cajas.compositor && cajas.barra && cajas.nota).toBeTruthy();
+  const c = cajas.compositor!;
+  expect(c.h, "el compositor mide los 54 px del mockup con un renglón").toBe(54);
+  expect(c.y + c.h, "el compositor pisa la barra").toBeLessThanOrEqual(cajas.barra!.y);
+  if (cajas.legal)
+    expect(c.y + c.h, "el compositor pisa la barra de términos").toBeLessThanOrEqual(cajas.legal.y);
+  expect(cajas.nota!.y + cajas.nota!.h, "la nota pisa el compositor").toBeLessThanOrEqual(c.y);
+  // Con el hilo corto, lo último de la pantalla (las sugerencias) queda por encima de la nota.
+  expect(cajas.ultimo!.y + cajas.ultimo!.h).toBeLessThanOrEqual(cajas.nota!.y);
+
+  const desborde = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(desborde, `el documento desborda ${desborde} px`).toBeLessThanOrEqual(0);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // La ruta de siempre lleva a la nueva, con la pregunta que traía como borrador sin enviar.
+  await irA(page, "/m/asistente?consulta=%C2%BFMe%20conviene%3F", BARRA);
+  await page.waitForURL(/\/m\/asesor\?consulta=/, { timeout: 20_000 });
+  await expect(
+    page.locator(".m-shell").getByRole("textbox", { name: "Escribile al Asesor" }),
+  ).toHaveValue("¿Me conviene?");
+  await expect(page.locator(".m-shell .mkv-hilo .mk-bu.mk-me")).toHaveCount(0);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {

@@ -71,6 +71,10 @@
     "/m/asistente": {
       "kb": 320
     },
+    "/m/asesor": {
+      "kb": 354,
+      "porque": "Ruta nueva (Asesor v2: la conversación compartida más la barra). Medido 343,2 kB + 3 %."
+    },
     "/m/configurar": {
       "kb": 541
     },
