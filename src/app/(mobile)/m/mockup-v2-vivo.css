@@ -514,14 +514,11 @@ body .m-shell:has(.m-rhythm-nudge) {
 .m-shell .mk-cmp .mk-ib {
   box-shadow: none;
 }
-/* Escanear un recibo: en los mockups vive en Registrar; hasta que esa pantalla se copie, queda
-   acá, como botón sin fondo a la izquierda del campo. */
+/* Escanear un recibo: en los mockups vive en la hoja de registrar, y ahí está. El compositor es
+   el del mockup, sin ese botón; la foto elegida en la hoja se lee acá al llegar. */
 .m-shell .mk-cmp .mkv-cam {
-  background: none;
-  margin-left: -10px;
-  color: var(--muted);
+  display: none;
 }
-.m-shell .mk-cmp .mkv-cam svg,
 .m-shell .mkv-respondiendo .mk-ib svg {
   width: 22px;
   height: 22px;
@@ -593,4 +590,29 @@ body .m-shell .mk-ph:has([data-asesor-v2]) .mk-sc {
    está en la hoja «Conversaciones anteriores», que es donde el mockup pone esa historia. */
 .m-shell .mkv-retencion {
   display: none;
+}
+
+/* ── Registrar ────────────────────────────────────────────────────────────────────────────────
+   «Más opciones» no está en el mockup: lleva al menú anterior (pago de deuda, aporte a una meta,
+   otra moneda). Es un botón con la cara del enlace `lk` del mockup. */
+.m-shell .mkv-mas {
+  /* Va dentro del relleno del pie de la hoja (30 px en el mockup), para que la hoja mida lo mismo
+     que en el mockup. */
+  position: absolute;
+  left: 50%;
+  bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  border: 0;
+  background: none;
+  padding: 0;
+  line-height: 18px;
+}
+/* El área de toque del enlace (14 px por arriba y por abajo en el mockup) acá no puede pasar del
+   borde de la hoja: 6 px, que con los 18 de la línea dan 30 de alto. */
+.m-shell .mkv-mas::after {
+  inset: -6px -8px;
+}
+/* El botón de guardar mientras guarda: quieto y atenuado. */
+.m-shell .mk-sh .mk-btn:disabled {
+  opacity: 0.6;
 }

@@ -10,7 +10,17 @@ import { PantallaV2 } from "./pantalla-v2";
  * hilo y las mismas tarjetas de confirmación— con la piel del mockup; acá va lo que es propio de
  * la pantalla: la cabecera con la marca y el botón de conversaciones.
  */
-export function AsesorV2({ datos, borrador }: { datos: AsesorDatos; borrador?: string }) {
+export function AsesorV2({
+  datos,
+  borrador,
+  alCampo = false,
+}: {
+  datos: AsesorDatos;
+  /** La pregunta ya redactada con la que se llega, sin enviar. */
+  borrador?: string;
+  /** Llegar con el cursor en el campo (quien viene a dictar). */
+  alCampo?: boolean;
+}) {
   const { vm } = datos;
   return (
     <PantallaV2
@@ -39,6 +49,7 @@ export function AsesorV2({ datos, borrador }: { datos: AsesorDatos; borrador?: s
           transcript={false}
           scanner
           initialDraft={borrador}
+          autoFocus={alCampo}
           placeholder="Preguntá sobre tu plata"
           inputLabel="Escribile al Asesor"
         />

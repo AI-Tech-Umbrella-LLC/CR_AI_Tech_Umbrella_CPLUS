@@ -42,6 +42,7 @@ import {
 } from "@/modules/assistant/api/actions";
 import { fetchWithTimeout, isTimeoutError } from "@/lib/fetch-timeout";
 import { prepararImagenRecibo } from "@/lib/image/prepare-image";
+import { tomarReciboPendiente } from "@/components/ai/recibo-pendiente";
 import {
   mensajeFalloEscaneo,
   metaFalloEscaneo,
@@ -459,6 +460,8 @@ type Props = {
   /** Lo que dice el campo vacío y cómo se anuncia. Por omisión, los textos de siempre. */
   placeholder?: string;
   inputLabel?: string;
+  /** Deja el cursor en el campo al abrir: quien llega a dictar o a escribir ya puede hacerlo. */
+  autoFocus?: boolean;
 };
 
 export function AssistantConversation({
@@ -472,6 +475,7 @@ export function AssistantConversation({
   initialDraft = "",
   placeholder = "Pregunta sobre tu dinero…",
   inputLabel = "Mensaje para My Agent C+",
+  autoFocus = false,
 }: Props) {
   const s = SKIN_BY_VARIANT[variant];
   // La PRINCIPAL, no la de visualización: es la moneda con la que se captura.
@@ -501,6 +505,8 @@ export function AssistantConversation({
   const fileRef = useRef<HTMLInputElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  // El hilo guardado ya se cargó (o falló): recién ahí se puede sumar algo sin que la carga lo pise.
+  const [hiloListo, setHiloListo] = useState(false);
   // Cerrojo de envío en un ref, NO en el estado: dos clicks en el mismo tick leen el mismo
   // `sending === false` (React aún no re-renderizó) y ambos pasaban la guarda. El usuario veía
   // su mensaje duplicado y el segundo turno gastaba una llamada al modelo de más.
@@ -542,6 +548,8 @@ export function AssistantConversation({
         ]);
       } catch {
         // best-effort: si falla la carga, se queda el saludo
+      } finally {
+        if (alive) setHiloListo(true);
       }
     })();
     return () => {
@@ -702,10 +710,15 @@ export function AssistantConversation({
     }
   };
 
-  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = ""; // permite volver a elegir la misma foto
-    if (!file || scanning) return;
+    if (file) void escanear(file);
+  };
+
+  /** Lee la foto de un recibo y deja en el hilo la tarjeta para revisarlo y registrarlo. */
+  const escanear = async (file: File) => {
+    if (scanning) return;
     setScanning(true);
     setMessages((m) => [...m, { id: nextId(), role: "user", text: "📷 Recibo enviado" }]);
     /** Mensaje de fallo con el MOTIVO real, más su rastro en consola (nunca la imagen). */
@@ -766,6 +779,22 @@ export function AssistantConversation({
       setScanning(false);
     }
   };
+
+  // Una foto elegida en otra pantalla (la hoja de registrar del teléfono) se lee al abrir, una
+  // vez que el hilo guardado ya está: si no, la carga del hilo pisaría el recibo recién leído.
+  const escanearRef = useRef(escanear);
+  useEffect(() => {
+    escanearRef.current = escanear;
+  });
+  useEffect(() => {
+    if (!hiloListo || !scanner) return;
+    const foto = tomarReciboPendiente();
+    if (foto) void escanearRef.current(foto);
+  }, [hiloListo, scanner]);
+
+  useEffect(() => {
+    if (autoFocus) taRef.current?.focus();
+  }, [autoFocus]);
 
   return (
     <>
