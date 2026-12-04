@@ -2071,11 +2071,16 @@ test("Cuenta v2 es el mockup: quién es, las preferencias, la seguridad y cerrar
   await expect(hoja).toHaveCount(0);
   await expect(apariencia.locator(".mk-sub")).toHaveText("Oscuro");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  const oscuro = await new AxeBuilder({ page })
-    .withTags(TAGS)
-    .include(".m-shell [data-pantalla-v2]")
-    .analyze();
-  expect(oscuro.violations.map((v) => v.id)).toEqual([]);
+  // Recién cambiado el tema, los rótulos todavía se están repintando: medido en ese instante, axe
+  // ve el gris del tema claro sobre el fondo oscuro. Se insiste unos segundos; un contraste que de
+  // verdad no alcance sigue ahí y la prueba falla igual.
+  await expect(async () => {
+    const oscuro = await new AxeBuilder({ page })
+      .withTags(TAGS)
+      .include(".m-shell [data-pantalla-v2]")
+      .analyze();
+    expect(oscuro.violations.map((v) => v.id)).toEqual([]);
+  }).toPass({ timeout: 8_000 });
   await apariencia.click();
   await hoja.getByRole("button", { name: "Claro" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
