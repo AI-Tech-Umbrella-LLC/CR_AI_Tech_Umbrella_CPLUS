@@ -14,20 +14,36 @@
   position: fixed;
   left: calc(12px + env(safe-area-inset-left));
   right: calc(12px + env(safe-area-inset-right));
-  /* La misma línea del botón de crear, con sus mismas variables: si el botón cambia de tamaño
-     o de separación, la barra lo sigue sin repetir un número. */
-  bottom: calc(var(--fab-gap) + env(safe-area-inset-bottom));
-  height: var(--fab-size);
+  /* Los valores son los de `.tb` del mockup (decisión 20), no los del cristal anterior: 22 px
+     del borde, 62 de alto, 6 de relleno, radio 31, su vidrio y su sombra. La barra vive fuera de
+     `.mk-ph`, así que los colores van escritos acá, claro y oscuro. */
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  height: 62px;
   z-index: 40;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 5px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--ov-bg);
-  -webkit-backdrop-filter: blur(var(--ov-blur)) saturate(var(--ov-sat));
-  backdrop-filter: blur(var(--ov-blur)) saturate(var(--ov-sat));
-  box-shadow: var(--e2);
+  padding: 6px;
+  border-radius: 31px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: rgba(250, 248, 243, 0.76);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
+  box-shadow: 0 12px 32px -14px rgba(20, 18, 14, 0.4);
+}
+/* Oscuro: `data-theme` puede venir en `<html>` o en el propio shell. Tres reglas y no una lista:
+   cada selector empieza por `.m-shell` y termina en la barra, que es lo que garantiza que nada de
+   este archivo salga del móvil ni aplique sin el shell v2. */
+.m-shell:is([data-theme="dark"] *) .ms2-barra {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(33, 31, 24, 0.74);
+}
+.m-shell[data-theme="dark"] .ms2-barra {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(33, 31, 24, 0.74);
+}
+.m-shell.dark .ms2-barra {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(33, 31, 24, 0.74);
 }
 
 /* Sin `backdrop-filter`, o con «reducir transparencia», el cristal pasa a sólido: que las
@@ -52,7 +68,7 @@
   justify-content: center;
   gap: 3px;
   min-width: 0;
-  border-radius: 999px;
+  border-radius: 25px;
   color: var(--text-muted);
   /* Se declara lo que NO debe heredarse de un enlace, que es la lección del repo. */
   text-decoration: none;
@@ -73,17 +89,39 @@
 .m-shell .ms2-barra::before {
   content: "";
   position: absolute;
-  top: 5px;
-  bottom: 5px;
-  left: 5px;
-  width: calc((100% - 10px) / 5);
-  border-radius: 999px;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  width: calc((100% - 12px) / 5);
+  border-radius: 25px;
   background: var(--surface);
-  box-shadow: var(--e1);
+  box-shadow:
+    0 1px 2px rgba(20, 18, 14, 0.06),
+    0 8px 20px -14px rgba(20, 18, 14, 0.3);
   pointer-events: none;
   transform: translateX(calc(var(--ms2-activo, 0) * 100%));
+  /* El resorte del mockup (`--spring`), tal cual. */
   transition:
-    transform 500ms cubic-bezier(0.34, 1.26, 0.5, 1),
+    transform 500ms
+      linear(
+        0,
+        0.009,
+        0.035 2.1%,
+        0.141 4.4%,
+        0.723 12.9%,
+        0.938 16.7%,
+        1.017,
+        1.062,
+        1.083 24.3%,
+        1.086,
+        1.079 29.9%,
+        1.045 36%,
+        1.012 43.1%,
+        0.996 51%,
+        0.992 57.1%,
+        0.998 69.8%,
+        1
+      ),
     opacity 160ms linear;
 }
 .m-shell .ms2-barra[data-activo="no"]::before {
@@ -97,12 +135,39 @@
   transform: scale(0.96);
 }
 .m-shell .ms2-barra .ms2-ico {
-  width: 21px;
-  height: 21px;
+  /* `.ic` del mockup: 22 px, solo trazo, 1,8 de grosor, puntas redondas. */
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   flex: none;
 }
 .m-shell .ms2-barra .ms2-item.on .ms2-ico {
   color: var(--accent);
+}
+/* La ficha «C+» del asesor: `.cp` del mockup. Blanca en los dos temas, con el «+» en verde. */
+.m-shell .ms2-barra .ms2-cp {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  color: #1e1c16;
+  display: grid;
+  grid-auto-flow: column;
+  place-content: center;
+  font:
+    700 11px/1 var(--font-sora),
+    Sora,
+    sans-serif;
+  box-shadow: 0 0 0 1px rgba(30, 28, 22, 0.1);
+  flex: none;
+}
+.m-shell .ms2-barra .ms2-cp i {
+  font-style: normal;
+  color: #378451;
 }
 .m-shell .ms2-barra .ms2-etq {
   max-width: 100%;
@@ -133,18 +198,27 @@
   left: auto;
   right: calc(12px + env(safe-area-inset-right));
   transform: none;
+  /* `.fab` del mockup: 62 px, a 22 del borde, verde lleno y su sombra verde. */
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  width: 62px;
+  height: 62px;
+  border: 0;
+  background: var(--accent);
+  box-shadow:
+    0 14px 28px -12px rgba(55, 132, 81, 0.8),
+    0 2px 4px rgba(20, 18, 14, 0.15);
 }
 /* `transform` SUSTITUYE: sin repetir acá el `:active`, el de `mobile.css` devolvería el
    `translateX(-50%)` del centrado y el botón saltaría media anchura al tocarlo. */
 .m-shell:has(.ms2-barra) .m-fab:active {
-  transform: scale(0.95);
+  transform: scale(0.9);
 }
 .m-shell:has(.m-fab) .ms2-barra {
-  right: calc(12px + var(--fab-size) + 8px + env(safe-area-inset-right));
+  right: calc(82px + env(safe-area-inset-right));
 }
 
 /* El contenido reserva el alto de la barra también donde no hay botón de crear (donde lo hay,
    `mobile.css` ya reserva exactamente esto). */
 .m-shell:has(.ms2-barra) .m-scroll {
-  padding-bottom: calc(var(--fab-gap) + var(--fab-size) + 16px + env(safe-area-inset-bottom));
+  padding-bottom: calc(22px + 62px + 16px + env(safe-area-inset-bottom));
 }

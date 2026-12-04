@@ -4,8 +4,6 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
-import { Icon } from "@/components/ui/icon";
-
 import { itemsDeBarraMovil } from "../lib/barra-inferior-movil";
 
 /**
@@ -42,10 +40,44 @@ export function BarraInferiorMovil() {
           className={`ms2-item${it.activo ? " on" : ""}`}
           aria-current={it.activo ? "page" : undefined}
         >
-          <Icon name={it.icon} className="ms2-ico" />
+          <IconoDeNucleo id={it.id} />
           <span className="ms2-etq">{it.etiqueta}</span>
         </Link>
       ))}
     </nav>
+  );
+}
+
+/**
+ * Los íconos de la barra son los del mockup aprobado (`.tb` en
+ * `docs/cartera-plus-redesign/mockups/*.dc.html`), trazo por trazo: sol, flechas, diana, capas y
+ * la ficha «C+» del asesor. No salen del juego de íconos de la app a propósito.
+ */
+function IconoDeNucleo({ id }: { id: string }) {
+  if (id === "asesor")
+    return (
+      <span className="ms2-cp" aria-hidden="true">
+        C<i>+</i>
+      </span>
+    );
+  return (
+    <svg className="ms2-ico" viewBox="0 0 24 24" aria-hidden="true">
+      {id === "hoy" ? (
+        <>
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </>
+      ) : id === "flujo" ? (
+        <path d="M7 20V4M7 4L3 8M7 4l4 4M17 4v16M17 20l-4-4M17 20l4-4" />
+      ) : id === "planes" ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="5" />
+          <circle cx="12" cy="12" r="1" />
+        </>
+      ) : (
+        <path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5" />
+      )}
+    </svg>
   );
 }
