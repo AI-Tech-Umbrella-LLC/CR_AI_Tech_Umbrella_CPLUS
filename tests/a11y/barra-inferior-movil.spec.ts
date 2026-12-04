@@ -462,6 +462,101 @@ test("Hoy · Progreso v2 es el mockup: el ahorro, cómo cerró cada mes y los re
   await ctx.close();
 });
 
+test("Flujo · Resumen v2 es el mockup: balance, avances, seis meses, compromisos y el mes", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/mi-base-financiera");
+  const flujo = page.locator(".m-shell [data-pantalla-v2]");
+  await flujo.waitFor({ state: "visible", timeout: 30_000 });
+  await expect(flujo.locator("[data-flujo-resumen-v2]")).toBeVisible();
+
+  // La cabecera del mockup: el día del mes, el título y las vistas con «Resumen» marcada.
+  await expect(flujo.locator(".mk-ey")).toHaveText(/^Día \d+ de \d+$/);
+  await expect(flujo.locator(".mk-h1")).toHaveText("Flujo");
+  const vistas = flujo.locator('nav[aria-label="Vistas de Flujo"] a');
+  await expect(vistas.first()).toHaveText("Resumen");
+  await expect(vistas.first()).toHaveAttribute("aria-current", "page");
+  // Los nombres son los del mockup: «Gastos», no «Gastos y sobres».
+  expect((await vistas.allInnerTexts()).slice(0, 4)).toEqual([
+    "Resumen",
+    "Ingresos",
+    "Gastos",
+    "Transacciones",
+  ]);
+
+  // El selector de mes: en el mes en curso se puede ir atrás, no adelante.
+  const selector = flujo.locator("[data-selector-de-mes]");
+  await expect(selector.locator("b")).toHaveText(/^[A-Z][a-z]{2} \d{4}$/);
+  await expect(selector.getByRole("button", { name: "Mes siguiente" })).toBeDisabled();
+  await expect(selector.getByRole("button", { name: "Mes anterior" })).toBeEnabled();
+
+  // El titular: una cifra y un veredicto en palabras.
+  await expect(flujo.locator(".mk-hero .mk-lb")).toHaveText("Balance del mes a hoy");
+  await expect(flujo.locator(".mk-big")).toHaveCount(1);
+  await expect(flujo.locator(".mk-vd")).toHaveText(
+    /^(Entró más de lo que salió|Salió más de lo que entró|Entró lo mismo que salió|Todavía no hay movimientos este mes)$/,
+  );
+
+  // Los avances, con la marca de hoy y su explicación.
+  const avances = flujo.locator("[data-avances]");
+  await expect(avances.locator("b")).toHaveText(["Ingresos", "Gastos"]);
+  await expect(avances.locator(".mk-bar")).toHaveCount(2);
+  await expect(avances.locator(".mk-bar u")).toHaveCount(1);
+  await expect(avances.locator("p.mk-note")).toHaveText(
+    "La marca negra es el día de hoy dentro del mes.",
+  );
+
+  // Seis meses, dos columnas cada uno, y el dibujo dicho con palabras.
+  await expect(flujo.locator(".mk-vb > div")).toHaveCount(6);
+  await expect(flujo.locator(".mk-vb > div > i")).toHaveCount(12);
+  expect((await flujo.locator('.mk-vb[role="img"]').getAttribute("aria-label")) ?? "").toMatch(
+    /^Ingresos y gastos de \S+ a \S+\. .+\(en curso\): entró .+, salió .+\.$/,
+  );
+
+  // Los compromisos: a lo sumo dos a la vista, cada uno con cuándo y cuánto.
+  const compromisos = flujo.locator("[data-compromisos]");
+  await expect(compromisos.locator(".mk-h2")).toHaveText("Compromisos que faltan");
+  const filas = compromisos.locator(".mk-row");
+  expect(await filas.count()).toBeLessThanOrEqual(2);
+  for (const cuando of await filas.locator(".mk-t span").allInnerTexts())
+    expect(cuando, `fecha: «${cuando}»`).toMatch(/^(\S{3} \d{1,2} \S{3}|Este mes)$/);
+
+  const m = await page.evaluate(() => {
+    const cifra = document.querySelector(".m-shell .mk-big")!;
+    const rango = document.createRange();
+    rango.selectNodeContents(cifra);
+    return {
+      desborde: document.documentElement.scrollWidth - window.innerWidth,
+      ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+      // La cifra grande entra entera en su caja: no se corta.
+      cifraCabe: rango.getBoundingClientRect().right <= cifra.getBoundingClientRect().right + 0.5,
+    };
+  });
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+  expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // Un mes cerrado no habla de «hoy» ni lista compromisos; y se vuelve al mes en curso.
+  await selector.getByRole("button", { name: "Mes anterior" }).click();
+  await page.waitForURL(/\/m\/mi-base-financiera\?mes=\d{4}-\d{2}$/, { timeout: 20_000 });
+  await expect(flujo.locator(".mk-ey")).toHaveText("Mes cerrado");
+  await expect(flujo.locator(".mk-hero .mk-lb")).toHaveText(/^Balance de [a-z]+$/);
+  await expect(flujo.locator("[data-avances] .mk-bar u")).toHaveCount(0);
+  await expect(flujo.locator("[data-compromisos]")).toHaveCount(0);
+  const siguiente = flujo.getByRole("button", { name: "Mes siguiente" });
+  await expect(siguiente).toBeEnabled();
+  await siguiente.click();
+  await page.waitForURL(/\/m\/mi-base-financiera$/, { timeout: 20_000 });
+  await expect(flujo.locator(".mk-ey")).toHaveText(/^Día \d+ de \d+$/);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {

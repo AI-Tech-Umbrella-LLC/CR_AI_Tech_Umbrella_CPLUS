@@ -28,7 +28,8 @@ export type HoyPanelV2 = Omit<HoyMovilVM, "ritmo"> & {
 };
 
 const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"] as const;
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+// «set», como en los mockups y en el habla de Costa Rica.
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
 
 /** «Jue 18 dic» a partir de `2026-12-18`. En UTC: la fecha ya viene en la zona del usuario. */
 export function ojoDeHoy(hoyISO: string): string {

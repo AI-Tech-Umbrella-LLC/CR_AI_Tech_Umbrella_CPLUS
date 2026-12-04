@@ -55,6 +55,18 @@
   z-index: 30;
 }
 
+/* ── La cifra grande ──────────────────────────────────────────────────────────────────────────
+   En el mockup mide 46 px y el importe siempre cabe. En un teléfono de 320 px un importe de nueve
+   cifras no: se cortaba. La cifra dice cuántos caracteres tiene (`--mk-largo`) y se achica lo
+   justo para entrar en el ancho del titular; con los importes del mockup sigue en 46 px. Donde
+   el navegador no entiende unidades de contenedor, vale la regla del mockup. */
+.m-shell .mk-hero {
+  container-type: inline-size;
+}
+.m-shell .mk-big[style*="--mk-largo"] {
+  font-size: min(46px, calc(100cqw / (var(--mk-largo) * 0.64)));
+}
+
 /* ── Hoy · Acciones ───────────────────────────────────────────────────────────────────────────
    El pie de cada tarjeta lleva un chip y una píldora en un renglón. A 390 px caben como en el
    mockup; en un teléfono más angosto, o con un importe de nueve cifras, la píldora baja de
