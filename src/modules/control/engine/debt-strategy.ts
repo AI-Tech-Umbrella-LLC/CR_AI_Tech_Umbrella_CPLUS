@@ -20,6 +20,11 @@ export type DebtSimulation = {
   totalInterest: number;
   payoffOrder: { id: string; name: string; monthPaid: number }[];
   feasible: boolean; // false si los mínimos no cubren intereses
+  /**
+   * El saldo total al cierre de cada mes: `balances[0]` es el de hoy y `balances[months]`, cero
+   * si el plan es viable. Para dibujar cómo baja la deuda sin repetir la simulación.
+   */
+  balances: number[];
 };
 
 const MAX_MONTHS = 600;
@@ -55,6 +60,8 @@ export function simulateStrategy(
   let totalInterest = 0;
 
   const totalMin = state.reduce((s, d) => s + d.minPayment, 0);
+  const saldoTotal = () => Math.round(state.reduce((s, d) => s + Math.max(0, d.bal), 0));
+  const balances = [saldoTotal()];
 
   while (state.some((d) => d.bal > 0.01) && months < MAX_MONTHS) {
     months += 1;
@@ -89,6 +96,7 @@ export function simulateStrategy(
         payoff.push({ id: d.id, name: d.name, monthPaid: months });
       }
     }
+    balances.push(saldoTotal());
   }
 
   const feasible = months < MAX_MONTHS;
@@ -98,6 +106,7 @@ export function simulateStrategy(
     totalInterest: Math.round(totalInterest),
     payoffOrder: payoff,
     feasible,
+    balances,
   };
 }
 
