@@ -2186,9 +2186,14 @@ test("El movimiento del mockup: «Ritmo del mes» se explora con el dedo", async
   await grafico.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const caja = (await grafico.boundingBox())!;
   await expect(hoy.locator(".mk-tip")).toHaveCount(0);
-  await page.mouse.move(caja.x + caja.width * 0.05, caja.y + caja.height / 2);
   const etiqueta = hoy.locator(".mk-tip");
-  await expect(etiqueta).toHaveText(/^Día 1 · \S+ · ideal \S+$/);
+  // El gráfico es de cliente: hasta que hidrata, pasar por encima no hace nada. Se insiste —salir y
+  // volver a entrar— en vez de suponer que ya hidrató.
+  await expect(async () => {
+    await page.mouse.move(caja.x + caja.width / 2, caja.y - 60);
+    await page.mouse.move(caja.x + caja.width * 0.05, caja.y + caja.height / 2);
+    await expect(etiqueta).toHaveText(/^Día 1 · \S+ · ideal \S+$/, { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
   await expect(hoy.locator(".mk-cx")).toHaveCount(1);
   // La etiqueta no se sale de la tarjeta ni ensancha la página.
   const medidas = await page.evaluate(() => {
