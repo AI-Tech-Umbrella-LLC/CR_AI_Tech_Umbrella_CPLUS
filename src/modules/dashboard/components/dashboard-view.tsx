@@ -14,7 +14,7 @@ import { Icon } from "@/components/ui/icon";
 import { AgentMark } from "@/components/ui/agent-mark";
 import { formatMoney, formatCompact, formatPercent } from "@/lib/format";
 import { EXPENSE_NATURES, NATURE_COLOR } from "@/modules/financial-base/constants";
-import { RitmoDelMes } from "@/modules/financial-base";
+import { RitmoDelMes } from "@/components/shared/ritmo-del-mes";
 import type {
   BaseSummary,
   ExpenseNature,
