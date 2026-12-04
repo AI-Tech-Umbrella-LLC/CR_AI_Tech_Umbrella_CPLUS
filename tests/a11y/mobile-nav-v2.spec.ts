@@ -42,12 +42,13 @@ test.beforeAll(async ({ browser }) => {
   const page = await ctx.newPage();
   // El reloj del navegador, congelado: sin esto el spec mide el día en que corre.
   await congelarReloj(page);
-  await irA(page, "/m/gastos", ".m-shell");
+  await irA(page, "/m/deudas", ".m-shell");
   // `button.tb2-search` es del topbar de la WEB y no existe en el shell móvil: con esa
   // sonda estos cuatro casos se saltaban incluso con la bandera encendida — verde sin
   // haber probado nada, que es justo lo que la sonda venía a evitar. El detector móvil son
   // las pestañas de núcleo (`.mn2-tabs`), que `mobile-header` solo pinta bajo bandera. Se
-  // mira en `/m/gastos` y no en `/m`: el Inicio no lleva pestañas de núcleo.
+  // mira en `/m/deudas`: es una pantalla que todavía lleva la cabecera anterior. Las que ya se
+  // copiaron de los mockups (Hoy, Flujo) no la llevan: su navegación es la barra de abajo.
   // Se ESPERA un rato corto: las pestañas son cliente, y contar al instante las daba por
   // ausentes en CI aunque la bandera estuviera encendida.
   banderaEncendida = await apareceA(page, ".mn2-tabs");
@@ -74,10 +75,10 @@ async function abrirMovil(browser: Browser, ruta: string) {
 }
 
 test("el drawer muestra los 5 núcleos y Configuración", async ({ browser }) => {
-  // Desde `/m/gastos` y no desde `/m`: con el shell v2, Hoy es el mockup y su cabecera lleva el
-  // ojo y la cuenta, no el menú (la navegación es la barra de abajo). El drawer sigue en las
-  // pantallas que todavía no se portaron.
-  const { ctx, page } = await abrirMovil(browser, "/m/gastos");
+  // Desde `/m/deudas`: con el shell v2 las pantallas ya copiadas de los mockups (Hoy, Flujo)
+  // llevan en su cabecera el ojo, el mes o la cuenta, no el menú —la navegación es la barra de
+  // abajo—. El drawer sigue en las pantallas que todavía no se copiaron.
+  const { ctx, page } = await abrirMovil(browser, "/m/deudas");
 
   await page.getByRole("button", { name: "Abrir menú" }).click();
   const grupos = page.locator(".m-menu-glabel");

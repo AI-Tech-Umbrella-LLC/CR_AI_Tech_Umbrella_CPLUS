@@ -71,13 +71,20 @@
    Un título con su chip («Qué tan estable es» + «Varía ±4 % en 6 meses») o una leyenda de varias
    fuentes caben en un renglón a 390 px, como en el mockup. En un teléfono más angosto, o con
    nombres largos, bajan de renglón en vez de sacar la tarjeta de la pantalla. */
-.m-shell .mk-card > .mk-r.mk-sp,
+.m-shell .mk-card .mk-r.mk-sp,
 .m-shell [data-leyenda] {
   flex-wrap: wrap;
   row-gap: 6px;
 }
 .m-shell [data-leyenda] > span {
   max-width: 100%;
+}
+
+/* ── El mapa «En qué se fue» ──────────────────────────────────────────────────────────────────
+   El importe de una caja no parte renglón: en una caja angosta se escribe corto («₡48 mil») y, si
+   aun así no entra, se recorta contra el borde en vez de volverse dos renglones. */
+.m-shell .mk-tmc b {
+  white-space: nowrap;
 }
 
 /* ── Hoy · Acciones ───────────────────────────────────────────────────────────────────────────
