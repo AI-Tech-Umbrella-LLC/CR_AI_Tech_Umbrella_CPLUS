@@ -35,11 +35,23 @@ export function itemsDeBarraMovil(pathname: string, search?: string | null): Ite
 
   // Primero por su par web, que es quien sabe desempatar por `?tab=`. Si la pantalla solo existe
   // en el móvil (`/m/libertad` no tiene ruta web propia), por su ruta móvil en el modelo.
-  const web = aWeb(ruta);
-  const activo =
-    (web ? nucleoDeRuta(web, search) : null) ??
-    BOTTOM_NAV_V2.find((n) => n.tabs.some((t) => t.hrefM && soloRuta(t.hrefM) === ruta)) ??
-    null;
+  const nucleoDe = (r: string) => {
+    const web = aWeb(r);
+    return (
+      (web ? nucleoDeRuta(web, search) : null) ??
+      BOTTOM_NAV_V2.find((n) => n.tabs.some((t) => t.hrefM && soloRuta(t.hrefM) === r)) ??
+      null
+    );
+  };
+  // Una página hija (el detalle de un sobre, bajo Gastos) marca el núcleo de su madre: se sube
+  // por la ruta hasta dar con una pantalla del modelo. `/m` no cuenta como madre de nadie: una
+  // ruta suelta como `/m/perfil` no es «Hoy».
+  let activo = nucleoDe(ruta);
+  for (let madre = ruta; !activo;) {
+    madre = madre.slice(0, madre.lastIndexOf("/"));
+    if (madre === "/m" || madre === "") break;
+    activo = nucleoDe(madre);
+  }
   return BOTTOM_NAV_V2.map((n) => ({
     id: n.id,
     etiqueta: n.name,

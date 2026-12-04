@@ -86,6 +86,21 @@ export async function gastosDeLaVentana(
   return { gastos, moneda, mes };
 }
 
+/**
+ * Lo que se salió de lo normal en el mes, sobre los gastos de la ventana. En un solo sitio —con su
+ * piso de relevancia— para que la analítica de Gastos y el detalle de un sobre digan lo mismo.
+ */
+export function anomaliasDeLaVentana(gastos: GastoDeLaVentana[], mes: string): AnomaliaDeGasto[] {
+  const previos = gastos.filter((g) => g.fecha.slice(0, 7) < mes);
+  const promedioMensual =
+    previos.reduce((s, g) => s + (g.valor > 0 ? g.valor : 0), 0) / ANOMALIA.mesesMovimiento;
+  return detectarAnomaliasDeGasto({
+    mes,
+    movimientos: gastos,
+    pisoRelevante: promedioMensual * PARTE_RELEVANTE,
+  });
+}
+
 export async function getAnaliticaDeGasto(
   ctx?: AuthContext,
   { limiteComercios = 8 }: { limiteComercios?: number } = {},
@@ -96,9 +111,6 @@ export async function getAnaliticaDeGasto(
   ]);
 
   const delMes = gastos.filter((g) => g.fecha.slice(0, 7) === mes);
-  const previos = gastos.filter((g) => g.fecha.slice(0, 7) < mes);
-  const promedioMensual =
-    previos.reduce((s, g) => s + (g.valor > 0 ? g.valor : 0), 0) / ANOMALIA.mesesMovimiento;
 
   return {
     moneda,
@@ -107,10 +119,9 @@ export async function getAnaliticaDeGasto(
       delMes.map((g) => ({ comercio: g.comercio ?? null, valor: g.valor, fecha: g.fecha })),
       { limite: limiteComercios },
     ),
-    anomalias: detectarAnomaliasDeGasto({
-      mes,
-      movimientos: gastos,
-      pisoRelevante: promedioMensual * PARTE_RELEVANTE,
-    }).map((a) => ({ ...a, categoriaNombre: nombres[a.categoriaId] ?? "Sin categoría" })),
+    anomalias: anomaliasDeLaVentana(gastos, mes).map((a) => ({
+      ...a,
+      categoriaNombre: nombres[a.categoriaId] ?? "Sin categoría",
+    })),
   };
 }

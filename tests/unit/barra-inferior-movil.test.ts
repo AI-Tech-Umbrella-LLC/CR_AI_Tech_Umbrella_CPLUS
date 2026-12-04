@@ -35,6 +35,8 @@ describe("el núcleo activo lo decide la ruta", () => {
     ["/m/mis-acciones", "hoy"],
     ["/m/mi-base-financiera", "flujo"],
     ["/m/gastos", "flujo"],
+    // El detalle de un sobre es una página hija de Gastos: sigue siendo Flujo.
+    ["/m/gastos/sobre/abc-123", "flujo"],
     ["/m/ingresos", "flujo"],
     ["/m/transacciones", "flujo"],
     ["/m/metas", "planes"],
@@ -59,7 +61,8 @@ describe("el núcleo activo lo decide la ruta", () => {
   });
 
   it("fuera de los núcleos la barra sigue ahí, sin ninguno marcado", () => {
-    for (const ruta of ["/m/perfil", "/m/configurar", "/m/no-existe"]) {
+    // Una hija de una ruta sin núcleo tampoco es «Hoy»: `/m` no es madre de nadie.
+    for (const ruta of ["/m/perfil", "/m/configurar", "/m/no-existe", "/m/perfil/plan"]) {
       expect(itemsDeBarraMovil(ruta)).toHaveLength(5);
       expect(activo(ruta)).toBeNull();
     }

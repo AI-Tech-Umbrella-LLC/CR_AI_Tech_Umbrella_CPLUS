@@ -23,14 +23,22 @@ export function FlujoGastosV2({
   selector,
   fmt,
   hrefSobres,
+  rutaDeSobre,
 }: {
   vm: FlujoGastosVM;
   selector: SelectorDeMes;
   fmt: (n: number) => string;
-  /** A dónde lleva tocar un sobre, y «Ver los N»: donde se abren y se administran los sobres. */
+  /** «Ver los N» y «Administrar sobres»: donde se crean y se administran los sobres. */
   hrefSobres: string;
+  /** La ruta del detalle de un sobre; tocar una caja o un renglón lleva a `<ruta>/<id>`. */
+  rutaDeSobre: string;
 }) {
   const tono = vm.veredicto.tono;
+  // «Otros» junta varios sobres y lo sin categoría no es un sobre: esos dos van a la lista.
+  const hrefDe = (id: string) =>
+    id === "otros" || id === "sin_categoria"
+      ? hrefSobres
+      : `${rutaDeSobre}/${encodeURIComponent(id)}`;
 
   return (
     <PantallaV2
@@ -61,7 +69,7 @@ export function FlujoGastosV2({
             {vm.mapa.map((c) => (
               <Link
                 key={c.id}
-                href={hrefSobres}
+                href={hrefDe(c.id)}
                 className={c.oscuro ? "mk-tmc mk-dk" : "mk-tmc"}
                 aria-label={c.descripcion}
                 style={{
@@ -97,7 +105,7 @@ export function FlujoGastosV2({
             ) : null}
           </div>
           {vm.sobres.map((s) => (
-            <Link className="mk-col" href={hrefSobres} style={{ padding: "5px 0" }} key={s.id}>
+            <Link className="mk-col" href={hrefDe(s.id)} style={{ padding: "5px 0" }} key={s.id}>
               <span className="mk-r mk-sp">
                 <b>{s.nombre}</b>
                 {s.pasado ? (
