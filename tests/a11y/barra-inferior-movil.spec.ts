@@ -2191,7 +2191,8 @@ test("El movimiento del mockup: «Ritmo del mes» se explora con el dedo", async
   // volver a entrar— en vez de suponer que ya hidrató.
   await expect(async () => {
     await page.mouse.move(caja.x + caja.width / 2, caja.y - 60);
-    await page.mouse.move(caja.x + caja.width * 0.05, caja.y + caja.height / 2);
+    // El día 1 cae a 6 de 318 del borde (1,9 %): se apunta ahí, no a «cerca del borde».
+    await page.mouse.move(caja.x + caja.width * (6 / 318), caja.y + caja.height / 2);
     await expect(etiqueta).toHaveText(/^Día 1 · \S+ · ideal \S+$/, { timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
   await expect(hoy.locator(".mk-cx")).toHaveCount(1);
