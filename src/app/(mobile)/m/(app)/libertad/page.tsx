@@ -16,6 +16,11 @@ import {
 } from "../../components/content-kit";
 import { DefineLifestyleSheet } from "./define-lifestyle-sheet";
 import { avisoPresupuesto } from "@/lib/budget/budget-period";
+import { mShellV2Enabled } from "@/lib/flags";
+import { HomeAddLauncher } from "../../components/home-add-launcher";
+import { PatrimonioLibertadV2 } from "../../components/v2/patrimonio-libertad-v2";
+import { inicialDeLaCuenta } from "../../lib/inicial-v2";
+import { getPatrimonioLibertadV2 } from "../../lib/patrimonio-libertad-datos";
 
 /**
  * /m/libertad — Escalera de hitos (Seguridad → Independencia → Libertad), paridad
@@ -67,7 +72,31 @@ const STATE_LABEL: Record<RungState, string> = {
   pendiente: "Pendiente",
 };
 
-export default async function MobileLibertad() {
+const RUTA = "/m/libertad";
+
+export default async function MobileLibertad({
+  searchParams,
+}: {
+  searchParams: Promise<{ administrar?: string }>;
+}) {
+  // Shell v2 (decisión 20): Patrimonio · Libertad ES el mockup `Patrimonio-Libertad.dc.html`. La
+  // pantalla anterior —los tres hitos y definir el estilo de vida— queda detrás de «Hitos y
+  // estilo de vida».
+  const { administrar } = await searchParams;
+  if (mShellV2Enabled() && !administrar) {
+    const [datos, inicial] = await Promise.all([getPatrimonioLibertadV2(), inicialDeLaCuenta()]);
+    return (
+      <div className="m-scroll">
+        <PatrimonioLibertadV2
+          datos={datos}
+          inicial={inicial}
+          hrefAdministrar={`${RUTA}?administrar=1`}
+        />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
+
   let result: PatrimonioServiceResult | null = null;
   try {
     result = await getPatrimonioReport();

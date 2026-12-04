@@ -1613,6 +1613,106 @@ test("Patrimonio · Protección v2 es el mockup: los cinco riesgos, agregar una 
   await ctx.close();
 });
 
+test("Patrimonio · Libertad v2 es el mockup: el avance, el año de llegada, el camino y con qué se calcula", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/libertad");
+  const pat = page.locator(".m-shell [data-pantalla-v2]");
+  await pat.locator("[data-patrimonio-libertad-v2]").waitFor({ state: "visible", timeout: 30_000 });
+
+  // La cabecera del mockup: el capital objetivo, con «Libertad» marcada y a la vista.
+  await expect(pat.locator(".mk-hd .mk-ey")).toHaveText(
+    /^(Capital objetivo .+|Sin objetivo todavía)$/,
+  );
+  await expect(pat.locator(".mk-h1")).toHaveText("Patrimonio");
+  const vistas = pat.locator('nav[aria-label="Vistas de Patrimonio"] a');
+  await expect(vistas.nth(3)).toHaveText("Libertad");
+  await expect(vistas.nth(3)).toHaveAttribute("aria-current", "page");
+  await expect(vistas.nth(3)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Patrimonio");
+
+  // El titular: el avance en porcentaje, y el «?» que explica de dónde sale el objetivo.
+  await expect(pat.locator(".mk-hero .mk-lb")).toContainText("Avance hacia tu libertad financiera");
+  await expect(pat.locator(".mk-big")).toHaveText(/^(\d{1,3},\d|—) %$/);
+  await pat.getByRole("button", { name: "Qué significa" }).click();
+  const ayuda = page.getByRole("dialog", { name: "Qué significa" });
+  await expect(ayuda).toBeVisible();
+  await expect(ayuda.locator(".mk-note")).toContainText("capital objetivo");
+  await page.keyboard.press("Escape");
+  await expect(ayuda).toHaveCount(0);
+
+  const camino = pat.locator("[data-el-camino]");
+  if ((await camino.count()) > 0) {
+    // En qué año se llega, con el aporte actual marcado.
+    const llegada = pat.locator("[data-llegada]");
+    const LLEGADA =
+      /^(Llegás en \d{4}|Ya llegaste|Con este aporte no se llega|Faltan más de 80 años)$/;
+    await expect(llegada.locator(".mk-vd")).toHaveText(LLEGADA);
+    await expect(llegada.locator(".mk-chip")).toHaveText("Con tu aporte actual");
+
+    // El camino: el objetivo rotulado, cuatro años en el eje y todo dentro del gráfico.
+    await expect(camino.locator(".mk-h2")).toHaveText("El camino");
+    expect(await camino.locator(".mk-tag").allTextContents()).toEqual(["Dato real", "Proyección"]);
+    await expect(camino.locator(".mk-ch .mk-mono")).toHaveText(/^Objetivo .+$/);
+    const eje = await camino.locator(".mk-r.mk-mono span").allTextContents();
+    expect(eje).toHaveLength(4);
+    for (const anio of eje) expect(anio).toMatch(/^\d{4}$/);
+    const dentro = await camino.locator(".mk-ch").evaluate((ch) => {
+      const caja = ch.getBoundingClientRect();
+      return [...ch.querySelectorAll("circle, path.mk-lp")].every((el) => {
+        const r = el.getBoundingClientRect();
+        return (
+          r.left >= caja.left - 6 &&
+          r.right <= caja.right + 6 &&
+          r.top >= caja.top - 6 &&
+          r.bottom <= caja.bottom + 6
+        );
+      });
+    });
+    expect(dentro, "el camino se sale del gráfico").toBe(true);
+
+    // Con qué se calcula: elegir más aporte mueve el año sin volver al servidor.
+    const calculo = pat.locator("[data-con-que-se-calcula]");
+    await expect(calculo.locator(".mk-tag")).toHaveText("Supuesto");
+    await expect(calculo.locator(".mk-num").first()).toHaveText(/^\d+(,\d)? % anual$/);
+    await expect(calculo.locator("p.mk-note")).toHaveText(/Hoy tenés .+\.$/);
+    const aportes = calculo.locator("button.mk-pl");
+    await expect(aportes.first()).toHaveAttribute("aria-pressed", "true");
+    if ((await aportes.count()) > 1) {
+      await aportes.last().click();
+      await expect(aportes.last()).toHaveAttribute("aria-pressed", "true");
+      await expect(aportes.first()).toHaveAttribute("aria-pressed", "false");
+      await expect(llegada.locator(".mk-vd")).toHaveText(LLEGADA);
+      await expect(llegada.locator(".mk-chip")).toHaveText(
+        /^(\d+ años? antes|El mismo año|Con este aporte sí se llega|Tampoco alcanza|Con tu aporte actual)$/,
+      );
+      await aportes.first().click();
+      await expect(llegada.locator(".mk-chip")).toHaveText("Con tu aporte actual");
+    }
+  } else {
+    await expect(pat.locator("[data-sin-objetivo] b")).toHaveText("Falta saber cuánto gastás");
+  }
+
+  const m = await page.evaluate(() => ({
+    desborde: document.documentElement.scrollWidth - window.innerWidth,
+    ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+  }));
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // Los tres hitos y el estilo de vida siguen a un toque: la pantalla anterior.
+  await pat.getByRole("link", { name: "Hitos y estilo de vida" }).click();
+  await page.waitForURL(/\/m\/libertad\?administrar=1$/, { timeout: 20_000 });
+  await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {

@@ -1,0 +1,75 @@
+/**
+ * Patrimonio · Libertad de `/m` v2 — de dónde sale cada dato. Solo composición:
+ *
+ *  - el capital objetivo (el de libertad si hay estilo de vida definido; si no, el de
+ *    independencia), el capital que trabaja, el avance y el aporte mensual a ahorro e inversión:
+ *    el reporte de patrimonio de siempre (`getPatrimonioReport`);
+ *  - los años para llegar con el aporte actual y con más aporte: la proyección que ya usa el
+ *    asesor (`yearsToFreedom`), con su rendimiento supuesto. Es una función pura: no llama a
+ *    ningún modelo.
+ *
+ * Si el reporte no se puede leer, la pantalla dice que falta con qué calcular.
+ */
+import "server-only";
+
+import { yearsToFreedom } from "@/lib/ai/tools";
+import { formatCompact, formatDecimal, formatMoney } from "@/lib/format";
+import { userToday } from "@/lib/time/user-time";
+import { TASA_RETIRO } from "@/modules/wealth/engine/patrimonio-engine";
+// Ruta directa y NO el barrel de wealth: re-exporta componentes con gráficos.
+import { getPatrimonioReport } from "@/modules/wealth/services/patrimonio-service";
+
+import { patrimonioLibertadV2, type PatrimonioLibertadV2 } from "./patrimonio-libertad-v2";
+
+export type PatrimonioLibertadDatos = { vm: PatrimonioLibertadV2 };
+
+/** Cuánto más aporte se prueba en las otras dos píldoras, de los escenarios de la proyección. */
+const MAS_APORTE = [50, 100];
+
+export async function getPatrimonioLibertadV2(): Promise<PatrimonioLibertadDatos> {
+  const [resultado, hoyISO] = await Promise.all([
+    getPatrimonioReport().catch(() => null),
+    userToday(),
+  ]);
+  const moneda = resultado?.currency ?? "CRC";
+  const r = resultado?.report;
+  const proyeccion = r
+    ? yearsToFreedom(
+        { aporte_mensual: resultado.monthlyInvested },
+        {
+          libertyNumber: r.numeroDeLibertad ?? undefined,
+          independenceNumber: r.numeroDeIndependencia,
+          investableWealth: r.investableWealth,
+          currency: moneda,
+        },
+      )
+    : null;
+  const hay = r && proyeccion?.disponible ? { r, p: proyeccion } : null;
+  const conLibertad = (hay?.r.numeroDeLibertad ?? 0) > 0;
+
+  return {
+    vm: patrimonioLibertadV2(
+      {
+        hoyISO,
+        objetivo: hay?.p.numero_de_libertad ?? 0,
+        capital: hay?.p.patrimonio_invertible_actual ?? 0,
+        progreso: hay ? (conLibertad ? hay.r.progresoLibertad : hay.r.progresoIndependencia) : 0,
+        // El gasto que ese capital sostiene: la misma cuenta del motor, al revés.
+        gastoMensual: hay ? (hay.p.numero_de_libertad * TASA_RETIRO) / 12 : 0,
+        tasaDelObjetivo: TASA_RETIRO * 100,
+        rendimiento: hay?.p.rendimiento_supuesto_pct ?? 0,
+        escenarios: hay
+          ? [
+              { aporte: hay.p.aporte_mensual, anios: hay.p.anios_para_libertad },
+              ...hay.p.sensibilidad
+                .filter((s) => MAS_APORTE.includes(s.incremento_pct))
+                .map((s) => ({ aporte: s.aporte_mensual, anios: s.anios })),
+            ]
+          : [],
+      },
+      (n) => formatMoney(n, moneda, 0),
+      (n) => formatCompact(n, moneda),
+      (n) => formatDecimal(n, 1),
+    ),
+  };
+}
