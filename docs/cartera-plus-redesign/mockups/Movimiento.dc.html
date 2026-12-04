@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Prototipo en movimiento</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph {{tema}}">
+<div class="app {{appCls}}">
+<div class="sc {{inCls}}">
+<sc-if value="{{ isHoy }}" hint-placeholder-val="{{ true }}">
+<div class="col" style="gap:14px">
+<div class="hd">
+<div><div class="ey">Jue 18 dic</div><h1 class="h1">Hoy</h1></div>
+<div class="r">
+<button class="ib" onClick="{{ toggleHide }}" aria-label="Ocultar o mostrar montos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+<span class="ib av" aria-hidden="true">A</span>
+</div>
+</div>
+<div class="per">
+<button onClick="{{ prev }}" aria-label="Mes anterior"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<b>{{mesN}}</b><span>{{mesD}}</span>
+<button onClick="{{ next }}" aria-label="Mes siguiente"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
+<div class="hero">
+<div class="lb">Libre para gastar</div>
+<div class="big"><span class="tm" style="font-size:26px;margin-right:2px">{{signo}}₡</span>{{libre}}</div>
+<div class="vd {{verCls}}">{{ver}}</div>
+<p class="sub">{{porDia}}</p>
+</div>
+<div class="card">
+<div class="r sp"><h2 class="h2">Ritmo del mes</h2><span class="note">Arrastrá sobre el gráfico</span></div>
+<div class="ch scr" onPointerDown="{{ scrub }}" onPointerMove="{{ scrub }}" onPointerLeave="{{ unscrub }}">
+<svg viewBox="0 0 318 120" role="img" aria-label="Gasto acumulado real frente al ritmo ideal">
+<path class="gr" d="M0 20H318M0 65H318M0 110H318"></path>
+<path class="ld" d="M6 73L312 16"></path>
+</svg>
+<div class="rv {{rvCls}}">
+<svg viewBox="0 0 318 120" aria-hidden="true">
+<path class="ar" d="{{ area }}"></path>
+<path class="ln" d="{{ real }}"></path>
+<circle class="dot" cx="{{ dotX }}" cy="{{ dotY }}" r="5"></circle>
+</svg>
+</div>
+<sc-if value="{{ scrubbing }}" hint-placeholder-val="{{ false }}">
+<div class="cx" style="left: {{cxLeft}}%"></div>
+<div class="tip" style="left: {{tipLeft}}%">{{tip}}</div>
+</sc-if>
+</div>
+<div class="r sp mono"><span>1</span><span>10</span><span>20</span><span>{{diasTxt}}</span></div>
+</div>
+<div class="card" style="gap:10px">
+<div class="r sp"><b>Sobre · {{sobN}}</b><span class="chip {{sobChipCls}}">{{sobChip}}</span></div>
+<div class="bar"><i style="width: {{sobPct}}%; background: {{sobColor}}"></i></div>
+<div class="r sp note"><span class="am num">{{sobG}}</span><span class="am">de {{sobL}}</span></div>
+</div>
+<button class="card" onClick="{{ openPush }}" style="flex-direction:row;align-items:center;padding:12px 14px">
+<span class="bub {{accCls}}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ accIcon }}"></path></svg></span>
+<span class="col gr1" style="gap:2px"><span class="ey">Tu próxima mejor acción</span><b style="font-size:14.5px">{{accT}}</b></span>
+<svg class="ic tm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+</div>
+</sc-if>
+<sc-if value="{{ notHoy }}" hint-placeholder-val="{{ false }}">
+<div class="col" style="gap:16px">
+<div><div class="ey">{{o.ey}}</div><h1 class="h1">{{o.h1}}</h1></div>
+<div class="hero">
+<div class="lb">{{o.lb}}</div>
+<div class="big m">{{o.big}}</div>
+<div class="vd pos">{{o.vd}}</div>
+</div>
+<div class="card" style="padding:6px 16px">
+<div class="rows">
+<sc-for list="{{ o.rows }}" as="row" hint-placeholder-count="4">
+<div class="row"><div class="t"><b>{{row.t}}</b><span>{{row.s}}</span></div><div class="a am">{{row.a}}</div></div>
+</sc-for>
+</div>
+</div>
+<p class="note">Cada núcleo tiene su pantalla completa en las filas de abajo del lienzo.</p>
+</div>
+</sc-if>
+</div>
+<div class="fd"></div>
+<nav class="tb" aria-label="Núcleos">
+<span class="tbi {{indCls}}" aria-hidden="true"></span>
+<button class="{{cHoy}}" onClick="{{ goHoy }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Hoy</button>
+<button class="{{cFlujo}}" onClick="{{ goFlujo }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4M7 4L3 8M7 4l4 4M17 4v16M17 20l-4-4M17 20l4-4"></path></svg>Flujo</button>
+<button class="{{cPlanes}}" onClick="{{ goPlanes }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>Planes</button>
+<button class="{{cPatri}}" onClick="{{ goPatri }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"></path></svg>Patrimonio</button>
+<button class="{{cAsesor}}" onClick="{{ goAsesor }}"><span class="cp" aria-hidden="true">C<i>+</i></span>Asesor</button>
+</nav>
+<button class="fab" onClick="{{ openSheet }}" aria-label="Registrar movimiento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+<div class="pg {{pgCls}}">
+<div class="sc" style="gap:16px">
+<div class="r"><button class="ib" onClick="{{ closePush }}" aria-label="Volver a Hoy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button><span class="ey">Hoy · Acción</span></div>
+<h2 class="h3">Restaurantes pasó su sobre por ₡8.500</h2>
+<p class="sub">Llevás ₡78.500 de ₡70.000 y faltan 13 días. En Ocio quedan ₡32.000 sin usar: mover una parte deja los dos sobres en orden sin tocar tu libre para gastar.</p>
+<div class="card">
+<div class="col"><div class="r sp"><b>Restaurantes</b><span class="note">₡78.500 de ₡78.500</span></div><div class="bar"><i style="width:100%"></i></div></div>
+<div class="col"><div class="r sp"><b>Ocio</b><span class="note">₡48.000 de ₡71.500</span></div><div class="bar"><i style="width:67%;background:var(--c2)"></i></div></div>
+<p class="note">Así quedan los dos sobres después del ajuste.</p>
+</div>
+<button class="btn" onClick="{{ aplicar }}">Mover ₡8.500 de Ocio a Restaurantes</button>
+<button class="btn sec" onClick="{{ closePush }}">Ahora no</button>
+</div>
+</div>
+<button class="dim {{dimCls}}" onClick="{{ closeSheet }}" aria-label="Cerrar la hoja"></button>
+<div class="sh mv {{shCls}}" role="dialog" aria-label="Registrar gasto">
+<span class="grab"></span>
+<div class="r sp"><h2 class="h3">Registrar gasto</h2><button class="ib" onClick="{{ closeSheet }}" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div class="big" style="text-align:center;padding:4px 0"><span class="tm" style="font-size:26px;margin-right:2px">₡</span>{{monto}}</div>
+<div class="r" style="justify-content:center">
+<sc-for list="{{ sobres }}" as="s" hint-placeholder-count="3"><button class="pl {{s.cls}}" onClick="{{ s.pick }}">{{s.n}}</button></sc-for>
+</div>
+<div class="kp">
+<sc-for list="{{ keys }}" as="k" hint-placeholder-count="12"><button onClick="{{ k.tap }}" aria-label="{{k.al}}">{{k.t}}</button></sc-for>
+</div>
+<button class="btn" onClick="{{ guardar }}">Guardar gasto</button>
+</div>
+<div class="toast {{toastCls}}" role="status"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>{{toastTxt}}</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { tab: 'hoy', k: 0, rk: 0, mes: 2, shown: 505000, hide: false, day: null, sheet: false, push: false, monto: '', sob: 'rest', extra: 0, g: { rest: 78500, super: 186000, trans: 92000 }, hecho: false, toast: false, toastTxt: 'Gasto registrado' };
+B = 1310000;
+MES = [
+{ n: 'Octubre', dias: 31, hoy: 31, end: 0.93, seed: 3, libre: 212000, ver: 'Cerraste ₡212.000 a favor', cls: 'pos' },
+{ n: 'Noviembre', dias: 30, hoy: 30, end: 1.035, seed: 7, libre: -46000, ver: 'Cerraste ₡46.000 por encima', cls: 'neg' },
+{ n: 'Diciembre', dias: 31, hoy: 18, end: 0.7023, seed: 5, libre: 505000 }
+];
+SOB = { rest: { n: 'Restaurantes', lim: 70000 }, super: { n: 'Supermercado', lim: 260000 }, trans: { n: 'Transporte', lim: 120000 } };
+OTROS = {
+flujo: { ey: 'Diciembre', h1: 'Flujo', lb: 'Balance del mes a hoy', big: '₡560.000', vd: 'Entró más de lo que salió', rows: [{ t: 'Ingresos recibidos', s: 'de ₡1.850.000 esperados', a: '₡1.480.000' }, { t: 'Gastos', s: '83 % del presupuesto', a: '₡920.000' }, { t: 'Compromisos pendientes', s: '4 pagos antes del 31', a: '₡425.000' }, { t: 'Recurrentes', s: '9 pagos cada mes', a: '₡1.012.000' }] },
+planes: { ey: 'Metas, deudas y fondos', h1: 'Planes', lb: 'Libre de deudas en', big: 'Jun 2028', vd: '5 meses antes que pagando solo los mínimos', rows: [{ t: 'Viaje a Europa', s: 'Meta · jun 2028', a: '48 %' }, { t: 'Prima de la casa', s: 'Meta · jun 2029', a: '70 %' }, { t: 'Fondo de emergencia', s: 'Objetivo: 6 meses', a: '3,9 meses' }, { t: 'Tarjeta de crédito', s: 'Primera en la avalancha', a: '₡640.000' }] },
+patri: { ey: 'Lo que tenés menos lo que debés', h1: 'Patrimonio', lb: 'Patrimonio neto', big: '₡19.145.000', vd: '+₡312.000 este mes', rows: [{ t: 'Ahorro en metas y fondos', s: '6 objetivos', a: '₡8.475.000' }, { t: 'Inversiones', s: '+14,6 % sobre lo aportado', a: '₡6.420.000' }, { t: 'Vehículo', s: 'Valor estimado', a: '₡7.500.000' }, { t: 'Deudas', s: '2 créditos', a: '−₡4.490.000' }] },
+asesor: { ey: 'My Agent C+', h1: 'Asesor', lb: 'Para cerrar diciembre a favor', big: '3 ideas', vd: 'Basadas en tus datos de este mes', rows: [{ t: 'Balancear Restaurantes con Ocio', s: 'Deja los dos sobres en orden', a: '₡8.500' }, { t: 'Adelantar la tarjeta', s: 'Ahorra intereses al 38 %', a: '₡60.000' }, { t: 'Subir el aporte al viaje', s: 'Llegás un mes antes', a: '₡25.000' }] }
+};
+fmt(n) { return String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+target(i, extra) { return i === 2 ? 505000 - extra : this.MES[i].libre; }
+serie(M, extra) {
+const out = []; let mx = 0;
+for (let d = 1; d <= M.hoy; d++) {
+const t = M.hoy > 1 ? (d - 1) / (M.hoy - 1) : 0;
+let v = 0.38 + (M.end - 0.38) * t + 0.022 * Math.sin(d * M.seed) * Math.sin(Math.PI * t);
+if (d === M.hoy) v += extra / this.B;
+mx = Math.max(mx, v); out.push(mx);
+}
+return out;
+}
+roll(to) {
+cancelAnimationFrame(this._raf);
+if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.setState({ shown: to }); return; }
+const from = this.state.shown, t0 = performance.now();
+const step = (now) => {
+const p = Math.min(1, (now - t0) / 600), e = 1 - Math.pow(1 - p, 3);
+this.setState({ shown: p < 1 ? Math.round((from + (to - from) * e) / 500) * 500 : to });
+if (p < 1) this._raf = requestAnimationFrame(step);
+};
+this._raf = requestAnimationFrame(step);
+}
+componentWillUnmount() { cancelAnimationFrame(this._raf); clearTimeout(this._t); }
+flash(txt) { clearTimeout(this._t); this.setState({ toast: true, toastTxt: txt }); this._t = setTimeout(() => this.setState({ toast: false }), 2400); }
+setMes(i) {
+if (i < 0 || i > 2 || i === this.state.mes) return;
+this.setState({ mes: i, rk: this.state.rk + 1, day: null });
+this.roll(this.target(i, this.state.extra));
+}
+renderVals() {
+const s = this.state, M = this.MES[s.mes], dic = s.mes === 2;
+const vals = this.serie(M, dic ? s.extra : 0);
+const x = (d) => 6 + (d - 1) / (M.dias - 1) * 306, y = (v) => 108 - v * 92;
+const pts = vals.map((v, i) => x(i + 1).toFixed(1) + ' ' + y(v).toFixed(1));
+const real = 'M' + pts.join('L');
+const lastX = x(M.hoy), lastY = y(vals[vals.length - 1]);
+const diff = 38000 - s.extra, libreDic = 505000 - s.extra;
+const go = (id) => () => this.setState({ tab: id, k: s.k + 1, day: null });
+const order = ['hoy', 'flujo', 'planes', 'patri', 'asesor'];
+const on = (id) => (s.tab === id ? 'on' : '');
+const lim = s.hecho ? Object.assign({}, this.SOB, { rest: { n: 'Restaurantes', lim: 78500 } }) : this.SOB;
+const sb = lim[s.sob], g = s.g[s.sob], rest = sb.lim - g;
+let tip = '', cxLeft = 0;
+if (s.day) {
+const gd = Math.round(vals[s.day - 1] * this.B / 500) * 500, id = Math.round((0.38 + 0.62 * (s.day - 1) / (M.dias - 1)) * this.B / 500) * 500;
+tip = 'Día ' + s.day + ' · ₡' + this.fmt(gd) + ' · ideal ₡' + this.fmt(id);
+cxLeft = x(s.day) / 318 * 100;
+}
+const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', '←'].map((t) => ({
+t, al: t === '←' ? 'Borrar' : t,
+tap: () => this.setState({ monto: t === '←' ? s.monto.slice(0, -1) : (s.monto + t).replace(/^0+/, '').slice(0, 7) })
+}));
+return {
+tema: this.props.oscuro ? 'dark' : '',
+appCls: (s.sheet ? 'behind' : s.push ? 'under' : '') + (s.hide ? ' hide' : ''),
+inCls: s.k % 2 ? 'inB' : 'inA', rvCls: s.rk % 2 ? 'rvB' : '',
+isHoy: s.tab === 'hoy', notHoy: s.tab !== 'hoy', o: this.OTROS[s.tab] || this.OTROS.flujo,
+indCls: 'p' + order.indexOf(s.tab),
+cHoy: on('hoy'), cFlujo: on('flujo'), cPlanes: on('planes'), cPatri: on('patri'), cAsesor: on('asesor'),
+goHoy: go('hoy'), goFlujo: go('flujo'), goPlanes: go('planes'), goPatri: go('patri'), goAsesor: go('asesor'),
+mesN: M.n, mesD: dic ? 'día 18 de 31' : 'cerrado', diasTxt: String(M.dias),
+prev: () => this.setMes(s.mes - 1), next: () => this.setMes(s.mes + 1),
+signo: s.shown < 0 ? '−' : '', libre: this.fmt(s.shown),
+ver: dic ? '₡' + this.fmt(diff) + (diff >= 0 ? ' por debajo del ritmo ideal' : ' por encima del ritmo ideal') : M.ver,
+verCls: dic ? (diff >= 0 ? 'pos' : 'warn') : M.cls,
+porDia: dic ? (libreDic > 0 ? '₡' + this.fmt(Math.round(libreDic / 13 / 100) * 100) + ' por día · quedan 13 días' : 'Sin margen: conviene ajustar un sobre') : M.n + ' cerrado · ' + M.dias + ' días',
+real, area: real + 'L' + lastX.toFixed(1) + ' 110L6 110Z', dotX: lastX, dotY: lastY,
+scrubbing: !!s.day, tip, cxLeft, tipLeft: Math.max(40, Math.min(60, cxLeft)),
+scrub: (e) => {
+const r = e.currentTarget.getBoundingClientRect();
+const px = (e.clientX - r.left) / r.width * 318;
+const d = Math.max(1, Math.min(M.hoy, Math.round((px - 6) / 306 * (M.dias - 1)) + 1));
+if (d !== s.day) this.setState({ day: d });
+},
+unscrub: () => this.setState({ day: null }),
+toggleHide: () => this.setState({ hide: !s.hide }),
+sobN: sb.n, sobG: '₡' + this.fmt(g), sobL: '₡' + this.fmt(sb.lim), sobPct: Math.min(100, Math.round(g / sb.lim * 100)),
+sobColor: rest < 0 ? 'var(--c5)' : 'var(--accent)',
+sobChip: rest < 0 ? 'Pasado por ₡' + this.fmt(rest) : rest === 0 ? 'En su límite' : 'Quedan ₡' + this.fmt(rest),
+sobChipCls: rest < 0 ? 'neg' : rest === 0 ? 'warn' : 'pos',
+accT: s.hecho ? 'Listo: sobres balanceados' : 'Restaurantes pasó su sobre por ₡8.500',
+accCls: s.hecho ? 'pos' : 'warn', accIcon: s.hecho ? 'M5 12l5 5 9-10' : 'M13 2L4 14h7l-1 8 9-12h-7z',
+openPush: () => this.setState({ push: true }), closePush: () => this.setState({ push: false }),
+aplicar: () => { this.setState({ push: false, hecho: true, sob: 'rest' }); this.flash('Ajuste aplicado'); },
+pgCls: s.push ? 'on' : '', dimCls: s.sheet ? 'on' : '', shCls: s.sheet ? 'on' : '', toastCls: s.toast ? 'on' : '',
+openSheet: () => this.setState({ sheet: true, monto: '' }), closeSheet: () => this.setState({ sheet: false }),
+monto: s.monto ? this.fmt(parseInt(s.monto, 10)) : '0',
+sobres: Object.keys(this.SOB).map((id) => ({ n: this.SOB[id].n, cls: s.sob === id ? 'on' : '', pick: () => this.setState({ sob: id }) })),
+keys,
+guardar: () => {
+const v = parseInt(s.monto || '0', 10);
+if (!v) return;
+const extra = s.extra + v, g2 = Object.assign({}, s.g); g2[s.sob] += v;
+this.setState({ sheet: false, tab: 'hoy', extra, g: g2, mes: 2, monto: '', rk: dic ? s.rk : s.rk + 1 });
+this.roll(505000 - extra);
+this.flash('Gasto registrado · ₡' + this.fmt(v));
+},
+toastTxt: s.toastTxt
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Registrar un movimiento</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph {{tema}}" style="background:#0c0b08">
+<div class="app behind" aria-hidden="true">
+<div class="sc">
+<div><div class="ey">Jue 18 dic</div><div class="h1">Hoy</div></div>
+<div class="hero">
+<div class="lb">Libre para gastar</div>
+<div class="big"><span class="tm" style="font-size:26px;margin-right:2px">₡</span>505.000</div>
+</div>
+</div>
+</div>
+<div class="scrim"></div>
+<div class="sh" role="dialog" aria-label="Registrar un movimiento">
+<span class="grab"></span>
+<div class="r sp">
+<div class="r" style="gap:6px">
+<sc-for list="{{ tipos }}" as="t" hint-placeholder-count="3"><button class="pl {{t.cls}}" onClick="{{ t.pick }}">{{t.n}}</button></sc-for>
+</div>
+<a class="ib" href="Main.dc.html" aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+</div>
+<div class="big c" style="padding:2px 0"><span class="tm" style="font-size:26px;margin-right:2px">₡</span>{{monto}}</div>
+<div class="r" style="justify-content:center;gap:6px">
+<button class="pl" style="border-color:var(--accent)"><svg class="ic s tp" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6.5"></path><circle cx="9" cy="19" r="1.3"></circle><circle cx="17" cy="19" r="1.3"></circle></svg>Supermercado</button>
+<button class="pl">Hoy</button>
+<button class="pl">Tarjeta</button>
+</div>
+<div class="g2">
+<button class="btn sec" style="height:44px;font-size:14px"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"></rect><circle cx="12" cy="13.5" r="3.5"></circle><path d="M8 7l1.5-3h5L16 7"></path></svg>Escanear recibo</button>
+<button class="btn sec" style="height:44px;font-size:14px"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>Dictar</button>
+</div>
+<div class="kp">
+<sc-for list="{{ keys }}" as="k" hint-placeholder-count="12"><button onClick="{{ k.tap }}" aria-label="{{k.al}}">{{k.t}}</button></sc-for>
+</div>
+<a class="btn" href="Main.dc.html">Guardar {{tipoTxt}}</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { monto: '18400', tipo: 'Gasto' };
+renderVals() {
+const s = this.state;
+return {
+tema: this.props.oscuro ? 'dark' : '',
+monto: s.monto ? String(parseInt(s.monto, 10)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '0',
+tipoTxt: s.tipo.toLowerCase(),
+tipos: ['Gasto', 'Ingreso', 'Traslado'].map((n) => ({ n, cls: s.tipo === n ? 'on' : '', pick: () => this.setState({ tipo: n }) })),
+keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', '←'].map((t) => ({
+t, al: t === '←' ? 'Borrar' : t,
+tap: () => this.setState({ monto: t === '←' ? s.monto.slice(0, -1) : (s.monto + t).replace(/^0+/, '').slice(0, 7) })
+}))
+};
+}
+}
+</script>
+</body>
+</html>

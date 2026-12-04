@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Patrimonio · Indicadores</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph {{tema}}">
+<div class="sc">
+<div class="hd">
+<div><div class="ey">Fuente: BCCR · actualizado hoy</div><h1 class="h1">Patrimonio</h1></div>
+<a class="ib av" href="Cuenta.dc.html" aria-label="Cuenta y configuración">A</a>
+</div>
+<nav class="seg" aria-label="Vistas de Patrimonio" style="justify-content:flex-end">
+<a href="Patrimonio-Resumen.dc.html">Resumen</a>
+<a href="Patrimonio-Inversiones.dc.html">Inversiones</a>
+<a href="Patrimonio-Proteccion.dc.html">Protección</a>
+<a href="Patrimonio-Libertad.dc.html">Libertad</a>
+<a class="on" href="Patrimonio-Indicadores.dc.html">Indicadores</a>
+</nav>
+<div class="hero">
+<div class="lb">Dólar · tipo de cambio de venta</div>
+<div class="big"><span class="tm" style="font-size:26px;margin-right:2px">₡</span>[VENTA]</div>
+<div class="vd neu">[VARIACIÓN] frente a ayer</div>
+</div>
+<div class="card">
+<div class="r sp">
+<h2 class="h2">Últimos 30 días</h2>
+<div class="r" style="gap:4px"><button class="pl on" style="height:36px;padding:0 12px">30 D</button><button class="pl" style="height:36px;padding:0 12px">1 A</button><button class="pl" style="height:36px;padding:0 12px">5 A</button></div>
+</div>
+<div class="ch">
+<svg viewBox="0 0 318 90" role="img" aria-label="Serie del tipo de cambio de venta, forma ilustrativa">
+<path class="gr" d="M0 10H318M0 45H318M0 80H318"></path>
+</svg>
+<div class="rv">
+<svg viewBox="0 0 318 90" aria-hidden="true">
+<path class="ln" d="M6 52L28 48L50 55L72 50L94 44L116 47L138 38L160 42L182 36L204 40L226 31L248 35L270 28L292 32L312 26" style="stroke:var(--c2)"></path>
+<circle class="dot" cx="312" cy="26" r="5" style="stroke:var(--c2)"></circle>
+</svg>
+</div>
+</div>
+</div>
+<div class="g2">
+<div class="k"><span class="l">Dólar · compra</span><span class="v">₡[COMPRA]</span><span class="d tm">Si recibís dólares</span></div>
+<div class="k"><span class="l">Tasa básica pasiva</span><span class="v">[TBP] %</span><span class="d tm">Mueve tu préstamo</span></div>
+<div class="k"><span class="l">Inflación interanual</span><span class="v">[IPC] %</span><span class="d tm">Lo que pierde tu efectivo</span></div>
+<div class="k"><span class="l">Política monetaria</span><span class="v">[TPM] %</span><span class="d tm">Anticipa las tasas</span></div>
+</div>
+<a class="card" href="Planes-Deudas.dc.html" style="flex-direction:row;align-items:center;padding:12px 14px">
+<span class="bub info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"></path></svg></span>
+<span class="col gr1" style="gap:2px"><b style="font-size:14.5px">Qué significa para vos</b><span class="note">Si la tasa básica sube 1 punto, tu préstamo del carro cuesta unos ₡3.200 más al mes.</span></span>
+<svg class="ic tm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+</a>
+</div>
+<div class="fd"></div>
+<nav class="tb" aria-label="Núcleos">
+<a href="Main.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Hoy</a>
+<a href="Flujo-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4M7 4L3 8M7 4l4 4M17 4v16M17 20l-4-4M17 20l4-4"></path></svg>Flujo</a>
+<a href="Planes-Metas.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>Planes</a>
+<a class="on" href="Patrimonio-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"></path></svg>Patrimonio</a>
+<a href="Asesor.dc.html"><span class="cp" aria-hidden="true">C<i>+</i></span>Asesor</a>
+</nav>
+<a class="fab" href="Registrar.dc.html" aria-label="Registrar movimiento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { tema: this.props.oscuro ? 'dark' : '' };
+}
+}
+</script>
+</body>
+</html>
