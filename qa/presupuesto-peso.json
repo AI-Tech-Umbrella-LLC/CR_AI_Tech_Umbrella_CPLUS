@@ -130,6 +130,10 @@
     "/m/proteccion": {
       "kb": 526
     },
+    "/m/recurrentes": {
+      "kb": 327,
+      "porque": "Ruta nueva (Flujo · Recurrentes v2). Medido 317,1 kB + 3 %."
+    },
     "/m/reset-password": {
       "kb": 260
     },
