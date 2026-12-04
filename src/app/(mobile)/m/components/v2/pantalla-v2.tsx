@@ -20,6 +20,7 @@ export function PantallaV2({
   derecha,
   vistas,
   etiquetaVistas,
+  separacion,
   children,
 }: {
   /** El renglón chico de arriba: «Jue 18 dic», «Día 18 de 31». */
@@ -31,11 +32,13 @@ export function PantallaV2({
   vistas?: VistaV2[];
   /** «Vistas de Hoy», para lectores de pantalla. */
   etiquetaVistas?: string;
+  /** La separación entre bloques cuando el mockup de la pantalla no usa la de la hoja (14 px). */
+  separacion?: number;
   children: ReactNode;
 }) {
   return (
     <div className="mk-ph mk-app" data-pantalla-v2>
-      <div className="mk-sc">
+      <div className="mk-sc" style={separacion ? { gap: separacion } : undefined}>
         <div className="mk-hd">
           <div>
             <div className="mk-ey">{ojo}</div>

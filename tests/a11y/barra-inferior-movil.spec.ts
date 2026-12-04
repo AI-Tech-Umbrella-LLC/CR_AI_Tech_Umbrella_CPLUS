@@ -330,6 +330,86 @@ test("Hoy · Panel v2 es el mockup: una cifra grande, el veredicto, el ritmo y l
   await ctx.close();
 });
 
+test("Hoy · Acciones v2 es el mockup: la lista ordenada, y cada acción abre su página", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/mis-acciones");
+  const hoy = page.locator(".m-shell [data-pantalla-v2]");
+  await hoy.waitFor({ state: "visible", timeout: 30_000 });
+
+  // La cabecera del mockup, con «Acciones» marcada.
+  await expect(hoy.locator(".mk-h1")).toHaveText("Hoy");
+  const vistas = hoy.locator('nav[aria-label="Vistas de Hoy"] a');
+  await expect(vistas).toHaveText(["Panel", "Acciones", "Progreso"]);
+  await expect(vistas.nth(1)).toHaveAttribute("aria-current", "page");
+
+  const encabezado = hoy.locator("[data-hoy-acciones-v2]");
+  await expect(encabezado.locator(".mk-lb")).toHaveText("Ordenadas por impacto");
+  await expect(encabezado.locator(".mk-chip")).toHaveText(/^(\d+ pendientes?|Al día)$/);
+
+  // Cada tarjeta: un título, su porqué, el chip del impacto y UNA píldora que abre su detalle.
+  const tarjetas = hoy.locator("[data-accion]");
+  const cuantas = await tarjetas.count();
+  for (let i = 0; i < cuantas; i++) {
+    const t = tarjetas.nth(i);
+    await expect(t.locator("b")).not.toBeEmpty();
+    await expect(t.locator(".mk-chip")).not.toBeEmpty();
+    const pildora = t.locator("a.mk-pl");
+    await expect(pildora).toHaveCount(1);
+    expect(await pildora.getAttribute("href")).toMatch(/^\/m\/mis-acciones\?accion=/);
+    // Solo la primera va llena: es la que se propone hacer ya.
+    await expect(pildora).toHaveClass(i === 0 ? /mk-go/ : /^(?!.*mk-go)/);
+  }
+  if (cuantas > 0) {
+    await expect(encabezado.locator(".mk-chip")).toHaveText(
+      cuantas === 1 ? "1 pendiente" : `${cuantas} pendientes`,
+    );
+  }
+
+  const desborde = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(desborde, `la lista desborda ${desborde} px`).toBeLessThanOrEqual(0);
+
+  const lista = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(lista.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // El detalle: la página empujada del mockup. Se abre, se lee y se vuelve; NO se decide nada,
+  // para no cambiar el estado de la cuenta que usan los demás casos.
+  if (cuantas > 0) {
+    const titulo = (await tarjetas.first().locator("b").innerText()).trim();
+    await tarjetas.first().locator("a.mk-pl").click();
+    const detalle = page.locator(".m-shell [data-accion-v2]");
+    await detalle.waitFor({ state: "visible", timeout: 30_000 });
+    await expect(detalle.locator(".mk-ey")).toHaveText("Hoy · Acción");
+    await expect(detalle.getByRole("heading", { level: 1 })).toHaveText(titulo);
+    // La barra inferior no acompaña a la página empujada, igual que en el mockup.
+    await expect(page.locator(BARRA)).toBeHidden();
+    const principal = detalle.locator("a.mk-btn");
+    await expect(principal).toHaveCount(1);
+    expect(await principal.getAttribute("href")).toMatch(/^\/m(\/|$)/);
+    await expect(detalle.getByRole("button", { name: "Ahora no" })).toBeVisible();
+    await expect(detalle.getByRole("button", { name: "Ya lo hice" })).toBeVisible();
+    await expect(detalle.getByRole("button", { name: "No me sirve" })).toBeVisible();
+
+    const d = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(d, `el detalle desborda ${d} px`).toBeLessThanOrEqual(0);
+    const r = await new AxeBuilder({ page })
+      .include(".m-shell [data-accion-v2]")
+      .withTags(TAGS)
+      .analyze();
+    expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+    await detalle.getByRole("link", { name: "Volver a Acciones" }).click();
+    await page.locator(".m-shell [data-hoy-acciones-v2]").waitFor({ state: "visible" });
+    await expect(page.locator(BARRA)).toBeVisible();
+  }
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {

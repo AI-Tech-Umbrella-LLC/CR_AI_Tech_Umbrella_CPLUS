@@ -32,6 +32,7 @@ import { ProximaAccionAlerta } from "../components/home-cards/proxima-accion-ale
 import { MobileHeader } from "../components/mobile-header";
 import { HoyPanelV2 } from "../components/v2/hoy-panel-v2";
 import { cuentaSinDatos } from "../lib/hoy-panel-v2";
+import { inicialDe } from "../lib/inicial-v2";
 import { HomeAddLauncher } from "../components/home-add-launcher";
 import { SetupHub, getSetupProgress } from "@/modules/setup";
 import { getActionPlan } from "@/modules/actions";
@@ -149,7 +150,7 @@ export default async function MobileHome() {
         <HoyPanelV2
           libre={libre}
           hoyISO={await userToday()}
-          inicial={(data.name ?? "").trim().charAt(0).toUpperCase() || "C"}
+          inicial={inicialDe(data.name)}
           accion={plan?.hero ? { titulo: plan.hero.title } : null}
         />
         <HomeAddLauncher />
