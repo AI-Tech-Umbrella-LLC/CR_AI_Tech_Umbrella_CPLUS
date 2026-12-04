@@ -1,0 +1,66 @@
+/* ============================================================
+   /m v2 — lo que una pantalla VIVA necesita y un artboard no
+   ============================================================
+   `mockup-v2.css` es la hoja de los mockups, generada: ahí no se toca nada. Un mockup es un
+   marco fijo de 390 × 844 que no se desplaza; una pantalla de verdad mide lo que mide el
+   teléfono y se desplaza. Este archivo es SOLO esa diferencia, y cada regla dice cuál es.
+   Todo cuelga de `.m-shell .mk-…`, que solo existe con NEXT_PUBLIC_M_SHELL_V2 encendida. */
+
+/* El marco: del artboard fijo al ancho y alto reales del teléfono. */
+.m-shell .mk-ph {
+  width: 100%;
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
+/* La pantalla: en el mockup está clavada a las cuatro esquinas del marco; acá va en el flujo y
+   crece con su contenido, para que su fondo llegue hasta el final de lo que se desplaza (clavada,
+   el fondo terminaba donde termina la ventana y debajo asomaba el del shell). */
+.m-shell .mk-app {
+  position: relative;
+  inset: auto;
+}
+
+/* El relleno lo pone la pantalla (58 px arriba, 120 abajo, como el mockup): el del contenedor
+   se sumaría al suyo. La especificidad supera a las reglas del shell que reservan el alto de
+   la barra y del botón de crear. */
+.m-shell:has(.mk-ph) .m-scroll:has(> .mk-ph) {
+  padding: 0;
+}
+
+/* El contenido: en el mockup está clavado al marco y recortado; acá fluye y se desplaza con la
+   página. Arriba conserva los 58 px del mockup (o el área segura del teléfono, si es mayor);
+   abajo deja lugar para la barra inferior y el botón de registrar, que flotan. */
+.m-shell .mk-sc {
+  position: static;
+  inset: auto;
+  overflow: visible;
+  padding-top: max(58px, calc(env(safe-area-inset-top, 0px) + 11px));
+  padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Las vistas del núcleo: en el mockup las que no caben quedan recortadas; acá se deslizan. */
+.m-shell .mk-seg {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.m-shell .mk-seg::-webkit-scrollbar {
+  display: none;
+}
+
+/* El degradado del pie acompaña a la ventana, no al final del documento. */
+.m-shell .mk-fd {
+  position: fixed;
+  z-index: 30;
+}
+
+/* ── La única diferencia de color con el mockup ───────────────────────────────────────────────
+   Dos colores de texto no llegan, por décimas, al contraste mínimo de lectura (4,5:1) sobre el
+   fondo de la pantalla: el verde de «pos» (4,28:1) y el ocre de «warn» (4,23:1). Van un 4 % más
+   oscuros —no se distingue a simple vista— porque un veredicto tiene que poder leerse. Solo en
+   claro: en oscuro los del mockup ya pasan. Medido con axe. */
+.m-shell .mk-ph:not(:is([data-theme="dark"] *, [data-theme="dark"], .mk-dark)) {
+  --pos: #2d6e43;
+  --warn: #84591b;
+}

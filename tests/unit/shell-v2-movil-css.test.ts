@@ -45,28 +45,16 @@ describe("shell-v2-movil.css", () => {
     expect(sinComentarios).not.toMatch(/(^|[\s;{])--[a-z0-9-]+\s*:/);
   });
 
-  it("las animaciones son propias: nombres `ms2-`, y solo se usan las que este archivo define", () => {
+  it("no define animaciones propias: el movimiento de las pantallas es el del mockup", () => {
+    // Las animaciones de `/m` v2 son las siete de `mockup-v2.css` (generado desde los mockups
+    // aprobados). Acá solo queda la píldora de la barra, que es una transición.
     const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, "");
-    const definidas = [...sinComentarios.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]!);
-    expect(definidas.length).toBeGreaterThan(0);
-    // Los nombres de `@keyframes` son GLOBALES: sin prefijo pisarían (o serían pisados por) los de
-    // `mobile.css`, que es justo el archivo que este no puede alterar.
-    for (const n of definidas) expect(n, `«${n}» no lleva el prefijo`).toMatch(/^ms2-/);
-    const usadas = [...sinComentarios.matchAll(/animation:\s*([\w-]+)/g)].map((m) => m[1]!);
-    expect(usadas.length).toBeGreaterThan(0);
-    for (const n of usadas) expect(definidas, `se usa «${n}» y no está definida acá`).toContain(n);
-    for (const n of definidas) expect(usadas, `«${n}» está definida y nadie la usa`).toContain(n);
+    expect(sinComentarios).not.toMatch(/@keyframes/);
+    expect(sinComentarios).not.toMatch(/animation:/);
   });
 
-  it("todo movimiento que se inicia solo queda fuera con `prefers-reduced-motion`", () => {
+  it("la píldora, que es una transición, se apaga con `prefers-reduced-motion`", () => {
     const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, "");
-    // Cada `animation:` vive dentro de un bloque `no-preference`…
-    const dentro = sinComentarios.match(
-      /@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/g,
-    );
-    const enNoPreference = (dentro ?? []).join("\n").match(/animation:/g)?.length ?? 0;
-    expect(enNoPreference).toBe(sinComentarios.match(/animation:/g)?.length ?? -1);
-    // …y la píldora, que es una transición, se apaga en `reduce`.
     expect(sinComentarios).toMatch(
       /@media \(prefers-reduced-motion: reduce\) \{\s*\.m-shell \.ms2-barra::before \{\s*transition: none;/,
     );

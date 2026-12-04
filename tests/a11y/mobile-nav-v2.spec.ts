@@ -74,7 +74,10 @@ async function abrirMovil(browser: Browser, ruta: string) {
 }
 
 test("el drawer muestra los 5 núcleos y Configuración", async ({ browser }) => {
-  const { ctx, page } = await abrirMovil(browser, "/m");
+  // Desde `/m/gastos` y no desde `/m`: con el shell v2, Hoy es el mockup y su cabecera lleva el
+  // ojo y la cuenta, no el menú (la navegación es la barra de abajo). El drawer sigue en las
+  // pantallas que todavía no se portaron.
+  const { ctx, page } = await abrirMovil(browser, "/m/gastos");
 
   await page.getByRole("button", { name: "Abrir menú" }).click();
   const grupos = page.locator(".m-menu-glabel");

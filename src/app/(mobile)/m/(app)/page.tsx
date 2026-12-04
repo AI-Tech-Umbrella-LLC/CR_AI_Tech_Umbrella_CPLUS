@@ -30,7 +30,8 @@ import { MHomeCardError } from "../components/home-cards/card-shell";
 import { ProximaAccionFicha } from "../components/home-cards/proxima-accion";
 import { ProximaAccionAlerta } from "../components/home-cards/proxima-accion-alerta";
 import { MobileHeader } from "../components/mobile-header";
-import { HoyTitularMovil } from "../components/hoy-titular-movil";
+import { HoyPanelV2 } from "../components/v2/hoy-panel-v2";
+import { cuentaSinDatos } from "../lib/hoy-panel-v2";
 import { HomeAddLauncher } from "../components/home-add-launcher";
 import { SetupHub, getSetupProgress } from "@/modules/setup";
 import { getActionPlan } from "@/modules/actions";
@@ -138,6 +139,24 @@ export default async function MobileHome() {
   // derivado del dato real. Best-effort: sin sesión o si falla, no se pinta.
   const setupProgress = preview ? [] : await getSetupProgress().catch(() => []);
 
+  // Shell v2 (decisión 20: la app queda tal cual los mockups): con la bandera encendida Hoy · Panel
+  // ES el mockup `Main.dc.html`, no la pantalla anterior con un titular encima. `m-scroll` se
+  // conserva porque es quien reserva el alto de la barra; el relleno lo pone el mockup. Una cuenta
+  // sin datos sigue viendo la pantalla que la lleva a configurar: el mockup dibuja una en marcha.
+  if (libre && !cuentaSinDatos(libre)) {
+    return (
+      <div className="m-scroll">
+        <HoyPanelV2
+          libre={libre}
+          hoyISO={await userToday()}
+          inicial={(data.name ?? "").trim().charAt(0).toUpperCase() || "C"}
+          accion={plan?.hero ? { titulo: plan.hero.title } : null}
+        />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
+
   return (
     <div className="m-scroll">
       <div className="m-pad">
@@ -170,10 +189,6 @@ export default async function MobileHome() {
             <SetupHub progress={setupProgress} mobile />
           </div>
         ) : null}
-
-        {/* El titular de Hoy: cuánto queda libre para gastar y si se va al ritmo. Va primero —es
-            la respuesta a «¿cómo voy hoy?»— y solo existe con el shell v2. */}
-        {libre ? <HoyTitularMovil libre={libre} hoyISO={await userToday()} /> : null}
 
         {/* Qué hacer, antes de cómo estoy: la próxima mejor acción va arriba del carrusel.
             Si el plan no cargó se muestra la ficha de error como cualquier otra; si cargó y no

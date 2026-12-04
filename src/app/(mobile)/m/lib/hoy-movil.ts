@@ -22,6 +22,11 @@ export type TrazosDelRitmo = {
   area: string;
   /** Dónde va el punto de «hoy». */
   hoy: { x: number; y: number };
+  /**
+   * `d` de la proyección: de hoy al cierre del mes si se sigue gastando al ritmo de hoy. Solo se
+   * calcula cuando se pide (`conProyeccion`); `null` si el mes ya terminó o no hay ritmo que seguir.
+   */
+  proyeccion?: string | null;
 };
 
 export type HoyMovilVM = {
@@ -66,12 +71,27 @@ const n1 = (v: number) => Math.round(v * 10) / 10;
  * (el ideal al final del mes o el real de hoy): si el gasto ya pasó el presupuesto, el real no
  * puede salirse del dibujo por arriba.
  */
-export function trazosDelRitmo(ritmo: PuntoDeRitmo[], hoy: number): TrazosDelRitmo | null {
+export function trazosDelRitmo(
+  ritmo: PuntoDeRitmo[],
+  hoy: number,
+  { conProyeccion = false }: { conProyeccion?: boolean } = {},
+): TrazosDelRitmo | null {
   const dias = ritmo.length;
   const reales = ritmo.filter((p) => p.real !== null);
   if (dias < 2 || reales.length === 0) return null;
   const { ancho, alto, margen, arriba } = LIENZO_RITMO;
-  const tope = Math.max(...ritmo.map((p) => p.ideal), ...reales.map((p) => p.real as number));
+  // A dónde llega el gasto al cierre si sigue al ritmo de hoy. Entra en la escala: si la
+  // proyección pasa el presupuesto, tiene que verse pasándolo, no recortada contra el borde.
+  const ultimoReal = reales[reales.length - 1]!;
+  const cierre =
+    conProyeccion && ultimoReal.dia < dias && (ultimoReal.real as number) > 0
+      ? ((ultimoReal.real as number) / ultimoReal.dia) * dias
+      : null;
+  const tope = Math.max(
+    ...ritmo.map((p) => p.ideal),
+    ...reales.map((p) => p.real as number),
+    cierre ?? 0,
+  );
   if (!(tope > 0)) return null;
 
   const base = alto - 10;
@@ -88,6 +108,12 @@ export function trazosDelRitmo(ritmo: PuntoDeRitmo[], hoy: number): TrazosDelRit
     real: linea(real),
     area: `${linea(real)}L${x(ultimo.dia)} ${base}L${x(real[0]!.dia)} ${base}Z`,
     hoy: { x: x(diaHoy), y: y(real.find((p) => p.dia === diaHoy)?.v ?? ultimo.v) },
+    ...(conProyeccion
+      ? {
+          proyeccion:
+            cierre === null ? null : `M${x(ultimo.dia)} ${y(ultimo.v)}L${x(dias)} ${y(cierre)}`,
+        }
+      : {}),
   };
 }
 
