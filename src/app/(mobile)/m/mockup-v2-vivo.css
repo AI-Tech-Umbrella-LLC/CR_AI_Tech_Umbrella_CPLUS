@@ -48,6 +48,20 @@ body:has(.legal-accept-bar) .m-shell .mk-sc {
   padding-bottom: calc(196px + env(safe-area-inset-bottom, 0px));
 }
 
+/* Lo mismo con el aviso del ritmo del mes, que flota en el mismo lugar y mide lo que su texto
+   pida: publica su alto en `--m-aviso-ritmo` y la pantalla le deja ese lugar más su separación
+   (132 px = los 120 de siempre + 12). Mientras el aviso no se midió, se reserva un alto holgado. */
+/* `body` delante: con la barra de términos también presente manda esta regla, que es la que
+   reserva más (el aviso siempre es más alto que la barra). */
+body .m-shell:has(.m-rhythm-nudge) .mk-sc {
+  padding-bottom: calc(132px + var(--m-aviso-ritmo, 170px) + env(safe-area-inset-bottom, 0px));
+}
+/* Y va por encima del degradado del pie (30), que si no le lava el borde de abajo; sigue por
+   debajo de la barra (40) y del botón de crear (50), a los que no toca. */
+.m-shell:has(.mk-ph) .m-rhythm-nudge {
+  z-index: 31;
+}
+
 /* Las vistas del núcleo: en el mockup las que no caben quedan recortadas; acá se deslizan. */
 .m-shell .mk-seg {
   overflow-x: auto;

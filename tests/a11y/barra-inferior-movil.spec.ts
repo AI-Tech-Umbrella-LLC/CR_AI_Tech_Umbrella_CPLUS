@@ -166,6 +166,12 @@ test("no tapa el final del contenido ni la barra legal", async ({ browser }) => 
   // del documento deje de cambiar y el fondo esté de verdad a la vista. Quien se desplaza es el
   // documento: `.m-scroll` no tiene overflow propio.
   await page.locator(".m-shell .m-fab").first().waitFor({ state: "visible", timeout: 30_000 });
+  // El aviso del ritmo del mes llega después (lo pide el navegador) y solo algunos días: si va a
+  // estar, se lo espera, porque al aparecer la pantalla le hace lugar y el documento crece.
+  await page
+    .locator(".m-shell .m-rhythm-nudge")
+    .waitFor({ state: "visible", timeout: 4_000 })
+    .catch(() => null);
   await expect(async () => {
     const antes = await page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight);
@@ -219,6 +225,14 @@ test("no tapa el final del contenido ni la barra legal", async ({ browser }) => 
         `el contenido termina en ${m.finContenido} y la barra legal empieza en ${legal.y}`,
       ).toBeLessThanOrEqual(legal.y + 1);
   }
+  // Tampoco debajo del aviso del ritmo, que flota en el mismo lugar y es más alto: así falló en
+  // CI un 4 de diciembre, con el aviso de «acomodá tus sobres» tapando la última píldora.
+  const aviso = await caja(page, ".m-shell .m-rhythm-nudge");
+  if (aviso && (await page.locator(".m-shell [data-pantalla-v2]").count()) > 0)
+    expect(
+      m.finContenido!,
+      `el contenido termina en ${m.finContenido} y el aviso del ritmo empieza en ${aviso.y}`,
+    ).toBeLessThanOrEqual(aviso.y + 1);
   await ctx.close();
 });
 

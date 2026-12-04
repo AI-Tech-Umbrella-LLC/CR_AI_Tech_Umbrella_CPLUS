@@ -118,3 +118,37 @@ describe("la hoja de /m v2 es la de los mockups", () => {
           expect(sel, `selector sin clase del mockup: «${sel}»`).toContain(`.${PREFIJO}`);
   });
 });
+
+describe("lo que flota sobre una pantalla de /m v2 no le tapa el final", () => {
+  const vivo = readFileSync("src/app/(mobile)/m/mockup-v2-vivo.css", "utf8");
+  const aviso = readFileSync("src/app/(mobile)/m/components/mobile-rhythm-nudge.tsx", "utf8");
+  const gancho = readFileSync("src/app/(mobile)/m/lib/alto-en-variable.ts", "utf8");
+
+  it("la barra de términos: la pantalla le deja sus 64 px más la separación", () => {
+    expect(vivo).toMatch(
+      /\.m-shell:has\(\.legal-accept-bar\) \.mk-sc,\s*body:has\(\.legal-accept-bar\) \.m-shell \.mk-sc \{\s*padding-bottom: calc\(196px \+/,
+    );
+  });
+
+  it("el aviso del ritmo publica su alto, y la pantalla le deja ese lugar", () => {
+    expect(aviso).toContain('useAltoEnVariable<HTMLDivElement>("--m-aviso-ritmo", nudge !== null)');
+    expect(aviso).toMatch(/className="m-rhythm-nudge card"[^>]*ref=\{caja\}/);
+    expect(vivo).toMatch(
+      /body \.m-shell:has\(\.m-rhythm-nudge\) \.mk-sc \{\s*padding-bottom: calc\(132px \+ var\(--m-aviso-ritmo, 170px\)/,
+    );
+    // Con las dos cosas a la vez manda la del aviso, que reserva más: va después y pesa lo mismo.
+    expect(vivo.indexOf(":has(.m-rhythm-nudge) .mk-sc")).toBeGreaterThan(
+      vivo.indexOf(":has(.legal-accept-bar) .mk-sc"),
+    );
+  });
+
+  it("la variable se retira cuando el aviso se va: la pantalla vuelve a su aire de siempre", () => {
+    expect(gancho).toContain("raiz.style.removeProperty(variable)");
+    expect(gancho).toContain("new ResizeObserver(medir)");
+    expect(gancho).toContain("if (!activo || !el) return;");
+  });
+
+  it("el aviso queda por encima del degradado del pie y por debajo de la barra", () => {
+    expect(vivo).toMatch(/\.m-shell:has\(\.mk-ph\) \.m-rhythm-nudge \{\s*z-index: 31;/);
+  });
+});
