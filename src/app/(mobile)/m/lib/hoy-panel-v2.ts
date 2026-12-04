@@ -6,7 +6,7 @@
  * mismo «libre para gastar» del panel web. Acá se suma lo que le faltaba al mockup: la
  * proyección del ritmo, los días del eje, las tres cifras y el ojo de la cabecera.
  */
-import { currencySymbol, formatMoney, formatNumber } from "@/lib/format";
+import { currencySymbol, formatDecimal, formatMoney } from "@/lib/format";
 import type { LibreParaGastar } from "@/modules/financial-base";
 
 import { hoyMovil, trazosDelRitmo, type HoyMovilVM, type TrazosDelRitmo } from "./hoy-movil";
@@ -60,17 +60,28 @@ export function veredictoEnPildora(frase: string): string {
 }
 
 /**
+ * Un número con la puntuación de la casa (miles con punto, decimales con coma) y HASTA `decimales`
+ * decimales: los ceros de relleno se van («2», no «2,00»; «1,5», no «1,50»).
+ */
+function sinCerosDeRelleno(n: number, decimales: number): string {
+  return formatDecimal(n, decimales).replace(/,(\d*?)0+$/, (_, resto: string) =>
+    resto ? `,${resto}` : "",
+  );
+}
+
+/**
  * Una cifra en poco espacio, como la escribe el mockup: «₡1,85 M», «₡920 mil», «₡8.500».
- * Millones con hasta dos decimales (sin ceros de relleno), miles sin decimales, lo chico entero.
+ * Millones con hasta dos decimales, miles sin decimales, lo chico entero. Lo que al redondear
+ * a miles daría «1.000 mil» ya se escribe en millones.
  */
 export function cifraCorta(monto: number, moneda: string): string {
   const abs = Math.abs(monto);
   if (abs < 10_000) return formatMoney(monto, moneda, 0);
   const signo = monto < 0 ? "−" : "";
   const simbolo = currencySymbol(moneda);
-  return abs >= 1_000_000
-    ? `${signo}${simbolo}${formatNumber(abs / 1_000_000, { maximumFractionDigits: 2 })} M`
-    : `${signo}${simbolo}${formatNumber(abs / 1_000, { maximumFractionDigits: 0 })} mil`;
+  return abs >= 999_500
+    ? `${signo}${simbolo}${sinCerosDeRelleno(abs / 1_000_000, 2)} M`
+    : `${signo}${simbolo}${sinCerosDeRelleno(abs / 1_000, 0)} mil`;
 }
 
 /**
