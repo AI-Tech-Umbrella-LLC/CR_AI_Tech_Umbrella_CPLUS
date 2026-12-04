@@ -1,0 +1,120 @@
+/**
+ * La hoja de estilos de `/m` v2 ES la de los mockups aprobados (decisión 20: la app queda tal
+ * cual). No se reescribe a mano: se genera con `scripts/design/portar-mockup.mjs`. Esta prueba
+ * cierra las dos puertas por las que podría desviarse:
+ *
+ *  1. que alguien edite el archivo de la app a mano (deja de ser la salida del generador);
+ *  2. que el generador cambie algo más que lo que dice cambiar (se deshacen sus tres cambios y
+ *     tiene que quedar el mockup, carácter por carácter).
+ */
+import { readFileSync } from "node:fs";
+import { describe, it, expect } from "vitest";
+
+// @ts-expect-error — `.mjs` sin tipos: es un script de diseño, no código de la app.
+import * as porte from "../../scripts/design/portar-mockup.mjs";
+
+const {
+  DESTINO,
+  ORIGEN,
+  PREFIJO,
+  TEMAS_APP,
+  TEMA_MOCKUP,
+  clasesDe,
+  generarMockupV2,
+  portarMockupCss,
+} = porte as {
+  DESTINO: string;
+  ORIGEN: string;
+  PREFIJO: string;
+  TEMAS_APP: string[];
+  TEMA_MOCKUP: string;
+  clasesDe: (css: string) => Set<string>;
+  generarMockupV2: () => Promise<string>;
+  portarMockupCss: (css: string) => string;
+};
+
+const mockup = readFileSync(ORIGEN, "utf8");
+const app = readFileSync(DESTINO, "utf8");
+
+describe("la hoja de /m v2 es la de los mockups", () => {
+  it("el archivo de la app es exactamente la salida del generador (nadie lo editó a mano)", async () => {
+    expect(app).toBe(await generarMockupV2());
+  });
+
+  it("el generador no cambia NADA más que prefijo, tipografías y tema: deshechos, queda el mockup", () => {
+    let vuelta = portarMockupCss(mockup);
+    // 0. La cabecera que avisa que es generado.
+    vuelta = vuelta.slice(vuelta.indexOf("*/\n") + 3);
+    // 3. Tema: fuera las dos formas de la app que se sumaron a cada selector oscuro.
+    for (const forma of TEMAS_APP) {
+      const patron = new RegExp(
+        `,[^,{}]*${forma.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[^,{}]*`,
+        "g",
+      );
+      vuelta = vuelta.replace(patron, "");
+    }
+    // 2. Tipografías: el nombre literal del mockup.
+    vuelta = vuelta
+      .replaceAll('var(--font-space-mono), "Space Mono"', '"Space Mono"')
+      .replaceAll("var(--font-manrope), Manrope", "Manrope")
+      .replaceAll("var(--font-sora), Sora", "Sora");
+    // 1. Prefijo.
+    vuelta = vuelta.replaceAll(`.${PREFIJO}`, ".");
+    expect(vuelta).toBe(mockup);
+  });
+
+  it("ninguna clase del mockup se perdió, y todas llevan el prefijo", () => {
+    const delMockup = [...clasesDe(mockup)].sort();
+    const deLaApp = [...clasesDe(app)].sort();
+    expect(delMockup.length).toBeGreaterThan(70);
+    expect(deLaApp).toEqual(delMockup.map((c) => `${PREFIJO}${c}`));
+  });
+
+  it("las siete animaciones del mockup están, con sus nombres", () => {
+    const nombres = (css: string) =>
+      [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]).sort();
+    expect(nombres(app)).toEqual(["grow", "inA", "inB", "pop", "rise", "rvA", "rvB"]);
+    expect(nombres(app)).toEqual(nombres(mockup));
+  });
+
+  it("respeta «reducir movimiento» igual que el mockup", () => {
+    expect(app).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
+  });
+
+  it("el tema oscuro responde al mockup y a las dos formas de la app", () => {
+    expect(app).toContain(TEMA_MOCKUP);
+    for (const forma of TEMAS_APP) expect(app).toContain(forma);
+    // Cada selector que dependía del tema ganó sus dos formas: ninguno quedó solo con la del mockup.
+    const conTema = (aguja: string) => app.split(aguja).length - 1;
+    expect(conTema(TEMAS_APP[0]!)).toBe(conTema(TEMA_MOCKUP));
+    expect(conTema(TEMAS_APP[1]!)).toBe(conTema(TEMA_MOCKUP));
+  });
+
+  it("las tipografías salen de las variables de next/font, no de un nombre que no existe", () => {
+    // Prettier parte las listas de familias en renglones: se compara sin saltos de línea.
+    const plano = app.replace(/\s+/g, " ");
+    expect(plano).toContain("var(--font-manrope), Manrope");
+    expect(plano).toContain("var(--font-sora), Sora");
+    expect(plano).toContain('var(--font-space-mono), "Space Mono"');
+    // Ninguna familia quedó con el nombre literal a secas: cada mención va detrás de su variable.
+    const menciones = (nombre: string) => plano.split(nombre).length - 1;
+    expect(menciones("Manrope")).toBe(menciones("var(--font-manrope), Manrope"));
+    expect(menciones("Sora")).toBe(menciones("var(--font-sora), Sora"));
+    expect(menciones('"Space Mono"')).toBe(menciones('var(--font-space-mono), "Space Mono"'));
+  });
+
+  it("con la bandera apagada no aplica nada: toda regla depende de una clase `mk-`", () => {
+    const sinComentarios = app.replace(/\/\*[\s\S]*?\*\//g, "");
+    const selectores = [...sinComentarios.matchAll(/(^|[}{])([^{}@]+)\{/g)]
+      .map((m) => m[2]!.trim())
+      .filter((s) => s && !/^(from|to|\d+%)(\s*,\s*(from|to|\d+%))*$/.test(s));
+    expect(selectores.length).toBeGreaterThan(150);
+    // `sc-if` y `sc-for` son etiquetas de plantilla del lienzo de diseño: el mockup las declara y
+    // se copian, pero en la app no existe ningún elemento así, de modo que esa regla no toca nada.
+    const DEL_LIENZO = new Set(["sc-if", "sc-for"]);
+    for (const lista of selectores)
+      for (const sel of lista.split(",").map((x) => x.trim()))
+        if (!DEL_LIENZO.has(sel))
+          expect(sel, `selector sin clase del mockup: «${sel}»`).toContain(`.${PREFIJO}`);
+  });
+});
