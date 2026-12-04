@@ -2132,6 +2132,161 @@ test("Cuenta v2 es el mockup: quién es, las preferencias, la seguridad y cerrar
   await ctx.close();
 });
 
+test("El movimiento del mockup: la app queda detrás de la hoja", async ({ browser }) => {
+  const { ctx, page } = await abrir(browser, "/m");
+  const hoy = page.locator(".m-shell [data-pantalla-v2]");
+  await hoy.waitFor({ state: "visible", timeout: 30_000 });
+
+  // ── La app «detrás»: con una hoja abierta, el contenido, la barra y el «+» se achican al 93 %.
+  const escalas = () =>
+    page.evaluate((barra) => {
+      const de = (q: string) => {
+        const el = document.querySelector(q);
+        return el ? getComputedStyle(el).scale : "falta";
+      };
+      return [de(".m-shell .mk-app > .mk-sc"), de(barra), de(".m-shell .m-fab")];
+    }, BARRA);
+  expect(await escalas()).toEqual(["none", "none", "none"]);
+  const mas = page.locator(".m-shell").getByRole("button", { name: "Registrar movimiento" });
+  const hoja = page.getByRole("dialog", { name: "Registrar un movimiento" });
+  await expect(async () => {
+    if (!(await hoja.isVisible())) await mas.click();
+    await expect(hoja).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect.poll(escalas).toEqual(["0.93", "0.93", "0.93"]);
+  // Una elección encima no la achica otra vez, y al cerrarla sigue detrás de la hoja.
+  await hoja.locator('[data-pildora="fecha"]').click();
+  await expect(page.getByRole("dialog", { name: "¿Qué día fue?" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  expect(await escalas()).toEqual(["0.93", "0.93", "0.93"]);
+  // Al cerrar la hoja todo vuelve a su tamaño y a su origen de siempre.
+  await page.keyboard.press("Escape");
+  await expect(hoja).toHaveCount(0);
+  await expect.poll(escalas).toEqual(["none", "none", "none"]);
+  await expect
+    .poll(() =>
+      page.evaluate(() => [
+        document.querySelectorAll(".mkv-detras, .mkv-vuelve").length,
+        (document.querySelector(".m-shell .m-fab") as HTMLElement).style.transformOrigin,
+      ]),
+    )
+    .toEqual([0, ""]);
+
+  await ctx.close();
+});
+
+test("El movimiento del mockup: «Ritmo del mes» se explora con el dedo", async ({ browser }) => {
+  const { ctx, page } = await abrir(browser, "/m");
+  const hoy = page.locator(".m-shell [data-pantalla-v2]");
+  await hoy.waitFor({ state: "visible", timeout: 30_000 });
+  // Al pasar por el gráfico aparecen el cursor y la etiqueta del día; al salir, se van.
+  const grafico = hoy.locator("[data-ritmo-explorable]");
+  test.skip((await grafico.count()) === 0, "la cuenta de CI no tiene ritmo que dibujar este mes");
+  // Al centro de la ventana: lejos de la barra y de lo que flota sobre ella.
+  await grafico.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const caja = (await grafico.boundingBox())!;
+  await expect(hoy.locator(".mk-tip")).toHaveCount(0);
+  const etiqueta = hoy.locator(".mk-tip");
+  // El gráfico es de cliente: hasta que hidrata, pasar por encima no hace nada. Se insiste —salir y
+  // volver a entrar— en vez de suponer que ya hidrató.
+  await expect(async () => {
+    await page.mouse.move(caja.x + caja.width / 2, caja.y - 60);
+    // El día 1 cae a 6 de 318 del borde (1,9 %): se apunta ahí, no a «cerca del borde».
+    await page.mouse.move(caja.x + caja.width * (6 / 318), caja.y + caja.height / 2);
+    await expect(etiqueta).toHaveText(/^Día 1 · \S+ · ideal \S+$/, { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(hoy.locator(".mk-cx")).toHaveCount(1);
+  // La etiqueta no se sale de la tarjeta ni ensancha la página.
+  const medidas = await page.evaluate(() => {
+    const t = document.querySelector(".m-shell .mk-tip")!.getBoundingClientRect();
+    return {
+      izquierda: t.left,
+      derecha: t.right,
+      sobra: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
+  expect(medidas.izquierda).toBeGreaterThanOrEqual(0);
+  expect(medidas.derecha).toBeLessThanOrEqual(ANCHO.width);
+  expect(medidas.sobra).toBe(0);
+  // Al salir del gráfico, se van.
+  await page.mouse.move(caja.x + caja.width / 2, caja.y - 120);
+  await expect(etiqueta).toHaveCount(0);
+
+  await ctx.close();
+});
+
+test("Flujo · Recurrentes v2: «Un cargo se repite · Sumar», si la cuenta tiene uno", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/recurrentes");
+  const flujo = page.locator(".m-shell [data-pantalla-v2]");
+  await flujo.locator("[data-flujo-recurrentes-v2]").waitFor({ state: "visible", timeout: 30_000 });
+  const tarjeta = flujo.locator("[data-cargo-que-se-repite]");
+  // La cuenta de CI puede no tener ningún cargo que se repita: entonces la tarjeta no aparece, y
+  // eso también es lo correcto. No se toca «Sumar»: cambiaría el presupuesto de la cuenta de CI.
+  test.skip((await tarjeta.count()) === 0, "la cuenta de CI no tiene un cargo que se repita");
+  await expect(tarjeta.locator("b")).toHaveText(/^Un cargo de \S+ se repite$/);
+  await expect(tarjeta.locator(".mk-note")).toHaveText(
+    /^(.+ · )?([a-zé]+ mes seguido|\d+ meses seguidos|[A-ZÉ][a-zé]+ mes seguido)\. ¿Lo sumamos\?$/,
+  );
+  await expect(tarjeta.getByRole("button", { name: /^Sumar .+ a tus recurrentes$/ })).toHaveText(
+    "Sumar",
+  );
+  // Es la última tarjeta de la pantalla, como en el mockup.
+  await expect(flujo.locator(".mk-card").last()).toHaveAttribute("data-cargo-que-se-repite", "");
+  const axe = await new AxeBuilder({ page })
+    .withTags(TAGS)
+    .include(".m-shell [data-cargo-que-se-repite]")
+    .analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await ctx.close();
+});
+
+test("Acceso v2 es el mockup: la marca, las formas de entrar, y entra de verdad", async ({
+  browser,
+}) => {
+  // Sin sesión: es la puerta de entrada.
+  const ctx = await browser.newContext({ viewport: ANCHO, colorScheme: "light" });
+  const page = await ctx.newPage();
+  await congelarReloj(page);
+  await page.goto("/m/login", { waitUntil: "networkidle" });
+  const acceso = page.locator(".m-shell [data-acceso-v2]");
+  await acceso.waitFor({ state: "visible", timeout: 30_000 });
+
+  await expect(acceso.getByRole("heading", { level: 1 })).toHaveText("CARTERA+");
+  await expect(acceso.locator(".mk-sub")).toHaveText(
+    "Sabé cuánto podés gastar hoy sin descuidar lo que viene.",
+  );
+  // En el navegador no hay Apple (solo existe dentro de la app en iOS); Google y el correo, sí.
+  await expect(acceso.getByRole("button", { name: "Continuar con Apple" })).toHaveCount(0);
+  await expect(acceso.getByRole("button", { name: "Continuar con Google" })).toBeVisible();
+  await expect(acceso.getByText("o con tu correo")).toBeVisible();
+  await expect(acceso.getByRole("link", { name: "¿Olvidaste tu contraseña?" })).toHaveAttribute(
+    "href",
+    "/m/reset-password",
+  );
+  await expect(acceso.getByRole("link", { name: "Términos" })).toHaveAttribute("href", "/terminos");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(
+    0,
+  );
+  const axe = await new AxeBuilder({ page }).withTags(TAGS).include(".m-shell").analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+  // Una contraseña equivocada se avisa y el correo queda escrito.
+  const correo = acceso.getByLabel("Correo electrónico");
+  await correo.fill(process.env.E2E_EMAIL!);
+  await acceso.getByLabel("Contraseña").fill("no-es-la-contraseña");
+  await acceso.getByRole("button", { name: "Entrar" }).click();
+  await expect(acceso.getByRole("alert")).toHaveText("Correo o contraseña incorrectos.");
+  await expect(correo).toHaveValue(process.env.E2E_EMAIL!);
+
+  // Y con la de verdad, entra a Hoy.
+  await acceso.getByLabel("Contraseña").fill(process.env.E2E_PASSWORD!);
+  await acceso.getByRole("button", { name: "Entrar" }).click();
+  await page.waitForURL(/\/m$/, { timeout: 30_000 });
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {

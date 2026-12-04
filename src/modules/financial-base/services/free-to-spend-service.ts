@@ -21,6 +21,7 @@ import {
 } from "@/modules/financial-base/services/budget-service";
 import type { Period } from "@/modules/financial-base/types";
 import { listTransactions } from "@/modules/financial-base/services/transaction-service";
+import { sobresDeRecurrentes } from "@/modules/financial-base/services/recurrentes-sumados-service";
 import {
   calcularLibreParaGastar,
   imputarCompromisos,
@@ -43,6 +44,12 @@ function diaDe(iso: string): number {
 export function lineasDeGastoDe(
   items: BudgetTotals["items"],
   convertir: (monto: number, de: string) => number,
+  /**
+   * El sobre de cada plantilla recurrente que lo tiene (los cargos que se SUMARON desde
+   * Recurrentes). Su línea del presupuesto va sin sobre —ver `recurrentes-sumados-service`—; con
+   * esto la imputación la reconoce pagada por el gasto de su sobre.
+   */
+  sobreDeRecurrente: ReadonlyMap<string, string> = new Map(),
 ): LineaDeGasto[] {
   return items
     .filter((it) => it.type === "expense")
@@ -50,7 +57,11 @@ export function lineasDeGastoDe(
       id: it.id,
       nombre: it.name,
       monto: convertir(it.amount, it.currency),
-      categoriaId: it.categoryId,
+      categoriaId:
+        it.categoryId ??
+        (it.sourceKind === "recurring" && it.sourceId
+          ? (sobreDeRecurrente.get(it.sourceId) ?? null)
+          : null),
       origen: it.sourceKind,
       origenId: it.sourceId,
     }));
@@ -74,15 +85,16 @@ export async function leerLibreDeUnMes(
 ): Promise<{ libre: LibreParaGastar; pagos: PagoDeCompromiso[] }> {
   // El día de hoy sale de la zona del usuario, nunca del reloj del servidor.
   const hoyISO = await userToday(ctx);
-  const [presupuesto, movimientos, tasas] = await Promise.all([
+  const [presupuesto, movimientos, tasas, sobreDeRecurrente] = await Promise.all([
     getBudgetTotals(periodo, ctx),
     listTransactions(periodo, {}, undefined, ctx), // sin capar: el titular tiene que ser exacto
     getFxRates(),
+    sobresDeRecurrentes(ctx),
   ]);
   const moneda = presupuesto.currency;
   const convertir = (monto: number, de: string) => convertCurrency(monto, de, moneda, tasas);
 
-  const lineas = lineasDeGastoDe(presupuesto.items, convertir);
+  const lineas = lineasDeGastoDe(presupuesto.items, convertir, sobreDeRecurrente);
 
   const gastosDelMes: MovimientoDeGasto[] = movimientos
     .filter((t) => t.kind !== "ingreso" && t.countsInBudget !== false)

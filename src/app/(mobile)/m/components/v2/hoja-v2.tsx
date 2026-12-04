@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { unaHojaAbierta } from "./detras";
+
 /**
  * Dónde se montan la hoja y el aviso: una capa fija del tamaño de la ventana, hermana de la
  * pantalla dentro del shell. En el mockup son hijas del marco del teléfono (`ph`), encima de la
@@ -59,8 +61,11 @@ export function HojaV2({
       if (e.key === "Escape") cerrar.current();
     };
     document.addEventListener("keydown", conEscape);
+    // Mientras la hoja está abierta, la app queda «detrás», como en el mockup.
+    const alCerrarse = unaHojaAbierta();
     return () => {
       document.removeEventListener("keydown", conEscape);
+      alCerrarse();
       volverA.current?.focus({ preventScroll: true });
     };
   }, [abierta]);
@@ -115,13 +120,18 @@ export function useAvisoV2(): [ReactNode, (texto: string, tono?: "bien" | "mal")
     tono: "bien",
     a: false,
   });
-  const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => void (reloj.current && clearTimeout(reloj.current)), []);
+
+  // Se retira solo. El reloj cuelga de lo que está a la vista y no de quien lo pidió: cada aviso
+  // nuevo lo reinicia, y si la pantalla se desmonta y vuelve con el aviso puesto, el reloj vuelve
+  // con ella (antes se perdía y el aviso quedaba para siempre).
+  useEffect(() => {
+    if (!aviso.a) return;
+    const reloj = setTimeout(() => setAviso((v) => ({ ...v, a: false })), DURACION_DEL_AVISO);
+    return () => clearTimeout(reloj);
+  }, [aviso]);
 
   const mostrar = useCallback((texto: string, tono: "bien" | "mal" = "bien") => {
-    if (reloj.current) clearTimeout(reloj.current);
     setAviso({ texto, tono, a: true });
-    reloj.current = setTimeout(() => setAviso((v) => ({ ...v, a: false })), DURACION_DEL_AVISO);
   }, []);
 
   const nodo = capa

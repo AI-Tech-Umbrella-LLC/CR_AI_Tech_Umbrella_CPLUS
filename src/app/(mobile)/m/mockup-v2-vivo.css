@@ -654,3 +654,106 @@ html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-big,
 html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-am {
   filter: blur(12px);
 }
+
+/* ── La app «detrás» de una hoja (`.app.behind` del mockup) ───────────────────────────────────
+   Mientras hay una hoja abierta, la app se encoge al 93 %, baja 6 px y se atenúa, con el resorte
+   de la hoja (`--spring`, tal cual). Cada pieza se achica por su cuenta alrededor del mismo punto
+   de la ventana (`components/v2/detras.ts` le pone el origen): con `scale` y `translate`, que se
+   suman a la transformación que la pieza ya tenga. `mkv-vuelve` conserva la transición mientras
+   vuelve a su lugar. */
+.m-shell .mkv-detras,
+.m-shell .mkv-vuelve {
+  transition:
+    scale 0.5s
+      linear(
+        0,
+        0.009,
+        0.035 2.1%,
+        0.141 4.4%,
+        0.723 12.9%,
+        0.938 16.7%,
+        1.017,
+        1.062,
+        1.083 24.3%,
+        1.086,
+        1.079 29.9%,
+        1.045 36%,
+        1.012 43.1%,
+        0.996 51%,
+        0.992 57.1%,
+        0.998 69.8%,
+        1
+      ),
+    translate 0.5s
+      linear(
+        0,
+        0.009,
+        0.035 2.1%,
+        0.141 4.4%,
+        0.723 12.9%,
+        0.938 16.7%,
+        1.017,
+        1.062,
+        1.083 24.3%,
+        1.086,
+        1.079 29.9%,
+        1.045 36%,
+        1.012 43.1%,
+        0.996 51%,
+        0.992 57.1%,
+        0.998 69.8%,
+        1
+      ),
+    filter 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+.m-shell .mkv-detras {
+  scale: 0.93;
+  translate: 0 6px;
+  filter: brightness(0.9);
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-shell .mkv-detras,
+  .m-shell .mkv-vuelve {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* ── Explorar «Ritmo del mes» con el dedo ─────────────────────────────────────────────────────
+   La etiqueta del mockup no parte renglón; con importes de nueve cifras en un teléfono angosto
+   sería más ancha que el gráfico. Acá, como mucho, mide lo que el gráfico y lo que no cabe se
+   corta. Con los importes del mockup no cambia nada. */
+.m-shell .mk-ch .mk-tip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* En el mockup el gráfico se queda con todo el gesto (`touch-action: none`): el artboard no se
+   desplaza. Acá la pantalla sí: el dedo que baja sigue desplazando la página, y el que va de lado
+   explora el gráfico. */
+.m-shell .mk-scr {
+  touch-action: pan-y;
+}
+
+/* ── Acceso ───────────────────────────────────────────────────────────────────────────────────
+   En el mockup la pantalla es el marco del teléfono (844 de alto) y la marca se centra en lo que
+   sobra arriba de los botones. Acá el marco es la ventana: el contenido mide al menos su alto, con
+   el relleno del mockup (0 24 34) más el área segura del teléfono. */
+.m-shell [data-acceso-v2] > .mk-sc {
+  min-height: 100dvh;
+  /* Arriba, al menos 24 px: en un teléfono bajo no sobra alto para centrar la marca, y sin esto
+     el isotipo quedaba pegado al borde. */
+  padding: max(24px, env(safe-area-inset-top, 0px)) 24px
+    calc(34px + env(safe-area-inset-bottom, 0px));
+}
+/* El botón de Google en el navegador va dentro de su formulario: que mida lo que los demás. */
+.m-shell [data-acceso-v2] form > .mk-btn {
+  width: 100%;
+}
+/* Lo que falló al entrar, dicho donde se lee. */
+.m-shell [data-acceso-v2] .mkv-error {
+  color: var(--neg);
+  font:
+    600 12px/1.4 var(--font-manrope),
+    Manrope,
+    sans-serif;
+}
