@@ -28,11 +28,15 @@ function useCapa(): Element | null {
 export function HojaV2({
   abierta,
   titulo,
+  encabezado,
   alCerrar,
   children,
 }: {
   abierta: boolean;
+  /** Cómo se anuncia la hoja; también es su título a la vista, salvo que lleve `encabezado`. */
   titulo: string;
+  /** Lo que va en lugar del título, junto al botón de cerrar (los tipos de la hoja de registrar). */
+  encabezado?: ReactNode;
   alCerrar: () => void;
   children: ReactNode;
 }) {
@@ -40,19 +44,26 @@ export function HojaV2({
   const hoja = useRef<HTMLDivElement>(null);
   const volverA = useRef<HTMLElement | null>(null);
 
+  // Quien usa la hoja suele pasar una función nueva en cada pintada. El foco se toma al ABRIR y se
+  // devuelve al CERRAR, no cada vez que esa función cambia: si no, tocar cualquier cosa dentro de
+  // la hoja (una tecla del monto) le sacaba el foco al botón y lo mandaba a la hoja entera.
+  const cerrar = useRef(alCerrar);
+  useEffect(() => {
+    cerrar.current = alCerrar;
+  });
   useEffect(() => {
     if (!abierta) return;
     volverA.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     hoja.current?.focus({ preventScroll: true });
     const conEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") alCerrar();
+      if (e.key === "Escape") cerrar.current();
     };
     document.addEventListener("keydown", conEscape);
     return () => {
       document.removeEventListener("keydown", conEscape);
       volverA.current?.focus({ preventScroll: true });
     };
-  }, [abierta, alCerrar]);
+  }, [abierta]);
 
   if (!capa) return null;
   return createPortal(
@@ -76,7 +87,7 @@ export function HojaV2({
       >
         <span className="mk-grab" />
         <div className="mk-r mk-sp">
-          <h2 className="mk-h3">{titulo}</h2>
+          {encabezado ?? <h2 className="mk-h3">{titulo}</h2>}
           <button type="button" className="mk-ib" aria-label="Cerrar" onClick={alCerrar}>
             <svg className="mk-ic" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />

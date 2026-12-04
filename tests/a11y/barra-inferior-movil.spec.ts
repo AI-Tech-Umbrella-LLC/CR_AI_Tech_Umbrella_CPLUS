@@ -1910,6 +1910,99 @@ test("Asesor v2 es el mockup: la cabecera, el saludo, las sugerencias y el compo
   await ctx.close();
 });
 
+test("Registrar v2 es el mockup: el «+» abre la hoja, el teclado escribe el monto y lo que falta se avisa", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m");
+  const mas = page.locator(".m-shell").getByRole("button", { name: "Registrar movimiento" });
+  const hoja = page.getByRole("dialog", { name: "Registrar un movimiento" });
+  // El «+» es de cliente: se insiste hasta que la hoja abre, en vez de suponer que ya hidrató.
+  await expect(async () => {
+    if (!(await hoja.isVisible())) await mas.click();
+    await expect(hoja).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+
+  // Los tres tipos del mockup, con «Gasto» elegido.
+  const tipos = hoja.getByRole("group", { name: "Tipo de movimiento" }).getByRole("button");
+  await expect(tipos).toHaveText(["Gasto", "Ingreso", "Traslado"]);
+  await expect(tipos.nth(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(tipos.nth(0)).toHaveClass(/mk-on/);
+
+  // El teclado: doce teclas, escribe con puntos de miles y borra la última cifra.
+  const teclado = hoja.getByRole("group", { name: "Teclado del monto" });
+  await expect(teclado.getByRole("button")).toHaveCount(12);
+  const monto = hoja.locator("[data-monto]");
+  await expect(monto).toHaveText(/^\D{1,3}0$/);
+  for (const tecla of ["1", "8", "000"])
+    await teclado.getByRole("button", { name: tecla, exact: true }).click();
+  await expect(monto).toHaveText(/18\.000$/);
+  await teclado.getByRole("button", { name: "Borrar" }).click();
+  await expect(monto).toHaveText(/1\.800$/);
+
+  // Un gasto pide sobre, día y cuenta; el día arranca en hoy.
+  await expect(hoja.locator("[data-pildora]")).toHaveCount(3);
+  await expect(hoja.locator('[data-pildora="fecha"]')).toHaveText("Hoy");
+  await expect(hoja.getByRole("button", { name: "Escanear recibo" })).toBeVisible();
+  await expect(hoja.getByRole("link", { name: "Dictar" })).toHaveAttribute(
+    "href",
+    "/m/asesor?dictar=1",
+  );
+
+  // Sin sobre no se guarda nada: se avisa qué falta y la hoja sigue abierta.
+  await hoja.getByRole("button", { name: "Guardar gasto" }).click();
+  await expect(page.locator(".mk-toast.mk-on")).toHaveText("Elegí un sobre");
+  await expect(hoja).toBeVisible();
+
+  // El día se elige en su propia hoja: una semana, y Escape cierra esa y no la de registrar.
+  await hoja.locator('[data-pildora="fecha"]').click();
+  const dias = page.getByRole("dialog", { name: "¿Qué día fue?" });
+  await expect(dias.locator(".mk-pl")).toHaveCount(7);
+  await dias.getByRole("button", { name: "Ayer", exact: true }).click();
+  await expect(dias).toHaveCount(0);
+  await expect(hoja.locator('[data-pildora="fecha"]')).toHaveText("Ayer");
+  await hoja.locator('[data-pildora="sobre"]').click();
+  const sobres = page.getByRole("dialog", { name: "¿De qué sobre?" });
+  await expect(sobres).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sobres).toHaveCount(0);
+  await expect(hoja).toBeVisible();
+
+  // Cada tipo pide lo suyo y el botón dice qué guarda.
+  await tipos.nth(1).click();
+  await expect(hoja.locator("[data-pildora]")).toHaveCount(2);
+  await expect(hoja.getByRole("button", { name: "Guardar ingreso" })).toBeVisible();
+  await tipos.nth(2).click();
+  await expect(hoja.locator("[data-pildora]")).toHaveCount(3);
+  await expect(hoja.getByRole("button", { name: "Guardar traslado" })).toBeVisible();
+
+  // La hoja no se desplaza por dentro ni se sale del teléfono.
+  const medidas = await hoja.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return {
+      sobra: el.scrollHeight - el.clientHeight,
+      izquierda: r.left,
+      derecha: r.right,
+      abajo: r.bottom,
+      ancho: window.innerWidth,
+      alto: window.innerHeight,
+    };
+  });
+  expect(medidas.sobra).toBeLessThanOrEqual(1);
+  expect(medidas.izquierda).toBeGreaterThanOrEqual(0);
+  expect(medidas.derecha).toBeLessThanOrEqual(medidas.ancho);
+  expect(medidas.abajo).toBeLessThanOrEqual(medidas.alto + 1);
+
+  const axe = await new AxeBuilder({ page }).withTags(TAGS).include(".mk-sh.mk-on").analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+  // «Más opciones» cierra la hoja y abre el menú de siempre, con todo lo demás que se registra.
+  await hoja.getByRole("button", { name: "Más opciones" }).click();
+  await expect(hoja).toHaveCount(0);
+  await expect(page.getByText("¿Qué registrás?")).toBeVisible();
+
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {
