@@ -757,3 +757,15 @@ html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-am {
     Manrope,
     sans-serif;
 }
+
+/* ── Patrimonio · Protección: la ficha que pregunta ──────────────────────────────────────────
+   Es la misma ficha `k` del mockup (un `div`), pero se toca para contestar si cotiza al seguro
+   social o si tiene vehículo: como `button`, no hereda la letra ni el color, y el navegador le
+   pone borde y centra el texto. */
+.m-shell button.mkv-ficha-pregunta {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  border: 0;
+  cursor: pointer;
+}

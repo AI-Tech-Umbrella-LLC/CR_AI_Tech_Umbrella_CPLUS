@@ -4,13 +4,18 @@
  *  - las pólizas, la suma asegurada por tipo y la prima anual: el resumen de protección de
  *    siempre (`getWealthSummary`), con los importes ya en la moneda de la persona;
  *  - los meses que se aguanta sin ingresos: el mismo número de Planes · Fondos, para que las dos
- *    pantallas digan lo mismo. Si esa lectura falla, la ficha invita a mirarlo allá.
+ *    pantallas digan lo mismo. Si esa lectura falla, la ficha invita a mirarlo allá;
+ *  - si cotiza al seguro social y si tiene vehículo: lo que la persona contestó en esta pantalla
+ *    (`personal_profiles.extra`). Si no contestó lo del vehículo pero tiene un crédito de vehículo,
+ *    lo tiene.
  */
 import "server-only";
 
 import { formatCompact, formatDecimal, formatMoney, formatMonthTinyYear } from "@/lib/format";
 import { userToday } from "@/lib/time/user-time";
-// Ruta directa y NO el barrel de wealth: re-exporta componentes con gráficos.
+// Rutas directas y NO los barrels: re-exportan componentes con gráficos.
+import { listDebts } from "@/modules/control/services/control-service";
+import { leerDatosDeProteccion } from "@/modules/wealth/services/proteccion-perfil-service";
 import { getWealthSummary } from "@/modules/wealth/services/wealth-service";
 
 import { patrimonioProteccionV2, type PatrimonioProteccionV2 } from "./patrimonio-proteccion-v2";
@@ -19,11 +24,14 @@ import { getPlanesFondosV2 } from "./planes-fondos-datos";
 export type PatrimonioProteccionDatos = { vm: PatrimonioProteccionV2 };
 
 export async function getPatrimonioProteccionV2(): Promise<PatrimonioProteccionDatos> {
-  const [resumen, fondos, hoyISO] = await Promise.all([
+  const [resumen, fondos, hoyISO, dijo, deudas] = await Promise.all([
     getWealthSummary(),
     getPlanesFondosV2().catch(() => null),
     userToday(),
+    leerDatosDeProteccion().catch(() => ({ cotizaSeguroSocial: null, tieneVehiculo: null })),
+    listDebts().catch(() => []),
   ]);
+  const conCreditoDeVehiculo = deudas.some((d) => d.debtType === "vehiculo");
   const moneda = resumen.currency;
   const p = resumen.protection;
 
@@ -39,6 +47,8 @@ export async function getPatrimonioProteccionV2(): Promise<PatrimonioProteccionD
         sumas: p.coverageByType.map((c) => ({ tipo: c.type, suma: c.coverage })),
         primaAnual: p.annualPremium,
         mesesCubiertos: fondos?.vm.cubreMeses ?? null,
+        cotizaSeguroSocial: dijo.cotizaSeguroSocial,
+        tieneVehiculo: dijo.tieneVehiculo ?? (conCreditoDeVehiculo ? true : null),
       },
       (n) => formatMoney(n, moneda, 0),
       (n) => formatCompact(n, moneda),
