@@ -155,6 +155,148 @@ body .m-shell:has(.m-rhythm-nudge) .mk-sc {
   }
 }
 
+/* ── Flujo · Transacciones ────────────────────────────────────────────────────────────────────
+   El buscador: el mockup no dibuja el foco ni fija el color del texto de ejemplo (lo deja al
+   navegador, que lo pinta ilegible). El foco va en la caja entera, no en el campo. */
+.m-shell [data-buscador]:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* `type="search"` trae otra caja que el campo de texto del mockup: se le devuelve la del texto. */
+.m-shell [data-buscador] input {
+  outline: none;
+  appearance: none;
+  padding: 1px 2px;
+}
+.m-shell [data-buscador] input::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+.m-shell [data-buscador] input::-webkit-search-cancel-button {
+  display: none;
+}
+/* Las píldoras: en el mockup las cuatro entran justas y la última se mete en el margen; acá, en
+   un teléfono más angosto o con «Sin sobre · 12», se deslizan como las vistas del núcleo. */
+.m-shell [data-filtros] {
+  margin: 0 -20px;
+  padding: 0 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.m-shell [data-filtros]::-webkit-scrollbar {
+  display: none;
+}
+/* El detalle de un renglón entra en dos renglones, como «Ingreso · trabajo independiente» en el
+   mockup; un nombre de sobre más largo que eso se recorta en vez de estirar la tarjeta. */
+.m-shell [data-movimiento] .mk-t > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+/* El renglón que se desliza. En el mockup es un renglón ya corrido, con estilos puestos a mano;
+   acá son los mismos valores en clases, y el renglón pasa de un estado al otro. Es un botón
+   (se llega con teclado), así que se le quita lo que un botón trae de fábrica. */
+.m-shell .mkv-desliza {
+  position: relative;
+  margin: 0 -16px;
+  border-top: 1px solid var(--line);
+}
+.m-shell .mkv-desliza:first-child {
+  border-top: 0;
+}
+.m-shell .mkv-desliza > .mk-row {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  border: 0;
+  background: var(--surface);
+  padding: 9px 16px;
+  text-align: left;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.42s var(--push),
+    box-shadow 0.3s var(--ease);
+}
+.m-shell .mkv-desliza.mkv-abierta > .mk-row,
+.m-shell .mkv-desliza.mkv-arrastra > .mk-row {
+  box-shadow: 8px 0 16px -10px rgba(20, 18, 14, 0.35);
+}
+.m-shell .mkv-desliza.mkv-abierta > .mk-row {
+  transform: translateX(-144px);
+}
+.m-shell .mkv-desliza.mkv-arrastra > .mk-row {
+  transition: none;
+}
+.m-shell .mkv-acciones {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  gap: 0;
+}
+.m-shell .mkv-acciones button {
+  width: 72px;
+  height: 100%;
+  border: 0;
+  color: #fff;
+  font-weight: 600;
+  font-size: 12.5px;
+  text-align: center;
+}
+.m-shell .mkv-acciones .mkv-sobre {
+  background: var(--c2);
+}
+.m-shell .mkv-acciones .mkv-borrar,
+.m-shell .mk-btn.mkv-borrar {
+  background: var(--c5);
+}
+/* El botón que confirma el borrado lleva el rojo y el blanco de «Borrar» del renglón, también en
+   oscuro (ahí el botón del mockup escribe en oscuro, que sobre el rojo no llega a leerse). */
+.m-shell .mk-ph .mk-btn.mkv-borrar:not(.mk-sec):not(.mk-ink) {
+  color: #fff;
+}
+
+/* ── La hoja y el aviso ───────────────────────────────────────────────────────────────────────
+   En el mockup son hijos del marco del teléfono y se clavan a él. Acá el marco es la ventana: una
+   capa fija que la ocupa entera, sin fondo y sin atajar los toques (los ataja lo que lleva
+   adentro). La escalera del shell: hojas 70, avisos 90. */
+.m-shell .mk-ph.mkv-capa {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  background: none;
+  pointer-events: none;
+  z-index: 70;
+}
+.m-shell .mk-ph.mkv-capa-aviso {
+  z-index: 90;
+}
+/* Una hoja con muchos sobres no se sale de la ventana: se desplaza por dentro. Abajo suma el
+   área segura del teléfono a los 30 px del mockup. */
+.m-shell .mkv-capa .mk-sh {
+  pointer-events: auto;
+  max-height: calc(100dvh - 58px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+  outline: none;
+}
+.m-shell .mkv-capa .mk-dim {
+  touch-action: none;
+}
+.m-shell .mkv-capa .mk-toast {
+  top: max(54px, calc(env(safe-area-inset-top, 0px) + 10px));
+  max-width: calc(100% - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ── La única diferencia de color con el mockup ───────────────────────────────────────────────
    Dos colores de texto no llegan, por décimas, al contraste mínimo de lectura (4,5:1) sobre el
    fondo de la pantalla: el verde de «pos» (4,28:1) y el ocre de «warn» (4,23:1). Van un 4 % más
