@@ -259,6 +259,24 @@ body .m-shell:has(.m-rhythm-nudge) .mk-sc {
   color: #fff;
 }
 
+/* ── El «?» de una etiqueta ───────────────────────────────────────────────────────────────────
+   En el mockup es un ícono suelto; acá es un botón que abre la explicación. Ocupa lo mismo que el
+   ícono (sin borde, fondo ni relleno) y se toca en un área de 44 px alrededor. */
+.m-shell .mkv-ayuda {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.m-shell .mkv-ayuda::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+}
+
 /* ── La hoja y el aviso ───────────────────────────────────────────────────────────────────────
    En el mockup son hijos del marco del teléfono y se clavan a él. Acá el marco es la ventana: una
    capa fija que la ocupa entera, sin fondo y sin atajar los toques (los ataja lo que lleva

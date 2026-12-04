@@ -1165,6 +1165,89 @@ test("Planes · Metas v2 es el mockup: lo ahorrado, un anillo por meta y el simu
   await ctx.close();
 });
 
+test("Planes · Deudas v2 es el mockup: cuándo queda libre, cómo baja y cada deuda", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrir(browser, "/m/deudas");
+  const planes = page.locator(".m-shell [data-pantalla-v2]");
+  await planes.locator("[data-planes-deudas-v2]").waitFor({ state: "visible", timeout: 30_000 });
+
+  // La cabecera del mockup: cuántas deudas y cuánto, con «Deudas» marcada.
+  await expect(planes.locator(".mk-hd .mk-ey")).toHaveText(/^(\d+ deudas? · .+|Sin deudas)$/);
+  await expect(planes.locator(".mk-h1")).toHaveText("Planes");
+  const vistas = planes.locator('nav[aria-label="Vistas de Planes"] a');
+  expect(await vistas.allTextContents()).toEqual(["Metas", "Deudas", "Fondos"]);
+  await expect(vistas.nth(1)).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Planes");
+
+  // El titular: un mes (o que no hay fecha) y el veredicto en palabras.
+  await expect(planes.locator(".mk-hero .mk-lb")).toContainText("Libre de deudas en");
+  await expect(planes.locator(".mk-big")).toHaveText(/^([A-Z][a-z]{2} \d{4}|Sin fecha)$/);
+  await expect(planes.locator(".mk-vd")).toHaveText(
+    /^(\d+ (mes(es)?|años) antes que pagando solo los mínimos|El mismo plazo que pagando los mínimos|Solo con los mínimos no terminaría nunca|Con lo que hoy se paga, la deuda no baja|No hay deudas registradas)$/,
+  );
+
+  // El «?» explica cómo sale la fecha, en la hoja del mockup, y se cierra con Escape.
+  await planes.getByRole("button", { name: "Cómo se calcula" }).click();
+  const ayuda = page.getByRole("dialog", { name: "Cómo se calcula" });
+  await expect(ayuda).toBeVisible();
+  await expect(ayuda.locator(".mk-note")).toContainText("Supone que las tasas no cambian.");
+  await page.keyboard.press("Escape");
+  await expect(ayuda).toHaveCount(0);
+
+  // El gráfico: dicho con palabras, el trazo dentro de su lienzo y el eje con el fin del plan.
+  const grafico = planes.locator("[data-como-baja]");
+  if ((await grafico.count()) > 0) {
+    expect((await grafico.locator('svg[role="img"]').getAttribute("aria-label")) ?? "").toMatch(
+      /^Saldo total: con tu plan llega a cero en \S+ de \d{4}(; con los mínimos, en \S+ de \d{4})?$/,
+    );
+    const dentro = await grafico.locator(".mk-ch").evaluate((ch) => {
+      const caja = ch.getBoundingClientRect();
+      const linea = ch.querySelector("path.mk-ln")!.getBoundingClientRect();
+      return (
+        linea.left >= caja.left - 2 &&
+        linea.right <= caja.right + 2 &&
+        linea.top >= caja.top - 2 &&
+        linea.bottom <= caja.bottom + 2
+      );
+    });
+    expect(dentro, "el trazo del plan se sale del gráfico").toBe(true);
+    await expect(grafico.locator(".mk-mono .mk-tp")).toHaveCount(1);
+  }
+
+  // Cada deuda: su orden y su tasa, y lo que se paga por mes.
+  const deudas = planes.locator("[data-deuda]");
+  const cuantas = await deudas.count();
+  for (let i = 0; i < cuantas; i++) {
+    await expect(deudas.nth(i).locator(".mk-chip")).toHaveText(
+      new RegExp(`^${i + 1}\\.º · [\\d.,]+ % anual$`),
+    );
+    await expect(deudas.nth(i).locator(".mk-note > span").last()).toHaveText(
+      /^.+ al mes( · sale en \S{3} \d{4})?$/,
+    );
+  }
+  if (cuantas > 0) await expect(deudas.first().locator(".mk-chip")).toHaveClass(/mk-neg/);
+
+  const m = await page.evaluate(() => ({
+    desborde: document.documentElement.scrollWidth - window.innerWidth,
+    ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
+  }));
+  expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
+
+  const r = await new AxeBuilder({ page })
+    .include(".m-shell [data-pantalla-v2]")
+    .withTags(TAGS)
+    .analyze();
+  expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+
+  // Registrar, editar, anotar un pago y la calculadora siguen a un toque: la pantalla anterior.
+  await planes.getByRole("link", { name: "Administrar deudas" }).click();
+  await page.waitForURL(/\/m\/deudas\?administrar=1$/, { timeout: 20_000 });
+  await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
+  await ctx.close();
+});
+
 test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", async ({
   browser,
 }) => {
