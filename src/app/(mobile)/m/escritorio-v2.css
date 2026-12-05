@@ -1,0 +1,237 @@
+/* ============================================================
+   /m v2 en ESCRITORIO (desde 900 px) — armazón de la web v2
+   ============================================================
+   El prototipo aprobado es el artboard `Escritorio-App.dc.html` del lienzo: barra lateral con los
+   cinco núcleos, encabezado de página, vistas en control segmentado y el contenido en columnas.
+   Debajo de 900 px la web ES el móvil, tal cual: por eso todo este archivo vive dentro de
+   `@media (min-width: 900px)` y cuelga de `.m-shell[data-web-v2]`, que solo existe con
+   NEXT_PUBLIC_M_SHELL_V2 y NEXT_PUBLIC_WEB_V2 encendidas. Con cualquiera apagada no aplica ni una
+   declaración (lo comprueba `tests/unit/escritorio-v2.test.ts`).
+
+   Regla de legibilidad (pedido de Memo, 5-dic): en cualquier ancho desde 900 px ningún dato se
+   pierde ni se monta sobre otro. Las cifras grandes se achican con su caja, las columnas se apilan
+   antes de apretarse y la barra lateral queda en íconos por debajo de 1.020 px. */
+
+@media (min-width: 900px) {
+  .m-shell[data-web-v2] {
+    --esc-lateral: 232px;
+    --esc-fondo-lateral: #faf8f3;
+    --esc-linea: rgba(30, 28, 22, 0.1);
+  }
+  /* Solo donde está la barra (las pantallas de la app; el acceso no la lleva). */
+  .m-shell[data-web-v2]:has(.ms2-barra) {
+    padding-left: var(--esc-lateral);
+    box-sizing: border-box;
+  }
+  .m-shell[data-web-v2][data-theme="dark"],
+  .m-shell[data-web-v2]:is([data-theme="dark"] *) {
+    --esc-fondo-lateral: #1b1a14;
+    --esc-linea: rgba(255, 255, 255, 0.08);
+  }
+
+  /* ── La barra de abajo pasa a ser la barra lateral ─────────────────────────────────────── */
+  .m-shell[data-web-v2] .ms2-barra {
+    left: 0;
+    right: auto;
+    top: 0;
+    bottom: 0;
+    width: var(--esc-lateral);
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 122px 14px 18px;
+    border: 0;
+    border-right: 1px solid var(--esc-linea);
+    border-radius: 0;
+    background: var(--esc-fondo-lateral);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .m-shell[data-web-v2] .ms2-barra::before {
+    top: 122px;
+    left: 14px;
+    right: 14px;
+    bottom: auto;
+    width: auto;
+    height: 40px;
+    border-radius: 10px;
+    transform: translateY(calc(var(--ms2-activo, 0) * 44px));
+  }
+  .m-shell[data-web-v2] .ms2-barra .ms2-item {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+  }
+  .m-shell[data-web-v2] .ms2-barra .ms2-item:hover {
+    color: var(--text);
+  }
+  .m-shell[data-web-v2] .ms2-barra .ms2-ico,
+  .m-shell[data-web-v2] .ms2-barra .ms2-cp {
+    width: 19px;
+    height: 19px;
+  }
+  .m-shell[data-web-v2] .ms2-barra .ms2-etq {
+    font-size: 14px;
+  }
+  .m-shell[data-web-v2] .ms2-barra .ms2-marca {
+    display: block;
+    position: absolute;
+    top: 22px;
+    left: 22px;
+  }
+  .m-shell[data-web-v2] .ms2-cuenta {
+    display: flex;
+    left: 14px;
+    bottom: 18px;
+    width: calc(var(--esc-lateral) - 28px);
+    box-sizing: border-box;
+  }
+
+  /* El «+» de registrar va arriba de los núcleos, con su nombre: en escritorio un botón redondo
+     flotando en una esquina es del teléfono. */
+  .m-shell[data-web-v2] .m-fab {
+    top: 66px;
+    left: 14px;
+    right: auto;
+    bottom: auto;
+    width: calc(var(--esc-lateral) - 28px);
+    height: 40px;
+    border-radius: 10px;
+    transform: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .m-shell[data-web-v2] .m-fab::after {
+    content: "Registrar movimiento";
+    font:
+      700 14px var(--font-manrope),
+      sans-serif;
+  }
+
+  /* ── La pantalla: columna central de hasta 1.200 px, en dos columnas ───────────────────── */
+  .m-shell[data-web-v2] .mk-ph:not(.mkv-capa) {
+    width: 100%;
+  }
+  .m-shell[data-web-v2] .mk-sc {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px 40px 72px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+  .m-shell[data-web-v2] .mk-sc > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  /* Las tarjetas van de a dos; la del treemap de gastos, a todo el ancho. */
+  .m-shell[data-web-v2] .mk-sc > .mk-card:not(:has(.mk-tmap)) {
+    grid-column: auto;
+  }
+  /* Los gráficos del mockup son de 318 de ancho y crecen con su tarjeta: el trazo y los puntos
+     no engordan con la escala, y por encima de 640 px el gráfico deja de crecer (centrado). */
+  .m-shell[data-web-v2] .mk-ch,
+  .m-shell[data-web-v2] .mkv-explorable {
+    width: 100%;
+    max-width: 640px;
+    margin-inline: auto;
+  }
+  .m-shell[data-web-v2] .mk-ch svg :is(path, circle) {
+    vector-effect: non-scaling-stroke;
+  }
+  .m-shell[data-web-v2] .mk-ch .mk-dot {
+    r: 3px;
+  }
+  .m-shell[data-web-v2] .mk-hd {
+    align-items: flex-end;
+  }
+  .m-shell[data-web-v2] .mk-h1 {
+    font-size: 28px;
+  }
+  .m-shell[data-web-v2] .mk-hero {
+    padding: 20px 22px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+  /* La cifra grande se achica con su caja: nunca se sale ni se monta sobre la de al lado. */
+  .m-shell[data-web-v2] .mk-hero {
+    container-type: inline-size;
+  }
+  .m-shell[data-web-v2] .mk-big {
+    font-size: clamp(30px, 7cqi, 46px);
+  }
+  .m-shell[data-web-v2] .mk-fd {
+    display: none;
+  }
+
+  /* ── Hojas: en escritorio son un diálogo centrado, no una hoja que sube del borde ─────── */
+  .m-shell[data-web-v2] .mkv-capa .mk-sh {
+    left: calc(50% + var(--esc-lateral) / 2 - 280px);
+    right: auto;
+    width: 560px;
+    bottom: 24px;
+    border-radius: 24px;
+    max-height: calc(100dvh - 48px);
+  }
+}
+
+/* Menos de 1.180 px: todo a una columna antes que apretar dos. */
+@media (min-width: 900px) and (max-width: 1179px) {
+  .m-shell[data-web-v2] .mk-sc > .mk-card:not(:has(.mk-tmap)) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Menos de 1.020 px: la barra lateral queda en íconos. */
+@media (min-width: 900px) and (max-width: 1019px) {
+  .m-shell[data-web-v2] {
+    --esc-lateral: 76px;
+  }
+  .m-shell[data-web-v2] .ms2-barra {
+    padding-left: 12px;
+    padding-right: 12px;
+    align-items: center;
+  }
+  .m-shell[data-web-v2] .ms2-barra::before {
+    left: 12px;
+    right: 12px;
+  }
+  .m-shell[data-web-v2] .ms2-barra .ms2-item {
+    width: 52px;
+    justify-content: center;
+    padding: 0;
+  }
+  .m-shell[data-web-v2] .ms2-barra .ms2-etq,
+  .m-shell[data-web-v2] .ms2-barra .ms2-marca-nombre,
+  .m-shell[data-web-v2] .ms2-cuenta-nombre,
+  .m-shell[data-web-v2] .m-fab::after {
+    display: none;
+  }
+  .m-shell[data-web-v2] .ms2-barra .ms2-marca {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .m-shell[data-web-v2] .ms2-barra .ms2-marca-iso {
+    display: inline-grid;
+    grid-auto-flow: column;
+  }
+  .m-shell[data-web-v2] .m-fab {
+    left: 16px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+  .m-shell[data-web-v2] .mk-sc {
+    padding: 22px 28px 64px;
+  }
+}
