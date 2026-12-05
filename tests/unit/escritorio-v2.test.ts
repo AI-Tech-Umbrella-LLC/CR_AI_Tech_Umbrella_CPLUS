@@ -156,3 +156,17 @@ describe("web v2: Flujo, Cuenta y Asesor en escritorio", () => {
     expect(css).toMatch(/\.mk-cmp \{\s+bottom: calc\(24px \+ var\(--mkv-flota\)/);
   });
 });
+
+describe("web v2: Acceso en escritorio, como el prototipo", () => {
+  const acceso = ".m-shell[data-web-v2] [data-acceso-v2] > .mk-sc";
+  it("dos columnas: la marca y el lema sobre el verde, el formulario centrado", () => {
+    expect(css).toContain(`${acceso} {\n    max-width: none;`);
+    expect(css).toMatch(/grid-template-columns: minmax\(0, 1\.1fr\) minmax\(0, 1fr\);/);
+    expect(css).toMatch(
+      /> \.mk-col:last-child \{\s+grid-column: auto;\s+align-self: center;\s+justify-self: center;/,
+    );
+  });
+  it("en escritorio, solo el nombre: el isotipo no va al lado (regla de marca)", () => {
+    expect(css).toMatch(/> \.mk-col:first-child \.mk-cp \{\s+display: none;/);
+  });
+});
