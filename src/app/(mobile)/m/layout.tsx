@@ -9,7 +9,10 @@ import "./shell-v2-movil.css";
 // El override del anclaje de la barra legal en `/m`. Aparte de `mobile.css` a propósito:
 // es el ajuste de UN componente compartido, no piel móvil.
 import "./legal-movil.css";
-import { mShellV2Enabled } from "@/lib/flags";
+// El armazón de escritorio (desde 900 px). Toda regla cuelga de `.m-shell[data-web-v2]`, que solo
+// existe con la web v2 encendida: con la bandera apagada este archivo no aplica nada.
+import "./escritorio-v2.css";
+import { mShellV2Enabled, webV2Enabled } from "@/lib/flags";
 
 import { MobileIntro } from "./components/mobile-intro";
 import { GUION_DE_PREFERENCIAS } from "./lib/cuenta-v2";
@@ -53,7 +56,7 @@ export default function MobileRootLayout({ children }: { children: React.ReactNo
   // anti-parpadeo del layout raíz antes de pintar, y el shell lo hereda por CSS. Tenerlo
   // aquí obligaba a sincronizar dos atributos y dejaba el portal desincronizado.
   return (
-    <div className="m-shell" data-mobile>
+    <div className="m-shell" data-mobile data-web-v2={webV2Enabled() ? "" : undefined}>
       {/* Shell v2: las dos preferencias del teléfono (Cuenta · «Reducir movimiento» y «Ocultar
           montos al abrir») se aplican antes de pintar, para que no haya un parpadeo. */}
       {mShellV2Enabled() ? (

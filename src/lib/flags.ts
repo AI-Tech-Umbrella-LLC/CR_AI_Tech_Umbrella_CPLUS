@@ -27,3 +27,14 @@ export function navV2Enabled(): boolean {
 export function mShellV2Enabled(): boolean {
   return process.env.NEXT_PUBLIC_M_SHELL_V2 === "1";
 }
+
+/**
+ * Web v2 (rediseño, escritorio): desde 900 px de ancho, las pantallas de `/m` v2 llevan el
+ * armazón de escritorio del prototipo (barra lateral, encabezado, columnas) y las rutas de la web
+ * anterior (`/dashboard`, `/gastos`…) llevan a su pantalla de `/m`. Solo tiene efecto junto con
+ * `mShellV2Enabled`: el escritorio es la misma app que el teléfono, con otro armazón.
+ * Bandera PROPIA: se enciende primero en la vista previa y, en producción, cuando Memo lo decida.
+ */
+export function webV2Enabled(): boolean {
+  return process.env.NEXT_PUBLIC_WEB_V2 === "1" && mShellV2Enabled();
+}
