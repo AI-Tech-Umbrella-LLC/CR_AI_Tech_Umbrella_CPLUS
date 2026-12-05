@@ -252,6 +252,54 @@
     bottom: calc(86px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
   }
 
+  /* ── Acceso (prototipo): a la izquierda la marca y el lema sobre el verde de la marca; a la
+     derecha el formulario, centrado. Solo el nombre: en escritorio, sin el isotipo al lado. ── */
+  .m-shell[data-web-v2] [data-acceso-v2] > .mk-sc {
+    max-width: none;
+    min-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 0;
+    align-items: stretch;
+  }
+  .m-shell[data-web-v2] [data-acceso-v2] > .mk-sc > .mk-col:first-child {
+    grid-column: auto;
+    justify-content: flex-end;
+    padding: 48px;
+    background: radial-gradient(120% 90% at 20% 10%, #4a9d66 0%, #2f7346 45%, #1d4a2d 100%);
+    color: #fff;
+  }
+  .m-shell[data-web-v2] [data-acceso-v2] > .mk-sc > .mk-col:first-child .mk-cp {
+    display: none;
+  }
+  .m-shell[data-web-v2] [data-acceso-v2] > .mk-sc > .mk-col:first-child .mk-cw,
+  .m-shell[data-web-v2] [data-acceso-v2] > .mk-sc > .mk-col:first-child .mk-cw i {
+    color: #fff;
+    font-style: normal;
+  }
+  /* El lema trae su tamaño y ancho en línea (los del teléfono): acá se pisan a propósito. */
+  .m-shell[data-web-v2] [data-acceso-v2] > .mk-sc > .mk-col:first-child .mk-sub {
+    max-width: 440px !important;
+    color: #fff;
+    font:
+      700 30px/1.2 var(--font-sora),
+      sans-serif !important;
+    letter-spacing: -0.02em;
+  }
+  .m-shell[data-web-v2] [data-acceso-v2] > .mk-sc > .mk-col:first-child .mk-cw {
+    font-size: 30px;
+  }
+  .m-shell[data-web-v2] [data-acceso-v2] > .mk-sc > .mk-col:last-child {
+    grid-column: auto;
+    align-self: center;
+    justify-self: center;
+    width: 100%;
+    max-width: 380px;
+    padding: 40px 0;
+  }
+
   /* ── Hojas: en escritorio son un diálogo centrado, no una hoja que sube del borde ─────── */
   .m-shell[data-web-v2] .mkv-capa .mk-sh {
     left: calc(50% + var(--esc-lateral) / 2 - 280px);
@@ -279,6 +327,12 @@
 
 /* Menos de 1.020 px: la barra lateral queda en íconos. */
 @media (min-width: 900px) and (max-width: 1019px) {
+  .m-shell[data-web-v2] [data-acceso-v2] > .mk-sc > .mk-col:first-child {
+    padding: 32px;
+  }
+  .m-shell[data-web-v2] [data-acceso-v2] > .mk-sc > .mk-col:first-child .mk-sub {
+    font-size: 24px !important;
+  }
   .m-shell[data-web-v2] {
     --esc-lateral: 76px;
   }
