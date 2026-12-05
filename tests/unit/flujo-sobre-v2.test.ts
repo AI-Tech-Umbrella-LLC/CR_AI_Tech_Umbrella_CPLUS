@@ -249,3 +249,16 @@ describe("la pantalla es el mockup, y solo con el shell v2", () => {
     expect(datos).not.toMatch(/from "@\/modules\/[a-z-]+"/);
   });
 });
+
+describe("«Cómo se fue llenando» se explora día por día", () => {
+  it("un punto por día del 1 a hoy, con lo acumulado y el sobre", () => {
+    const g = pantalla().grafico!;
+    expect(g.explorar).toHaveLength(18);
+    expect(g.explorar[0]!.texto).toBe("Día 1 · ₡0 de ₡70.000");
+    expect(g.explorar[12]!.texto).toBe("Día 13 · ₡64.500 de ₡70.000");
+    expect(g.explorar[17]!.texto).toBe("Día 18 · ₡78.500 de ₡70.000");
+    // El último cae donde termina el trazo de lo real.
+    expect(g.explorar[17]!.izquierda).toBeCloseTo((g.punto.x / 318) * 100, 1);
+    expect(g.explorar[17]!.arriba).toBeCloseTo((g.punto.y / 120) * 100, 1);
+  });
+});

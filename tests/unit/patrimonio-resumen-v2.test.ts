@@ -312,3 +312,15 @@ describe("la pantalla y su cableado", () => {
     expect(datos).not.toMatch(/from "@\/modules\/[a-z-]+"/);
   });
 });
+
+describe("«Cómo ha crecido» se explora cierre por cierre", () => {
+  it("cada cierre del rango con su mes y su neto, sobre el trazo", () => {
+    for (const r of armar().rangos) {
+      if (!r.grafico) continue;
+      const ultimo = r.grafico.explorar.at(-1)!;
+      expect(ultimo.texto).toMatch(/^\w{3}( \d\d)? · ₡[\d.]+$/);
+      expect(ultimo.izquierda).toBeCloseTo((r.grafico.punto.x / 318) * 100, 1);
+      expect(ultimo.arriba).toBeCloseTo((r.grafico.punto.y / 120) * 100, 1);
+    }
+  });
+});

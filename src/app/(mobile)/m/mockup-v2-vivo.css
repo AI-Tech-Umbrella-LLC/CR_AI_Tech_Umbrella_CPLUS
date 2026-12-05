@@ -769,3 +769,23 @@ html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-am {
   border: 0;
   cursor: pointer;
 }
+
+/* Explorar cualquier gráfico con el dedo (`GraficoExplorableV2`): el `scr` del mockup
+   `Movimiento.dc.html` llevaba cursor y etiqueta; con trazos de dos líneas o de barras hace falta
+   además marcar EN QUÉ punto del trazo se está leyendo. Las barras del mockup (`.mk-vb`) tratan a
+   todo `div` de adentro como columna, así que el cursor y la etiqueta van en una envoltura. */
+.m-shell .mkv-explorable {
+  position: relative;
+  flex: none;
+}
+.m-shell .mkv-punto-explorado {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2.5px solid var(--text);
+  box-sizing: border-box;
+  pointer-events: none;
+}

@@ -11,6 +11,8 @@
  * la de cierres mensuales (`getNetWorthHistory`).
  */
 
+import { mesDeLaEtiqueta, puntoEnLienzo, type PuntoExplorable } from "./explorar-v2";
+
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
 /** El lienzo del gráfico del mockup: 318 × 120, con la cuadrícula en 20, 65 y 110. */
 export const LIENZO_DE_PATRIMONIO = { x0: 6, x1: 312, tope: 20, base: 110 } as const;
@@ -33,6 +35,8 @@ export type RangoDePatrimonio = {
     punto: { x: number; y: number };
     descripcion: string;
     eje: { texto: string; ultimo: boolean }[];
+    /** Cada cierre, para explorarlo con el dedo: «Ago · ₡18.250.000». */
+    explorar: PuntoExplorable[];
   } | null;
 };
 
@@ -117,6 +121,14 @@ function graficoDe(
         : `se mantiene en ${fmt(final.neto)}`
     }`,
     eje: indices.map((i) => ({ texto: rotulo(serie[i]!.mes), ultimo: i === serie.length - 1 })),
+    explorar: serie.map((p, i) =>
+      puntoEnLienzo(
+        p.mes,
+        puntos[i]!.x,
+        puntos[i]!.y,
+        `${mesDeLaEtiqueta(p.mes, conAnio)} · ${fmt(p.neto)}`,
+      ),
+    ),
   };
 }
 

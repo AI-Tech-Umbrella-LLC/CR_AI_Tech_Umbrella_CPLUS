@@ -472,7 +472,8 @@ describe("la pantalla es el mockup, y solo con el shell v2", () => {
       m[1]!.split(/\s+/),
     );
     expect(clases.length).toBeGreaterThan(15);
-    expect(componente).not.toMatch(/className="(?!mk-)/);
+    // `mkv-explorable` es la envoltura viva de las barras explorables (`mockup-v2-vivo.css`).
+    expect(componente).not.toMatch(/className="(?!mkv?-)/);
     expect(componente).not.toContain('"use client"');
     expect(componente).not.toMatch(/recharts|components\/charts/);
   });
@@ -492,5 +493,15 @@ describe("la pantalla es el mockup, y solo con el shell v2", () => {
     expect(datos).toContain("getDefenseFundsReport().catch(() => null)");
     expect(datos).toContain("libreEnCurso: libre?.monto ?? null");
     expect(datos).toContain("fondo: fondos ? fondoDeProgreso(fondos) : null");
+  });
+});
+
+describe("«Cómo cerró cada mes» se explora barra por barra", () => {
+  it("cada barra dice cómo cerró su mes; la del mes en curso, lo libre a hoy", () => {
+    const barras = pantalla().barras;
+    expect(barras).toHaveLength(6);
+    for (const b of barras.slice(0, -1))
+      expect(b.texto).toMatch(/^\w{3} · (cerró .+ (a favor|por encima)|sin movimientos)$/);
+    expect(barras.at(-1)!.texto).toMatch(/^Dic · en curso · .+505\.000 libres$/);
   });
 });

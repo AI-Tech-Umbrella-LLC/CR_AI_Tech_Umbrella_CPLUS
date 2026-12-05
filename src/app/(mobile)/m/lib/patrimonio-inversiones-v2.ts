@@ -12,6 +12,8 @@
  * que guardan las dos cifras.
  */
 
+import { mesDeLaEtiqueta, puntoEnLienzo, type PuntoExplorable } from "./explorar-v2";
+
 /** El lienzo del gráfico del mockup: 318 × 120, con la cuadrícula en 20, 65 y 110. */
 export const LIENZO_DE_INVERSIONES = { x0: 6, x1: 312, tope: 20, base: 110 } as const;
 /** Cuánto aire deja el trazo abajo y arriba, en partes de lo que varía: en el mockup el mínimo
@@ -73,6 +75,8 @@ export type PatrimonioInversionesV2 = {
       aportado: string;
       punto: { x: number; y: number };
       descripcion: string;
+      /** Cada mes, para explorarlo con el dedo: «Jun · ₡5.380.000 · aportado ₡4.850.000». */
+      explorar: PuntoExplorable[];
     } | null;
     nota: string;
   } | null;
@@ -128,6 +132,7 @@ export function cierresDeMes(
 
 function trazoDe(
   serie: EntradaDeInversiones["historia"],
+  fmt: (n: number) => string,
 ): NonNullable<PatrimonioInversionesV2["frenteAAportes"]>["trazo"] {
   if (serie.length < 2) return null;
   const { x0, x1, tope, base } = LIENZO_DE_INVERSIONES;
@@ -151,6 +156,14 @@ function trazoDe(
   return {
     valor,
     area: `${valor}L${punto.x} ${base}L${x(0)} ${base}Z`,
+    explorar: serie.map((p, i) =>
+      puntoEnLienzo(
+        p.mes,
+        x(i),
+        y(p.valor),
+        `${mesDeLaEtiqueta(p.mes, serie[0]!.mes.slice(0, 4) !== p.mes.slice(0, 4))} · ${fmt(p.valor)} · aportado ${fmt(p.aportado)}`,
+      ),
+    ),
     aportado: camino((p) => p.aportado),
     punto,
     descripcion: `${EN_PALABRAS[serie.length - 2]} meses: el valor termina ${
@@ -202,7 +215,7 @@ export function patrimonioInversionesV2(
   }
 
   // ── Valor frente a aportes ──────────────────────────────────────────────────────────────
-  const trazo = trazoDe(e.historia.slice(-MESES_A_LA_VISTA));
+  const trazo = trazoDe(e.historia.slice(-MESES_A_LA_VISTA), fmt);
   const nota = !trazo
     ? "Todavía no hay historia para dibujar: las dos líneas aparecen con el segundo mes de registro."
     : ganancia > 0
