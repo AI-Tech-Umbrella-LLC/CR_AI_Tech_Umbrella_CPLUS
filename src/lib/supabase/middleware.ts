@@ -4,6 +4,8 @@ import type { Database } from "@/lib/supabase/database.types";
 import { readEffectivePlan } from "@/lib/auth/effective-plan";
 import { isValidReferralCode, normalizeReferralCode } from "@/lib/referrals/code";
 import { REFERRAL_COOKIE, referralCookieOptions } from "@/lib/referrals/cookie";
+import { webV2Enabled } from "@/lib/flags";
+import { destinoWebV2 } from "@/lib/routing/ruta-web-a-movil";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -183,6 +185,20 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       const redirect = request.nextUrl.clone();
       redirect.pathname = "/empezar";
       redirect.search = "?reanudar=1";
+      return NextResponse.redirect(redirect);
+    }
+  }
+
+  // ── Web v2 (rediseño de escritorio, bajo bandera) ───────────────────────────
+  // Las rutas de la web anterior llevan a su pantalla de `/m`, que desde 900 px se ve con el
+  // armazón de escritorio. Solo con sesión: sin ella, el muro de arriba ya mandó a /login.
+  if (user && webV2Enabled()) {
+    const destino = destinoWebV2(pathname, request.nextUrl.search);
+    if (destino) {
+      const redirect = request.nextUrl.clone();
+      const [ruta, consulta = ""] = destino.split("?");
+      redirect.pathname = ruta!;
+      redirect.search = consulta ? `?${consulta}` : "";
       return NextResponse.redirect(redirect);
     }
   }
