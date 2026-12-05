@@ -1,0 +1,38 @@
+/**
+ * De una ruta de la web anterior (escritorio) a su pantalla de `/m`. Puro y sin dependencias:
+ * lo leen el borde (`middleware`, para la web v2) y `rutas-web-a-mobile.ts` (las acciones que
+ * devuelven rutas web, en la app). Una sola tabla.
+ *
+ * Cuidado con los dos «patrimonio», que no son el mismo lugar:
+ *  · web `/patrimonio` = portafolio de inversiones → `/m/inversiones`.
+ *  · web `/mi-rich-life` = patrimonio neto        → `/m/patrimonio`.
+ */
+export const RUTA_WEB_A_MOBILE: Record<string, string> = {
+  "/deudas": "/m/deudas",
+  "/patrimonio": "/m/inversiones",
+  "/patrimonio/proteccion": "/m/proteccion",
+  "/patrimonio/indicadores": "/m/indicadores",
+  // Los dos usos de `/control-financiero` en el motor son sobre METAS (pausar o bajar
+  // el aporte de un objetivo), igual que el insight `meta_estancada`. El «fondo de paz»
+  // no cae acá: sale por `/patrimonio/proteccion`.
+  "/control-financiero": "/m/metas",
+  "/gastos": "/m/gastos",
+  "/ingresos": "/m/ingresos",
+  "/transacciones": "/m/transacciones",
+  "/mi-base-financiera": "/m/mi-base-financiera",
+  "/mi-rich-life": "/m/patrimonio",
+  "/mi-perfil-financiero": "/m/mi-perfil-financiero",
+  "/dashboard": "/m",
+  "/configuracion": "/m/perfil",
+};
+
+/**
+ * Con la web v2 encendida, a dónde lleva una ruta de la web anterior; `null` si no se toca
+ * (las públicas, `/suscripcion`, `/empezar`, lo que no tiene pantalla en `/m`). Conserva la
+ * consulta: `/gastos?mes=2026-11` → `/m/gastos?mes=2026-11`.
+ */
+export function destinoWebV2(pathname: string, search = ""): string | null {
+  const limpio = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const destino = RUTA_WEB_A_MOBILE[limpio];
+  return destino ? `${destino}${search}` : null;
+}

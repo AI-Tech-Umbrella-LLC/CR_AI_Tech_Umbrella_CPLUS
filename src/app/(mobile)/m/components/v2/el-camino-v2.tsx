@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import type { PatrimonioLibertadV2 } from "../../lib/patrimonio-libertad-v2";
 import { AyudaV2 } from "./ayuda-v2";
+import { GraficoExplorableV2 } from "./grafico-explorable-v2";
 
 const CLASE_DE_LLEGADA = { info: "mk-vd mk-info", pos: "mk-vd mk-pos", warn: "mk-vd mk-warn" };
 const CLASE_DE_CHIP = { neu: "mk-chip mk-neu", pos: "mk-chip mk-pos" };
@@ -49,7 +50,12 @@ export function ElCaminoV2({ vm }: { vm: PatrimonioLibertadV2 }) {
               <span className="mk-tag mk-info">Proyección</span>
             </div>
           </div>
-          <div className="mk-ch">
+          <GraficoExplorableV2
+            className="mk-ch"
+            nombre="libertad"
+            puntos={e?.explorar ?? []}
+            key={elegido}
+          >
             <svg viewBox="0 0 318 120" role="img" aria-label={c.descripcion}>
               <path className="mk-gr" d="M0 110H318" />
               <path
@@ -84,7 +90,7 @@ export function ElCaminoV2({ vm }: { vm: PatrimonioLibertadV2 }) {
             <span className="mk-mono" style={{ position: "absolute", left: 0, top: 4 }}>
               {c.objetivo}
             </span>
-          </div>
+          </GraficoExplorableV2>
           <div className="mk-r mk-sp mk-mono">
             {c.eje.map((anio) => (
               <span key={anio}>{anio}</span>

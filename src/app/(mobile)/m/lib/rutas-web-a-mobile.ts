@@ -12,31 +12,9 @@
  */
 import { logger } from "@/lib/logger";
 
-/**
- * Cuidado con los dos «patrimonio», que no son el mismo lugar:
- *  · web `/patrimonio` = portafolio de inversiones → `/m/inversiones`.
- *  · web `/mi-rich-life` = patrimonio neto        → `/m/patrimonio`.
- * Todas las acciones que hoy apuntan a `/patrimonio` hablan de la cartera
- * (distribución, precio de un aporte, dividendo, alerta de precio), no del patrimonio neto.
- */
-export const RUTA_WEB_A_MOBILE: Record<string, string> = {
-  "/deudas": "/m/deudas",
-  "/patrimonio": "/m/inversiones",
-  "/patrimonio/proteccion": "/m/proteccion",
-  "/patrimonio/indicadores": "/m/indicadores",
-  // Los dos usos de `/control-financiero` en el motor son sobre METAS (pausar o bajar
-  // el aporte de un objetivo), igual que el insight `meta_estancada`. El «fondo de paz»
-  // no cae acá: sale por `/patrimonio/proteccion`.
-  "/control-financiero": "/m/metas",
-  "/gastos": "/m/gastos",
-  "/ingresos": "/m/ingresos",
-  "/transacciones": "/m/transacciones",
-  "/mi-base-financiera": "/m/mi-base-financiera",
-  "/mi-rich-life": "/m/patrimonio",
-  "/mi-perfil-financiero": "/m/mi-perfil-financiero",
-  "/dashboard": "/m",
-  "/configuracion": "/m/perfil",
-};
+import { RUTA_WEB_A_MOBILE } from "@/lib/routing/ruta-web-a-movil";
+
+export { RUTA_WEB_A_MOBILE };
 
 /** Una ruta desconocida se avisa UNA vez: en una lista de acciones se repetiría por fila. */
 const yaAvisadas = new Set<string>();

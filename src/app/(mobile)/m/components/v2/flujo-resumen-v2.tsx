@@ -4,6 +4,8 @@ import type { FlujoResumenV2 as FlujoResumenVM, SelectorDeMes } from "../../lib/
 import { CifraGrandeV2, IconoV2, PantallaV2 } from "./pantalla-v2";
 import { SelectorDeMesV2 } from "./selector-de-mes-v2";
 import { vistasDe } from "./vistas-v2";
+import { puntosDeBarras } from "../../lib/explorar-v2";
+import { GraficoExplorableV2 } from "./grafico-explorable-v2";
 
 const CLASE_DE_VEREDICTO = { pos: "mk-pos", neg: "mk-neg", neutro: "mk-info" } as const;
 
@@ -95,26 +97,38 @@ export function FlujoResumenV2({
             </span>
           </div>
         </div>
-        <div className="mk-vb" style={{ height: 84 }} role="img" aria-label={vm.descripcion}>
-          {vm.meses.map((m) => (
-            <div key={m.mes}>
-              <i
-                style={{
-                  height: `${m.entra}%`,
-                  background: "var(--accent)",
-                  opacity: m.enCurso ? 0.5 : undefined,
-                }}
-              />
-              <i
-                style={{
-                  height: `${m.sale}%`,
-                  background: "var(--c2)",
-                  opacity: m.enCurso ? 0.5 : undefined,
-                }}
-              />
-            </div>
-          ))}
-        </div>
+        <GraficoExplorableV2
+          className="mkv-explorable"
+          nombre="seis-meses"
+          puntos={puntosDeBarras(
+            vm.meses.map((m) => ({
+              clave: m.mes,
+              alto: Math.max(m.entra, m.sale),
+              texto: m.texto,
+            })),
+          )}
+        >
+          <div className="mk-vb" style={{ height: 84 }} role="img" aria-label={vm.descripcion}>
+            {vm.meses.map((m) => (
+              <div key={m.mes}>
+                <i
+                  style={{
+                    height: `${m.entra}%`,
+                    background: "var(--accent)",
+                    opacity: m.enCurso ? 0.5 : undefined,
+                  }}
+                />
+                <i
+                  style={{
+                    height: `${m.sale}%`,
+                    background: "var(--c2)",
+                    opacity: m.enCurso ? 0.5 : undefined,
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        </GraficoExplorableV2>
         <div
           className="mk-mono mk-c"
           style={{ display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: 12 }}

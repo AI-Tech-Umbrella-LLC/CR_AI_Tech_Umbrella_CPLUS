@@ -8,6 +8,8 @@
  * Nada se decide de nuevo: el presupuesto y lo gastado son los del frasco, lo inusual es lo que ya
  * detecta `detectarAnomaliasDeGasto`, y los comercios son los de `agregarComercios`.
  */
+
+import { puntoEnLienzo, type PuntoExplorable } from "./explorar-v2";
 import { ejeDelRitmo } from "./hoy-panel-v2";
 
 /** El lienzo del gráfico del mockup: 318 × 120, con la base en 110 y el límite del sobre en 30. */
@@ -56,6 +58,8 @@ export type FlujoSobreV2 = {
     ideal: string | null;
     descripcion: string;
     eje: { texto: string; hoy: boolean }[];
+    /** Cada día del 1 a hoy, para explorarlo con el dedo: «Día 13 · ₡60.500 de ₡70.000». */
+    explorar: PuntoExplorable[];
   } | null;
   /** Lo inusual del mes en este sobre, en una frase; `null` si no hubo. */
   inusual: string | null;
@@ -134,6 +138,21 @@ export function flujoSobreV2(
     }
     const linea = puntos.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join("");
     const ultimo = puntos[puntos.length - 1]!;
+    const explorar: PuntoExplorable[] = [];
+    let llevado = 0;
+    for (let dia = 1; dia <= e.hoy; dia++) {
+      llevado += porDia.get(dia) ?? 0;
+      explorar.push(
+        puntoEnLienzo(
+          String(dia),
+          x(dia),
+          y(llevado),
+          conPresupuesto
+            ? `Día ${dia} · ${fmt(llevado)} de ${fmt(e.presupuesto)}`
+            : `Día ${dia} · ${fmt(llevado)}`,
+        ),
+      );
+    }
     grafico = {
       linea,
       area: `${linea}L${ultimo.x} ${base}L${puntos[0]!.x} ${base}Z`,
@@ -146,6 +165,7 @@ export function flujoSobreV2(
           ? `Gasto acumulado del sobre: cruzó su límite el día ${cruzo}`
           : `Gasto acumulado del sobre: lleva ${fmt(total)} de ${fmt(e.presupuesto)} al día ${e.hoy}`,
       eje: ejeDelRitmo(e.hoy, e.diasDelMes),
+      explorar,
     };
   }
 

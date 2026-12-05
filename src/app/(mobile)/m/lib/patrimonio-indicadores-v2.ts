@@ -10,6 +10,8 @@
  * BCCR; las deudas atadas a la tasa básica, las del resumen de deudas.
  */
 
+import { diaDeLaEtiqueta, puntoEnLienzo, type PuntoExplorable } from "./explorar-v2";
+
 /** El lienzo del gráfico del mockup: 318 × 90, con la cuadrícula en 10, 45 y 80. El trazo del
  * mockup se mueve entre 26 y 55: esa es la franja que ocupa acá, del máximo al mínimo. */
 export const LIENZO_DE_INDICADORES = { x0: 6, x1: 312, tope: 26, base: 55 } as const;
@@ -28,7 +30,13 @@ export type RangoDelDolar = {
   /** «Últimos 30 días». */
   titulo: string;
   /** El trazo de ese rango; `null` si no hay al menos dos datos que unir. */
-  trazo: { linea: string; punto: { x: number; y: number }; descripcion: string } | null;
+  trazo: {
+    linea: string;
+    punto: { x: number; y: number };
+    descripcion: string;
+    /** Cada dato, para explorarlo con el dedo: «12 dic · ₡512,34». */
+    explorar: PuntoExplorable[];
+  } | null;
 };
 
 export type PatrimonioIndicadoresV2 = {
@@ -85,6 +93,15 @@ function trazoDe(
   return {
     linea: puntos.map((p, i) => `${i === 0 ? "M" : "L"}${x(p)} ${y(p.valor)}`).join(""),
     punto: { x: x(ultimo), y: y(ultimo.valor) },
+    explorar: puntos.map((p) =>
+      puntoEnLienzo(
+        p.fecha,
+        x(p),
+        y(p.valor),
+        `${diaDeLaEtiqueta(p.fecha)}${dias > 330 ? ` ${p.fecha.slice(2, 4)}` : ""} · ₡${fmt2(p.valor)}`,
+        { ancho: 318, alto: 90 },
+      ),
+    ),
     descripcion:
       ultimo.valor === primero.valor
         ? `Serie del tipo de cambio de venta: se mantiene en ₡${fmt2(ultimo.valor)}`

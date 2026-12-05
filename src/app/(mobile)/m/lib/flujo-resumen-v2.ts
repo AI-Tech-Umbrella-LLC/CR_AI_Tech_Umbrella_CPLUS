@@ -116,6 +116,8 @@ export type MesDelResumen = {
   sale: number;
   /** El mes en curso va atenuado: todavía no cerró. */
   enCurso: boolean;
+  /** Lo que dice la etiqueta al explorar el mes con el dedo: «Ago · entra ₡1.920.000 · sale ₡1.380.000». */
+  texto: string;
 };
 
 export type CompromisoDelResumen = {
@@ -238,6 +240,7 @@ export function flujoResumenV2(
       entra: alto(c.entra),
       sale: alto(c.sale),
       enCurso: c.enCurso,
+      texto: `${corto(c.mes)} · entra ${fmt(c.entra)} · sale ${fmt(c.sale)}`,
     })),
     descripcion:
       `Ingresos y gastos de ${largo(columnas[0]!.mes)} a ${largo(e.mes)}. ` +

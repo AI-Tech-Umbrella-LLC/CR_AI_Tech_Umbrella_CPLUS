@@ -1,0 +1,112 @@
+import { readFileSync } from "node:fs";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { webV2Enabled } from "@/lib/flags";
+import { destinoWebV2, RUTA_WEB_A_MOBILE } from "@/lib/routing/ruta-web-a-movil";
+
+const leer = (ruta: string) => readFileSync(ruta, "utf8");
+const css = leer("src/app/(mobile)/m/escritorio-v2.css");
+
+describe("web v2: la bandera", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("solo se enciende junto con el shell móvil v2, y estricta a «1»", () => {
+    for (const [web, shell, esperado] of [
+      ["1", "1", true],
+      ["1", "", false],
+      ["", "1", false],
+      ["true", "1", false],
+      ["0", "1", false],
+    ] as const) {
+      vi.stubEnv("NEXT_PUBLIC_WEB_V2", web);
+      vi.stubEnv("NEXT_PUBLIC_M_SHELL_V2", shell);
+      expect(webV2Enabled()).toBe(esperado);
+    }
+  });
+});
+
+describe("web v2: las rutas de la web anterior llevan a su pantalla de /m", () => {
+  it("cada ruta, con su consulta y sin importar la barra final", () => {
+    expect(destinoWebV2("/dashboard")).toBe("/m");
+    expect(destinoWebV2("/gastos", "?mes=2026-11")).toBe("/m/gastos?mes=2026-11");
+    expect(destinoWebV2("/mi-rich-life/")).toBe("/m/patrimonio");
+    expect(destinoWebV2("/patrimonio")).toBe("/m/inversiones");
+  });
+
+  it("lo que no tiene pantalla en /m no se toca: cobrar, suscribirse, lo público", () => {
+    for (const r of [
+      "/",
+      "/empezar",
+      "/suscripcion",
+      "/login",
+      "/faqs",
+      "/m",
+      "/m/gastos",
+      "/api/x",
+    ])
+      expect(destinoWebV2(r)).toBeNull();
+    for (const destino of Object.values(RUTA_WEB_A_MOBILE)) expect(destino).toMatch(/^\/m(\/|$)/);
+  });
+
+  it("el borde redirige solo con sesión y con la bandera, después del muro del plan", () => {
+    const mw = leer("src/lib/supabase/middleware.ts");
+    expect(mw).toMatch(
+      /if \(user && webV2Enabled\(\)\) \{\s+const destino = destinoWebV2\(pathname, request\.nextUrl\.search\);/,
+    );
+    expect(mw.indexOf("webV2Enabled()")).toBeGreaterThan(mw.indexOf('plan === "ninguno"'));
+    // Una sola tabla: la de las acciones la importa.
+    expect(leer("src/app/(mobile)/m/lib/rutas-web-a-mobile.ts")).toContain(
+      'import { RUTA_WEB_A_MOBILE } from "@/lib/routing/ruta-web-a-movil";',
+    );
+  });
+});
+
+describe("web v2: el armazón de escritorio no toca el teléfono", () => {
+  it("todo vive desde 900 px y cuelga de `.m-shell[data-web-v2]`", () => {
+    const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    // Nada fuera de un @media con min-width: 900px.
+    const bloques = [...sinComentarios.matchAll(/@media ([^{]+)\{/g)].map((m) => m[1]!.trim());
+    expect(bloques.length).toBeGreaterThan(0);
+    for (const b of bloques) expect(b).toContain("(min-width: 900px)");
+    const fuera = sinComentarios.replace(/@media[^{]+\{(?:[^{}]|\{[^{}]*\})*\}/g, "").trim();
+    expect(fuera).toBe("");
+    // Cada selector cuelga del atributo de la bandera.
+    const selectores = [...sinComentarios.matchAll(/([^{}]+)\{[^{}]*\}/g)]
+      .map((m) => m[1]!.trim())
+      .filter((s) => !s.startsWith("@"));
+    expect(selectores.length).toBeGreaterThan(20);
+    for (const lista of selectores)
+      // Comas de primer nivel: las de adentro de `:has(…)` no separan selectores.
+      for (const sel of lista.split(/,(?![^(]*\))/).map((x) => x.trim()))
+        expect(sel, `selector fuera de la bandera: «${sel}»`).toMatch(/^\.m-shell\[data-web-v2\]/);
+  });
+
+  it("el atributo solo existe con la web v2 encendida, y la hoja se carga en /m", () => {
+    const layout = leer("src/app/(mobile)/m/layout.tsx");
+    expect(layout).toContain('data-web-v2={webV2Enabled() ? "" : undefined}');
+    expect(layout).toContain('import "./escritorio-v2.css";');
+  });
+
+  it("ningún dato se pierde: la cifra grande se achica con su caja y las columnas se apilan", () => {
+    expect(css).toMatch(/\.mk-hero \{\s+container-type: inline-size;/);
+    expect(css).toMatch(/\.mk-big \{\s+font-size: clamp\(30px, 7cqi, 46px\);/);
+    expect(css).toContain("@media (min-width: 900px) and (max-width: 1179px)");
+    expect(css).toContain("@media (min-width: 900px) and (max-width: 1019px)");
+  });
+
+  it("la barra lleva la marca (solo letras) y la cuenta, que en el teléfono no se muestran", () => {
+    const barra = leer("src/app/(mobile)/m/components/barra-inferior-movil.tsx");
+    expect(barra).toContain('className="ms2-marca"');
+    expect(barra).toContain('href="/m/perfil" className="ms2-cuenta"');
+    const movil = leer("src/app/(mobile)/m/shell-v2-movil.css");
+    expect(movil).toMatch(
+      /\.m-shell \.ms2-barra \.ms2-marca,\s+\.m-shell \.ms2-barra \.ms2-cuenta,\s+\.m-shell \.ms2-barra \.ms2-marca-iso \{\s+display: none;/,
+    );
+    // El nombre y el isotipo nunca a la vez (regla de marca): el isotipo solo en la barra de íconos.
+    expect(css).toMatch(
+      /max-width: 1019px\)[\s\S]*\.ms2-marca-nombre[\s\S]*display: none;[\s\S]*\.ms2-marca-iso \{\s+display: inline-grid;/,
+    );
+    expect(movil).toMatch(/\.ms2-marca \{[^}]*font-style: normal;/);
+  });
+});

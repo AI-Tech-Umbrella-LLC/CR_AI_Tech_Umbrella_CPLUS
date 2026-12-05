@@ -11,6 +11,8 @@
  * el asesor (`yearsToFreedom`). Acá solo se dibuja el camino con esos años.
  */
 
+import { puntoEnLienzo, type PuntoExplorable } from "./explorar-v2";
+
 /** El lienzo del gráfico del mockup: 318 × 120, con el objetivo en 24 y el cero en 110. */
 export const LIENZO_DE_LIBERTAD = { x0: 6, x1: 312, objetivo: 24, base: 110 } as const;
 /** Cuánto eje sobra después del año de llegada, y cada cuántos años cae un rótulo: como el mockup. */
@@ -32,6 +34,8 @@ export type EscenarioDeLibertad = {
   proyeccion: string | null;
   /** Dónde cae el punto de llegada sobre la línea del objetivo; `null` si no hay llegada. */
   llegada: number | null;
+  /** El dato real, hoy y cada año de la proyección, para explorarlo con el dedo. */
+  explorar: PuntoExplorable[];
 };
 
 export type PatrimonioLibertadV2 = {
@@ -187,6 +191,17 @@ export function patrimonioLibertadV2(
 
     // El camino: el capital al final de cada año, con el rendimiento supuesto y ese aporte.
     let proyeccion: string | null = null;
+    const explorar: PuntoExplorable[] = [
+      ...historia.map((h, k) =>
+        puntoEnLienzo(
+          `r${k}`,
+          x(h.cuando),
+          y(h.capital),
+          `${Math.floor(h.cuando)} · ${fmtCorto(h.capital)} · dato real`,
+        ),
+      ),
+      puntoEnLienzo("hoy", aqui.x, aqui.y, `Hoy · ${fmtCorto(capital)}`),
+    ];
     if (!yaLlego && llega !== null && s.anios !== null) {
       const puntos = [`M${aqui.x} ${aqui.y}`];
       for (let k = 1; k < s.anios; k += 1) {
@@ -196,8 +211,19 @@ export function patrimonioLibertadV2(
             ? capital * crecio + (s.aporte * (crecio - 1)) / tasaMensual
             : capital + s.aporte * 12 * k;
         puntos.push(`L${x(hoy + k)} ${y(cap)}`);
+        explorar.push(
+          puntoEnLienzo(`p${k}`, x(hoy + k), y(cap), `${Math.floor(hoy + k)} · ${fmtCorto(cap)}`),
+        );
       }
       puntos.push(`L${x(llega)} ${yObjetivo}`);
+      explorar.push(
+        puntoEnLienzo(
+          "llega",
+          x(llega),
+          yObjetivo,
+          `${Math.floor(llega)} · llegás · ${fmtCorto(e.objetivo)}`,
+        ),
+      );
       proyeccion = puntos.join("");
     }
 
@@ -207,6 +233,7 @@ export function patrimonioLibertadV2(
       chip,
       proyeccion,
       llegada: yaLlego || llega === null ? null : x(llega),
+      explorar,
     };
   });
 

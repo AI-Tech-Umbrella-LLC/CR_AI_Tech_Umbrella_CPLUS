@@ -4,6 +4,7 @@ import type { PlanesDeudasDatos } from "../../lib/planes-deudas-datos";
 import { AyudaV2 } from "./ayuda-v2";
 import { IconoV2, PantallaV2 } from "./pantalla-v2";
 import { vistasDe } from "./vistas-v2";
+import { GraficoExplorableV2 } from "./grafico-explorable-v2";
 
 const CLASE_DE_VEREDICTO = { pos: "mk-pos", info: "mk-info", aviso: "mk-warn" } as const;
 
@@ -67,7 +68,7 @@ export function PlanesDeudasV2({
               ) : null}
             </div>
           </div>
-          <div className="mk-ch">
+          <GraficoExplorableV2 className="mk-ch" nombre="deudas" puntos={g.explorar}>
             <svg viewBox="0 0 318 120" role="img" aria-label={g.descripcion}>
               <path className="mk-gr" d="M0 14H318M0 62H318M0 110H318" />
               {g.minimos ? <path className="mk-ld" d={g.minimos} /> : null}
@@ -81,7 +82,7 @@ export function PlanesDeudasV2({
                 ))}
               </svg>
             </div>
-          </div>
+          </GraficoExplorableV2>
           <div className="mk-r mk-sp mk-mono">
             {g.eje.map((d) => (
               <span key={d.texto} className={d.fin ? "mk-tp" : undefined}>

@@ -222,3 +222,40 @@
 .m-shell:has(.ms2-barra) .m-scroll {
   padding-bottom: calc(22px + 62px + 16px + env(safe-area-inset-bottom));
 }
+
+/* Lo que la barra lleva solo en escritorio (la marca y la cuenta): en el teléfono no se muestra.
+   `escritorio-v2.css` lo enciende desde 900 px con la web v2. */
+.m-shell .ms2-barra .ms2-marca,
+.m-shell .ms2-barra .ms2-cuenta,
+.m-shell .ms2-barra .ms2-marca-iso {
+  display: none;
+}
+.m-shell .ms2-barra .ms2-marca {
+  font:
+    700 20px var(--font-sora),
+    sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-style: normal;
+  white-space: nowrap;
+}
+.m-shell .ms2-barra .ms2-marca i {
+  font-style: normal;
+  color: #378451;
+}
+.m-shell .ms2-barra .ms2-marca-iso {
+  place-items: center;
+}
+.m-shell .ms2-barra .ms2-cuenta {
+  margin-top: auto;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px;
+  border-top: 1px solid rgba(30, 28, 22, 0.1);
+  color: var(--text-muted);
+  text-decoration: none;
+  font:
+    600 13.5px var(--font-manrope),
+    sans-serif;
+}

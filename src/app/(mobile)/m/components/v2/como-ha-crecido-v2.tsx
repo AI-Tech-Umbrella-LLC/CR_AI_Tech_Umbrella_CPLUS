@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import type { RangoDePatrimonio } from "../../lib/patrimonio-resumen-v2";
+import { GraficoExplorableV2 } from "./grafico-explorable-v2";
 
 /**
  * «Cómo ha crecido»: la tarjeta del mockup con sus tres rangos (6 M · 1 A · Todo). De cliente solo
@@ -42,7 +43,12 @@ export function ComoHaCrecidoV2({
       </div>
       {g ? (
         <>
-          <div className="mk-ch">
+          <GraficoExplorableV2
+            className="mk-ch"
+            nombre="patrimonio"
+            puntos={g.explorar}
+            key={elegido}
+          >
             <svg viewBox="0 0 318 120" role="img" aria-label={g.descripcion}>
               <path className="mk-gr" d="M0 20H318M0 65H318M0 110H318" />
             </svg>
@@ -54,7 +60,7 @@ export function ComoHaCrecidoV2({
                 <circle className="mk-dot" cx={g.punto.x} cy={g.punto.y} r="5" />
               </svg>
             </div>
-          </div>
+          </GraficoExplorableV2>
           <div className="mk-r mk-sp mk-mono">
             {g.eje.map((d) => (
               <span key={d.texto} className={d.ultimo ? "mk-tp" : undefined}>
