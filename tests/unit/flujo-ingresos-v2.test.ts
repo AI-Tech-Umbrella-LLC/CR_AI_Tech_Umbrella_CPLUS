@@ -283,7 +283,8 @@ describe("la pantalla es el mockup, y solo con el shell v2", () => {
   const datos = leer("src/app/(mobile)/m/lib/flujo-ingresos-datos.ts");
 
   it("toda clase es del mockup portado (`mk-`), y es de servidor sin librería de gráficos", () => {
-    expect(componente).not.toMatch(/className="(?!mk-)/);
+    // `mkv-explorable` es la envoltura viva de las barras explorables (`mockup-v2-vivo.css`).
+    expect(componente).not.toMatch(/className="(?!mkv?-)/);
     expect(componente).not.toMatch(/: "(?!mk-)[a-z-]+ ?[a-z-]*",?\n/);
     expect(componente).not.toContain('"use client"');
     expect(componente).not.toMatch(/recharts|components\/charts/);

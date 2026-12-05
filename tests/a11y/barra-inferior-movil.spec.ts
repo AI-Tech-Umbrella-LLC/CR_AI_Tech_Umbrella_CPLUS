@@ -2399,3 +2399,56 @@ test("axe con la barra montada: 0 critical y ninguna regla dentro de la barra", 
     await ctx.close();
   }
 });
+
+test("Todo gráfico que cuenta algo en el tiempo se explora con el dedo", async ({ browser }) => {
+  // La cuenta de CI es mínima: un gráfico sin historia no se dibuja. Se recorre cada pantalla y se
+  // explora lo que haya; al menos uno tiene que existir para que la prueba diga algo.
+  const rutas = [
+    "/m/mis-acciones?tab=progreso",
+    "/m/mi-base-financiera",
+    "/m/ingresos",
+    "/m/deudas",
+    "/m/patrimonio",
+    "/m/inversiones",
+    "/m/libertad",
+    "/m/indicadores",
+  ];
+  let explorados = 0;
+  for (const ruta of rutas) {
+    const { ctx, page } = await abrir(browser, ruta);
+    const pantalla = page.locator(".m-shell [data-pantalla-v2]");
+    await pantalla.first().waitFor({ state: "visible", timeout: 30_000 });
+    const graficos = pantalla.locator("[data-explorable]");
+    for (let i = 0; i < (await graficos.count()); i++) {
+      const g = graficos.nth(i);
+      await g.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      const caja = (await g.boundingBox())!;
+      const etiqueta = g.locator(".mk-tip");
+      // Es de cliente: hasta que hidrata, pasar por encima no hace nada. Se insiste.
+      await expect(async () => {
+        await page.mouse.move(caja.x + caja.width / 2, caja.y - 80);
+        await page.mouse.move(caja.x + caja.width * 0.98, caja.y + caja.height / 2);
+        await expect(etiqueta).toHaveText(/\S+ · \S+/, { timeout: 1_000 });
+      }).toPass({ timeout: 20_000 });
+      await expect(g.locator(".mk-cx")).toHaveCount(1);
+      // La etiqueta no se sale de la pantalla ni la ensancha.
+      const m = await etiqueta.evaluate((t) => {
+        const r = t.getBoundingClientRect();
+        return {
+          izq: r.left,
+          der: r.right,
+          sobra: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+      expect(m.izq).toBeGreaterThanOrEqual(0);
+      expect(m.der).toBeLessThanOrEqual(ANCHO.width);
+      expect(m.sobra).toBeLessThanOrEqual(0);
+      // Al salir, se va.
+      await page.mouse.move(caja.x + caja.width / 2, caja.y - 80);
+      await expect(etiqueta).toHaveCount(0);
+      explorados++;
+    }
+    await ctx.close();
+  }
+  test.skip(explorados === 0, "la cuenta de CI no tiene historia que dibujar");
+});

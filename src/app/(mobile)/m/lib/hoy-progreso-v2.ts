@@ -181,6 +181,8 @@ export type BarraDeProgreso = {
   enContra: boolean;
   /** El mes en curso: va atenuado, todavía no cerró. */
   enCurso: boolean;
+  /** Lo que dice la etiqueta al explorar la barra con el dedo: «Jul · cerró ₡175.000 a favor». */
+  texto: string;
 };
 
 export type FilaDeProgreso = {
@@ -282,6 +284,12 @@ export function hoyProgresoV2(entrada: {
             : Math.max(ALTO_MINIMO, Math.round((Math.abs(v) / tope) * 100)),
       enContra: v !== null && v < 0,
       enCurso: mes === enCurso,
+      texto:
+        v === null
+          ? `${mesCorto(mes)} · sin movimientos`
+          : mes === enCurso
+            ? `${mesCorto(mes)} · en curso · ${formatMoney(Math.abs(v), entrada.moneda, 0)} ${v < 0 ? "por encima" : "libres"}`
+            : `${mesCorto(mes)} · cerró ${formatMoney(Math.abs(v), entrada.moneda, 0)} ${v < 0 ? "por encima" : "a favor"}`,
     };
   });
 

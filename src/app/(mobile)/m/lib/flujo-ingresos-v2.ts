@@ -50,6 +50,21 @@ export function diaYMes(fecha: string): string {
   return `${Number(fecha.slice(8, 10))} ${MES_CORTO[indice(fecha)]!}`;
 }
 
+const MES_CORTO_DE_LA_ETIQUETA = [
+  "Ene",
+  "Feb",
+  "Mar",
+  "Abr",
+  "May",
+  "Jun",
+  "Jul",
+  "Ago",
+  "Set",
+  "Oct",
+  "Nov",
+  "Dic",
+];
+
 export type FuenteDeEntrada = {
   clave: string;
   nombre: string;
@@ -99,7 +114,13 @@ export type FlujoIngresosV2 = {
   filas: FilaDeIngreso[];
   estabilidad: { texto: string; tono: "pos" | "warn" | "neu" };
   /** Seis columnas; el alto es 0–100 y la del mes en curso va atenuada. */
-  meses: { mes: string; alto: number; enCurso: boolean }[];
+  meses: {
+    mes: string;
+    alto: number;
+    enCurso: boolean;
+    /** Lo que dice la etiqueta al explorar el mes con el dedo: «Ago · ₡1.870.000». */
+    texto: string;
+  }[];
   descripcionDeMeses: string;
 };
 
@@ -262,6 +283,7 @@ export function flujoIngresosV2(
       alto:
         mayor > 0 && c.total > 0 ? Math.max(ALTO_MINIMO, Math.round((c.total / mayor) * 100)) : 0,
       enCurso: c.enCurso,
+      texto: `${MES_CORTO_DE_LA_ETIQUETA[Number(c.mes.slice(5, 7)) - 1] ?? c.mes} · ${fmt(c.total)}${c.enCurso ? " a hoy" : ""}`,
     })),
     descripcionDeMeses:
       `Ingresos de ${largo(columnas[0]!.mes)} a ${largo(e.mes)}. ` +

@@ -6,6 +6,7 @@ import { CifraGrandeV2, IconoV2, PantallaV2 } from "./pantalla-v2";
 import { PosicionRenglonV2 } from "./posicion-v2";
 import { VerLasPosicionesV2 } from "./ver-las-posiciones-v2";
 import { vistasDe } from "./vistas-v2";
+import { GraficoExplorableV2 } from "./grafico-explorable-v2";
 
 const CLASE_DE_VEREDICTO = { pos: "mk-pos", neg: "mk-neg", neutro: "mk-info" } as const;
 /** La flecha de tendencia del mockup, y la misma hacia abajo. */
@@ -73,7 +74,7 @@ export function PatrimonioInversionesV2({
             ) : null}
           </div>
           {f.trazo ? (
-            <div className="mk-ch">
+            <GraficoExplorableV2 className="mk-ch" nombre="inversiones" puntos={f.trazo.explorar}>
               <svg viewBox="0 0 318 120" role="img" aria-label={f.trazo.descripcion}>
                 <path className="mk-gr" d="M0 20H318M0 65H318M0 110H318" />
                 <path className="mk-ld" d={f.trazo.aportado} />
@@ -85,7 +86,7 @@ export function PatrimonioInversionesV2({
                   <circle className="mk-dot" cx={f.trazo.punto.x} cy={f.trazo.punto.y} r="5" />
                 </svg>
               </div>
-            </div>
+            </GraficoExplorableV2>
           ) : null}
           <p className="mk-note">{f.nota}</p>
         </div>

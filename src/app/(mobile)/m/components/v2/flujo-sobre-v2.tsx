@@ -5,6 +5,7 @@ import "../../mockup-v2-vivo.css";
 
 import { LIENZO_DEL_SOBRE, type FlujoSobreV2 as FlujoSobreVM } from "../../lib/flujo-sobre-v2";
 import { CifraGrandeV2, IconoV2 } from "./pantalla-v2";
+import { GraficoExplorableV2 } from "./grafico-explorable-v2";
 
 const CLASE_DE_VEREDICTO = {
   pos: "mk-pos",
@@ -87,7 +88,7 @@ export function FlujoSobreV2({
                 ) : null}
               </div>
             </div>
-            <div className="mk-ch">
+            <GraficoExplorableV2 className="mk-ch" nombre="sobre" puntos={g.explorar}>
               <svg viewBox={`0 0 ${ancho} ${alto}`} role="img" aria-label={g.descripcion}>
                 <path className="mk-gr" d={`M0 ${base}H${ancho}`} />
                 {g.limiteY !== null ? (
@@ -120,7 +121,7 @@ export function FlujoSobreV2({
                   />
                 </svg>
               </div>
-            </div>
+            </GraficoExplorableV2>
             <div className="mk-r mk-sp mk-mono" aria-hidden="true">
               {g.eje.map((d) => (
                 <span key={d.texto} className={d.hoy ? (vm.pasado ? "mk-tn" : "mk-tp") : undefined}>

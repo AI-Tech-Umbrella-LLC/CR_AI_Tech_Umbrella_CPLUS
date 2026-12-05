@@ -5,6 +5,8 @@ import type { SelectorDeMes } from "../../lib/flujo-resumen-v2";
 import { CifraGrandeV2, IconoV2, PantallaV2 } from "./pantalla-v2";
 import { SelectorDeMesV2 } from "./selector-de-mes-v2";
 import { vistasDe } from "./vistas-v2";
+import { puntosDeBarras } from "../../lib/explorar-v2";
+import { GraficoExplorableV2 } from "./grafico-explorable-v2";
 
 const CLASE_DE_VEREDICTO = {
   pos: "mk-pos",
@@ -129,19 +131,32 @@ export function FlujoIngresosV2({
             {vm.estabilidad.texto}
           </span>
         </div>
-        <div className="mk-vb" style={{ height: 56 }} role="img" aria-label={vm.descripcionDeMeses}>
-          {vm.meses.map((m) => (
-            <div key={m.mes}>
-              <i
-                style={{
-                  height: `${m.alto}%`,
-                  background: "var(--accent)",
-                  opacity: m.enCurso ? 0.5 : undefined,
-                }}
-              />
-            </div>
-          ))}
-        </div>
+        <GraficoExplorableV2
+          className="mkv-explorable"
+          nombre="ingresos"
+          puntos={puntosDeBarras(
+            vm.meses.map((m) => ({ clave: m.mes, alto: m.alto, texto: m.texto })),
+          )}
+        >
+          <div
+            className="mk-vb"
+            style={{ height: 56 }}
+            role="img"
+            aria-label={vm.descripcionDeMeses}
+          >
+            {vm.meses.map((m) => (
+              <div key={m.mes}>
+                <i
+                  style={{
+                    height: `${m.alto}%`,
+                    background: "var(--accent)",
+                    opacity: m.enCurso ? 0.5 : undefined,
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        </GraficoExplorableV2>
       </div>
 
       {/* Lo que el mockup no dibuja y la app ya hacía: agregar una fuente, editarla, marcarla

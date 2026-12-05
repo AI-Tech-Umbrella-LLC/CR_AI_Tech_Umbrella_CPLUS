@@ -10,6 +10,8 @@
  * orden que recomienda `recommendMethod`, pasando la cuota de la que sale a la siguiente; «los
  * mínimos» es cada deuda pagando solo su mínimo hasta terminar, sin pasarle nada a otra.
  */
+
+import { puntoEnLienzo, type PuntoExplorable } from "./explorar-v2";
 import { mesQueLlega } from "./planes-metas-v2";
 
 const MESES_LARGOS = [
@@ -97,6 +99,8 @@ export type PlanesDeudasV2 = {
     puntos: { x: number; y: number; r: number }[];
     descripcion: string;
     eje: { texto: string; fin: boolean }[];
+    /** Cada mes del eje, para explorarlo con el dedo: «Mar 28 · ₡900.000 · mín. ₡1.570.000». */
+    explorar: PuntoExplorable[];
     /** «En agosto de 2027 sale … y su pago pasa completo a …»; `null` con una sola deuda. */
     nota: string | null;
   } | null;
@@ -255,6 +259,19 @@ export function planesDeudasV2(
           ? [{ texto: mesDelEje(e.hoyISO, horizonte), fin: false }]
           : []),
       ],
+      explorar: Array.from({ length: horizonte + 1 }, (_, m) => m)
+        .filter((m) => m % paso === 0 || m === e.plan.months || m === horizonte)
+        .map((m) => {
+          const plan = Math.max(0, e.plan.balances[m] ?? 0);
+          const minimos = e.minimos.feasible ? Math.max(0, e.minimos.balances[m] ?? 0) : null;
+          return puntoEnLienzo(
+            String(m),
+            x(m),
+            y(plan),
+            `${mesDelEje(e.hoyISO, m)} · ${fmt(plan)}` +
+              (minimos !== null && Math.abs(minimos - plan) >= 1 ? ` · mín. ${fmt(minimos)}` : ""),
+          );
+        }),
       nota:
         laQueSale && laQueSigue
           ? `En ${mesEnFrase(e.hoyISO, primera)} sale «${laQueSale.nombre}» y su pago pasa completo a «${laQueSigue.nombre}».`

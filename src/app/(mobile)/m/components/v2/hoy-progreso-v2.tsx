@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { HoyProgresoV2 as HoyProgresoVM } from "../../lib/hoy-progreso-v2";
 import { IconoV2, PantallaV2 } from "./pantalla-v2";
 import { vistasDe } from "./vistas-v2";
+import { puntosDeBarras } from "../../lib/explorar-v2";
+import { GraficoExplorableV2 } from "./grafico-explorable-v2";
 
 const CLASE_DE_VEREDICTO = { pos: "mk-pos", aviso: "mk-warn", neutro: "mk-info" } as const;
 const CLASE_DE_DATO = { pos: "mk-a mk-tp", neg: "mk-a mk-tn" } as const;
@@ -51,19 +53,27 @@ export function HoyProgresoV2({ vm, inicial }: { vm: HoyProgresoVM; inicial: str
           <h2 className="mk-h2">Cómo cerró cada mes</h2>
           <span className="mk-note">Libre al cierre</span>
         </div>
-        <div className="mk-vb" role="img" aria-label={vm.descripcion}>
-          {vm.barras.map((b) => (
-            <div key={b.mes}>
-              <i
-                style={{
-                  height: `${b.alto}%`,
-                  background: b.enContra ? "var(--c5)" : "var(--accent)",
-                  opacity: b.enCurso ? 0.45 : undefined,
-                }}
-              />
-            </div>
-          ))}
-        </div>
+        <GraficoExplorableV2
+          className="mkv-explorable"
+          nombre="progreso"
+          puntos={puntosDeBarras(
+            vm.barras.map((b) => ({ clave: b.mes, alto: b.alto, texto: b.texto })),
+          )}
+        >
+          <div className="mk-vb" role="img" aria-label={vm.descripcion}>
+            {vm.barras.map((b) => (
+              <div key={b.mes}>
+                <i
+                  style={{
+                    height: `${b.alto}%`,
+                    background: b.enContra ? "var(--c5)" : "var(--accent)",
+                    opacity: b.enCurso ? 0.45 : undefined,
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        </GraficoExplorableV2>
         <div
           className="mk-mono mk-c"
           style={{ display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: 12 }}
