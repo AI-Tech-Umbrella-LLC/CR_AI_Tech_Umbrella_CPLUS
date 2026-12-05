@@ -145,6 +145,13 @@
     max-width: 640px;
     margin-inline: auto;
   }
+  /* El eje de abajo va con su gráfico: mismo ancho y centrado, o los rótulos no caen bajo su punto. */
+  .m-shell[data-web-v2] :is(.mk-ch, .mkv-explorable) + :is(.mk-r, .mk-mono) {
+    width: 100%;
+    max-width: 640px;
+    margin-inline: auto;
+    box-sizing: border-box;
+  }
   .m-shell[data-web-v2] .mk-ch svg :is(path, circle) {
     vector-effect: non-scaling-stroke;
   }
@@ -174,6 +181,44 @@
     display: none;
   }
 
+  /* Las cifras chicas del mockup (`.g3`, `.g2`) son, en escritorio, indicadores con su caja. */
+  .m-shell[data-web-v2] :is(.mk-g2, .mk-g3) .mk-k {
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: none;
+    container-type: inline-size;
+  }
+  .m-shell[data-web-v2] :is(.mk-g2, .mk-g3) .mk-k .mk-v {
+    font-size: clamp(16px, 11cqi, 24px);
+  }
+
+  /* ── Hoy · Panel (prototipo): una fila de cuatro indicadores —libre para gastar y las tres
+     cifras— y debajo el ritmo del mes junto a la próxima acción. ───────────────────────────── */
+  .m-shell[data-web-v2] .mk-sc:has(> .mk-hero[data-hoy-panel-v2]) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .m-shell[data-web-v2] .mk-sc:has(> .mk-hero[data-hoy-panel-v2]) > .mk-hero {
+    grid-column: span 1;
+    order: 1;
+  }
+  .m-shell[data-web-v2] .mk-sc:has(> .mk-hero[data-hoy-panel-v2]) > .mk-g3 {
+    display: contents;
+  }
+  .m-shell[data-web-v2] .mk-sc:has(> .mk-hero[data-hoy-panel-v2]) > .mk-g3 > .mk-k {
+    order: 2;
+  }
+  .m-shell[data-web-v2] .mk-sc:has(> .mk-hero[data-hoy-panel-v2]) > .mk-card {
+    order: 3;
+    grid-column: span 3;
+  }
+  .m-shell[data-web-v2] .mk-sc:has(> .mk-hero[data-hoy-panel-v2]) > .mk-card ~ .mk-card {
+    order: 4;
+    grid-column: span 1;
+  }
+
   /* ── Hojas: en escritorio son un diálogo centrado, no una hoja que sube del borde ─────── */
   .m-shell[data-web-v2] .mkv-capa .mk-sh {
     left: calc(50% + var(--esc-lateral) / 2 - 280px);
@@ -187,6 +232,13 @@
 
 /* Menos de 1.180 px: todo a una columna antes que apretar dos. */
 @media (min-width: 900px) and (max-width: 1179px) {
+  .m-shell[data-web-v2] .mk-sc:has(> .mk-hero[data-hoy-panel-v2]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .m-shell[data-web-v2] .mk-sc:has(> .mk-hero[data-hoy-panel-v2]) > .mk-card,
+  .m-shell[data-web-v2] .mk-sc:has(> .mk-hero[data-hoy-panel-v2]) > .mk-card ~ .mk-card {
+    grid-column: 1 / -1;
+  }
   .m-shell[data-web-v2] .mk-sc > .mk-card:not(:has(.mk-tmap)) {
     grid-column: 1 / -1;
   }

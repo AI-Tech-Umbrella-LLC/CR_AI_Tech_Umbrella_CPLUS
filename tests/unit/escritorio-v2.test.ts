@@ -112,3 +112,27 @@ describe("web v2: el armazón de escritorio no toca el teléfono", () => {
     expect(movil).toMatch(/\.ms2-marca \{[^}]*font-style: normal;/);
   });
 });
+
+describe("web v2: Hoy · Panel en escritorio es el del prototipo", () => {
+  const hoy = ".m-shell[data-web-v2] .mk-sc:has(> .mk-hero[data-hoy-panel-v2])";
+  it("una fila de cuatro indicadores: libre para gastar y las tres cifras", () => {
+    expect(css).toContain(`${hoy} {\n    grid-template-columns: repeat(4, minmax(0, 1fr));`);
+    expect(css).toMatch(/> \.mk-g3 \{\s+display: contents;/);
+    expect(css).toMatch(/> \.mk-g3 > \.mk-k \{\s+order: 2;/);
+  });
+  it("debajo, el ritmo (tres columnas) junto a la próxima acción; en ventana angosta, apilados", () => {
+    expect(css).toMatch(/> \.mk-card \{\s+order: 3;\s+grid-column: span 3;/);
+    expect(css).toMatch(/> \.mk-card ~ \.mk-card \{\s+order: 4;\s+grid-column: span 1;/);
+    expect(css).toMatch(
+      /max-width: 1179px\) \{\s+\.m-shell\[data-web-v2\] \.mk-sc:has\(> \.mk-hero\[data-hoy-panel-v2\]\) \{\s+grid-template-columns: repeat\(2/,
+    );
+  });
+  it("el eje va con su gráfico: mismo ancho, para que cada rótulo caiga bajo su punto", () => {
+    expect(css).toMatch(
+      /:is\(\.mk-ch, \.mkv-explorable\) \+ :is\(\.mk-r, \.mk-mono\) \{\s+width: 100%;\s+max-width: 640px;/,
+    );
+    expect(css).toMatch(
+      /\.mk-ch,\s+\.m-shell\[data-web-v2\] \.mkv-explorable \{\s+width: 100%;\s+max-width: 640px;/,
+    );
+  });
+});
