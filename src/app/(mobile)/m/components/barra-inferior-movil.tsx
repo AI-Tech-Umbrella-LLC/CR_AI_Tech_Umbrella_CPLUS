@@ -24,36 +24,40 @@ export function BarraInferiorMovil() {
   const indiceActivo = items.findIndex((it) => it.activo);
 
   return (
-    <nav
-      className="ms2-barra"
-      aria-label="Núcleos"
-      /* La píldora del núcleo activo es UNA, y se desliza: su posición es el índice del activo.
+    <>
+      <nav
+        className="ms2-barra"
+        aria-label="Núcleos"
+        /* La píldora del núcleo activo es UNA, y se desliza: su posición es el índice del activo.
          La barra vive en el layout y no se remonta al navegar, así que el cambio de índice es
          una transición y no un salto. Sin activo (una ruta sin núcleo) la píldora se oculta. */
-      data-activo={indiceActivo >= 0 ? "si" : "no"}
-      style={{ "--ms2-activo": Math.max(indiceActivo, 0) } as CSSProperties}
-    >
-      {/* Solo en escritorio (`escritorio-v2.css`, desde 900 px): la marca arriba y la cuenta abajo.
+        data-activo={indiceActivo >= 0 ? "si" : "no"}
+        style={{ "--ms2-activo": Math.max(indiceActivo, 0) } as CSSProperties}
+      >
+        {/* Solo en escritorio (`escritorio-v2.css`, desde 900 px): la marca arriba y la cuenta abajo.
           En el teléfono no se muestran: la barra de abajo son los cinco núcleos y nada más. */}
-      <span className="ms2-marca" aria-hidden="true">
-        <span className="ms2-marca-nombre">
-          CARTERA<i>+</i>
+        <span className="ms2-marca" aria-hidden="true">
+          <span className="ms2-marca-nombre">
+            CARTERA<i>+</i>
+          </span>
+          <span className="ms2-marca-iso">
+            C<i>+</i>
+          </span>
         </span>
-        <span className="ms2-marca-iso">
-          C<i>+</i>
-        </span>
-      </span>
-      {items.map((it) => (
-        <Link
-          key={it.id}
-          href={it.hrefM}
-          className={`ms2-item${it.activo ? " on" : ""}`}
-          aria-current={it.activo ? "page" : undefined}
-        >
-          <IconoDeNucleo id={it.id} />
-          <span className="ms2-etq">{it.etiqueta}</span>
-        </Link>
-      ))}
+        {items.map((it) => (
+          <Link
+            key={it.id}
+            href={it.hrefM}
+            className={`ms2-item${it.activo ? " on" : ""}`}
+            aria-current={it.activo ? "page" : undefined}
+          >
+            <IconoDeNucleo id={it.id} />
+            <span className="ms2-etq">{it.etiqueta}</span>
+          </Link>
+        ))}
+      </nav>
+      {/* La cuenta, al pie de la barra lateral (solo escritorio): fuera de la barra, para que la
+          barra siga siendo los cinco núcleos y nada más. */}
       <Link href="/m/perfil" className="ms2-cuenta" aria-label="Cuenta y configuración">
         <svg className="ms2-ico" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="8" r="4" />
@@ -61,7 +65,7 @@ export function BarraInferiorMovil() {
         </svg>
         <span className="ms2-cuenta-nombre">Cuenta y configuración</span>
       </Link>
-    </nav>
+    </>
   );
 }
 

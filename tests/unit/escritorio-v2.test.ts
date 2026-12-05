@@ -101,8 +101,10 @@ describe("web v2: el armazón de escritorio no toca el teléfono", () => {
     expect(barra).toContain('href="/m/perfil" className="ms2-cuenta"');
     const movil = leer("src/app/(mobile)/m/shell-v2-movil.css");
     expect(movil).toMatch(
-      /\.m-shell \.ms2-barra \.ms2-marca,\s+\.m-shell \.ms2-barra \.ms2-cuenta,\s+\.m-shell \.ms2-barra \.ms2-marca-iso \{\s+display: none;/,
+      /\.m-shell \.ms2-barra \.ms2-marca,\s+\.m-shell:has\(\.ms2-barra\) \.ms2-cuenta,\s+\.m-shell \.ms2-barra \.ms2-marca-iso \{\s+display: none;/,
     );
+    // La cuenta va fuera de la barra: la barra sigue siendo los cinco núcleos y nada más.
+    expect(barra.indexOf('className="ms2-cuenta"')).toBeGreaterThan(barra.indexOf("</nav>"));
     // El nombre y el isotipo nunca a la vez (regla de marca): el isotipo solo en la barra de íconos.
     expect(css).toMatch(
       /max-width: 1019px\)[\s\S]*\.ms2-marca-nombre[\s\S]*display: none;[\s\S]*\.ms2-marca-iso \{\s+display: inline-grid;/,

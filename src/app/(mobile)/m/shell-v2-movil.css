@@ -226,7 +226,7 @@
 /* Lo que la barra lleva solo en escritorio (la marca y la cuenta): en el teléfono no se muestra.
    `escritorio-v2.css` lo enciende desde 900 px con la web v2. */
 .m-shell .ms2-barra .ms2-marca,
-.m-shell .ms2-barra .ms2-cuenta,
+.m-shell:has(.ms2-barra) .ms2-cuenta,
 .m-shell .ms2-barra .ms2-marca-iso {
   display: none;
 }
@@ -246,8 +246,9 @@
 .m-shell .ms2-barra .ms2-marca-iso {
   place-items: center;
 }
-.m-shell .ms2-barra .ms2-cuenta {
-  margin-top: auto;
+.m-shell:has(.ms2-barra) .ms2-cuenta {
+  position: fixed;
+  z-index: 41;
   align-items: center;
   gap: 10px;
   height: 44px;

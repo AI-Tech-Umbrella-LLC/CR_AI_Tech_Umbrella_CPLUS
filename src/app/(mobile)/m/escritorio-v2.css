@@ -85,8 +85,12 @@
     top: 22px;
     left: 22px;
   }
-  .m-shell[data-web-v2] .ms2-barra .ms2-cuenta {
+  .m-shell[data-web-v2] .ms2-cuenta {
     display: flex;
+    left: 14px;
+    bottom: 18px;
+    width: calc(var(--esc-lateral) - 28px);
+    box-sizing: border-box;
   }
 
   /* El «+» de registrar va arriba de los núcleos, con su nombre: en escritorio un botón redondo
@@ -209,7 +213,7 @@
   }
   .m-shell[data-web-v2] .ms2-barra .ms2-etq,
   .m-shell[data-web-v2] .ms2-barra .ms2-marca-nombre,
-  .m-shell[data-web-v2] .ms2-barra .ms2-cuenta-nombre,
+  .m-shell[data-web-v2] .ms2-cuenta-nombre,
   .m-shell[data-web-v2] .m-fab::after {
     display: none;
   }
