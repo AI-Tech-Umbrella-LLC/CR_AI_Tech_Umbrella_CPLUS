@@ -136,3 +136,23 @@ describe("web v2: Hoy · Panel en escritorio es el del prototipo", () => {
     );
   });
 });
+
+describe("web v2: Flujo, Cuenta y Asesor en escritorio", () => {
+  it("el mapa de sobres crece (sus cajas van en %) y los movimientos van a todo el ancho", () => {
+    expect(css).toMatch(/\.mk-tmap \{\s+height: 280px;/);
+    expect(css).toMatch(
+      /\.mk-sc:has\(\[data-flujo-transacciones-v2\]\) > \.mk-card \{\s+grid-column: 1 \/ -1;/,
+    );
+  });
+  it("Cuenta y Asesor en una columna centrada", () => {
+    expect(css).toMatch(
+      /\.mk-sc:has\(\[data-cuenta-v2\], \[data-asesor-v2\]\) \{\s+grid-template-columns: minmax\(0, 1fr\);\s+max-width: 820px;/,
+    );
+  });
+  it("el compositor del Asesor baja al pie y se alinea con la conversación, sin tapar la barra", () => {
+    expect(css).toMatch(
+      /:is\(\.mk-cmp, \.mkv-respondiendo, \.mkv-aviso\) \{\s+left: calc\(var\(--esc-lateral\) \+/,
+    );
+    expect(css).toMatch(/\.mk-cmp \{\s+bottom: calc\(24px \+ var\(--mkv-flota\)/);
+  });
+});

@@ -219,6 +219,39 @@
     grid-column: span 1;
   }
 
+  /* ── Flujo · Gastos: el mapa de sobres crece con su ancho (sus cajas van en %). ───────── */
+  .m-shell[data-web-v2] .mk-tmap {
+    height: 280px;
+  }
+
+  /* ── Flujo · Transacciones: la lista de movimientos a todo el ancho, como una tabla. ───── */
+  .m-shell[data-web-v2] .mk-sc:has([data-flujo-transacciones-v2]) > .mk-card {
+    grid-column: 1 / -1;
+  }
+
+  /* ── Cuenta y Asesor: una sola columna centrada; una conversación o una lista de ajustes
+     no se leen en dos columnas. ────────────────────────────────────────────────────────── */
+  .m-shell[data-web-v2] .mk-sc:has([data-cuenta-v2], [data-asesor-v2]) {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 820px;
+  }
+  .m-shell[data-web-v2] .mk-sc:has([data-cuenta-v2], [data-asesor-v2]) > .mk-card {
+    grid-column: 1 / -1;
+  }
+  /* El compositor del Asesor, la nota y «escribiendo»: en el teléfono van sobre la barra de abajo;
+     en escritorio la barra está a la izquierda, así que bajan al pie y se alinean con la
+     conversación. */
+  .m-shell[data-web-v2] :is(.mk-cmp, .mkv-respondiendo, .mkv-aviso) {
+    left: calc(var(--esc-lateral) + max(40px, (100vw - var(--esc-lateral) - 820px) / 2 + 40px));
+    right: max(40px, (100vw - var(--esc-lateral) - 820px) / 2 + 40px);
+  }
+  .m-shell[data-web-v2] .mk-cmp {
+    bottom: calc(24px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
+  }
+  .m-shell[data-web-v2] :is(.mkv-respondiendo, .mkv-aviso) {
+    bottom: calc(86px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
+  }
+
   /* ── Hojas: en escritorio son un diálogo centrado, no una hoja que sube del borde ─────── */
   .m-shell[data-web-v2] .mkv-capa .mk-sh {
     left: calc(50% + var(--esc-lateral) / 2 - 280px);
