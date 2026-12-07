@@ -6,13 +6,8 @@ import { capacitorPlatform, isCapacitor } from "@/lib/capacitor/native";
 import { restaurar, urlDeGestion } from "@/lib/capacitor/purchases";
 import { abrirGestionTienda, refrescarAlVolver } from "./gestion-tienda";
 import type { OrigenSuscripcion } from "@/lib/billing/subscription-source";
+import { GESTION_TIENDA } from "@/lib/billing/aviso-tienda-borrado";
 import { MContentCard, MDataRow, MSectionHeader } from "../../components/content-kit";
-
-/** Las páginas de suscripciones de cada tienda, por si RevenueCat no da `managementURL`. */
-const GESTION_TIENDA = {
-  ios: "https://apps.apple.com/account/subscriptions",
-  android: "https://play.google.com/store/account/subscriptions?package=com.compoundascend.cartera",
-} as const;
 
 /**
  * Sección «Suscripción» de Ajustes, solo dentro de la app nativa (en el navegador no pinta
