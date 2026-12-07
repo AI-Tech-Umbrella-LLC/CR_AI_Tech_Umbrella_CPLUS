@@ -6,6 +6,10 @@
  * borrar. En móvil nativo, `onBeforeDelete` inyecta el gate biométrico (#64).
  * `variant` adapta las clases: "web" (btn/card/inp) o "mobile" (m-btn/m-inp,
  * sin card interno porque va dentro de un MContentCard).
+ *
+ * Si una tienda (App Store / Google Play) cobra la suscripción, se avisa antes de confirmar que
+ * borrar la cuenta no la cancela, con un botón a la gestión de suscripciones (Apple 5.1.1(v)).
+ * Es solo un aviso: no bloquea el borrado.
  */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -13,7 +17,14 @@ import {
   requestAccountDeletionOtpAction,
   exportHouseholdDataAction,
   deleteAccountAction,
+  datosParaBorrarCuentaAction,
 } from "@/modules/account/api/actions";
+import {
+  avisoTiendaAlBorrar,
+  NOMBRE_TIENDA,
+  type Tienda,
+} from "@/lib/billing/aviso-tienda-borrado";
+import { abrirSuscripcionesDeTienda } from "@/lib/capacitor/gestion-tienda";
 import { downloadBase64Xlsx } from "./download-xlsx";
 
 type Step = "idle" | "confirm" | "otp";
@@ -38,6 +49,7 @@ export function DeleteAccountButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [tienda, setTienda] = useState<Tienda | null>(null);
 
   const m = variant === "mobile";
   const cls = {
@@ -56,6 +68,14 @@ export function DeleteAccountButton({
     setExported(false);
     setError(null);
     setNote(null);
+  };
+
+  const empezar = () => {
+    setStep("confirm");
+    // Best-effort: si falla, no hay aviso y el borrado sigue igual.
+    void datosParaBorrarCuentaAction()
+      .then((d) => setTienda(d.tienda))
+      .catch(() => setTienda(null));
   };
 
   const sendOtp = async () => {
@@ -116,7 +136,7 @@ export function DeleteAccountButton({
             ? "Sos el titular del hogar: se borrará TODA la data del hogar (los movimientos de todos los miembros) y tu cuenta. Los demás miembros conservan su cuenta pero pierden los datos compartidos. Es irreversible."
             : "Tus movimientos quedan en el hogar; se borra tu cuenta y tu perfil. Es irreversible."}
         </p>
-        <button className={cls.danger} style={{ marginTop: 12 }} onClick={() => setStep("confirm")}>
+        <button className={cls.danger} style={{ marginTop: 12 }} onClick={empezar}>
           Borrar mi cuenta…
         </button>
       </div>
@@ -126,6 +146,30 @@ export function DeleteAccountButton({
   return (
     <div className={cls.wrap} style={wrapStyle}>
       <div style={{ fontWeight: 700, color: "var(--neg)", fontSize: 15 }}>Confirmá el borrado</div>
+
+      {tienda && (
+        <div
+          role="note"
+          style={{
+            marginTop: 10,
+            padding: "10px 12px",
+            borderRadius: 10,
+            border: "1px solid var(--border)",
+            fontSize: 13,
+            lineHeight: 1.5,
+          }}
+        >
+          <p style={{ margin: 0 }}>{avisoTiendaAlBorrar(tienda)}</p>
+          <button
+            type="button"
+            className={cls.ghost}
+            style={{ marginTop: 8 }}
+            onClick={() => void abrirSuscripcionesDeTienda(tienda)}
+          >
+            Abrir suscripciones de {NOMBRE_TIENDA[tienda]}
+          </button>
+        </div>
+      )}
 
       {step === "confirm" && (
         <>
