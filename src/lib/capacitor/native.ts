@@ -64,6 +64,11 @@ type SocialLoginPlugin = {
         givenName?: string | null;
         familyName?: string | null;
       };
+      /** Apple en iOS, con `useProperTokenExchange` (que NO usamos): el authorizationCode. */
+      authorizationCode?: string | null;
+      /** Apple en iOS SIN `useProperTokenExchange` (nuestro caso): `token` ES el authorizationCode
+       *  (AppleProvider.swift, modo legacy). */
+      accessToken?: { token?: string | null } | null;
     };
   }>;
   logout(options: { provider: "google" | "apple" }): Promise<void>;

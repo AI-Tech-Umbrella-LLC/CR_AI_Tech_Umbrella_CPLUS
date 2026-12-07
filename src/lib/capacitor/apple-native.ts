@@ -21,6 +21,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { capacitorSocialLogin } from "@/lib/capacitor/native";
 import {
+  initSocialLogin,
   isCancel,
   randomNonce,
   sha256hex,
@@ -70,6 +71,41 @@ export async function nativeAppleLogin(): Promise<NativeLoginResult> {
     const code = (e as { code?: unknown } | null)?.code;
     console.log("[apple-native] error", message, code === undefined ? "" : `code=${String(code)}`);
     return { ok: false, error: "No pudimos iniciar sesión con Apple. Inténtalo de nuevo." };
+  }
+}
+
+export type CodigoAppleResult =
+  { ok: true; code: string } | { ok: false; cancelled: true } | { ok: false; cancelled: false };
+
+/**
+ * Para borrar la cuenta (Apple TN3194): vuelve a mostrar la hoja nativa de Sign in with Apple y
+ * devuelve un `authorizationCode` fresco, que el servidor canjea y revoca. No inicia sesión ni
+ * toca Supabase.
+ *
+ * Dónde viene el código (@capgo/capacitor-social-login 7.20, AppleProvider.swift): con
+ * `useProperTokenExchange: true` en `result.authorizationCode`; con el default `false` —el
+ * nuestro, ver `social-login-init.ts`— en `result.accessToken.token`. Se leen los dos para que un
+ * cambio de esa opción no rompa el borrado en silencio.
+ *
+ * `cancelled: true` = la persona cerró la hoja: el borrado NO sigue.
+ */
+export async function codigoAppleParaBorrar(): Promise<CodigoAppleResult> {
+  await initSocialLogin();
+  const plugin = capacitorSocialLogin();
+  if (!plugin) return { ok: false, cancelled: false };
+  try {
+    const res = await plugin.login({ provider: "apple", options: {} });
+    const r = res?.result;
+    const code = r?.authorizationCode || r?.accessToken?.token || "";
+    if (!code) {
+      console.log("[apple-native] borrado:code:missing");
+      return { ok: false, cancelled: false };
+    }
+    return { ok: true, code };
+  } catch (e) {
+    if (isCancel(e)) return { ok: false, cancelled: true };
+    console.log("[apple-native] borrado:error", e instanceof Error ? e.message : String(e));
+    return { ok: false, cancelled: false };
   }
 }
 

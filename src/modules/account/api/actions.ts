@@ -18,6 +18,7 @@ import { SUPPORTED_CURRENCIES } from "@/lib/fx";
 import { isSupabaseConfigured, getUser, requireUser } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { deleteAccountCore } from "@/modules/account/services/account-deletion-service";
+import { revocarAppleAlBorrar, subDeApple } from "@/modules/account/services/apple-revocacion";
 import { exportHouseholdWorkbook } from "@/modules/account/services/account-export-service";
 import {
   issueDeletionOtp,
@@ -201,6 +202,8 @@ export async function clearAllDataAction(): Promise<AccountActionResult> {
 export type DatosParaBorrar = {
   /** Tienda que le sigue cobrando si borra la cuenta (Apple 5.1.1(v)). null = ninguna. */
   tienda: Tienda | null;
+  /** La cuenta entró con Apple: en iOS nativo, la app pide la hoja de Apple para revocar (TN3194). */
+  apple: boolean;
 };
 
 /**
@@ -208,7 +211,7 @@ export type DatosParaBorrar = {
  * no hay aviso y el borrado sigue disponible (el aviso informa, no bloquea).
  */
 export async function datosParaBorrarCuentaAction(): Promise<DatosParaBorrar> {
-  const vacio: DatosParaBorrar = { tienda: null };
+  const vacio: DatosParaBorrar = { tienda: null, apple: false };
   if (!isSupabaseConfigured()) return vacio;
   try {
     const user = await getUser();
@@ -219,7 +222,10 @@ export async function datosParaBorrarCuentaAction(): Promise<DatosParaBorrar> {
       .select("stripe_subscription_id, store_subscription_active, store_product_id, store_platform")
       .eq("id", user.id)
       .maybeSingle();
-    return { tienda: data ? tiendaQueSigueCobrando(data) : null };
+    return {
+      tienda: data ? tiendaQueSigueCobrando(data) : null,
+      apple: subDeApple(user.identities) !== null,
+    };
   } catch (err) {
     logger.warn("datosParaBorrarCuenta falló", { detail: errorDetail(err) });
     return vacio;
@@ -324,14 +330,26 @@ export async function exportHouseholdDataAction(): Promise<ExportResult> {
   }
 }
 
-/** Paso 3: borrado REAL. Verifica "BORRAR" + OTP, ejecuta el core, cierra sesión. */
+/**
+ * Paso 3: borrado REAL. Verifica "BORRAR" + OTP, revoca Sign in with Apple si corresponde,
+ * ejecuta el core, cierra sesión.
+ *
+ * `appleAuthorizationCode`: lo manda la app iOS tras volver a mostrar la hoja de Apple (TN3194).
+ * La revocación es best-effort y va DESPUÉS del OTP (un código inválido no revoca nada) y ANTES
+ * del borrado. Si falla, o si no hay código (web/Android), se registra y el borrado sigue.
+ */
 export async function deleteAccountAction(input: {
   confirmText: string;
   otp: string;
+  appleAuthorizationCode?: string;
 }): Promise<AccountActionResult> {
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase." };
   const parsed = z
-    .object({ confirmText: z.string(), otp: z.string().min(4).max(12) })
+    .object({
+      confirmText: z.string(),
+      otp: z.string().min(4).max(12),
+      appleAuthorizationCode: z.string().min(1).max(2048).optional(),
+    })
     .safeParse(input);
   if (!parsed.success) return { ok: false, message: "Datos incompletos." };
   if (parsed.data.confirmText.trim().toUpperCase() !== "BORRAR") {
@@ -339,9 +357,11 @@ export async function deleteAccountAction(input: {
   }
 
   let userId: string;
+  let subApple: string | null;
   try {
     const user = await requireUser();
     userId = user.id;
+    subApple = subDeApple(user.identities);
     // Compuerta: verifica el OTP propio (hash + TTL + intentos). Gatea de verdad.
     const okOtp = await verifyDeletionOtp(userId, parsed.data.otp);
     if (!okOtp) return { ok: false, message: "Código inválido o expirado." };
@@ -350,6 +370,12 @@ export async function deleteAccountAction(input: {
     logger.error("deleteAccount: verificación falló", { detail: errorDetail(err) });
     return { ok: false, message: "Sesión no válida." };
   }
+
+  // Nunca lanza: un fallo se registra (sin PII) y el borrado sigue.
+  await revocarAppleAlBorrar({
+    subApple,
+    code: parsed.data.appleAuthorizationCode ?? null,
+  });
 
   try {
     await deleteAccountCore(userId); // admin.deleteUser va AL FINAL adentro

@@ -88,6 +88,13 @@ const serverSchema = z.object({
   // responde 503 en vez de aceptar eventos sin autenticar.
   REVENUECAT_WEBHOOK_SECRET: optionalStr,
   REVENUECAT_ACCEPT_SANDBOX: optionalStr, // "1" = aceptar compras de prueba
+  // Sign in with Apple: revocar el token al borrar la cuenta (Apple TN3194). Firman el
+  // client_secret (JWT ES256) para /auth/token y /auth/revoke. Sin ellas el borrado sigue y
+  // se registra que no se pudo revocar. La llave es el .p8 de Apple Developer → Keys (con
+  // «Sign in with Apple» habilitado); en Vercel, PEM completo (se aceptan "\n" literales).
+  APPLE_TEAM_ID: optionalStr,
+  APPLE_SIWA_KEY_ID: optionalStr,
+  APPLE_SIWA_PRIVATE_KEY: optionalStr,
   CRON_SECRET: optionalStr,
   // Firma HMAC de los tokens de baja de correo (ruta pública). Si falta, la baja
   // por enlace se degrada con un error controlado (no crashea).
