@@ -31,6 +31,7 @@ import {
 } from "@/lib/email/send";
 import { logger } from "@/lib/logger";
 import { errorDetail } from "@/lib/errors";
+import { tiendaQueSigueCobrando, type Tienda } from "@/lib/billing/aviso-tienda-borrado";
 
 export type AccountActionResult = { ok: boolean; message?: string };
 
@@ -196,6 +197,34 @@ export async function clearAllDataAction(): Promise<AccountActionResult> {
 }
 
 // ---------- Borrado de cuenta (#82) ----------
+
+export type DatosParaBorrar = {
+  /** Tienda que le sigue cobrando si borra la cuenta (Apple 5.1.1(v)). null = ninguna. */
+  tienda: Tienda | null;
+};
+
+/**
+ * Lo que la zona de peligro necesita saber ANTES de confirmar. Best-effort: si la lectura falla,
+ * no hay aviso y el borrado sigue disponible (el aviso informa, no bloquea).
+ */
+export async function datosParaBorrarCuentaAction(): Promise<DatosParaBorrar> {
+  const vacio: DatosParaBorrar = { tienda: null };
+  if (!isSupabaseConfigured()) return vacio;
+  try {
+    const user = await getUser();
+    if (!user) return vacio;
+    const supabase = await createSupabaseServerClient();
+    const { data } = await supabase
+      .from("profiles")
+      .select("stripe_subscription_id, store_subscription_active, store_product_id, store_platform")
+      .eq("id", user.id)
+      .maybeSingle();
+    return { tienda: data ? tiendaQueSigueCobrando(data) : null };
+  } catch (err) {
+    logger.warn("datosParaBorrarCuenta falló", { detail: errorDetail(err) });
+    return vacio;
+  }
+}
 
 /** Paso 1: genera y envía un OTP propio al correo (compuerta real, universal). */
 export async function requestAccountDeletionOtpAction(): Promise<AccountActionResult> {
