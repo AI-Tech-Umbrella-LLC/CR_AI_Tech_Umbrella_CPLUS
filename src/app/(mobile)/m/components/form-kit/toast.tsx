@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 
 /**
- * Toast global del móvil (form kit). Un ToastProvider vive en el layout (app) y expone
+ * Toast global del móvil (form kit). Un ToastProvider vive en el layout raíz de /m y expone
  * useToast(); cualquier pantalla /m puede mostrar un aviso de éxito/error. Scoped a
  * .m-shell vía mobile.css. es-MX, safe areas.
  */

@@ -12,9 +12,7 @@ import { getUserTimezone, knownUserTz } from "@/lib/time/user-time";
 import { TimezoneSync } from "@/components/tz/timezone-sync";
 import { TimezoneProvider } from "@/components/tz/timezone-context";
 import { CurrencyProvider } from "@/components/layout/currency-context";
-import { ToastProvider } from "../components/form-kit/toast";
 import { AppLockOverlay } from "../components/app-lock-overlay";
-import { AndroidBackHandler } from "../components/android-back-handler";
 import { WidgetSnapshotWriter } from "../components/widget-snapshot-writer";
 import { MobileRhythmNudge } from "../components/mobile-rhythm-nudge";
 import { PurchasesBootstrap } from "../components/purchases-bootstrap";
@@ -89,43 +87,36 @@ export default async function MobileAppLayout({ children }: { children: React.Re
   return (
     <TimezoneProvider value={knownTz}>
       <CurrencyProvider value={currencies}>
-        <ToastProvider>
-          {/* Fondo ambiental "Cristal Cálido": halos de marca detrás de todo el contenido.
+        {/* Fondo ambiental "Cristal Cálido": halos de marca detrás de todo el contenido.
           Fijo, no interactivo (pointer-events:none) → no afecta scroll ni hit-testing. */}
-          <div className="m-ambient" aria-hidden />
-          {/* Candado local con biometría (solo app nativa): se monta primero para tapar
+        <div className="m-ambient" aria-hidden />
+        {/* Candado local con biometría (solo app nativa): se monta primero para tapar
           la UI lo antes posible al reanudar. No afecta a la web. */}
-          <AppLockOverlay />
-          {/* Botón Atrás de Android. Va ACÁ y no en m/layout.tsx porque necesita el
-          ToastProvider, que vive en este layout: el aviso de "tocá de nuevo para salir"
-          es parte del comportamiento. La contrapartida es que /m/login y /m/signup, que
-          quedan fuera de este grupo, conservan el Atrás por defecto de Capacitor. */}
-          <AndroidBackHandler />
-          {/* Escribe el snapshot del widget nativo en cada carga (solo app nativa; no-op en web). */}
-          <WidgetSnapshotWriter />
-          {/* RevenueCat con el UUID de la cuenta (solo app nativa): así el webhook sabe de
+        <AppLockOverlay />
+        {/* Escribe el snapshot del widget nativo en cada carga (solo app nativa; no-op en web). */}
+        <WidgetSnapshotWriter />
+        {/* RevenueCat con el UUID de la cuenta (solo app nativa): así el webhook sabe de
           quién es cada compra en la tienda. No-op en web. */}
-          {user ? <PurchasesBootstrap userId={user.id} /> : null}
-          {/* Captura silenciosa de la zona horaria del dispositivo (una vez, si no hay guardada). */}
-          <TimezoneSync savedTz={savedTz} />
-          {/* Ritmo del mes: ventana de configuración, cierre y recordatorio de registro.
+        {user ? <PurchasesBootstrap userId={user.id} /> : null}
+        {/* Captura silenciosa de la zona horaria del dispositivo (una vez, si no hay guardada). */}
+        <TimezoneSync savedTz={savedTz} />
+        {/* Ritmo del mes: ventana de configuración, cierre y recordatorio de registro.
           Un aviso a la vez, descartable, y se auto-oculta cuando no hay nada que decir. */}
-          <MobileRhythmNudge />
-          {/* Aceptación de Términos: solo para cuentas anteriores al registro, o cuando
+        <MobileRhythmNudge />
+        {/* Aceptación de Términos: solo para cuentas anteriores al registro, o cuando
               LEGAL_VERSION suba. Barra inferior, no modal: quien ya tiene sus datos adentro
               no puede quedar encerrado por un aviso legal. */}
-          {terminosPendientes ? <AceptarTerminosBanner /> : null}
-          {children}
-          {/* Shell v2 (pista M): los cinco núcleos, abajo. Detrás de su propia bandera, apagada
-              en producción. Va DESPUÉS del contenido: es `position: fixed`, y así el orden de
-              tabulación llega primero a la pantalla y después a la navegación. `Suspense`
-              porque lee los parámetros de la URL para marcar el núcleo activo. */}
-          {mShellV2Enabled() ? (
-            <Suspense fallback={null}>
-              <BarraInferiorMovil />
-            </Suspense>
-          ) : null}
-        </ToastProvider>
+        {terminosPendientes ? <AceptarTerminosBanner /> : null}
+        {children}
+        {/* Shell v2 (pista M): los cinco núcleos, abajo. Detrás de su propia bandera, apagada
+            en producción. Va DESPUÉS del contenido: es `position: fixed`, y así el orden de
+            tabulación llega primero a la pantalla y después a la navegación. `Suspense`
+            porque lee los parámetros de la URL para marcar el núcleo activo. */}
+        {mShellV2Enabled() ? (
+          <Suspense fallback={null}>
+            <BarraInferiorMovil />
+          </Suspense>
+        ) : null}
       </CurrencyProvider>
     </TimezoneProvider>
   );
