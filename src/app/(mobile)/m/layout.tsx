@@ -16,6 +16,8 @@ import { mShellV2Enabled, webV2Enabled } from "@/lib/flags";
 
 import { MobileIntro } from "./components/mobile-intro";
 import { GUION_DE_PREFERENCIAS } from "./lib/cuenta-v2";
+import { ToastProvider } from "./components/form-kit/toast";
+import { AndroidBackHandler } from "./components/android-back-handler";
 
 /**
  * Layout raíz del grupo móvil (mobile)/m. NO hereda el shell de escritorio
@@ -64,7 +66,13 @@ export default function MobileRootLayout({ children }: { children: React.ReactNo
       ) : null}
       {/* Intro animada del logo al abrir la app (una vez por sesión; portal a body). */}
       <MobileIntro />
-      {children}
+      {/* Toast y botón Atrás de Android ACÁ y no en (app): el aviso «Tocá de nuevo para
+      salir» necesita el provider, y el login, el registro y el restablecimiento quedan
+      fuera de (app). Montado una vez para todo /m, nunca hay dos listeners de Atrás. */}
+      <ToastProvider>
+        <AndroidBackHandler />
+        {children}
+      </ToastProvider>
     </div>
   );
 }
