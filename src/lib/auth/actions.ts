@@ -8,7 +8,7 @@
  * - Errores genéricos en español; nunca se filtran detalles internos.
  * - El reset de contraseña NO revela si un correo existe.
  */
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { headers } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -79,7 +79,9 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
     return { ok: false, message: "Correo o contraseña incorrectos." };
   }
 
-  redirect(safeInternalPath(formData.get("next"), "/dashboard"));
+  // `replace`, no push (el default de `redirect` en una server action): con push, Atrás desde
+  // la app vuelve al formulario de entrada con la sesión ya abierta.
+  redirect(safeInternalPath(formData.get("next"), "/dashboard"), RedirectType.replace);
 }
 
 export async function signUpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -207,8 +209,9 @@ export async function updatePasswordAction(
   }
 
   // `next` (interno) permite que el móvil regrese a /m/perfil en vez de saltar a la web.
-  // Aditivo: sin `next` (flujo web de reset) sigue yendo a /dashboard.
-  redirect(safeInternalPath(formData.get("next"), "/dashboard"));
+  // Aditivo: sin `next` (flujo web de reset) sigue yendo a /dashboard. `replace`: Atrás no debe
+  // volver al formulario de la contraseña nueva.
+  redirect(safeInternalPath(formData.get("next"), "/dashboard"), RedirectType.replace);
 }
 
 export async function signInWithGoogleAction(formData?: FormData): Promise<void> {
@@ -222,9 +225,11 @@ export async function signInWithGoogleAction(formData?: FormData): Promise<void>
   });
   if (error || !data.url) {
     logger.error("OAuth Google fallido", { code: error?.code });
-    redirect("/login?error=oauth");
+    redirect("/login?error=oauth", RedirectType.replace);
   }
-  redirect(data.url);
+  // `replace`: la pantalla de entrada no queda en el historial detrás de Google. La vuelta
+  // (/auth/callback) es un 302, que tampoco deja entrada propia.
+  redirect(data.url, RedirectType.replace);
 }
 
 /**
