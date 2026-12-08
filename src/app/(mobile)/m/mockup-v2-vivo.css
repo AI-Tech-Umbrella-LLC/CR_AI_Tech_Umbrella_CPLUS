@@ -711,10 +711,13 @@ html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-am {
   translate: 0 6px;
   filter: brightness(0.9);
 }
+/* Con movimiento reducido, SIN transición, no una de 0,01 ms: una transición, por corta que sea,
+   conserva el valor de partida hasta el cuadro siguiente. Quien medía justo después de cerrar la
+   hoja veía la pantalla todavía achicada (83,57 px en vez de 58 en el E2E nav-v2). */
 @media (prefers-reduced-motion: reduce) {
   .m-shell .mkv-detras,
   .m-shell .mkv-vuelve {
-    transition-duration: 0.01ms;
+    transition: none;
   }
 }
 
