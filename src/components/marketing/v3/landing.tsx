@@ -1085,7 +1085,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
 
            Posicionamiento que NO hay que romper: Esencial+ deja entrar, Pro+ es la
            experiencia que se quiere vender masivamente, Max+ vende continuidad y
-           memoria total. Si Esencial+ se vuelve demasiado bueno, los $34 se comparan
+           memoria total. Si Esencial+ se vuelve demasiado bueno, los $33.99 se comparan
            mentalmente contra otra app de presupuesto en vez de contra tener
            acompañamiento financiero personalizado todos los días.
 
@@ -1123,7 +1123,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
                 </p>
                 <p className="promesa">Para tomar el control.</p>
                 <p className="precio">
-                  <span className="lp-n">$17</span>
+                  <span className="lp-n">$16.99</span>
                   <span className="lp-m">/ mes</span>
                 </p>
                 <div className="lp-agente-nivel">
@@ -1172,7 +1172,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
                 </p>
                 <p className="promesa">Tu asesor financiero para el día a día.</p>
                 <p className="precio">
-                  <span className="lp-n">$34</span>
+                  <span className="lp-n">$33.99</span>
                   <span className="lp-m">/ mes</span>
                 </p>
                 <div className="lp-agente-nivel">
@@ -1216,7 +1216,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
                 </p>
                 <p className="promesa">Toda tu historia. Toda la capacidad.</p>
                 <p className="precio">
-                  <span className="lp-n">$47</span>
+                  <span className="lp-n">$46.99</span>
                   <span className="lp-m">/ mes</span>
                 </p>
                 <p className="delta13">Solo $13 más que Pro+</p>
