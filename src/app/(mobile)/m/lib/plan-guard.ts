@@ -1,10 +1,13 @@
 /**
  * El muro de plan del MÓVIL.
  *
- * La web lo resuelve en el middleware, pero `/m` está en PUBLIC_PREFIXES —tiene que
- * estarlo: su layout es dueño de la guarda de sesión y redirige a `/m/login`— así que
- * el muro del middleware nunca corre para el móvil. Por eso vive en el layout de
- * `(app)`, y la decisión se aísla acá para poder probarla sin montar Next.
+ * Corre en el MIDDLEWARE (`lib/supabase/middleware.ts`), en cada pedido a una pantalla de `/m`:
+ * cargas completas y también navegaciones suaves, que piden la página por RSC y pasan por el
+ * middleware igual. Antes vivía solo en el layout de `(app)`, y eso dejaba dos huecos: un layout
+ * no se vuelve a renderizar al navegar entre páginas que lo comparten (de `/m/sin-plan` a `/m`
+ * con un enlace o con Atrás se veía la app entera), y las pantallas de `/m` que no cuelgan de
+ * `(app)` —`/m/asistente`, `/m/perfil-financiero`— no tenían muro. El layout lo sigue llamando
+ * como segunda defensa. La decisión se aísla acá para poder probarla sin montar Next.
  *
  * Y NO es el mismo muro: la web manda a `/empezar` (checkout de Stripe), y la app
  * nativa no puede dirigir a comprar fuera de la tienda (Apple 3.1.1, Google Payments).
@@ -37,4 +40,16 @@ export function debeRedirigirSinPlan(
   if (plan !== "ninguno") return false;
   if (!pathname) return false;
   return !RUTAS_MOVIL_SIN_PLAN.some((r) => pathname === r || pathname.startsWith(r + "/"));
+}
+
+/** Pantallas sin sesión: con sesión no se muestran, así que el muro de plan no las mira. */
+const PANTALLAS_SIN_SESION = ["/m/login", "/m/signup", "/m/reset-password"];
+
+/**
+ * ¿Es una pantalla de la app móvil, de las que mira el muro de plan? Todo `/m` y `/m/*`, menos
+ * las pantallas de entrada. `/m2` o `/mi-perfil` no: se comparan segmentos enteros.
+ */
+export function esPantallaAppMovil(pathname: string): boolean {
+  if (pathname !== "/m" && !pathname.startsWith("/m/")) return false;
+  return !PANTALLAS_SIN_SESION.some((r) => pathname === r || pathname.startsWith(r + "/"));
 }

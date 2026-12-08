@@ -72,7 +72,9 @@ describe("muro web con el plan efectivo", () => {
 
   it("rutas públicas, /api y las permitidas sin plan no consultan el plan", async () => {
     estado.rpc = { data: "ninguno", error: null };
-    for (const p of ["/", "/api/account/plan", "/m/gastos", "/configuracion", "/suscripcion"]) {
+    // `/m/*` ya no está en esta lista: tiene su propio muro en el middleware (manda a /m/sin-plan,
+    // no a /empezar), probado en muro-plan-movil.test.ts.
+    for (const p of ["/", "/api/account/plan", "/configuracion", "/suscripcion"]) {
       const res = await pedir(p);
       expect(res.headers.get("location"), p).toBeNull();
     }
