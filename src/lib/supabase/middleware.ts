@@ -7,6 +7,7 @@ import { REFERRAL_COOKIE, referralCookieOptions } from "@/lib/referrals/cookie";
 import { webV2Enabled } from "@/lib/flags";
 import { destinoWebV2 } from "@/lib/routing/ruta-web-a-movil";
 import { destinoAuthMovilConSesion } from "@/lib/auth/auth-movil-con-sesion";
+import { debeRedirigirSinPlan, esPantallaAppMovil } from "@/app/(mobile)/m/lib/plan-guard";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -75,9 +76,10 @@ function isPublic(pathname: string): boolean {
 /**
  * Propaga el pathname a los Server Components como header de REQUEST.
  *
- * Next no se lo pasa a un layout, y el layout móvil lo necesita para su PROPIO muro de
- * plan: `/m` está en PUBLIC_PREFIXES, así que el muro de acá abajo nunca corre para la
- * app nativa (y no debe: manda a Stripe, que Apple 3.1.1 prohíbe dentro de la app).
+ * Next no se lo pasa a un layout, y el layout móvil lo necesita para la segunda defensa de su
+ * muro de plan (el principal es el bloque «muro de plan del móvil», acá abajo). El muro de la
+ * web no corre para `/m` —está en PUBLIC_PREFIXES— y no debe: manda a Stripe, que Apple 3.1.1
+ * prohíbe dentro de la app.
  *
  * Se reconstruyen los headers desde `request` en cada llamada —y no una sola vez arriba—
  * porque el callback de cookies muta `request.cookies` antes de rearmar la respuesta:
@@ -171,6 +173,22 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   if (user) {
     const destino = destinoAuthMovilConSesion(pathname, request.nextUrl.searchParams.get("next"));
     if (destino) return NextResponse.redirect(new URL(destino, request.url));
+  }
+
+  // ── El muro de plan del móvil ─────────────────────────────────────────────
+  // Acá y no solo en el layout de (app): el middleware corre también en las navegaciones suaves
+  // (piden la página por RSC), y un layout no se vuelve a renderizar entre páginas que lo
+  // comparten. Manda a /m/sin-plan —el paywall de la tienda— y nunca a /empezar: Stripe dentro de
+  // la app viola Apple 3.1.1. Mismo plan EFECTIVO que la web (B-2) y mismo criterio: si no se
+  // puede saber (null), deja pasar.
+  if (user && esPantallaAppMovil(pathname)) {
+    const plan = await readEffectivePlan(supabase, user.id);
+    if (debeRedirigirSinPlan(plan, pathname)) {
+      const redirect = request.nextUrl.clone();
+      redirect.pathname = "/m/sin-plan";
+      redirect.search = "";
+      return NextResponse.redirect(redirect);
+    }
   }
 
   // ── El muro de suscripción ────────────────────────────────────────────────
