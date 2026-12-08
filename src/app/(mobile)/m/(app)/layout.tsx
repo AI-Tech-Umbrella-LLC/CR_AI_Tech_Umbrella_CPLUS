@@ -44,10 +44,10 @@ export default async function MobileAppLayout({ children }: { children: React.Re
   const demoAllowed = process.env.MOBILE_DEMO_PREVIEW === "1";
   if (!user && !demoAllowed) redirect("/m/login");
 
-  // Muro de plan del móvil. No lo puede hacer el middleware: `/m` es público ahí
-  // (su guarda de sesión vive acá) y además su muro manda a Stripe, prohibido dentro
-  // de la app (Apple 3.1.1). Una consulta, best-effort: si falla, NO se bloquea — un
-  // muro que se cae encerrando es peor que uno que deja pasar de más.
+  // Muro de plan del móvil, SEGUNDA defensa: el que manda es el del middleware, que corre en cada
+  // navegación (este layout no se re-renderiza al navegar entre sus páginas). Una consulta,
+  // best-effort: si falla, NO se bloquea — un muro que se cae encerrando es peor que uno que
+  // deja pasar de más.
   if (user) {
     // Plan EFECTIVO (propio o heredado del hogar), de la misma fuente que
     // /api/account/plan: si no, el paywall esperaría un plan que el muro ya ve.
