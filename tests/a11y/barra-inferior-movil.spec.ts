@@ -54,6 +54,86 @@ async function abrir(browser: Browser, ruta: string) {
   return { ctx, page };
 }
 
+// ── DIAGNÓSTICO TEMPORAL (diag/nav-v2-25px, PR borrador, no se mergea) ─────────────────
+// #1042 falla a veces con ojoY = 83.57 en vez de 58: ~25 px de algo encima de .mk-ey.
+// Vuelca qué hay por encima del ojo y qué hay en (20, 40); si el ojo no está en 58, captura.
+async function diagOjo(page: Page) {
+  const d = await page.evaluate(() => {
+    const ojo = document.querySelector(".m-shell .mk-ey");
+    if (!ojo) return { ojo: null };
+    const top = ojo.getBoundingClientRect().top;
+    const describir = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      const data: Record<string, string> = {};
+      for (const a of Array.from(el.attributes)) {
+        if (a.name.startsWith("data-") || a.name === "role" || a.name === "aria-label")
+          data[a.name] = a.value.slice(0, 60);
+      }
+      return {
+        tag: el.tagName.toLowerCase(),
+        cls: (el.getAttribute("class") ?? "").slice(0, 120),
+        data,
+        top: Math.round(r.top * 100) / 100,
+        alto: Math.round(r.height * 100) / 100,
+        pos: cs.position,
+        texto: (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 80),
+      };
+    };
+    const shell = document.querySelector(".m-shell");
+    const arriba = shell
+      ? Array.from(shell.querySelectorAll("*"))
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.height > 0 && r.bottom <= top + 0.5;
+          })
+          .slice(0, 60)
+          .map(describir)
+      : [];
+    // La cadena de ancestros del ojo con lo que puede empujarlo hacia abajo.
+    const cadena: unknown[] = [];
+    for (let el: Element | null = ojo; el && el !== document.body; el = el.parentElement) {
+      const cs = getComputedStyle(el);
+      cadena.push({
+        ...describir(el),
+        pt: cs.paddingTop,
+        mt: cs.marginTop,
+        bt: cs.borderTopWidth,
+        prev: el.previousElementSibling ? describir(el.previousElementSibling) : null,
+      });
+    }
+    const enPunto = document.elementsFromPoint(20, 40).slice(0, 12).map(describir);
+    const barraLegal = document.querySelector(".legal-accept-bar");
+    return {
+      ojoTop: top,
+      scrollY: window.scrollY,
+      ruta: location.pathname,
+      arriba,
+      cadena,
+      enPunto,
+      barraLegal: barraLegal ? describir(barraLegal) : null,
+    };
+  });
+  const json = JSON.stringify(d);
+  console.log(`[diag-ojo] ${test.info().title} :: ${json}`);
+  test.info().annotations.push({ type: "diag-ojo", description: json });
+  const ojoY = (d.ojoTop ?? 0) + (d.scrollY ?? 0);
+  if (Math.abs(ojoY - 58) > 0.01) {
+    await test
+      .info()
+      .attach("diag-ojo.png", {
+        body: await page.screenshot({ fullPage: false }),
+        contentType: "image/png",
+      });
+    await test.info().attach("diag-ojo.html", {
+      body: await page.evaluate(
+        () => document.querySelector(".m-shell")?.outerHTML.slice(0, 200_000) ?? "",
+      ),
+      contentType: "text/html",
+    });
+  }
+}
+
 type Caja = { x: number; y: number; w: number; h: number };
 
 async function caja(page: Page, selector: string): Promise<Caja | null> {
@@ -315,6 +395,7 @@ test("Hoy · Panel v2 es el mockup: una cifra grande, el veredicto, el ritmo y l
       documento: document.documentElement.scrollHeight,
     };
   });
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
   // El fondo de la pantalla llega hasta donde llega el desplazamiento: sin franja del shell abajo.
   expect(
@@ -477,6 +558,7 @@ test("Hoy · Progreso v2 es el mockup: el ahorro, cómo cerró cada mes y los re
     ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
   }));
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
 
   const r = await new AxeBuilder({ page })
@@ -558,6 +640,7 @@ test("Flujo · Resumen v2 es el mockup: balance, avances, seis meses, compromiso
     };
   });
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
   expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
 
@@ -646,6 +729,7 @@ test("Flujo · Ingresos v2 es el mockup: lo recibido, de dónde viene, cada fuen
     };
   });
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
   expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
 
@@ -734,6 +818,7 @@ test("Flujo · Gastos v2 es el mockup: lo gastado, el mapa de sobres y los que p
     };
   });
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
   expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
 
@@ -953,6 +1038,7 @@ test("Flujo · Transacciones v2 es el mockup: buscar, filtrar y los renglones qu
     ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
   }));
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
 
   const r = await new AxeBuilder({ page })
@@ -1060,6 +1146,7 @@ test("Flujo · Recurrentes v2 es el mockup: lo comprometido, el mes de un vistaz
     };
   });
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
   expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
 
@@ -1149,6 +1236,7 @@ test("Planes · Metas v2 es el mockup: lo ahorrado, un anillo por meta y el simu
     };
   });
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
   expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
 
@@ -1233,6 +1321,7 @@ test("Planes · Deudas v2 es el mockup: cuándo queda libre, cómo baja y cada d
     ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
   }));
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
 
   const r = await new AxeBuilder({ page })
@@ -1306,6 +1395,7 @@ test("Planes · Fondos v2 es el mockup: los meses cubiertos y cada fondo con su 
     ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
   }));
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
 
   const r = await new AxeBuilder({ page })
@@ -1403,6 +1493,7 @@ test("Patrimonio · Resumen v2 es el mockup: el neto, cómo ha crecido y de qué
     };
   });
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
   expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
 
@@ -1521,6 +1612,7 @@ test("Patrimonio · Inversiones v2 es el mockup: el valor, frente a los aportes 
     };
   });
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
   expect(m.cifraCabe, "la cifra grande se corta").toBe(true);
 
@@ -1597,6 +1689,7 @@ test("Patrimonio · Protección v2 es el mockup: los cinco riesgos, agregar una 
     ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
   }));
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
 
   const r = await new AxeBuilder({ page })
@@ -1739,6 +1832,7 @@ test("Patrimonio · Libertad v2 es el mockup: el avance, el año de llegada, el 
     ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
   }));
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
 
   const r = await new AxeBuilder({ page })
@@ -1841,6 +1935,7 @@ test("Patrimonio · Indicadores v2 es el mockup: el dólar, su serie, cuatro ind
     ojoY: document.querySelector(".m-shell .mk-ey")!.getBoundingClientRect().top + window.scrollY,
   }));
   expect(m.desborde, `el documento desborda ${m.desborde} px`).toBeLessThanOrEqual(0);
+  await diagOjo(page);
   expect(m.ojoY, "el ojo no está a los 58 px del mockup").toBe(58);
 
   const r = await new AxeBuilder({ page })
