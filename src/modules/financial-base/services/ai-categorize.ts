@@ -11,6 +11,7 @@ import { createGeminiProvider } from "@/lib/ai/providers/gemini";
 import { withTimeout } from "@/lib/async/with-timeout";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth/session";
+import { assertTokenBudget, recordUsage } from "@/lib/ai/usage";
 import { getActiveHouseholdId } from "@/lib/household/active";
 import {
   listCategories,
@@ -63,10 +64,18 @@ function parseSuggestion(text: string): { categoryId: string | null; confidence:
  * Pide a la IA el sobre de `merchant` SOLO entre `sobres`. Devuelve siempre algo seguro: si
  * la IA no está configurada, no responde JSON, o elige un id fuera de la lista → categoryId
  * null. Una sola llamada barata, sin estado.
+ *
+ * Gasta del presupuesto de IA de la persona, como el chat: es la ÚNICA puerta a Gemini de este
+ * archivo (la usan `suggestSobreAction`, `getSuggestionsFor` y las dos variantes del chat), así
+ * que el chequeo vive acá y no en cada llamador. Sin plan activo el presupuesto es 0: se
+ * devuelve «sin sugerencia» y el historial y la caché —gratis— siguen funcionando.
  */
 export async function suggestSobre(merchant: string, sobres: Sobre[]): Promise<Suggestion> {
   const provider = createGeminiProvider();
   if (!provider || sobres.length === 0) return { categoryId: null, confidence: 0 };
+
+  const userId = await usuarioConPresupuestoIA();
+  if (!userId) return { categoryId: null, confidence: 0 };
 
   const lista = sobres.map((s) => `${s.id}: ${s.name}`).join("\n");
   const system =
@@ -82,6 +91,7 @@ export async function suggestSobre(merchant: string, sobres: Sobre[]): Promise<S
       messages: [{ role: "user", content: user }],
       maxTokens: 60,
     });
+    await recordUsage(userId, res.tokensIn, res.tokensOut).catch(() => {});
     const parsed = parseSuggestion(res.text);
     if (!parsed) return { categoryId: null, confidence: 0 };
     const valid = parsed.categoryId != null && sobres.some((s) => s.id === parsed.categoryId);
@@ -89,6 +99,21 @@ export async function suggestSobre(merchant: string, sobres: Sobre[]): Promise<S
   } catch (err) {
     logger.warn("suggestSobre falló", { message: err instanceof Error ? err.message : "?" });
     return { categoryId: null, confidence: 0 };
+  }
+}
+
+/**
+ * El id de la persona si todavía puede gastar IA este mes (plan EFECTIVO, ver
+ * `assertTokenBudget`); null si no tiene sesión o no le queda presupuesto. Cierra ante la duda:
+ * acá no hay a quién mostrarle el error, y una sugerencia de menos no rompe nada.
+ */
+async function usuarioConPresupuestoIA(): Promise<string | null> {
+  try {
+    const { id } = await requireUser();
+    await assertTokenBudget(id);
+    return id;
+  } catch {
+    return null;
   }
 }
 
