@@ -11,7 +11,7 @@
  * salto en un fallo cuando el job dice haberla encendido.
  */
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, type Browser, type Page } from "@playwright/test";
+import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 import { apareceA, irA } from "./navegar";
 import { ESTADO_SESION } from "./sesion";
@@ -39,6 +39,33 @@ test.beforeEach(() => {
   test.skip(!banderaEncendida, "requiere NEXT_PUBLIC_M_SHELL_V2=1 en el build del servidor");
 });
 
+/**
+ * Los contextos que abrió `abrir()` y todavía no se cerraron. Un test que falla, o que hace
+ * `test.skip()` a mitad de camino, no llega a su `ctx.close()`: el contexto quedaba vivo el resto
+ * del spec, y como Playwright saca el snapshot de `error-context.md` del PRIMER contexto abierto,
+ * la evidencia de una falla mostraba la pantalla de otro test (Flujo · Gastos, de «Sobre v2»).
+ */
+const abiertos = new Set<BrowserContext>();
+
+test.afterEach(async ({ browser: _browser }, testInfo) => {
+  const fallo = testInfo.status !== testInfo.expectedStatus;
+  for (const ctx of abiertos) {
+    // La captura de la página DEL TEST, antes de cerrarla: estos tests usan su propio contexto y
+    // la opción `screenshot` del config solo cubre la fixture `page`.
+    const page = ctx.pages()[0];
+    if (fallo && page) {
+      await testInfo
+        .attach("pantalla-al-fallar.png", {
+          body: await page.screenshot(),
+          contentType: "image/png",
+        })
+        .catch(() => {});
+    }
+    await ctx.close().catch(() => {});
+  }
+  abiertos.clear();
+});
+
 async function abrir(browser: Browser, ruta: string) {
   const ctx = await browser.newContext({
     storageState: ESTADO_SESION,
@@ -46,6 +73,8 @@ async function abrir(browser: Browser, ruta: string) {
     colorScheme: "light",
     reducedMotion: "reduce",
   });
+  abiertos.add(ctx);
+  ctx.on("close", () => abiertos.delete(ctx));
   const page = await ctx.newPage();
   // El reloj del navegador, congelado: sin esto el spec mide el día en que corre.
   await congelarReloj(page);
