@@ -119,9 +119,11 @@ export const PLAN_LABEL: Record<Plan, string> = {
 
 /** Precio de referencia en dólares, para mostrar. El cobro real lo manda Stripe. */
 export const PLAN_PRICE_USD: Record<PaidPlan, Record<Periodo, number>> = {
-  esencial: { mensual: 17, anual: 160 },
-  pro: { mensual: 34, anual: 320 },
-  max: { mensual: 47, anual: 450 },
+  // Los mismos montos que App Store y Google Play (y que Stripe): un cliente que compare
+  // la web con la tienda tiene que ver el mismo precio.
+  esencial: { mensual: 16.99, anual: 159.99 },
+  pro: { mensual: 33.99, anual: 319.99 },
+  max: { mensual: 46.99, anual: 449.99 },
 };
 
 /** Días de prueba antes del primer cobro. La tarjeta se registra al abrir la cuenta. */
