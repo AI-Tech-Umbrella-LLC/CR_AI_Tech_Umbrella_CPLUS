@@ -6,6 +6,7 @@ import { isValidReferralCode, normalizeReferralCode } from "@/lib/referrals/code
 import { REFERRAL_COOKIE, referralCookieOptions } from "@/lib/referrals/cookie";
 import { webV2Enabled } from "@/lib/flags";
 import { destinoWebV2 } from "@/lib/routing/ruta-web-a-movil";
+import { destinoAuthMovilConSesion } from "@/lib/auth/auth-movil-con-sesion";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -163,6 +164,13 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     redirect.pathname = "/dashboard";
     redirect.search = "";
     return NextResponse.redirect(redirect);
+  }
+
+  // Lo mismo en el móvil: con sesión, /m/login, /m/signup y /m/reset-password llevan a la app.
+  // Los caminos de entrada ya navegan con `replace`; esto cubre los historiales viejos.
+  if (user) {
+    const destino = destinoAuthMovilConSesion(pathname, request.nextUrl.searchParams.get("next"));
+    if (destino) return NextResponse.redirect(new URL(destino, request.url));
   }
 
   // ── El muro de suscripción ────────────────────────────────────────────────
