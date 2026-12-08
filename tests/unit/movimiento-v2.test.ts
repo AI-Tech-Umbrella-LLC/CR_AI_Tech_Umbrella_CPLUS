@@ -211,8 +211,11 @@ describe("la app «detrás», en la hoja y en la hoja de estilos", () => {
   });
 
   it("quien pidió menos movimiento la ve achicarse de una vez", () => {
+    // SIN transición, no una de 0,01 ms: una transición, por corta que sea, conserva el valor de
+    // partida hasta el cuadro siguiente, y quien medía justo después de cerrar la hoja veía la app
+    // todavía achicada (83,57 px en vez de 58 en el E2E nav-v2, #1049).
     expect(vivo).toMatch(
-      /@media \(prefers-reduced-motion: reduce\) \{\s+\.m-shell \.mkv-detras,\s+\.m-shell \.mkv-vuelve \{\s+transition-duration: 0\.01ms;/,
+      /@media \(prefers-reduced-motion: reduce\) \{\s+\.m-shell \.mkv-detras,\s+\.m-shell \.mkv-vuelve \{\s+transition: none;/,
     );
   });
 });
