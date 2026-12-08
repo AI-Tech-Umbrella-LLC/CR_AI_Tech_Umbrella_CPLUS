@@ -12,6 +12,9 @@ vi.mock("@/lib/auth/session", () => ({
   isSupabaseConfigured: () => true,
 }));
 
+// El plan (assertPlanActivo) se prueba en plan-activo-apis.test.ts; acá, cuenta con plan activo.
+vi.mock("@/lib/auth/feature-gate", () => ({ assertPlanActivo: async () => {} }));
+
 const rateLimitMock = vi.fn(async (_key: string, _limits: unknown) => ({
   ok: true,
   remaining: 9,

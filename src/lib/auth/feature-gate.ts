@@ -15,7 +15,7 @@ import { cache } from "react";
 import { requireUser } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AppError } from "@/lib/errors";
-import { can, type Feature, type Plan } from "@/lib/plan";
+import { can, isPaidPlan, type Feature, type Plan } from "@/lib/plan";
 import { readEffectivePlan } from "@/lib/auth/effective-plan";
 
 /**
@@ -45,5 +45,19 @@ export async function assertFeature(feature: Feature): Promise<void> {
   const plan = await getUserPlan();
   if (!can(plan, feature)) {
     throw new AppError("FORBIDDEN", "Esta función no está incluida en tu plan.");
+  }
+}
+
+/**
+ * Exige un plan ACTIVO (cualquiera de pago, propio o heredado del hogar). Para lo que no es una
+ * feature de un plan en particular pero cuesta plata a cada llamada —los proveedores de precios
+ * de mercado—: sin esto, una cuenta sin plan los consulta llamando a la API directo, aunque
+ * ninguna pantalla se lo muestre. Lanza `AppError("FORBIDDEN")` (403).
+ *
+ * Solo para pedidos CON sesión: los crons entran con su secreto y no pasan por acá.
+ */
+export async function assertPlanActivo(): Promise<void> {
+  if (!isPaidPlan(await getEffectivePlan())) {
+    throw new AppError("FORBIDDEN", "Tu cuenta no tiene un plan activo.");
   }
 }

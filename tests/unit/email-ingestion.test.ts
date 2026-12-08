@@ -49,6 +49,7 @@ function fakeDeps(addresses: Record<string, EmailOwner>, processed = new Set<str
   const markedSeen: number[] = [];
   const seenRefs = new Set<string>(); // claves (cuenta, external_ref) ya insertadas
   const deps: EmailIngestDeps = {
+    puedeIngerir: async () => true,
     lookupByAddress: async (candidates) => {
       for (const c of candidates) {
         const owner = addresses[c];
@@ -249,8 +250,36 @@ describe("email ingestion · processInboundEmails", () => {
       sinParsear: 0,
       archivados: 0,
       confirmacionesGmail: 0,
+      sinPlan: 0,
     });
     expect(proposals).toHaveLength(1); // la compra entró una sola vez
+  });
+
+  it("dueño sin email_ingest (plan efectivo) -> se marca leído y se descarta, sin propuesta", async () => {
+    const { deps, proposals, markedSeen, processed } = fakeDeps({ [MY_ADDR]: owner });
+    const pedidos: EmailOwner[] = [];
+    deps.puedeIngerir = async (o) => {
+      pedidos.push(o);
+      return false;
+    };
+    const summary = await processInboundEmails([msg({})], parseNotification, deps);
+    expect(summary.sinPlan).toBe(1);
+    expect(summary.procesados).toBe(0);
+    expect(summary.propuestos).toBe(0);
+    expect(proposals).toHaveLength(0);
+    expect(markedSeen).toEqual([1]);
+    expect(processed.has("<m1@bac>")).toBe(false);
+    expect(pedidos).toEqual([owner]); // se pregunta por el dueño resuelto
+  });
+
+  it("plan del dueño desconocido (la RPC falló) -> queda sin leer para reintentar", async () => {
+    const { deps, proposals, markedSeen } = fakeDeps({ [MY_ADDR]: owner });
+    deps.puedeIngerir = async () => null;
+    const summary = await processInboundEmails([msg({})], parseNotification, deps);
+    expect(summary.ignorados).toBe(1);
+    expect(summary.sinPlan).toBe(0);
+    expect(proposals).toHaveLength(0);
+    expect(markedSeen).toEqual([]);
   });
 
   it("dirección de ingesta entre los destinatarios + notificación BAC -> 1 propuesta", async () => {
@@ -265,6 +294,7 @@ describe("email ingestion · processInboundEmails", () => {
       sinParsear: 0,
       archivados: 0,
       confirmacionesGmail: 0,
+      sinPlan: 0,
     });
     expect(proposals).toHaveLength(1);
     expect(proposals[0]!.movements).toBe(1);
@@ -288,6 +318,7 @@ describe("email ingestion · processInboundEmails", () => {
       sinParsear: 0,
       archivados: 0,
       confirmacionesGmail: 0,
+      sinPlan: 0,
     });
     expect(proposals).toHaveLength(0);
     expect(markedSeen).toEqual([]);
@@ -306,6 +337,7 @@ describe("email ingestion · processInboundEmails", () => {
       sinParsear: 0,
       archivados: 0,
       confirmacionesGmail: 0,
+      sinPlan: 0,
     });
     expect(proposals).toHaveLength(0);
   });
@@ -330,6 +362,7 @@ describe("email ingestion · processInboundEmails", () => {
       sinParsear: 1,
       archivados: 0,
       confirmacionesGmail: 0,
+      sinPlan: 0,
     });
     expect(avisos).toEqual([{ kind: "unparsed", subject: "Compra" }]);
     expect(proposals).toHaveLength(0);
@@ -359,6 +392,7 @@ describe("email ingestion · fecha faltante (fallback a la fecha de recepción)"
   function capturingDeps(owner: EmailOwner) {
     const capturado: RawMovement[] = [];
     const deps: EmailIngestDeps = {
+      puedeIngerir: async () => true,
       lookupByAddress: async () => ({ status: "found", owner }) as const,
       saveNotice: async () => {},
       isProcessed: async () => false,
@@ -449,6 +483,7 @@ describe("email ingestion · aislamiento entre cuentas", () => {
     const markedSeen: number[] = [];
     const processed = new Set<string>();
     const deps: EmailIngestDeps = {
+      puedeIngerir: async () => true,
       lookupByAddress: async () => lookup,
       saveNotice: async () => {},
       isProcessed: async (id) => processed.has(id),
@@ -558,6 +593,7 @@ describe("email ingestion · dirección de ingesta única", () => {
     const usados: string[] = [];
     const proposals: RawMovement[] = [];
     const deps: EmailIngestDeps = {
+      puedeIngerir: async () => true,
       saveNotice: async () => {},
       lookupByAddress: async (c) => {
         usados.push(`dir:${c.join(",")}`);
@@ -608,6 +644,7 @@ describe("email ingestion · dirección de ingesta única", () => {
 
 describe("email ingestion · ignorados viejos se archivan", () => {
   const sinDueno: EmailIngestDeps = {
+    puedeIngerir: async () => true,
     lookupByAddress: async () => ({ status: "none" }) as const,
     saveNotice: async () => {},
     isProcessed: async () => false,
@@ -699,6 +736,7 @@ describe("email ingestion · confirmación de reenvío de Gmail", () => {
     const owner: EmailOwner = { userId: "uA", householdId: null, timezone: null };
     const avisos: { kind: string; url: string | null }[] = [];
     const deps: EmailIngestDeps = {
+      puedeIngerir: async () => true,
       lookupByAddress: async (c) =>
         c.length ? ({ status: "found", owner } as const) : ({ status: "none" } as const),
       isProcessed: async () => false,
