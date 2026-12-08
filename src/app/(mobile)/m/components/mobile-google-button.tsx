@@ -83,7 +83,9 @@ export function MobileGoogleButton({
     if (capacitorSocialLogin()) {
       const res = await nativeGoogleLogin();
       if (res.ok) {
-        window.location.href = "/m"; // sesión en cookies → SSR autenticado
+        // Sesión en cookies → SSR autenticado. replace y no href: con href el login quedaba en
+        // el historial y Atrás desde /m volvía al formulario con la sesión abierta.
+        window.location.replace("/m");
         return;
       }
       if (!res.cancelled) setError(res.error || "No pudimos iniciar sesión con Google.");
@@ -121,7 +123,7 @@ export function MobileGoogleButton({
           const cb = new URL("/auth/callback", window.location.origin);
           cb.searchParams.set("code", code);
           cb.searchParams.set("next", nextRef.current);
-          window.location.href = cb.toString();
+          window.location.replace(cb.toString()); // replace: ver el camino nativo, arriba
         });
       }
       const res = await fetch("/api/auth/native/google-url?next=/m", {

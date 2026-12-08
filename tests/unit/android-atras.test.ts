@@ -32,6 +32,23 @@ describe("inicioDe", () => {
   });
 });
 
+describe("sin plan, /m/sin-plan es su propio inicio", () => {
+  it("inicioDe", () => {
+    expect(inicioDe("/m/sin-plan")).toBe("/m/sin-plan");
+  });
+
+  it("no va a `/m` (la navegación suave saltaría el muro de plan del layout): avisa y sale", () => {
+    for (const canGoBack of [false, true]) {
+      expect(decidirAtras({ pathname: "/m/sin-plan", canGoBack, msDesdeUltimoToque: 1e9 })).toEqual(
+        { tipo: "avisar-salida" },
+      );
+      expect(decidirAtras({ pathname: "/m/sin-plan", canGoBack, msDesdeUltimoToque: 500 })).toEqual(
+        { tipo: "salir" },
+      );
+    }
+  });
+});
+
 describe("decidirAtras", () => {
   it("en el login, el primer toque avisa y el segundo sale (A-21)", () => {
     expect(

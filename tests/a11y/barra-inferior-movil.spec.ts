@@ -2344,8 +2344,14 @@ test("Asesor v2: cada respuesta dice «Basado en», con las etiquetas del mockup
 test("Acceso v2 es el mockup: la marca, las formas de entrar, y entra de verdad", async ({
   browser,
 }) => {
-  // Sin sesión: es la puerta de entrada.
-  const ctx = await browser.newContext({ viewport: ANCHO, colorScheme: "light" });
+  // Sin sesión: es la puerta de entrada. Hay que DECIRLO: `browser.newContext()` hereda el `use`
+  // del config, y ahí está la sesión compartida (`storageState: ESTADO_SESION`). Con sesión,
+  // /m/login redirige a /m (middleware) y esta pantalla no se ve nunca.
+  const ctx = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+    viewport: ANCHO,
+    colorScheme: "light",
+  });
   const page = await ctx.newPage();
   await congelarReloj(page);
   await page.goto("/m/login", { waitUntil: "networkidle" });
