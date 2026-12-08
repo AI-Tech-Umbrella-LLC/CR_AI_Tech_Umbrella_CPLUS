@@ -24,6 +24,8 @@ import {
 } from "@/lib/ingestion/email/imap-client";
 import { expungeExpiredMail, type ExpungeReport } from "@/lib/ingestion/email/expunge";
 import { lookupOwnerByIngestAddress } from "@/lib/ingestion/email/address-lookup";
+import { readEffectivePlan } from "@/lib/auth/effective-plan";
+import { can } from "@/lib/plan";
 
 const PROVIDER = "email_ingest";
 
@@ -34,6 +36,12 @@ export function buildDeps(
 ): EmailIngestDeps {
   return {
     lookupByAddress: (candidates: string[]) => lookupOwnerByIngestAddress(supabase, candidates),
+
+    // Service-role: puede pedir el plan efectivo de cualquier id (con sesión, solo el propio).
+    async puedeIngerir(owner): Promise<boolean | null> {
+      const plan = await readEffectivePlan(supabase, owner.userId);
+      return plan === null ? null : can(plan, "email_ingest");
+    },
 
     async isProcessed(eventId: string): Promise<boolean> {
       const { data } = await supabase

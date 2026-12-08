@@ -244,6 +244,9 @@ export interface EmailIngestDeps {
   ): Promise<{ inserted: number; duplicated: number }>;
   /** Marca el correo como leído en el buzón (best-effort). */
   markSeen(message: ImapMessage): Promise<void>;
+  /** ¿El plan EFECTIVO del dueño incluye `email_ingest`? null = no se pudo saber (error de la
+   *  RPC): el correo queda sin leer y se reintenta en la próxima corrida. */
+  puedeIngerir(owner: EmailOwner): Promise<boolean | null>;
   /** Guarda un aviso para el dueño: confirmación de reenvío de Gmail o correo
    *  de banco sin parser. Antes esos correos se consumían sin dejar rastro. */
   saveNotice(notice: IngestNotice, owner: EmailOwner): Promise<void>;
@@ -259,6 +262,7 @@ export interface IngestSummary {
   sinParsear: number; // dueño conocido pero ningún parser supo leer el correo (queda aviso)
   archivados: number; // ignorados viejos: se marcan leídos para no re-bajarlos cada 15 min
   confirmacionesGmail: number; // confirmaciones de reenvío de Gmail capturadas para mostrar en la app
+  sinPlan: number; // dueño cuyo plan no incluye email_ingest: se marca leído y se descarta
 }
 
 /**
@@ -330,6 +334,7 @@ export async function processInboundEmails(
     sinParsear: 0,
     archivados: 0,
     confirmacionesGmail: 0,
+    sinPlan: 0,
   };
   const corte = Date.now() - IGNORED_TTL_DAYS * 24 * 60 * 60 * 1000;
 
@@ -352,6 +357,20 @@ export async function processInboundEmails(
       continue;
     }
     const owner = lookup.owner;
+
+    // a') Plan. La lectura del correo es de Pro+ (`email_ingest`), con el plan EFECTIVO (el
+    //     heredado del hogar cuenta). Sin él, el correo se marca leído y se descarta: no se crea
+    //     propuesta ni aviso. Si el plan no se puede saber, se deja sin leer para reintentarlo.
+    const puede = await deps.puedeIngerir(owner);
+    if (puede === null) {
+      summary.ignorados += 1;
+      continue;
+    }
+    if (!puede) {
+      await deps.markSeen(message);
+      summary.sinPlan += 1;
+      continue;
+    }
 
     // b) Dedup por id de correo.
     if (await deps.isProcessed(message.id)) {
