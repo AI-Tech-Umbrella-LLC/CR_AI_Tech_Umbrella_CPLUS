@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import { getUser, isSupabaseConfigured } from "@/lib/auth/session";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { assertTrustedOrigin, corsHeaders } from "@/lib/security/cors";
+import { assertPlanActivo } from "@/lib/auth/feature-gate";
 import { toSafeResponse, AppError } from "@/lib/errors";
 
 export const runtime = "nodejs";
@@ -21,6 +22,8 @@ export async function POST(req: Request) {
 
     const user = await getUser();
     if (!user || !isSupabaseConfigured()) throw new AppError("UNAUTHORIZED");
+    // Sin plan activo, los proveedores de precios no se consultan (plan efectivo, B-2).
+    await assertPlanActivo();
 
     const rl = await rateLimit(`investment-report:${user.id}`, RATE_LIMITS.default);
     if (!rl.ok) throw new AppError("RATE_LIMITED");
@@ -40,6 +43,8 @@ export async function GET(req: Request) {
   try {
     const user = await getUser();
     if (!user || !isSupabaseConfigured()) throw new AppError("UNAUTHORIZED");
+    // Sin plan activo, los proveedores de precios no se consultan (plan efectivo, B-2).
+    await assertPlanActivo();
 
     const rl = await rateLimit(`investment-report:${user.id}`, RATE_LIMITS.default);
     if (!rl.ok) throw new AppError("RATE_LIMITED");
