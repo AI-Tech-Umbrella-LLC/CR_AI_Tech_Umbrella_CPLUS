@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hoy · Panel</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph {{tema}}">
+<div class="sc">
+<div class="hd">
+<div><div class="ey">Jue 18 dic</div><h1 class="h1">Hoy</h1></div>
+<div class="r">
+<button class="ib" aria-label="Ocultar montos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+<a class="ib av" href="Cuenta.dc.html" aria-label="Cuenta y configuración">A</a>
+</div>
+</div>
+<nav class="seg" aria-label="Vistas de Hoy">
+<a class="on" href="Main.dc.html">Panel</a>
+<a href="Hoy-Acciones.dc.html">Acciones</a>
+<a href="Hoy-Progreso.dc.html">Progreso</a>
+</nav>
+<div class="hero">
+<div class="lb">Libre para gastar <svg class="ic s" viewBox="0 0 24 24" role="img" aria-label="Qué significa"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17v.4"></path></svg></div>
+<div class="big"><span class="tm" style="font-size:26px;margin-right:2px">₡</span>505.000</div>
+<div class="vd pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>₡38.000 por debajo del ritmo ideal</div>
+<p class="sub">₡38.800 por día · quedan 13 días de diciembre</p>
+</div>
+<div class="card">
+<div class="r sp">
+<h2 class="h2">Ritmo del mes</h2>
+<div class="r" style="gap:12px">
+<span class="r note" style="gap:5px"><i class="dt" style="background:var(--accent)"></i>Real</span>
+<span class="r note" style="gap:5px"><i class="dt" style="background:var(--dim)"></i>Ideal</span>
+</div>
+</div>
+<div class="ch">
+<svg viewBox="0 0 318 120" role="img" aria-label="Gasto acumulado real frente al ritmo ideal del mes">
+<path class="gr" d="M0 20H318M0 65H318M0 110H318"></path>
+<path class="ld" d="M6 76L312 14"></path>
+<path class="lp" d="M179 45L312 21"></path>
+</svg>
+<div class="rv">
+<svg viewBox="0 0 318 120" aria-hidden="true">
+<path class="ar" d="M6 78L16 77L26 74L37 73L47 70L57 68L67 66L77 62L88 61L98 58L108 57L118 54L128 53L139 50L149 49L159 47L169 46L179 45L179 110L6 110Z"></path>
+<path class="ln" d="M6 78L16 77L26 74L37 73L47 70L57 68L67 66L77 62L88 61L98 58L108 57L118 54L128 53L139 50L149 49L159 47L169 46L179 45"></path>
+<circle class="dot" cx="179" cy="45" r="5"></circle>
+</svg>
+</div>
+</div>
+<div class="r sp mono"><span>1</span><span>10</span><span class="tp">18 · hoy</span><span>25</span><span>31</span></div>
+</div>
+<div class="g3">
+<div class="k"><span class="l">Ingreso</span><span class="v">₡1,85 M</span><span class="d tm">esperado</span></div>
+<div class="k"><span class="l">Gastado</span><span class="v">₡920 mil</span><span class="d tm">a hoy</span></div>
+<div class="k"><span class="l">Compromisos</span><span class="v">₡425 mil</span><span class="d tm">4 pendientes</span></div>
+</div>
+<a class="card" href="Hoy-Acciones.dc.html" style="flex-direction:row;align-items:center;padding:12px 14px">
+<span class="bub warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></span>
+<span class="col gr1" style="gap:2px"><span class="ey">Tu próxima mejor acción</span><b style="font-size:14.5px">Restaurantes pasó su sobre por ₡8.500</b></span>
+<svg class="ic tm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+</a>
+</div>
+<div class="fd"></div>
+<nav class="tb" aria-label="Núcleos">
+<a class="on" href="Main.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Hoy</a>
+<a href="Flujo-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4M7 4L3 8M7 4l4 4M17 4v16M17 20l-4-4M17 20l4-4"></path></svg>Flujo</a>
+<a href="Planes-Metas.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>Planes</a>
+<a href="Patrimonio-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"></path></svg>Patrimonio</a>
+<a href="Asesor.dc.html"><span class="cp" aria-hidden="true">C<i>+</i></span>Asesor</a>
+</nav>
+<a class="fab" href="Registrar.dc.html" aria-label="Registrar movimiento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { tema: this.props.oscuro ? 'dark' : '' };
+}
+}
+</script>
+</body>
+</html>

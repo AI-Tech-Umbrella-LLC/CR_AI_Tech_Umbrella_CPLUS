@@ -4,6 +4,11 @@ import { loadBaseView } from "@/modules/financial-base/services/base-view";
 import { getExpenseJarsAsOf } from "@/modules/financial-base/services/expense-jars-service";
 import { userCurrentPeriod, userToday } from "@/lib/time/user-time";
 import type { Jar } from "@/modules/financial-base/engine/expense-jars";
+import { mShellV2Enabled } from "@/lib/flags";
+import { formatMoney } from "@/lib/format";
+import { HomeAddLauncher } from "../../components/home-add-launcher";
+import { FlujoGastosV2 } from "../../components/v2/flujo-gastos-v2";
+import { getFlujoGastosV2 } from "../../lib/flujo-gastos-datos";
 import { GastosManager } from "./gastos-manager";
 import { RitmoPanel } from "@/components/shared/ritmo-panel";
 import { getSenalesRitmo, getSobresOciosos } from "@/lib/rhythm/rhythm-service";
@@ -37,8 +42,35 @@ function jarTotals(jar: Jar): { spent: number; budget: number } {
  */
 export const dynamic = "force-dynamic"; // datos por sesión
 
-export default async function MobileGastos() {
+const RUTA = "/m/gastos";
+
+export default async function MobileGastos({
+  searchParams,
+}: {
+  searchParams: Promise<{ mes?: string; administrar?: string }>;
+}) {
+  // La carga de siempre va primero también con el shell v2: es la que materializa el mes.
   const view = await loadBaseView();
+  const { mes, administrar } = await searchParams;
+
+  // Shell v2 (decisión 20): Flujo · Gastos ES el mockup `Flujo-Gastos.dc.html`. La pantalla
+  // anterior queda detrás de «Administrar sobres»: ahí se crean, se les cambia el presupuesto y
+  // se registra en ellos. Tocar un sobre abre su detalle (`/m/gastos/sobre/<id>`).
+  if (view && mShellV2Enabled() && !administrar) {
+    const { vm, selector, moneda } = await getFlujoGastosV2(mes, RUTA, view);
+    return (
+      <div className="m-scroll">
+        <FlujoGastosV2
+          vm={vm}
+          selector={selector}
+          fmt={(n) => formatMoney(n, moneda, 0)}
+          hrefSobres={`${RUTA}?administrar=1`}
+          rutaDeSobre={`${RUTA}/sobre`}
+        />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
 
   if (!view) {
     return (

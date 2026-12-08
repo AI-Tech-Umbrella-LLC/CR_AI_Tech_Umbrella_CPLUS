@@ -57,6 +57,9 @@ export type RoutedQuery = {
   tokensIn: number;
   tokensOut: number;
   lane: RouterLane;
+  /** El intent que contestó (patrón o Flash-Lite) y sus parámetros: de dónde salió el dato. */
+  intent?: string;
+  params?: Record<string, unknown>;
 };
 
 /** Modelo chico: mismo adaptador Gemini, solo cambia el string (sin integración nueva).
@@ -2171,7 +2174,10 @@ export async function tryRouteQuery(
 
   // 1) Patrones (0 tokens de clasificación).
   const matched = matchIntent(lastUser);
-  if (matched) return await resolveMatchedIntent(matched, ctx, toolContext);
+  if (matched) {
+    const r = await resolveMatchedIntent(matched, ctx, toolContext);
+    return r ? { ...r, intent: matched.intent, params: matched.params } : null;
+  }
 
   // 1b) Carril de ACCIÓN determinista: intents de CREAR (alerta, meta, sobre, gasto). Va DESPUÉS de
   //     los intents de lectura (que ganan) y ANTES del LLM: el parseo/propuesta salen del router,
@@ -2203,5 +2209,12 @@ export async function tryRouteQuery(
     : answerFromContext(classified.intent, classified.params, toolContext, ctx);
   if (!response) return null;
   // La respuesta es plantilla (0 tokens de generación); solo se pagó la clasificación.
-  return { response, tokensIn: classified.tokensIn, tokensOut: classified.tokensOut, lane: "lite" };
+  return {
+    response,
+    tokensIn: classified.tokensIn,
+    tokensOut: classified.tokensOut,
+    lane: "lite",
+    intent: classified.intent,
+    params: classified.params,
+  };
 }

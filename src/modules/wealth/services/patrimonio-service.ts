@@ -15,6 +15,7 @@ import { monthlyize, getPrimaryCurrency, type Frequency } from "@/modules/financ
 import { aggregateNetWorth } from "@/modules/rich-life";
 import { getCurrentDebtBalances } from "@/modules/control";
 import { sumAssetsByClass, isBadDebt } from "@/modules/wealth/engine/patrimonio-mappers";
+import { sumarFondosDeDefensa } from "@/modules/wealth/services/fondos-de-defensa-service";
 import type { EssentialBreakdown } from "@/modules/wealth/engine/essential-expense";
 import type { CommitmentBreakdown } from "@/modules/wealth/engine/total-commitment";
 import type { ProtectionGap } from "@/modules/wealth/types";
@@ -63,6 +64,12 @@ export type PatrimonioServiceResult = {
   passiveIncomeMonthly: number;
   /** Ingreso mensual neto (denominador de `report.tasaInversion`), en la moneda del reporte. */
   netMonthlyIncome: number;
+  /**
+   * Aporte mensual a ahorro e inversión (inversiones recurrentes + aportes a metas): el NUMERADOR
+   * de `report.tasaInversion`, en la moneda del reporte. Se surfacea para que la proyección de
+   * libertad parta del aporte real y no de la tasa por el ingreso.
+   */
+  monthlyInvested: number;
   currency: string;
 };
 
@@ -153,14 +160,7 @@ export async function getPatrimonioReport(
 
   // Fondos de DEFENSA (colchón earmarkeado): se restan del líquido en el capital
   // que trabaja. Son el current_amount de las metas defensa:fondo_emergencia/paz.
-  const defenseFundsBalance = (goalRows.data ?? [])
-    .filter(
-      (g) => g.goal_type === "defensa:fondo_emergencia" || g.goal_type === "defensa:fondo_paz",
-    )
-    .reduce(
-      (s, g) => s + convertCurrency(Number(g.current_amount ?? 0), g.currency, currency, rates),
-      0,
-    );
+  const defenseFundsBalance = sumarFondosDeDefensa(goalRows.data ?? [], currency, rates);
 
   // Gasto ESENCIAL mensual (N1) → número de seguridad. Best-effort: la ruta
   // service-role (cron/ingesta) no tiene sesión, así que degrada a 0 sin romper.
@@ -228,6 +228,7 @@ export async function getPatrimonioReport(
     activePolicies: agg.protection.activePolicies,
     passiveIncomeMonthly: agg.passiveIncomeMonthly,
     netMonthlyIncome: agg.netMonthlyIncome,
+    monthlyInvested,
     currency,
   };
 }

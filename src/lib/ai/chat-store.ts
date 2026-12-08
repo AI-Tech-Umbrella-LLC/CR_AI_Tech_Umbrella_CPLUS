@@ -20,6 +20,7 @@ import {
   retentionCutoffISO,
 } from "@/lib/ai/chat-retention";
 import { pickPartner } from "@/lib/ai/chat-quote";
+import { areasGuardadas, type Area } from "@/lib/ai/basado-en";
 import { logger } from "@/lib/logger";
 
 /** Tope de mensajes del día que se leen para el transcript (el resto queda en la BD). */
@@ -36,7 +37,13 @@ export type StoredChatMessage = {
   createdAt: string;
   /** Mensaje al que este responde. null = suelto, o el citado ya lo borró la retención. */
   replyToId: string | null;
+  /** «Basado en» de una respuesta del asesor (vacío en los mensajes del usuario y en los viejos). */
+  basadoEn?: Area[];
 };
+
+/** Las columnas del hilo. `basado_en` es la última que se sumó (20261205000001). */
+const COLUMNAS = "id, role, content, created_at, reply_to_message_id, basado_en";
+const COLUMNAS_SIN_BASADO_EN = "id, role, content, created_at, reply_to_message_id";
 
 /**
  * Instante UTC (ISO) de las 00:00 de Costa Rica del día que contiene `nowMs`. Puro y testeable:
@@ -58,29 +65,36 @@ async function loadChatSince(
   ctx?: AuthContext,
 ): Promise<StoredChatMessage[]> {
   const { db, userId } = await resolveAuth(ctx);
-  let query = db
-    .from("chat_messages")
-    .select("id, role, content, created_at, reply_to_message_id")
-    .gte("created_at", since);
-  if (ctx) query = query.eq("user_id", userId); // service-role → filtro explícito
-  const { data } = await query.order("created_at", { ascending: false }).limit(limit);
-  return (data ?? []).reverse().map(toStored);
+  const leer = (columnas: string) => {
+    let query = db.from("chat_messages").select(columnas).gte("created_at", since);
+    if (ctx) query = query.eq("user_id", userId); // service-role → filtro explícito
+    return query.order("created_at", { ascending: false }).limit(limit);
+  };
+  // Lectura tolerante: si la base todavía no tiene `basado_en`, el hilo se lee igual (sin las
+  // etiquetas) en vez de quedar vacío.
+  let { data, error } = await leer(COLUMNAS);
+  if (error) ({ data, error } = await leer(COLUMNAS_SIN_BASADO_EN));
+  return ((data ?? []) as unknown as FilaDelHilo[]).reverse().map(toStored);
 }
 
-/** Fila cruda → StoredChatMessage (el rol de la BD es texto libre con check). */
-function toStored(r: {
+type FilaDelHilo = {
   id: string;
   role: string;
   content: string;
   created_at: string;
   reply_to_message_id: string | null;
-}): StoredChatMessage {
+  basado_en?: unknown;
+};
+
+/** Fila cruda → StoredChatMessage (el rol de la BD es texto libre con check). */
+function toStored(r: FilaDelHilo): StoredChatMessage {
   return {
     id: r.id,
     role: r.role === "assistant" ? "assistant" : "user",
     content: r.content,
     createdAt: r.created_at,
     replyToId: r.reply_to_message_id,
+    basadoEn: r.role === "assistant" ? areasGuardadas(r.basado_en) : [],
   };
 }
 
@@ -142,7 +156,13 @@ export async function purgeExpiredChatMessages(nowMs: number = Date.now()): Prom
  */
 export async function appendChatMessages(
   ctx: AuthContext | undefined,
-  msgs: { role: "user" | "assistant"; content: string; replyToMessageId?: string | null }[],
+  msgs: {
+    role: "user" | "assistant";
+    content: string;
+    replyToMessageId?: string | null;
+    /** «Basado en» de una respuesta del asesor; vacío o ausente = sin etiquetas. */
+    basadoEn?: readonly Area[];
+  }[],
 ): Promise<string[]> {
   if (msgs.length === 0) return [];
   try {
@@ -153,7 +173,22 @@ export async function appendChatMessages(
       content: m.content,
       reply_to_message_id: m.replyToMessageId ?? null,
     }));
-    const { data, error } = await db.from("chat_messages").insert(rows).select("id");
+    const conEtiquetas = msgs.some((m) => (m.basadoEn?.length ?? 0) > 0);
+    let { data, error } = await db
+      .from("chat_messages")
+      .insert(
+        conEtiquetas
+          ? rows.map((r, i) => ({
+              ...r,
+              basado_en: msgs[i]!.basadoEn?.length ? [...msgs[i]!.basadoEn!] : null,
+            }))
+          : rows,
+      )
+      .select("id");
+    // Escritura tolerante: si la base todavía no tiene `basado_en`, el turno se guarda sin las
+    // etiquetas antes que perderse entero.
+    if (error && conEtiquetas)
+      ({ data, error } = await db.from("chat_messages").insert(rows).select("id"));
     if (error) throw new Error(error.message);
     return (data ?? []).map((r) => r.id);
   } catch (err) {
@@ -180,7 +215,7 @@ export async function loadQuotedContext(
 ): Promise<{ quoted: StoredChatMessage; partner: StoredChatMessage | null } | null> {
   try {
     const { db } = await resolveAuth();
-    const cols = "id, role, content, created_at, reply_to_message_id";
+    const cols = COLUMNAS_SIN_BASADO_EN;
     const { data } = await db.from("chat_messages").select(cols).eq("id", messageId).maybeSingle();
     if (!data) return null;
     const quoted = toStored(data);

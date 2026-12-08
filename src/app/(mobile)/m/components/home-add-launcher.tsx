@@ -23,7 +23,10 @@ import type { DebtVM } from "@/modules/control/services/debts-service";
 import type { Debt, SavingsGoal } from "@/modules/control/types";
 import type { HoldingPerformance, HoldingNativo, InsurancePolicy } from "@/modules/wealth/types";
 
+import { mShellV2Enabled } from "@/lib/flags";
+
 import { Fab, BottomSheet } from "./form-kit";
+import { BotonRegistrarV2 } from "./v2/boton-registrar-v2";
 
 /**
  * Los formularios de dominio se cargan en su PROPIO chunk, al abrir cada hoja — no en el JS
@@ -280,7 +283,14 @@ export function HomeAddLauncher() {
 
   return (
     <>
-      <Fab onClick={() => setMenuOpen(true)} label="Registrar movimiento" />
+      {/* Shell v2 (decisión 20): el «+» abre la hoja del mockup `Registrar.dc.html`. El menú de
+          siempre —con el pago de una deuda, el aporte a una meta o a una inversión y la prima—
+          queda detrás de su «Más opciones». */}
+      {mShellV2Enabled() ? (
+        <BotonRegistrarV2 alPedirMasOpciones={() => setMenuOpen(true)} />
+      ) : (
+        <Fab onClick={() => setMenuOpen(true)} label="Registrar movimiento" />
+      )}
 
       {/* UNA sola hoja: SALIDAS (gasto + vinculados) + ENTRADA (ingreso). Cada opción va directo
           a su picker/form → todo queda a 2 toques ("+" → opción → form). */}

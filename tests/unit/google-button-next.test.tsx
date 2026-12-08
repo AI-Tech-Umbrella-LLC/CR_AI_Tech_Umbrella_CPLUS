@@ -19,7 +19,10 @@ const redirect = vi.hoisted(() =>
 );
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ redirect }));
+vi.mock("next/navigation", () => ({
+  redirect,
+  RedirectType: { push: "push", replace: "replace" },
+}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth: { signInWithOAuth: oauth } }),
@@ -65,7 +68,8 @@ describe("signInWithGoogleAction", () => {
     expect(await redirectToCon(INVITACION)).toBe(
       `https://app.test/auth/callback?next=${encodeURIComponent(INVITACION)}`,
     );
-    expect(redirect).toHaveBeenCalledWith("https://accounts.google.test/auth");
+    // `replace`: la pantalla de entrada no queda en el historial detrás de Google.
+    expect(redirect).toHaveBeenCalledWith("https://accounts.google.test/auth", "replace");
   });
 
   it("sin next: vuelve a /dashboard, como siempre", async () => {

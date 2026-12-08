@@ -1,0 +1,106 @@
+/**
+ * Flujo · Transacciones de `/m` v2 — de dónde sale cada dato. Solo composición:
+ *
+ *  - los movimientos del mes: los de la vista de siempre (`loadBaseView`), con sus nombres de sobre;
+ *  - qué le hace cada uno a la liquidez: `describeMoneyFlow`, el mismo que usa la lista anterior;
+ *  - los sobres que se pueden asignar: `selectableSobresByFrasco`, el orden único de toda la app;
+ *  - lo que espera revisión (lo que llegó por correo): `listMyPendingProposals`.
+ */
+import "server-only";
+
+import { convertCurrency } from "@/lib/fx";
+import { formatMoney } from "@/lib/format";
+import { userToday } from "@/lib/time/user-time";
+import { selectableSobresByFrasco } from "@/modules/financial-base/engine/classify";
+import { describeMoneyFlow } from "@/modules/financial-base/engine/money-flow";
+import { loadBaseView } from "@/modules/financial-base/services/base-view";
+import { listMyPendingProposals } from "@/modules/financial-base/services/ingest-proposals-view";
+
+import { mesPedido, selectorDeMes, type SelectorDeMes } from "./flujo-resumen-v2";
+import { flujoTransaccionesV2, type FlujoTransaccionesV2 } from "./flujo-transacciones-v2";
+
+type Vista = NonNullable<Awaited<ReturnType<typeof loadBaseView>>>;
+
+/** Un sobre que se le puede asignar a un movimiento, con su frasco para agruparlos en la hoja. */
+export type SobreAsignable = {
+  id: string;
+  nombre: string;
+  frasco: string | null;
+  /** A qué movimientos se ofrece. */
+  para: "gasto" | "ingreso" | "ambos";
+};
+
+export type FlujoTransaccionesDatos = {
+  vm: FlujoTransaccionesV2;
+  selector: SelectorDeMes;
+  moneda: string;
+  sobres: SobreAsignable[];
+  /** Movimientos que llegaron solos (por correo) y esperan que alguien los confirme. */
+  porRevisar: number;
+  /** La pantalla anterior, en el mismo mes: editar, dividir, cuentas, reglas, importar. */
+  hrefAdministrar: string;
+};
+
+export async function getFlujoTransaccionesV2(
+  pedido: string | undefined,
+  ruta: string,
+  /** La vista del mes en curso, que la página ya cargó (es la que materializa el mes). */
+  vistaActual: Vista,
+): Promise<FlujoTransaccionesDatos> {
+  const hoyISO = await userToday();
+  const enCurso = hoyISO.slice(0, 7);
+  const mes = mesPedido(pedido, enCurso);
+  const esEnCurso = mes === enCurso;
+
+  const [vista, propuestas] = await Promise.all([
+    esEnCurso ? vistaActual : loadBaseView(mes).then((v) => v ?? vistaActual),
+    // Si la lectura falla, la pantalla no se rompe: solo no avisa de lo que espera revisión.
+    listMyPendingProposals().catch(() => []),
+  ]);
+  const moneda = vista.currency;
+
+  // El ícono de un sobre es el suyo o, si no tiene, el de su frasco.
+  const categorias = new Map(vista.categories.map((c) => [c.id, c]));
+  const iconoDe = (id: string | null): string | null => {
+    const c = id ? categorias.get(id) : undefined;
+    return c?.icon ?? (c?.parentId ? (categorias.get(c.parentId)?.icon ?? null) : null);
+  };
+  const cuentas = new Map(vista.accounts.map((a) => [a.id, a.kind]));
+
+  return {
+    moneda,
+    selector: selectorDeMes(mes, enCurso, ruta),
+    porRevisar: propuestas.length,
+    hrefAdministrar: `${ruta}?administrar=1${esEnCurso ? "" : `&period=${mes}`}`,
+    sobres: selectableSobresByFrasco(vista.categories).map((s) => ({
+      id: s.id,
+      nombre: s.sobre,
+      frasco: s.frasco,
+      para: s.categoryType === "income" ? "ingreso" : s.categoryType === "both" ? "ambos" : "gasto",
+    })),
+    vm: flujoTransaccionesV2(
+      {
+        enCurso: esEnCurso,
+        hoyISO,
+        diasDelMes: Number(vista.period.to.slice(8, 10)),
+        movimientos: vista.transactions.map((t) => ({
+          id: t.id,
+          fecha: t.occurredOn,
+          tipo: t.kind,
+          efecto: describeMoneyFlow(t).effect,
+          comercio: t.merchantOrSource,
+          nota: t.description,
+          sobreId: t.categoryId,
+          sobre: t.categoryId ? (vista.categoryNames[t.categoryId] ?? null) : null,
+          icono: iconoDe(t.categoryId),
+          cuenta: t.accountId ? (cuentas.get(t.accountId) ?? null) : null,
+          monto: t.amount,
+          moneda: t.currency || moneda,
+          enMonedaPrincipal: convertCurrency(t.amount, t.currency || moneda, moneda, vista.rates),
+          vinculo: t.linkedKind ?? "none",
+        })),
+      },
+      (n, deQue) => formatMoney(n, deQue, 0),
+    ),
+  };
+}

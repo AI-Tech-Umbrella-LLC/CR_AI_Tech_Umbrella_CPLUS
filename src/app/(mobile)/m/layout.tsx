@@ -3,10 +3,21 @@ import "./mobile.css";
 // Después de mobile.css: AÑADE lo que `.m-seg` no tiene (desbordamiento horizontal) sin
 // cambiar ninguna de sus reglas. Solo aplica a `.mn2-tabs`, que únicamente existe bajo bandera.
 import "./nav-v2-movil.css";
+// La barra inferior del shell v2. Cada regla depende de `.ms2-barra`, que solo existe bajo
+// `NEXT_PUBLIC_M_SHELL_V2`: con la bandera apagada este archivo no aplica ni una declaración.
+import "./shell-v2-movil.css";
 // El override del anclaje de la barra legal en `/m`. Aparte de `mobile.css` a propósito:
 // es el ajuste de UN componente compartido, no piel móvil.
 import "./legal-movil.css";
+// El armazón de escritorio (desde 900 px). Toda regla cuelga de `.m-shell[data-web-v2]`, que solo
+// existe con la web v2 encendida: con la bandera apagada este archivo no aplica nada.
+import "./escritorio-v2.css";
+import { mShellV2Enabled, webV2Enabled } from "@/lib/flags";
+
 import { MobileIntro } from "./components/mobile-intro";
+import { GUION_DE_PREFERENCIAS } from "./lib/cuenta-v2";
+import { ToastProvider } from "./components/form-kit/toast";
+import { AndroidBackHandler } from "./components/android-back-handler";
 
 /**
  * Layout raíz del grupo móvil (mobile)/m. NO hereda el shell de escritorio
@@ -47,10 +58,21 @@ export default function MobileRootLayout({ children }: { children: React.ReactNo
   // anti-parpadeo del layout raíz antes de pintar, y el shell lo hereda por CSS. Tenerlo
   // aquí obligaba a sincronizar dos atributos y dejaba el portal desincronizado.
   return (
-    <div className="m-shell" data-mobile>
+    <div className="m-shell" data-mobile data-web-v2={webV2Enabled() ? "" : undefined}>
+      {/* Shell v2: las dos preferencias del teléfono (Cuenta · «Reducir movimiento» y «Ocultar
+          montos al abrir») se aplican antes de pintar, para que no haya un parpadeo. */}
+      {mShellV2Enabled() ? (
+        <script dangerouslySetInnerHTML={{ __html: GUION_DE_PREFERENCIAS }} />
+      ) : null}
       {/* Intro animada del logo al abrir la app (una vez por sesión; portal a body). */}
       <MobileIntro />
-      {children}
+      {/* Toast y botón Atrás de Android ACÁ y no en (app): el aviso «Tocá de nuevo para
+      salir» necesita el provider, y el login, el registro y el restablecimiento quedan
+      fuera de (app). Montado una vez para todo /m, nunca hay dos listeners de Atrás. */}
+      <ToastProvider>
+        <AndroidBackHandler />
+        {children}
+      </ToastProvider>
     </div>
   );
 }

@@ -37,17 +37,26 @@ let banderaEncendida = false;
  * los casos de este archivo se saltarían en silencio, con la suite en verde sin haber
  * probado nada.
  */
+/**
+ * Una pantalla con la cabecera de siempre (el menú, el eyebrow y las pestañas del núcleo). Con el
+ * shell v2 encendido, las rutas de los núcleos son los mockups; la anterior de cada una queda
+ * detrás de `?administrar=1`. Sin el shell v2 el parámetro no cambia nada.
+ */
+const LA_DE_SIEMPRE = "/m/indicadores?administrar=1";
+
 test.beforeAll(async ({ browser }) => {
   const ctx = await browser.newContext({ storageState: ESTADO_SESION });
   const page = await ctx.newPage();
   // El reloj del navegador, congelado: sin esto el spec mide el día en que corre.
   await congelarReloj(page);
-  await irA(page, "/m/gastos", ".m-shell");
+  await irA(page, LA_DE_SIEMPRE, ".m-shell");
   // `button.tb2-search` es del topbar de la WEB y no existe en el shell móvil: con esa
   // sonda estos cuatro casos se saltaban incluso con la bandera encendida — verde sin
   // haber probado nada, que es justo lo que la sonda venía a evitar. El detector móvil son
   // las pestañas de núcleo (`.mn2-tabs`), que `mobile-header` solo pinta bajo bandera. Se
-  // mira en `/m/gastos` y no en `/m`: el Inicio no lleva pestañas de núcleo.
+  // mira en la pantalla de siempre de Indicadores (`LA_DE_SIEMPRE`): con el shell v2 los cuatro
+  // núcleos ya son los mockups y no llevan esa cabecera —navegan con la barra de abajo—, pero
+  // las pantallas anteriores siguen a un toque, detrás de `?administrar=1`.
   // Se ESPERA un rato corto: las pestañas son cliente, y contar al instante las daba por
   // ausentes en CI aunque la bandera estuviera encendida.
   banderaEncendida = await apareceA(page, ".mn2-tabs");
@@ -74,7 +83,10 @@ async function abrirMovil(browser: Browser, ruta: string) {
 }
 
 test("el drawer muestra los 5 núcleos y Configuración", async ({ browser }) => {
-  const { ctx, page } = await abrirMovil(browser, "/m");
+  // Desde la pantalla de siempre: con el shell v2 las pantallas copiadas de los mockups llevan en
+  // su cabecera el ojo, el mes o la cuenta, no el menú —la navegación es la barra de abajo—. El
+  // drawer sigue en las pantallas anteriores.
+  const { ctx, page } = await abrirMovil(browser, LA_DE_SIEMPRE);
 
   await page.getByRole("button", { name: "Abrir menú" }).click();
   const grupos = page.locator(".m-menu-glabel");
@@ -103,12 +115,21 @@ test("el drawer muestra los 5 núcleos y Configuración", async ({ browser }) =>
 });
 
 test("las pestañas del núcleo navegan y marcan la activa", async ({ browser }) => {
-  const { ctx, page } = await abrirMovil(browser, "/m/deudas");
+  // En la pantalla de siempre de Indicadores, que conserva las pestañas del núcleo.
+  const { ctx, page } = await abrirMovil(browser, LA_DE_SIEMPRE);
 
-  const tabs = page.getByRole("navigation", { name: "Secciones de Planes" });
+  const tabs = page.getByRole("navigation", { name: "Secciones de Patrimonio" });
   await expect(tabs).toBeVisible();
-  await expect(tabs.getByRole("link")).toHaveText(["Metas", "Deudas", "Fondos"]);
-  await expect(tabs.getByRole("link", { name: "Deudas" })).toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("link")).toHaveText([
+    "Resumen",
+    "Inversiones",
+    "Protección",
+    "Indicadores",
+  ]);
+  await expect(tabs.getByRole("link", { name: "Indicadores" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 
   // Son RUTAS, no paneles: no hay tablist que un lector anuncie con flechas.
   // `toHaveCount` y no `expect(await …count())`: la aserción web REINTENTA. Lo de arriba
@@ -116,27 +137,30 @@ test("las pestañas del núcleo navegan y marcan la activa", async ({ browser })
   // cliente — con la foto se leía el estado servido, no el final.
   await expect(page.locator('[role="tablist"]'), "no debería haber tablist").toHaveCount(0);
 
-  await tabs.getByRole("link", { name: "Metas" }).click();
-  await page.waitForURL(/\/m\/metas/, { timeout: 20_000 });
-  const tabs2 = page.getByRole("navigation", { name: "Secciones de Planes" });
-  await expect(tabs2.getByRole("link", { name: "Metas" })).toHaveAttribute("aria-current", "page");
-  await expect(tabs2.getByRole("link", { name: "Deudas" })).not.toHaveAttribute(
-    "aria-current",
-    "page",
+  await tabs.getByRole("link", { name: "Protección" }).click();
+  await page.waitForURL(/\/m\/proteccion/, { timeout: 20_000 });
+  // El destino marca «Protección» y solo esa: con el shell v2 en las vistas del mockup; sin él,
+  // en las pestañas de siempre.
+  const activa = page.locator(
+    'nav[aria-label="Vistas de Patrimonio"] a[aria-current="page"], nav[aria-label="Secciones de Patrimonio"] a[aria-current="page"]',
   );
+  await expect(activa).toHaveCount(1);
+  await expect(activa).toHaveText("Protección");
 
   await ctx.close();
 });
 
 test("el eyebrow sale del modelo, y Asesor no tiene barra", async ({ browser }) => {
   // Donde el núcleo y la pantalla se llaman distinto, el eyebrow es el NÚCLEO y no la
-  // cadena que pasaba la página («Control» en Deudas).
-  const a = await abrirMovil(browser, "/m/deudas");
-  await expect(a.page.locator(".m-topbar .ov").first()).toHaveText("Planes");
+  // cadena que pasaba la página.
+  const a = await abrirMovil(browser, LA_DE_SIEMPRE);
+  await expect(a.page.locator(".m-topbar .ov").first()).toHaveText("Patrimonio");
   await a.ctx.close();
 
   // Y donde dirían lo mismo, no se pinta: «PATRIMONIO» sobre «Patrimonio» solo repite.
-  const { ctx, page } = await abrirMovil(browser, "/m/patrimonio");
+  // Con el shell v2, Patrimonio · Resumen es el mockup; la cabecera anterior queda en la
+  // pantalla de administrar.
+  const { ctx, page } = await abrirMovil(browser, "/m/patrimonio?administrar=1");
   await expect(page.locator(".m-topbar .m-hd-title")).toHaveText("Patrimonio");
   // Conteo DIRECTO otra vez: el parpadeo se arregló en el origen —el esqueleto ya no adivina
   // el texto— y no hay ningún estado intermedio que esperar. Si vuelve, este caso lo caza en

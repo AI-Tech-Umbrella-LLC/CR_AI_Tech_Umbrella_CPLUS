@@ -51,6 +51,10 @@ const ACTIONS: Record<InsightKind, InsightAction> = {
     label: "definir un monto libre para disfrutar sin culpa",
     route: "/gastos",
   },
+  gasto_fuera_de_lo_normal: {
+    label: "revisar los movimientos de esa categoría",
+    route: "/gastos",
+  },
   aporte_pendiente: { label: "confirmar el precio de compra del aporte", route: "/patrimonio" },
   racha_positiva: { label: "definir el próximo objetivo", route: "/control-financiero" },
   ritual_patrimonio: { label: "revisar el marco patrimonial", route: "/mi-rich-life" },

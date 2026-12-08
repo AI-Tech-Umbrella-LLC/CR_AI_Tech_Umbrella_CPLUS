@@ -97,3 +97,12 @@ export {
 } from "./leyenda-dona";
 export { aireEnBanda, aireParaRotuloFinal, anchoDeTexto } from "./aire-eje";
 export { recortar, presetsUtiles, mesesHaciaAtras, NOMBRE_RANGO, type RangoPreset } from "./rangos";
+export {
+  repartirEnCajas,
+  encoger,
+  rotuloDeCaja,
+  ROTULO,
+  type Caja,
+  type Colocado,
+  type RotuloDeCaja,
+} from "./treemap";

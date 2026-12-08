@@ -15,3 +15,26 @@
 export function navV2Enabled(): boolean {
   return process.env.NEXT_PUBLIC_NAV_V2 === "1";
 }
+
+/**
+ * Shell móvil v2 (pista M del rediseño): la barra inferior de cinco núcleos en `/m`.
+ *
+ * Bandera PROPIA, y no `NAV_V2`, a propósito: el binario de iOS es un WebView de `/m` de
+ * producción, así que lo que se enciende acá se ve en el teléfono de quien tenga la app —y de
+ * quien la esté revisando en la tienda—. Tiene que poder encenderse sola y en su momento.
+ * Estricta a `"1"`, igual que `navV2Enabled`.
+ */
+export function mShellV2Enabled(): boolean {
+  return process.env.NEXT_PUBLIC_M_SHELL_V2 === "1";
+}
+
+/**
+ * Web v2 (rediseño, escritorio): desde 900 px de ancho, las pantallas de `/m` v2 llevan el
+ * armazón de escritorio del prototipo (barra lateral, encabezado, columnas) y las rutas de la web
+ * anterior (`/dashboard`, `/gastos`…) llevan a su pantalla de `/m`. Solo tiene efecto junto con
+ * `mShellV2Enabled`: el escritorio es la misma app que el teléfono, con otro armazón.
+ * Bandera PROPIA: se enciende primero en la vista previa y, en producción, cuando Memo lo decida.
+ */
+export function webV2Enabled(): boolean {
+  return process.env.NEXT_PUBLIC_WEB_V2 === "1" && mShellV2Enabled();
+}

@@ -51,7 +51,12 @@ function GoogleFace() {
  * Por defecto renderiza el <form> web (funciona en todos lados). En useEffect detecta la app,
  * inicializa el plugin y cambia al handler nativo antes de que el usuario pueda tocar el botón.
  */
-export function MobileGoogleButton() {
+export function MobileGoogleButton({
+  className = "m-oauth",
+}: {
+  /** La piel del botón: la de siempre, o la del mockup (`mk-btn mk-sec`) en Acceso v2. */
+  className?: string;
+} = {}) {
   const [native, setNative] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +83,9 @@ export function MobileGoogleButton() {
     if (capacitorSocialLogin()) {
       const res = await nativeGoogleLogin();
       if (res.ok) {
-        window.location.href = "/m"; // sesión en cookies → SSR autenticado
+        // Sesión en cookies → SSR autenticado. replace y no href: con href el login quedaba en
+        // el historial y Atrás desde /m volvía al formulario con la sesión abierta.
+        window.location.replace("/m");
         return;
       }
       if (!res.cancelled) setError(res.error || "No pudimos iniciar sesión con Google.");
@@ -116,7 +123,7 @@ export function MobileGoogleButton() {
           const cb = new URL("/auth/callback", window.location.origin);
           cb.searchParams.set("code", code);
           cb.searchParams.set("next", nextRef.current);
-          window.location.href = cb.toString();
+          window.location.replace(cb.toString()); // replace: ver el camino nativo, arriba
         });
       }
       const res = await fetch("/api/auth/native/google-url?next=/m", {
@@ -139,7 +146,7 @@ export function MobileGoogleButton() {
       <>
         <button
           type="button"
-          className="m-oauth"
+          className={className}
           onClick={handleNative}
           disabled={loading}
           aria-busy={loading}
@@ -160,7 +167,7 @@ export function MobileGoogleButton() {
 
   return (
     <form action={signInWithGoogleAction}>
-      <button type="submit" className="m-oauth">
+      <button type="submit" className={className}>
         <GoogleFace />
       </button>
     </form>

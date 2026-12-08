@@ -4,6 +4,8 @@ import { PieLegal } from "@/components/legal/pie-legal";
 import { MobileLoginForm } from "../components/mobile-login-form";
 import { MobileGoogleButton } from "../components/mobile-google-button";
 import { MobileAppleButton } from "../components/mobile-apple-button";
+import { mShellV2Enabled } from "@/lib/flags";
+import { AccesoV2 } from "../components/v2/acceso-v2";
 
 /**
  * Login del móvil (/m/login), rediseño premium (data-screen="login" del diseño).
@@ -18,6 +20,8 @@ import { MobileAppleButton } from "../components/mobile-apple-button";
 export const metadata: Metadata = { title: "Entrar · CARTERA+" };
 
 export default function MobileLogin() {
+  // Shell v2 (decisión 20): la entrada es el mockup `Acceso.dc.html`.
+  if (mShellV2Enabled()) return <AccesoV2 />;
   return (
     <div className="m-login">
       {/* Branding */}

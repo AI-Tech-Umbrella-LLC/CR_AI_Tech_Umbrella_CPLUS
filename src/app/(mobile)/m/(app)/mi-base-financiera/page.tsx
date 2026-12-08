@@ -1,8 +1,13 @@
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
 import { computeV2Totals } from "@/modules/financial-base/engine/base-v2";
 import type { FinancialPressure } from "@/modules/financial-base/types";
-import { formatPercent } from "@/lib/format";
+import { NUCLEOS } from "@/lib/constants/nav-v2";
+import { mShellV2Enabled } from "@/lib/flags";
+import { formatMoney, formatPercent } from "@/lib/format";
+import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { MobileHeader } from "../../components/mobile-header";
+import { FlujoResumenV2 } from "../../components/v2/flujo-resumen-v2";
+import { getFlujoResumenV2 } from "../../lib/flujo-resumen-datos";
 import {
   MContentCard,
   MSectionHeader,
@@ -24,6 +29,8 @@ import { LiquidityManager } from "./liquidity-manager";
  */
 export const dynamic = "force-dynamic"; // datos por sesión
 
+const RUTA = "/m/mi-base-financiera";
+
 const PRESSURE: Record<FinancialPressure, { label: string; tone: MTone }> = {
   baja: { label: "Baja", tone: "success" },
   media: { label: "Media", tone: "warning" },
@@ -43,8 +50,36 @@ function variance(pct: number): { text: string; over: boolean; flat: boolean } {
   return { text: abs, over: false, flat: true };
 }
 
-export default async function MobileMiBase() {
+export default async function MobileMiBase({
+  searchParams,
+}: {
+  searchParams: Promise<{ mes?: string; administrar?: string }>;
+}) {
+  // La carga de siempre va primero también con el shell v2: es la que materializa el mes (ingresos
+  // recurrentes y líneas derivadas), y los servicios de lectura de la pantalla nueva cuentan con eso.
   const view = await loadBaseView();
+
+  // Shell v2 (decisión 20): Flujo · Resumen ES el mockup `Flujo-Resumen.dc.html`. Una cuenta sin
+  // base todavía sigue viendo la pantalla que la lleva a registrar.
+  const { mes, administrar } = await searchParams;
+  if (view && mShellV2Enabled() && !administrar) {
+    const { vm, selector, moneda } = await getFlujoResumenV2(mes, RUTA);
+    const recurrentes = NUCLEOS.find((n) => n.id === "flujo")?.tabs.find(
+      (t) => t.id === "recurrentes",
+    );
+    return (
+      <div className="m-scroll">
+        <FlujoResumenV2
+          vm={vm}
+          selector={selector}
+          fmt={(n) => formatMoney(n, moneda, 0)}
+          hrefRecurrentes={recurrentes?.hrefM ?? null}
+          hrefAdministrar={`${RUTA}?administrar=1`}
+        />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
 
   if (!view) {
     return (

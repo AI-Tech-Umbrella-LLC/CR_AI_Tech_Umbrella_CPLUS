@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Flujo · Transacciones</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph {{tema}}">
+<div class="sc" style="gap:12px">
+<div class="hd">
+<div><div class="ey">Día 18 de 31</div><h1 class="h1">Flujo</h1></div>
+<div class="per">
+<button aria-label="Mes anterior"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<b>Dic 2026</b>
+<button aria-label="Mes siguiente"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
+</div>
+<nav class="seg" aria-label="Vistas de Flujo" style="justify-content:flex-end">
+<a href="Flujo-Resumen.dc.html">Resumen</a>
+<a href="Flujo-Ingresos.dc.html">Ingresos</a>
+<a href="Flujo-Gastos.dc.html">Gastos</a>
+<a class="on" href="Flujo-Transacciones.dc.html">Transacciones</a>
+<a href="Flujo-Recurrentes.dc.html">Recurrentes</a>
+</nav>
+<div class="r" style="height:48px;border-radius:16px;background:var(--surface);box-shadow:var(--e1);padding:0 14px;flex:none">
+<svg class="ic tm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<input aria-label="Buscar movimientos" placeholder="Buscar comercio, sobre o monto" style="flex:1;min-width:0;height:44px;border:0;background:none;font:500 15px Manrope,sans-serif;color:var(--text)">
+</div>
+<div class="r" style="flex:none">
+<button class="pl on">Todo</button><button class="pl">Gastos</button><button class="pl">Ingresos</button><button class="pl">Sin sobre · 2</button>
+</div>
+<div class="r sp" style="margin-top:4px"><span class="ey">Hoy · jue 18</span><span class="mono">−₡23.700</span></div>
+<div class="card" style="padding:0 16px;overflow:hidden">
+<div class="rows">
+<div class="row"><span class="bub"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6.5"></path><circle cx="9" cy="19" r="1.3"></circle><circle cx="17" cy="19" r="1.3"></circle></svg></span><div class="t"><b>Compra de la semana</b><span>Supermercado · tarjeta</span></div><div class="a">−₡18.400</div></div>
+<div style="position:relative;margin:0 -16px;border-top:1px solid var(--line)">
+<div class="r" style="position:absolute;right:0;top:0;bottom:0;gap:0">
+<button style="width:72px;height:100%;border:0;background:var(--c2);color:#fff;font:600 12.5px Manrope,sans-serif;text-align:center">Sobre</button>
+<button style="width:72px;height:100%;border:0;background:var(--c5);color:#fff;font:600 12.5px Manrope,sans-serif;text-align:center">Borrar</button>
+</div>
+<div class="row" style="position:relative;background:var(--surface);padding:9px 16px;transform:translateX(-144px);border-top:0;box-shadow:8px 0 16px -10px rgba(20,18,14,.35)"><span class="bub"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v8M4 3v5a2 2 0 0 0 4 0V3M6 11v10M17 3c-2 2-3 5-3 8h3v10"></path></svg></span><div class="t"><b>Almuerzo</b><span>Restaurantes · efectivo</span></div><div class="a">−₡5.300</div></div>
+</div>
+</div>
+</div>
+<div class="r sp" style="margin-top:4px"><span class="ey">Mié 17</span><span class="mono">+₡154.300</span></div>
+<div class="card" style="padding:0 16px">
+<div class="rows">
+<div class="row"><span class="bub pos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></span><div class="t"><b>Pago de cliente</b><span>Ingreso · trabajo independiente</span></div><div class="a tp">+₡180.000</div></div>
+<div class="row"><span class="bub"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16l1.5-6h11L19 16M3 16h18v3H3z"></path></svg></span><div class="t"><b>Gasolina</b><span>Transporte · tarjeta</span></div><div class="a">−₡14.000</div></div>
+<div class="row"><span class="bub warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17v.4"></path></svg></span><div class="t"><b>Compra con tarjeta</b><span>Sin sobre · tocá para asignar</span></div><div class="a">−₡4.500</div></div>
+<div class="row"><span class="bub"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"></path></svg></span><div class="t"><b>Farmacia</b><span>Salud · tarjeta</span></div><div class="a">−₡7.200</div></div>
+</div>
+</div>
+</div>
+<div class="fd"></div>
+<nav class="tb" aria-label="Núcleos">
+<a href="Main.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Hoy</a>
+<a class="on" href="Flujo-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4M7 4L3 8M7 4l4 4M17 4v16M17 20l-4-4M17 20l4-4"></path></svg>Flujo</a>
+<a href="Planes-Metas.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>Planes</a>
+<a href="Patrimonio-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"></path></svg>Patrimonio</a>
+<a href="Asesor.dc.html"><span class="cp" aria-hidden="true">C<i>+</i></span>Asesor</a>
+</nav>
+<a class="fab" href="Registrar.dc.html" aria-label="Registrar movimiento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { tema: this.props.oscuro ? 'dark' : '' };
+}
+}
+</script>
+</body>
+</html>

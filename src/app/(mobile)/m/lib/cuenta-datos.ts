@@ -1,0 +1,47 @@
+/**
+ * Cuenta de `/m` v2 — de dónde sale cada dato. Solo lectura y solo composición:
+ *
+ *  - el nombre, el plan con el que usa la app, la moneda y los avisos: la cuenta
+ *    (`getAccountInfo`), la misma que lee la pantalla de siempre;
+ *  - el período y si se renueva: el detalle de la suscripción propia (`getDetalleSuscripcion`),
+ *    que no dice nada de quien hereda el plan del hogar.
+ */
+import "server-only";
+
+import { currencySymbol } from "@/lib/format";
+import { PLAN_LABEL } from "@/lib/plan";
+import { getAccountInfo } from "@/modules/account/services/account-service";
+import { getDetalleSuscripcion } from "@/modules/account/services/subscription-detail";
+
+import { cuentaV2, type CuentaV2 } from "./cuenta-v2";
+
+export type CuentaDatos = {
+  vm: CuentaV2;
+  /** El código de la moneda principal, para marcarla en su elección. */
+  moneda: string;
+  /** Qué avisos están prendidos. */
+  avisos: { inApp: boolean; email: boolean };
+};
+
+export async function getCuentaV2(): Promise<CuentaDatos> {
+  const cuenta = await getAccountInfo();
+  // Si el detalle no se puede leer, la fila dice el plan sin su período: no se inventa uno.
+  const detalle = await getDetalleSuscripcion(cuenta).catch(() => null);
+  const avisos = { inApp: cuenta.notifications.inApp, email: cuenta.notifications.email };
+
+  return {
+    moneda: cuenta.currency,
+    avisos,
+    vm: cuentaV2({
+      nombre: cuenta.name,
+      correo: cuenta.email,
+      conPlan: cuenta.planEfectivo !== "ninguno",
+      nombreDelPlan: PLAN_LABEL[cuenta.planEfectivo],
+      heredado: cuenta.heredadoDe !== null,
+      periodo: detalle?.periodo ?? null,
+      termina: detalle?.alVencer.tipo === "termina",
+      moneda: { codigo: cuenta.currency, simbolo: currencySymbol(cuenta.currency) },
+      avisos,
+    }),
+  };
+}

@@ -36,6 +36,10 @@ import { AccountsManager } from "./accounts-manager";
 import { TemplatesManager } from "./templates-manager";
 import { CsvImport } from "./csv-import";
 import { MobileHeader } from "../../components/mobile-header";
+import { mShellV2Enabled } from "@/lib/flags";
+import { HomeAddLauncher } from "../../components/home-add-launcher";
+import { FlujoTransaccionesV2 } from "../../components/v2/flujo-transacciones-v2";
+import { getFlujoTransaccionesV2 } from "../../lib/flujo-transacciones-datos";
 
 /**
  * /m/transacciones — paridad con la web /transacciones ("Transacciones", nombre exacto
@@ -46,12 +50,31 @@ import { MobileHeader } from "../../components/mobile-header";
  */
 export const dynamic = "force-dynamic"; // datos por sesión
 
+const RUTA = "/m/transacciones";
+
 export default async function MobileTransacciones({
   searchParams,
 }: {
-  searchParams: Promise<{ period?: string }>;
+  searchParams: Promise<{ period?: string; mes?: string; administrar?: string }>;
 }) {
   const sp = await searchParams;
+
+  // Shell v2 (decisión 20): Flujo · Transacciones ES el mockup `Flujo-Transacciones.dc.html`. La
+  // pantalla anterior queda detrás de «Administrar movimientos»: ahí se edita y se divide un
+  // movimiento, se confirma lo que llegó por correo y se manejan cuentas, reglas e importación.
+  if (mShellV2Enabled() && !sp.administrar) {
+    // La carga del mes en curso va primero: es la que lo materializa.
+    const actual = await loadBaseView();
+    if (actual) {
+      return (
+        <div className="m-scroll">
+          <FlujoTransaccionesV2 datos={await getFlujoTransaccionesV2(sp.mes, RUTA, actual)} />
+          <HomeAddLauncher />
+        </div>
+      );
+    }
+  }
+
   const view = await loadBaseView(sp.period);
 
   if (!view) {

@@ -1,0 +1,40 @@
+"use client";
+
+import { useState } from "react";
+
+import type { PosicionV2 } from "../../lib/patrimonio-inversiones-v2";
+import { HojaV2 } from "./hoja-v2";
+import { PosicionRenglonV2 } from "./posicion-v2";
+
+/**
+ * «Ver las N» de «En qué está»: el enlace del mockup, que acá abre una hoja con todas las
+ * posiciones, con los mismos renglones de la tarjeta. De cliente solo porque abre la hoja.
+ */
+export function VerLasPosicionesV2({
+  rotulo,
+  posiciones,
+}: {
+  rotulo: string;
+  posiciones: PosicionV2[];
+}) {
+  const [abierta, setAbierta] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="mk-lk"
+        aria-haspopup="dialog"
+        onClick={() => setAbierta(true)}
+      >
+        {rotulo}
+      </button>
+      <HojaV2 abierta={abierta} titulo="En qué está" alCerrar={() => setAbierta(false)}>
+        <div className="mk-rows">
+          {posiciones.map((p) => (
+            <PosicionRenglonV2 posicion={p} key={p.id} />
+          ))}
+        </div>
+      </HojaV2>
+    </>
+  );
+}

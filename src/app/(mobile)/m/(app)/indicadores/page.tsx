@@ -14,6 +14,11 @@ import {
   MEmptyState,
   type MTone,
 } from "../../components/content-kit";
+import { mShellV2Enabled } from "@/lib/flags";
+import { HomeAddLauncher } from "../../components/home-add-launcher";
+import { PatrimonioIndicadoresV2 } from "../../components/v2/patrimonio-indicadores-v2";
+import { inicialDeLaCuenta } from "../../lib/inicial-v2";
+import { getPatrimonioIndicadoresV2 } from "../../lib/patrimonio-indicadores-datos";
 
 /**
  * /m/indicadores — "Mercado e indicadores": contexto macro GLOBAL (no por usuario, solo
@@ -136,7 +141,31 @@ function rowSubtitle(card: IndicatorCard): React.ReactNode {
   );
 }
 
-export default async function MobileIndicadores() {
+const RUTA = "/m/indicadores";
+
+export default async function MobileIndicadores({
+  searchParams,
+}: {
+  searchParams: Promise<{ administrar?: string }>;
+}) {
+  // Shell v2 (decisión 20): Patrimonio · Indicadores ES el mockup `Patrimonio-Indicadores.dc.html`.
+  // La pantalla anterior —todos los indicadores, con los de Estados Unidos— queda detrás de
+  // «Todos los indicadores».
+  const { administrar } = await searchParams;
+  if (mShellV2Enabled() && !administrar) {
+    const [datos, inicial] = await Promise.all([getPatrimonioIndicadoresV2(), inicialDeLaCuenta()]);
+    return (
+      <div className="m-scroll">
+        <PatrimonioIndicadoresV2
+          datos={datos}
+          inicial={inicial}
+          hrefAdministrar={`${RUTA}?administrar=1`}
+        />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
+
   const [model, insights] = await Promise.all([
     getIndicatorsViewModel(),
     getMacroInsights().catch(() => []),

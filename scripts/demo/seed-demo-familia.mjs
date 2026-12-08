@@ -157,6 +157,67 @@ const PERSONAS = [
   { email: DEMO_EMAILS.marta, name: "Marta Solano", role: "adult" },
 ];
 
+// ── términos y privacidad (decisión 62) ───────────────────────────────────────
+/**
+ * ¿La cuenta demo nace con los legales ACEPTADOS o pendientes?
+ *
+ * Importa porque `aceptacionPendiente` compara `profiles.terms_version` con `LEGAL_VERSION`: con
+ * la columna en nulo, la barra de re-aceptación se monta en TODA pantalla con sesión. En las
+ * capturas visuales eso es un aviso que tapa el contenido en casi todas las rutas, y no es lo que
+ * se quiere comparar.
+ *
+ * Se escribe la MISMA columna y la MISMA versión que lee la app —de `src/lib/legal/version.ts`,
+ * para que suba sola cuando suba el texto—, y no se toca nada de su lógica.
+ *
+ * El defecto depende de CONTRA QUÉ CUENTA se siembra, y esa es la decisión que importa:
+ *
+ *  · con `DEMO_EMAIL_OVERRIDE` —una cuenta SINTÉTICA, que es lo que corre en CI— `aceptados`;
+ *  · sin él, la siembra apunta al buzón real de la demo de PRODUCCIÓN, y ahí `pendientes`.
+ *    Marcar unos términos como aceptados en nombre de alguien no es cosmético, así que
+ *    producción no cambia de comportamiento por esto.
+ *
+ * Quien quiera lo contrario en cualquiera de los dos lados lo pide por su nombre:
+ * `DEMO_TERMINOS=aceptados` o `DEMO_TERMINOS=pendientes`.
+ *
+ * Lo que esto NO apaga: el job `E2E a11y` vuelve a poner `terms_version` en nulo DESPUÉS de
+ * sembrar, justo para que su barra legal se monte y sus casos la midan. Si ese paso desapareciera
+ * se perdería la cobertura de una pieza global sin que nada avisara — ya pasó con `nav-v2`, que
+ * daba verde mientras la barra tapaba entera la navegación inferior.
+ */
+const TERMINOS_PEDIDOS = String(env.DEMO_TERMINOS ?? process.env.DEMO_TERMINOS ?? "").trim();
+const CUENTA_SINTETICA = Boolean(env.DEMO_EMAIL_OVERRIDE ?? process.env.DEMO_EMAIL_OVERRIDE);
+const TERMINOS = TERMINOS_PEDIDOS || (CUENTA_SINTETICA ? "aceptados" : "pendientes");
+if (TERMINOS !== "aceptados" && TERMINOS !== "pendientes") {
+  console.error(
+    `DEMO_TERMINOS solo admite "aceptados" o "pendientes"; llegó "${TERMINOS_PEDIDOS}".`,
+  );
+  process.exit(2);
+}
+const legalSrc = readFileSync(new URL("../../src/lib/legal/version.ts", import.meta.url), "utf8");
+const LEGAL_VERSION = /LEGAL_VERSION = "([^"]+)"/.exec(legalSrc)?.[1];
+if (!LEGAL_VERSION) {
+  console.error("No se pudo leer LEGAL_VERSION de src/lib/legal/version.ts");
+  process.exit(2);
+}
+/**
+ * Lo que se mezcla en los dos `profiles`. Vacío cuando quedan pendientes: así el nulo lo pone la
+ * creación de la cuenta y no una escritura que diga lo contrario.
+ *
+ * La fecha sale de `AHORA` y no del reloj real: con `QA_FREEZE` la siembra tiene que ser
+ * reproducible, y una marca de tiempo distinta en cada corrida es exactamente lo que hace que una
+ * captura difiera sin que nada haya cambiado.
+ */
+const LEGALES =
+  TERMINOS === "aceptados"
+    ? { terms_version: LEGAL_VERSION, terms_accepted_at: AHORA.toISOString() }
+    : {};
+console.log(
+  `· legales: ${TERMINOS}` +
+    (TERMINOS === "aceptados" ? ` (versión ${LEGAL_VERSION})` : "") +
+    ` · cuenta ${CUENTA_SINTETICA ? "sintética" : "real"}` +
+    (TERMINOS_PEDIDOS ? " · pedido por DEMO_TERMINOS" : " · por defecto"),
+);
+
 async function upsertUser(email, name) {
   const { data: list } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
   const found = list?.users.find((u) => u.email === email);
@@ -1090,6 +1151,9 @@ const gasto = (fecha, desc, monto, catKey, nature, extra = {}) =>
     confirmed_by_user: true,
     counts_in_budget: true,
     linked_kind: "none",
+    // El comercio, cuando la descripción ES un comercio (ver `COMERCIOS`). Va antes de `extra`:
+    // quien lo declara a mano (las cuotas, con su banco) manda.
+    merchant_or_source: COMERCIOS.has(desc) ? desc : null,
     _nature: nature,
     ...extra,
   });
@@ -1139,6 +1203,40 @@ const MISC = [
 const FARMA = ["Farmacia La Bomba", "Farmacia Fischel", "Consulta pediatra", "Clínica dental"];
 const ROPA = ["Zara", "Bershka", "Universal", "Payless"];
 const CUIDADO = ["Barbería El Corte", "Salón de belleza Marta", "Farmacia — cuidado personal"];
+const STREAMING = ["Netflix", "Disney+", "HBO Max", "Spotify Familiar"];
+
+/**
+ * Los gastos del guion cuya descripción ES el comercio. `gasto()` les escribe además
+ * `merchant_or_source` con ese mismo texto, que es lo que agrega «¿qué comercios?» en Flujo ·
+ * Gastos: sin esto la demo tenía comercio en 5 filas (las cuotas, con su banco) y la lista de
+ * comercios salía vacía.
+ *
+ * Dos reglas:
+ *
+ *  - **Mismo texto que la descripción.** Las listas de movimientos pintan
+ *    `merchantOrSource || description`, así que con el mismo texto no cambia ni una captura.
+ *  - **Solo lo que es un comercio.** «Consulta pediatra», «Peaje Ruta 27» o «Bazar del barrio»
+ *    son gastos, no comercios: se quedan sin comercio, que es también lo que pasa con parte del
+ *    gasto de una cuenta real. Los servicios («Internet — Kölbi») tampoco: su descripción no es
+ *    el nombre del proveedor.
+ *
+ * No consume números del generador (`rnd`): los montos y las fechas del guion no se mueven.
+ */
+const COMERCIOS = new Set([
+  ...SUPERS,
+  ...GAS,
+  ...RESTOS,
+  ...ROPA,
+  ...STREAMING,
+  "Ferretería EPA",
+  "Librería Universal",
+  "Amazon",
+  "Aliexpress",
+  "Farmacia La Bomba",
+  "Farmacia Fischel",
+  "Barbería El Corte",
+  "Salón de belleza Marta",
+]);
 
 const PERFIL = {
   antes: {
@@ -1692,7 +1790,8 @@ const snapsMes = [],
   snapsNW = [],
   snapsPort = [];
 let liq = apertura,
-  metasAcum = 0;
+  metasAcum = 0,
+  defensaAcum = 0;
 for (const { y, m, key, rkey } of MESES.slice(0, CERRADOS)) {
   const delMes = TX.filter((t) => t.occurred_on.startsWith(rkey));
   const income = delMes.filter((t) => t.kind === "ingreso").reduce((s, t) => s + t.amount, 0);
@@ -1722,6 +1821,9 @@ for (const { y, m, key, rkey } of MESES.slice(0, CERRADOS)) {
     (s, a) => s + a.amount,
     0,
   );
+  defensaAcum += APORTES.filter(
+    (a) => a.goal_id === G.fondo && a.occurred_on.startsWith(rkey),
+  ).reduce((s, a) => s + a.amount, 0);
   const invCRCv = 1800000,
     invUSDv = key >= "2026-05" ? 1040000 : 0;
   const activos = 52000000 + 8900000 + invCRCv + invUSDv + Math.max(0, liq) + metasAcum;
@@ -1740,6 +1842,12 @@ for (const { y, m, key, rkey } of MESES.slice(0, CERRADOS)) {
       inversiones: invCRCv + invUSDv,
       liquidez: Math.round(Math.max(0, liq)),
       metas: metasAcum,
+      // El capital que trabaja al cierre, con la definición de `capitalQueTrabaja`: inversión +
+      // productivo (no hay) + el líquido (liquidez + metas) que sobra después del fondo de
+      // emergencia. Es lo que dibuja el dato real de Patrimonio · Libertad.
+      capital: Math.round(
+        invCRCv + invUSDv + Math.max(0, Math.max(0, liq) + metasAcum - defensaAcum),
+      ),
       deudas: {
         hipoteca: Math.round(s.hipoteca),
         vehiculo: Math.round(s.carro),
@@ -1844,6 +1952,7 @@ ok("profiles.jose")(
     .from("profiles")
     .update({
       display_name: "José Ramírez",
+      ...LEGALES,
       onboarding_completed: true,
       profile_completion: 100,
       plan: "max",
@@ -1857,6 +1966,7 @@ ok("profiles.marta")(
     .from("profiles")
     .update({
       display_name: "Marta Solano",
+      ...LEGALES,
       onboarding_completed: true,
       profile_completion: 60,
       plan: "max",

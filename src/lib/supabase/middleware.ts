@@ -4,6 +4,10 @@ import type { Database } from "@/lib/supabase/database.types";
 import { readEffectivePlan } from "@/lib/auth/effective-plan";
 import { isValidReferralCode, normalizeReferralCode } from "@/lib/referrals/code";
 import { REFERRAL_COOKIE, referralCookieOptions } from "@/lib/referrals/cookie";
+import { webV2Enabled } from "@/lib/flags";
+import { destinoWebV2 } from "@/lib/routing/ruta-web-a-movil";
+import { destinoAuthMovilConSesion } from "@/lib/auth/auth-movil-con-sesion";
+import { debeRedirigirSinPlan, esPantallaAppMovil } from "@/app/(mobile)/m/lib/plan-guard";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -72,9 +76,10 @@ function isPublic(pathname: string): boolean {
 /**
  * Propaga el pathname a los Server Components como header de REQUEST.
  *
- * Next no se lo pasa a un layout, y el layout móvil lo necesita para su PROPIO muro de
- * plan: `/m` está en PUBLIC_PREFIXES, así que el muro de acá abajo nunca corre para la
- * app nativa (y no debe: manda a Stripe, que Apple 3.1.1 prohíbe dentro de la app).
+ * Next no se lo pasa a un layout, y el layout móvil lo necesita para la segunda defensa de su
+ * muro de plan (el principal es el bloque «muro de plan del móvil», acá abajo). El muro de la
+ * web no corre para `/m` —está en PUBLIC_PREFIXES— y no debe: manda a Stripe, que Apple 3.1.1
+ * prohíbe dentro de la app.
  *
  * Se reconstruyen los headers desde `request` en cada llamada —y no una sola vez arriba—
  * porque el callback de cookies muta `request.cookies` antes de rearmar la respuesta:
@@ -163,6 +168,29 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     return NextResponse.redirect(redirect);
   }
 
+  // Lo mismo en el móvil: con sesión, /m/login, /m/signup y /m/reset-password llevan a la app.
+  // Los caminos de entrada ya navegan con `replace`; esto cubre los historiales viejos.
+  if (user) {
+    const destino = destinoAuthMovilConSesion(pathname, request.nextUrl.searchParams.get("next"));
+    if (destino) return NextResponse.redirect(new URL(destino, request.url));
+  }
+
+  // ── El muro de plan del móvil ─────────────────────────────────────────────
+  // Acá y no solo en el layout de (app): el middleware corre también en las navegaciones suaves
+  // (piden la página por RSC), y un layout no se vuelve a renderizar entre páginas que lo
+  // comparten. Manda a /m/sin-plan —el paywall de la tienda— y nunca a /empezar: Stripe dentro de
+  // la app viola Apple 3.1.1. Mismo plan EFECTIVO que la web (B-2) y mismo criterio: si no se
+  // puede saber (null), deja pasar.
+  if (user && esPantallaAppMovil(pathname)) {
+    const plan = await readEffectivePlan(supabase, user.id);
+    if (debeRedirigirSinPlan(plan, pathname)) {
+      const redirect = request.nextUrl.clone();
+      redirect.pathname = "/m/sin-plan";
+      redirect.search = "";
+      return NextResponse.redirect(redirect);
+    }
+  }
+
   // ── El muro de suscripción ────────────────────────────────────────────────
   // Una cuenta sin plan activo —canceló, o quedó huérfana porque el titular del
   // hogar bajó de plan— entra igual, pero solo a /suscripcion y a las páginas
@@ -183,6 +211,20 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       const redirect = request.nextUrl.clone();
       redirect.pathname = "/empezar";
       redirect.search = "?reanudar=1";
+      return NextResponse.redirect(redirect);
+    }
+  }
+
+  // ── Web v2 (rediseño de escritorio, bajo bandera) ───────────────────────────
+  // Las rutas de la web anterior llevan a su pantalla de `/m`, que desde 900 px se ve con el
+  // armazón de escritorio. Solo con sesión: sin ella, el muro de arriba ya mandó a /login.
+  if (user && webV2Enabled()) {
+    const destino = destinoWebV2(pathname, request.nextUrl.search);
+    if (destino) {
+      const redirect = request.nextUrl.clone();
+      const [ruta, consulta = ""] = destino.split("?");
+      redirect.pathname = ruta!;
+      redirect.search = consulta ? `?${consulta}` : "";
       return NextResponse.redirect(redirect);
     }
   }

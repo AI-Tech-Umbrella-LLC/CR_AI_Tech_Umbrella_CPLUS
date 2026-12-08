@@ -1,4 +1,6 @@
 import { getAccountInfo, textoPlanHeredado } from "@/modules/account/services/account-service";
+import { getDetalleSuscripcion } from "@/modules/account/services/subscription-detail";
+import { lineaDeRenovacion } from "@/lib/billing/subscription-detail-rules";
 import { HelpTip } from "@/components/shared/help-tip";
 import { getUserTimezone } from "@/lib/time/user-time";
 import { MobileHeader } from "../../components/mobile-header";
@@ -24,6 +26,10 @@ import { getMyReferral } from "@/lib/referrals/service";
 import { MemoryPanel } from "@/components/memory/memory-panel";
 import { listMyMemoryAction, type MemoryItem } from "@/modules/assistant";
 import { formatDecimal } from "@/lib/format";
+import { mShellV2Enabled } from "@/lib/flags";
+import { HomeAddLauncher } from "../../components/home-add-launcher";
+import { CuentaV2 } from "../../components/v2/cuenta-v2";
+import { getCuentaV2 } from "../../lib/cuenta-datos";
 
 /**
  * /m/perfil — identidad + ajustes agrupados (plan, moneda, hogar, cuenta).
@@ -38,9 +44,29 @@ function tk(n: number): string {
   return n >= 1000 ? `${formatDecimal(n / 1000, n % 1000 === 0 ? 0 : 1)}k` : formatDecimal(n, 0);
 }
 
-export default async function MobilePerfil() {
+export default async function MobilePerfil({
+  searchParams,
+}: {
+  searchParams: Promise<{ administrar?: string }>;
+}) {
+  // Shell v2 (decisión 20): la pantalla es el mockup `Cuenta.dc.html`. La de siempre, con todo lo
+  // que el mockup no dibuja (perfil financiero, suscripción, hogar, correos del banco, contraseña,
+  // borrar la cuenta), queda detrás de «Más opciones de la cuenta».
+  const { administrar } = await searchParams;
+  if (mShellV2Enabled() && !administrar) {
+    return (
+      <div className="m-scroll">
+        <CuentaV2 datos={await getCuentaV2()} />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
+
   const acc = await getAccountInfo();
   const savedTz = isSupabaseConfigured() ? await getUserTimezone().catch(() => null) : null;
+  // Período y renovación de la suscripción propia (null si hereda, no paga o Stripe falla).
+  const detalle = await getDetalleSuscripcion(acc);
+  const renovacion = detalle ? lineaDeRenovacion(detalle) : null;
   // Referidos (paridad con Ajustes web, mismo componente con la piel móvil).
   const referral = isSupabaseConfigured() ? await getMyReferral() : null;
   // Memoria del asesor (paridad con Ajustes web, mismo componente con la piel móvil).
@@ -79,6 +105,7 @@ export default async function MobilePerfil() {
   // ¿Por dónde paga? Decide si Ajustes ofrece gestionar/restaurar en la tienda (solo en la app
   // nativa). Best-effort: si la consulta falla, se ofrecen las filas de tienda.
   let origen: OrigenSuscripcion = "ninguna";
+  let plataformaTienda: "ios" | "android" | null = null;
   if (isSupabaseConfigured()) {
     try {
       const user = await getUser();
@@ -86,10 +113,13 @@ export default async function MobilePerfil() {
         const supabase = await createSupabaseServerClient();
         const { data } = await supabase
           .from("profiles")
-          .select("plan, stripe_subscription_id, store_subscription_active")
+          .select("plan, stripe_subscription_id, store_subscription_active, store_platform")
           .eq("id", user.id)
           .maybeSingle();
-        if (data) origen = origenDeSuscripcion(data);
+        if (data) {
+          origen = origenDeSuscripcion(data);
+          plataformaTienda = (data.store_platform as "ios" | "android" | null) ?? null;
+        }
       }
     } catch {
       origen = "ninguna";
@@ -189,17 +219,31 @@ export default async function MobilePerfil() {
                   />
                 </span>
               ) : (
-                `Plan ${PLAN_LABEL[acc.planEfectivo]}`
+                `Plan ${PLAN_LABEL[acc.planEfectivo]}${detalle ? ` · ${detalle.periodo}` : ""}`
               )
             }
-            subtitle="Uso de IA este mes"
+            subtitle={
+              renovacion ? (
+                <>
+                  <span style={{ display: "block" }}>{renovacion}</span>
+                  Uso de IA este mes
+                </>
+              ) : (
+                "Uso de IA este mes"
+              )
+            }
             value={`${tk(acc.tokensUsed)} / ${tk(acc.tokenLimit)}`}
             slot={<MProgress value={usePct} tone="success" height={8} />}
           />
         </MContentCard>
 
         {/* Suscripción en la tienda (App Store / Google Play): solo en la app nativa. */}
-        <SuscripcionTienda origen={origen} />
+        {/* Quien hereda el plan del hogar no cambia una suscripción que no paga: sin plataforma,
+            no ve «Cambiar de plan». */}
+        <SuscripcionTienda
+          origen={origen}
+          plataformaTienda={acc.heredadoDe ? null : plataformaTienda}
+        />
 
         {/* Invitar: el mismo ReferralCard de la web con skin="mobile" — ahí está el
             share nativo y la descarga del QR para compartirlo. */}

@@ -11,9 +11,10 @@ export const metadata = {
 /**
  * Página pública (ver PUBLIC_PREFIXES en lib/supabase/middleware.ts).
  *
- * Sin precios ni pasarelas a propósito: estos términos se leen TAMBIÉN desde la app
- * nativa, donde dirigir a comprar fuera de la tienda viola Apple 3.1.1 y las Google
- * Payments Policies. Por eso el cobro se describe de forma neutral.
+ * Sin precios, sin pasarelas fuera de las tiendas y sin enlaces de compra, a propósito:
+ * estos términos se leen TAMBIÉN desde la app nativa, donde mencionar o dirigir a otra forma
+ * de pagar viola Apple 3.1.1 y las Google Payments Policies. Por eso el cobro solo nombra
+ * App Store y Google Play, y lo demás se describe de forma neutral.
  */
 export default function TerminosPage() {
   return (
@@ -44,15 +45,48 @@ export default function TerminosPage() {
         <li>Una cuenta pertenece a una persona: no la compartas.</li>
       </ul>
 
-      <h2>3. Planes y pago</h2>
+      <h2>3. Planes, pago y renovación</h2>
       <p>
-        El servicio se ofrece con planes de distinta capacidad, y algunos son de pago. Los planes de
-        pago se contratan <strong>según el canal donde te registraste</strong>, y ahí mismo podés
-        ver el estado de tu suscripción, cambiarla o darla de baja.
+        <strong>3.1 Planes.</strong> CARTERA+ ofrece los planes Esencial+, Pro+ y Max+, con pago
+        mensual o anual. Antes de confirmar la compra te mostramos el precio, la moneda y lo que
+        incluye cada plan; ese es el precio que rige para tu suscripción.
       </p>
       <p>
-        Si una suscripción deja de estar activa, tu cuenta y tu información siguen siendo tuyas:
-        conservás el acceso para descargar tus datos o eliminar la cuenta.
+        <strong>3.2 Dónde se paga.</strong> El cobro lo hace la tienda o pasarela del canal donde
+        contratás: en la app para iPhone, Apple con tu cuenta de App Store; en la app para Android,
+        Google con tu cuenta de Google Play. En cada caso aplican también las condiciones de esa
+        tienda o pasarela. Ver el estado de la suscripción, cambiarla o cancelarla se hace en el
+        mismo lugar donde la contrataste.
+      </p>
+      <p>
+        <strong>3.3 Renovación automática.</strong> La suscripción se renueva automáticamente al
+        final de cada período, mensual o anual, por el mismo plazo y al precio vigente, salvo que la
+        canceles al menos 24 horas antes de que termine el período en curso. El cobro de la
+        renovación se hace dentro de las 24 horas anteriores al fin del período. Si el precio
+        cambia, te avisamos antes, y la tienda o pasarela puede pedirte que lo aceptes.
+      </p>
+      <p>
+        <strong>3.4 Prueba gratis.</strong> Algunos planes incluyen una prueba gratis de 14 días.
+        Quién puede usarla lo determina la tienda o pasarela donde contratás; por lo general, solo
+        quien no tuvo antes una suscripción de CARTERA+ en ese canal. Si no la cancelás al menos 24
+        horas antes de que termine, al terminar se cobra el plan elegido y la suscripción sigue
+        renovándose. Si comprás una suscripción durante la prueba, la parte de la prueba que no
+        usaste se pierde.
+      </p>
+      <p>
+        <strong>3.5 Cambios de plan y cancelación.</strong> Cuándo se aplica un cambio de plan o de
+        período lo define la tienda o pasarela donde contrataste, y antes de confirmar te mostramos
+        la fecha. Cancelar detiene las renovaciones siguientes: conservás el plan hasta el final del
+        período ya pagado.
+      </p>
+      <p>
+        <strong>3.6 Reembolsos.</strong> Salvo lo que exija la ley aplicable, no reembolsamos
+        períodos ya iniciados. Las compras hechas en App Store o Google Play solo pueden
+        reembolsarse a través de Apple o Google, según sus políticas.
+      </p>
+      <p>
+        <strong>3.7</strong> Si una suscripción deja de estar activa, tu cuenta y tu información
+        siguen siendo tuyas: conservás el acceso para descargar tus datos o eliminar la cuenta.
       </p>
 
       <h2>4. Uso aceptable</h2>
@@ -121,6 +155,15 @@ export default function TerminosPage() {
         Podés dejar de usar el servicio cuando quieras y eliminar tu cuenta desde la aplicación. Los
         pasos están en <Link href="/eliminar-cuenta">Cómo eliminar tu cuenta</Link>. El borrado es{" "}
         <strong>irreversible</strong>: descargá tus datos antes si los querés conservar.
+      </p>
+      <p>
+        Borrar la cuenta cancela las suscripciones que cobramos directamente, pero{" "}
+        <strong>no cancela una suscripción de App Store o Google Play</strong>: cancelala en los
+        ajustes de tu teléfono.
+      </p>
+      <p>
+        Si borrás la cuenta antes de que termine un período pagado, perdés el resto de ese período,
+        que no se reembolsa (punto 3.6).
       </p>
       <p>
         Los comprobantes de los pagos ya realizados se conservan del lado de la pasarela de cobro

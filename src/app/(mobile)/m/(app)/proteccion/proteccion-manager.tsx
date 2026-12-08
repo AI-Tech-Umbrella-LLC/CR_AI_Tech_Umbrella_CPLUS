@@ -6,7 +6,7 @@
  *  - FAB → alta (addPolicyAction); SwipeRow → Editar (editPolicyAction) / Eliminar
  *    (removePolicyAction) con ConfirmDialog. es-MX, tema claro.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import {
@@ -33,6 +33,10 @@ import {
 } from "../../components/form-kit";
 import type { MIconName } from "../../components/m-icon";
 import { MContentCard, MDataRow, MEmptyState, mAmount } from "../../components/content-kit";
+import type { PolizaEscaneada } from "@/lib/ai/poliza-escaneada";
+import { useCaptureCurrency } from "@/components/layout/currency-context";
+
+import { olvidarPolizaPendiente, verPolizaPendiente } from "../../components/v2/poliza-pendiente";
 import { PolicyForm, type PolicyValues } from "./policy-form";
 
 const POLICY_LABEL: Record<string, string> = {
@@ -84,10 +88,34 @@ function toValues(p: InsurancePolicy): PolicyValues {
   };
 }
 
-export function ProteccionManager({ policies }: { policies: InsurancePolicy[] }) {
+/** La póliza leída de una foto, como valores del formulario. Lo que no se leyó queda vacío. */
+function deEscaneada(p: PolizaEscaneada, monedaDeAlta: string): PolicyValues {
+  return {
+    policyType: p.policyType ?? "gastos_mayores",
+    provider: p.provider ?? undefined,
+    coverage: p.coverage ?? undefined,
+    premium: p.premium ?? undefined,
+    premiumFrequency: p.premiumFrequency ?? "mensual",
+    currency: p.currency ?? monedaDeAlta,
+    ...(p.renewalDate ? { renewalDate: p.renewalDate } : {}),
+  };
+}
+
+export function ProteccionManager({
+  policies,
+  abrirAlta = false,
+}: {
+  policies: InsurancePolicy[];
+  /** Llega con el formulario de alta ya abierto: la ficha «Agregar póliza» del shell v2. */
+  abrirAlta?: boolean;
+}) {
   const router = useRouter();
   const toast = useToast();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(abrirAlta);
+  // «Escanear el documento» (shell v2): la póliza leída llena el alta; se mira una vez y se olvida.
+  const monedaDeAlta = useCaptureCurrency();
+  const [escaneada] = useState(() => (abrirAlta ? verPolizaPendiente() : null));
+  useEffect(() => olvidarPolizaPendiente(), []);
   const [editing, setEditing] = useState<InsurancePolicy | null>(null);
   const [deleting, setDeleting] = useState<InsurancePolicy | null>(null);
   const [delPending, setDelPending] = useState(false);
@@ -209,8 +237,13 @@ export function ProteccionManager({ policies }: { policies: InsurancePolicy[] })
       </BottomSheet>
 
       {/* Alta */}
-      <BottomSheet open={adding} onClose={() => setAdding(false)} title="Añadir póliza">
+      <BottomSheet
+        open={adding}
+        onClose={() => setAdding(false)}
+        title={escaneada ? "Revisá la póliza que leímos" : "Añadir póliza"}
+      >
         <PolicyForm
+          {...(escaneada ? { initial: deEscaneada(escaneada, monedaDeAlta) } : {})}
           action={addPolicyAction}
           submitLabel="Guardar póliza"
           successMessage="Póliza agregada"

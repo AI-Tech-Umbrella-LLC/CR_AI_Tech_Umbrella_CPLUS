@@ -1,0 +1,791 @@
+/* ============================================================
+   /m v2 — lo que una pantalla VIVA necesita y un artboard no
+   ============================================================
+   `mockup-v2.css` es la hoja de los mockups, generada: ahí no se toca nada. Un mockup es un
+   marco fijo de 390 × 844 que no se desplaza; una pantalla de verdad mide lo que mide el
+   teléfono y se desplaza. Este archivo es SOLO esa diferencia, y cada regla dice cuál es.
+   Todo cuelga de `.m-shell .mk-…`, que solo existe con NEXT_PUBLIC_M_SHELL_V2 encendida. */
+
+/* El marco: del artboard fijo al ancho y alto reales del teléfono. */
+.m-shell .mk-ph {
+  width: 100%;
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
+/* La pantalla: en el mockup está clavada a las cuatro esquinas del marco; acá va en el flujo y
+   crece con su contenido, para que su fondo llegue hasta el final de lo que se desplaza (clavada,
+   el fondo terminaba donde termina la ventana y debajo asomaba el del shell). */
+.m-shell .mk-app {
+  position: relative;
+  inset: auto;
+}
+
+/* El relleno lo pone la pantalla (58 px arriba, 120 abajo, como el mockup): el del contenedor
+   se sumaría al suyo. La especificidad supera a las reglas del shell que reservan el alto de
+   la barra y del botón de crear. */
+.m-shell:has(.mk-ph) .m-scroll:has(> .mk-ph) {
+  padding: 0;
+}
+
+/* El contenido: en el mockup está clavado al marco y recortado; acá fluye y se desplaza con la
+   página. Arriba conserva los 58 px del mockup (o el área segura del teléfono, si es mayor);
+   abajo deja lugar para la barra inferior y el botón de registrar, que flotan. */
+.m-shell .mk-sc {
+  position: static;
+  inset: auto;
+  overflow: visible;
+  padding-top: max(58px, calc(env(safe-area-inset-top, 0px) + 11px));
+  padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Mientras está la barra de aceptación de términos (va fija, encima del botón de registrar), la
+   pantalla deja lugar también para ella: sin esto, el último control de una pantalla corta quedaba
+   debajo de la barra y no había forma de alcanzarlo. 76 px = los 64 de la barra + su separación. */
+.m-shell:has(.legal-accept-bar) .mk-sc,
+body:has(.legal-accept-bar) .m-shell .mk-sc {
+  padding-bottom: calc(196px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Lo mismo con el aviso del ritmo del mes, que flota en el mismo lugar y mide lo que su texto
+   pida: publica su alto en `--m-aviso-ritmo` y la pantalla le deja ese lugar más su separación
+   (132 px = los 120 de siempre + 12). Mientras el aviso no se midió, se reserva un alto holgado. */
+/* `body` delante: con la barra de términos también presente manda esta regla, que es la que
+   reserva más (el aviso siempre es más alto que la barra). */
+body .m-shell:has(.m-rhythm-nudge) .mk-sc {
+  padding-bottom: calc(132px + var(--m-aviso-ritmo, 170px) + env(safe-area-inset-bottom, 0px));
+}
+/* Y va por encima del degradado del pie (30), que si no le lava el borde de abajo; sigue por
+   debajo de la barra (40) y del botón de crear (50), a los que no toca. */
+.m-shell:has(.mk-ph) .m-rhythm-nudge {
+  z-index: 31;
+}
+
+/* Las vistas del núcleo: en el mockup las que no caben quedan recortadas; acá se deslizan. */
+.m-shell .mk-seg {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.m-shell .mk-seg::-webkit-scrollbar {
+  display: none;
+}
+
+/* El degradado del pie acompaña a la ventana, no al final del documento. */
+.m-shell .mk-fd {
+  position: fixed;
+  z-index: 30;
+}
+
+/* ── La cifra grande ──────────────────────────────────────────────────────────────────────────
+   En el mockup mide 46 px y el importe siempre cabe. En un teléfono de 320 px un importe de nueve
+   cifras no: se cortaba. La cifra dice cuántos caracteres tiene (`--mk-largo`) y se achica lo
+   justo para entrar en el ancho del titular; con los importes del mockup sigue en 46 px. Donde
+   el navegador no entiende unidades de contenedor, vale la regla del mockup. */
+.m-shell .mk-hero {
+  container-type: inline-size;
+}
+.m-shell .mk-big[style*="--mk-largo"] {
+  font-size: min(46px, calc(100cqw / (var(--mk-largo) * 0.64)));
+}
+
+/* ── Cabeceras de tarjeta y leyendas ──────────────────────────────────────────────────────────
+   Un título con su chip («Qué tan estable es» + «Varía ±4 % en 6 meses») o una leyenda de varias
+   fuentes caben en un renglón a 390 px, como en el mockup. En un teléfono más angosto, o con
+   nombres largos, bajan de renglón en vez de sacar la tarjeta de la pantalla. */
+.m-shell .mk-card .mk-r.mk-sp,
+.m-shell [data-leyenda] {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.m-shell [data-leyenda] > span {
+  max-width: 100%;
+}
+
+/* ── El mapa «En qué se fue» ──────────────────────────────────────────────────────────────────
+   El importe de una caja no parte renglón: en una caja angosta se escribe corto («₡48 mil») y, si
+   aun así no entra, se recorta contra el borde en vez de volverse dos renglones. */
+.m-shell .mk-tmc b {
+  white-space: nowrap;
+}
+
+/* ── Hoy · Acciones ───────────────────────────────────────────────────────────────────────────
+   El pie de cada tarjeta lleva un chip y una píldora en un renglón. A 390 px caben como en el
+   mockup; en un teléfono más angosto, o con un importe de nueve cifras, la píldora baja de
+   renglón en vez de empujar la tarjeta fuera de la pantalla. */
+.m-shell [data-accion] > .mk-sp {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.m-shell [data-accion] > .mk-sp > .mk-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Un título largo (el nombre de una meta entre comillas) parte donde haga falta. */
+.m-shell [data-accion] b,
+.m-shell [data-accion-v2] .mk-h3 {
+  overflow-wrap: anywhere;
+}
+
+/* ── Hoy · Acción (la página empujada) ────────────────────────────────────────────────────────
+   En el mockup es una página que entra desde la derecha y tapa la barra inferior. Acá es una
+   ruta: la barra se oculta mientras está abierta y la entrada es la misma, con la curva `--push`
+   del mockup. */
+.m-shell:has([data-accion-v2]) .ms2-barra {
+  display: none;
+}
+/* Mientras entra, la página está fuera de la ventana por la derecha: sin esto el documento se
+   ensancha ese instante y el teléfono deja arrastrar de costado. */
+.m-shell .m-scroll:has(> [data-accion-v2]) {
+  overflow-x: clip;
+}
+@keyframes mkv-push {
+  from {
+    transform: translateX(103%);
+  }
+}
+.m-shell [data-accion-v2] {
+  animation: mkv-push 0.42s var(--push) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-shell [data-accion-v2] {
+    animation: none;
+  }
+}
+
+/* ── Flujo · Transacciones ────────────────────────────────────────────────────────────────────
+   El buscador: el mockup no dibuja el foco ni fija el color del texto de ejemplo (lo deja al
+   navegador, que lo pinta ilegible). El foco va en la caja entera, no en el campo. */
+.m-shell [data-buscador]:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* `type="search"` trae otra caja que el campo de texto del mockup: se le devuelve la del texto. */
+.m-shell [data-buscador] input {
+  outline: none;
+  appearance: none;
+  padding: 1px 2px;
+}
+.m-shell [data-buscador] input::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+.m-shell [data-buscador] input::-webkit-search-cancel-button {
+  display: none;
+}
+/* Las píldoras: en el mockup las cuatro entran justas y la última se mete en el margen; acá, en
+   un teléfono más angosto o con «Sin sobre · 12», se deslizan como las vistas del núcleo. */
+.m-shell [data-filtros] {
+  margin: 0 -20px;
+  padding: 0 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.m-shell [data-filtros]::-webkit-scrollbar {
+  display: none;
+}
+/* El detalle de un renglón entra en dos renglones, como «Ingreso · trabajo independiente» en el
+   mockup; un nombre de sobre más largo que eso se recorta en vez de estirar la tarjeta. */
+.m-shell [data-movimiento] .mk-t > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+/* El renglón que se desliza. En el mockup es un renglón ya corrido, con estilos puestos a mano;
+   acá son los mismos valores en clases, y el renglón pasa de un estado al otro. Es un botón
+   (se llega con teclado), así que se le quita lo que un botón trae de fábrica. */
+.m-shell .mkv-desliza {
+  position: relative;
+  margin: 0 -16px;
+  border-top: 1px solid var(--line);
+}
+.m-shell .mkv-desliza:first-child {
+  border-top: 0;
+}
+.m-shell .mkv-desliza > .mk-row {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  border: 0;
+  background: var(--surface);
+  padding: 9px 16px;
+  text-align: left;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.42s var(--push),
+    box-shadow 0.3s var(--ease);
+}
+.m-shell .mkv-desliza.mkv-abierta > .mk-row,
+.m-shell .mkv-desliza.mkv-arrastra > .mk-row {
+  box-shadow: 8px 0 16px -10px rgba(20, 18, 14, 0.35);
+}
+.m-shell .mkv-desliza.mkv-abierta > .mk-row {
+  transform: translateX(-144px);
+}
+.m-shell .mkv-desliza.mkv-arrastra > .mk-row {
+  transition: none;
+}
+.m-shell .mkv-acciones {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  gap: 0;
+}
+.m-shell .mkv-acciones button {
+  width: 72px;
+  height: 100%;
+  border: 0;
+  color: #fff;
+  font-weight: 600;
+  font-size: 12.5px;
+  text-align: center;
+}
+.m-shell .mkv-acciones .mkv-sobre {
+  background: var(--c2);
+}
+.m-shell .mkv-acciones .mkv-borrar,
+.m-shell .mk-btn.mkv-borrar {
+  background: var(--c5);
+}
+/* El botón que confirma el borrado lleva el rojo y el blanco de «Borrar» del renglón, también en
+   oscuro (ahí el botón del mockup escribe en oscuro, que sobre el rojo no llega a leerse). */
+.m-shell .mk-ph .mk-btn.mkv-borrar:not(.mk-sec):not(.mk-ink) {
+  color: #fff;
+}
+
+/* ── El «?» de una etiqueta ───────────────────────────────────────────────────────────────────
+   En el mockup es un ícono suelto; acá es un botón que abre la explicación. Ocupa lo mismo que el
+   ícono (sin borde, fondo ni relleno) y se toca en un área de 44 px alrededor. */
+.m-shell .mkv-ayuda {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.m-shell .mkv-ayuda::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+}
+
+/* ── La hoja y el aviso ───────────────────────────────────────────────────────────────────────
+   En el mockup son hijos del marco del teléfono y se clavan a él. Acá el marco es la ventana: una
+   capa fija que la ocupa entera, sin fondo y sin atajar los toques (los ataja lo que lleva
+   adentro). La escalera del shell: hojas 70, avisos 90. */
+.m-shell .mk-ph.mkv-capa {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  background: none;
+  pointer-events: none;
+  z-index: 70;
+}
+.m-shell .mk-ph.mkv-capa-aviso {
+  z-index: 90;
+}
+/* Una hoja con muchos sobres no se sale de la ventana: se desplaza por dentro. Abajo suma el
+   área segura del teléfono a los 30 px del mockup. */
+.m-shell .mkv-capa .mk-sh {
+  pointer-events: auto;
+  max-height: calc(100dvh - 58px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+  outline: none;
+}
+.m-shell .mkv-capa .mk-dim {
+  touch-action: none;
+}
+.m-shell .mkv-capa .mk-toast {
+  top: max(54px, calc(env(safe-area-inset-top, 0px) + 10px));
+  max-width: calc(100% - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── La única diferencia de color con el mockup ───────────────────────────────────────────────
+   Dos colores de texto no llegan, por décimas, al contraste mínimo de lectura (4,5:1) sobre el
+   fondo de la pantalla: el verde de «pos» (4,28:1) y el ocre de «warn» (4,23:1). Van un 4 % más
+   oscuros —no se distingue a simple vista— porque un veredicto tiene que poder leerse. Solo en
+   claro: en oscuro los del mockup ya pasan. Medido con axe. */
+.m-shell .mk-ph:not(:is([data-theme="dark"] *, [data-theme="dark"], .mk-dark)) {
+  --pos: #2d6e43;
+  --warn: #84591b;
+}
+
+/* ── Patrimonio · Indicadores ─────────────────────────────────────────────────────────────────
+   En el mockup la etiqueta de una ficha va en un renglón. A 390 px cabe; en una pantalla angosta
+   «Inflación interanual» se salía de la ficha: ahí baja al segundo renglón. */
+.m-shell [data-indicadores] .mk-k .mk-l {
+  white-space: normal;
+}
+
+/* ── Asesor: el chat ──────────────────────────────────────────────────────────────────────────
+   En el mockup las burbujas son hijas directas de la pantalla y el compositor está clavado al
+   marco. Acá la conversación es un componente compartido con la web (`AssistantConversation`),
+   que envuelve cada mensaje y trae cosas que un artboard no tiene: responder citando, la tarjeta
+   para confirmar una acción, el campo que crece con el texto. Estas reglas son esa diferencia. */
+
+/* Cuánto lugar ocupa lo que flota sobre el botón de registrar (la barra de términos o el aviso del
+   ritmo): el compositor, la nota y el final del hilo suben eso. Sin nada flotando, cero. */
+.m-shell {
+  --mkv-flota: 0px;
+}
+.m-shell:has(.legal-accept-bar),
+body:has(.legal-accept-bar) .m-shell {
+  --mkv-flota: 76px;
+}
+body .m-shell:has(.m-rhythm-nudge) {
+  --mkv-flota: calc(var(--m-aviso-ritmo, 170px) + 12px);
+}
+
+/* El hilo: una columna con la separación de la pantalla (14 px); cada mensaje, con lo suyo
+   (responder, tarjeta) pegado debajo. La burbuja se alinea sola (`mk-ai` a la izquierda, `mk-me`
+   a la derecha) porque su envoltorio también es una columna. */
+.m-shell .mkv-hilo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: none;
+}
+.m-shell .mkv-hilo > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.m-shell .mkv-msg {
+  display: flex;
+  flex-direction: column;
+}
+/* El mockup no dibuja avatar junto a la burbuja: la marca va en la cabecera. */
+.m-shell .mkv-ava {
+  display: none;
+}
+/* Lo que el asesor escribe llega con párrafos y listas dentro de un solo bloque: se separan como
+   las partes de la burbuja del mockup (10 px), y las listas conservan su viñeta. */
+.m-shell .mk-bu.mk-ai > div:not([class]) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.m-shell .mk-bu.mk-ai > div:not([class]) > * {
+  margin: 0;
+}
+.m-shell .mk-bu.mk-ai > div:not([class]) :is(ul, ol) {
+  padding-left: 20px;
+  list-style: revert;
+}
+/* Al llegar un mensaje la pantalla baja hasta el final del hilo: que ese final quede por encima
+   del compositor, la nota y las sugerencias, no debajo. */
+.m-shell .mkv-hilo > div:last-child {
+  scroll-margin-bottom: calc(250px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
+}
+.m-shell .mk-bu {
+  overflow-wrap: anywhere;
+}
+/* Los tres puntos de «escribiendo» van dentro de una burbuja del asesor, en fila. */
+.m-shell .mk-bu.mk-ai.m-typing {
+  flex-direction: row;
+  gap: 4px;
+  padding: 16px 14px;
+}
+
+/* «Responder» (citar un mensaje) no está en el mockup y la app ya lo hacía: queda como un enlace
+   chico bajo la burbuja, del lado de quien habló. */
+.m-shell .mkv-responder {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  font:
+    600 11.5px var(--font-manrope),
+    Manrope,
+    sans-serif;
+  color: var(--dim);
+}
+.m-shell .mkv-yo .mkv-responder {
+  align-self: flex-end;
+}
+.m-shell .mkv-cita {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--s2);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.m-shell .mk-bu.mk-me .mkv-cita {
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+}
+.m-shell .mkv-respondiendo {
+  position: fixed;
+  z-index: 31;
+  left: 12px;
+  right: 12px;
+  bottom: calc(158px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--e1);
+  font-size: 12.5px;
+}
+.m-shell .mkv-respondiendo > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.m-shell .mkv-respondiendo .mk-ib {
+  width: 36px;
+  height: 36px;
+  box-shadow: none;
+  background: none;
+}
+
+/* Las sugerencias: en el mockup la fila se corta en el borde; acá se desliza con el dedo. */
+.m-shell .mkv-sugerencias {
+  margin: 0 -20px;
+  padding: 0 20px;
+  overflow-x: auto;
+  flex: none;
+  scrollbar-width: none;
+}
+.m-shell .mkv-sugerencias::-webkit-scrollbar {
+  display: none;
+}
+
+/* El compositor: en el mockup está clavado al marco, a 96 px del borde; acá, a la ventana, y sube
+   si algo flota debajo. Mide 54 px con un renglón y crece con el texto (el del mockup es de un
+   renglón): por eso el alto es mínimo y los botones se quedan abajo. */
+.m-shell .mk-cmp {
+  position: fixed;
+  z-index: 32;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(96px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
+  height: auto;
+  min-height: 54px;
+  align-items: flex-end;
+  padding: 5px 5px 5px 18px;
+}
+/* El campo es un área de texto (varios renglones), no el `input` del mockup: las mismas
+   declaraciones de `.cmp input`, más lo que un área de texto necesita para medir 44 px. */
+.m-shell .mk-cmp textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 132px;
+  box-sizing: border-box;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  font:
+    500 15px/20px var(--font-manrope),
+    Manrope,
+    sans-serif;
+  color: var(--text);
+  resize: none;
+  outline: none;
+}
+.m-shell .mk-cmp textarea::placeholder {
+  color: var(--muted);
+}
+.m-shell .mk-cmp .mk-ib {
+  box-shadow: none;
+}
+/* Escanear un recibo: en los mockups vive en la hoja de registrar, y ahí está. El compositor es
+   el del mockup, sin ese botón; la foto elegida en la hoja se lee acá al llegar. */
+.m-shell .mk-cmp .mkv-cam {
+  display: none;
+}
+.m-shell .mkv-respondiendo .mk-ib svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* La nota del pie: en el mockup está clavada al marco, a 158 px del borde. */
+.m-shell .mkv-aviso {
+  position: fixed;
+  z-index: 31;
+  left: 20px;
+  right: 20px;
+  bottom: calc(158px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
+  margin: 0;
+}
+.m-shell:has(.mkv-respondiendo) .mkv-aviso {
+  display: none;
+}
+
+/* El final del hilo queda por encima de la nota y del compositor, y el degradado del pie mide los
+   200 px del mockup del Asesor (más lo que flote). */
+body .m-shell .mk-ph:has([data-asesor-v2]) .mk-sc {
+  padding-bottom: calc(196px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
+}
+.m-shell .mk-ph:has([data-asesor-v2]) .mk-fd {
+  height: calc(206px + var(--mkv-flota) + env(safe-area-inset-bottom, 0px));
+  /* En el mockup el hilo termina antes del pie. Acá un hilo largo pasa por detrás de la nota y
+     del compositor: el pie es liso hasta por encima de la nota y recién ahí se desvanece. */
+  background: linear-gradient(to top, var(--canvas) calc(100% - 28px), transparent);
+}
+
+/* La tarjeta para confirmar una acción: una burbuja del asesor, a todo el ancho que da el mockup. */
+.m-shell .mkv-tarjeta {
+  gap: 8px;
+  /* Lleva campos para corregir (fecha, monto, sobre): usa todo el ancho, no el de una burbuja. */
+  max-width: none;
+  align-self: stretch;
+}
+.m-shell .mkv-tarjeta .mkv-campo {
+  padding: 0 12px;
+}
+/* El aviso dentro de la tarjeta, con el ocre del mockup (el anterior no llegaba al contraste). */
+.m-shell .mkv-tarjeta .ac-rc-warn {
+  border-left-color: var(--warn);
+  color: var(--warn);
+}
+.m-shell .mkv-botones {
+  flex-wrap: wrap;
+}
+/* Un campo dentro de la tarjeta: las declaraciones de `.fld input` del mockup. */
+.m-shell .mkv-campo {
+  height: 50px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 0 14px;
+  font:
+    500 15px var(--font-manrope),
+    Manrope,
+    sans-serif;
+  color: var(--text);
+  width: 100%;
+}
+/* El componente de la conversación entrega varias piezas sueltas (el hilo, las sugerencias, el
+   compositor): su envoltorio no pinta caja, para que sigan siendo hijas de la pantalla. */
+.m-shell .mkv-asesor {
+  display: contents;
+}
+/* El aviso de cuánto se guarda la conversación no encabeza el hilo, como en la pantalla anterior:
+   está en la hoja «Conversaciones anteriores», que es donde el mockup pone esa historia. */
+.m-shell .mkv-retencion {
+  display: none;
+}
+
+/* ── Registrar ────────────────────────────────────────────────────────────────────────────────
+   «Más opciones» no está en el mockup: lleva al menú anterior (pago de deuda, aporte a una meta,
+   otra moneda). Es un botón con la cara del enlace `lk` del mockup. */
+.m-shell .mkv-mas {
+  /* Va dentro del relleno del pie de la hoja (30 px en el mockup), para que la hoja mida lo mismo
+     que en el mockup. */
+  position: absolute;
+  left: 50%;
+  bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  border: 0;
+  background: none;
+  padding: 0;
+  line-height: 18px;
+}
+/* El área de toque del enlace (14 px por arriba y por abajo en el mockup) acá no puede pasar del
+   borde de la hoja: 6 px, que con los 18 de la línea dan 30 de alto. */
+.m-shell .mkv-mas::after {
+  inset: -6px -8px;
+}
+/* El botón de guardar mientras guarda: quieto y atenuado. */
+.m-shell .mk-sh .mk-btn:disabled {
+  opacity: 0.6;
+}
+
+/* ── Cuenta ───────────────────────────────────────────────────────────────────────────────────
+   En el mockup las filas son dibujos; acá las que abren algo son botones. Un botón no trae el
+   ancho, el fondo ni el borde de una fila: se le ponen, y nada más. */
+.m-shell .mk-rows > button.mk-row,
+.m-shell .mk-rows > form > button.mk-row {
+  width: 100%;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  font-size: inherit;
+}
+.m-shell .mk-rows > button.mk-row:first-child {
+  border-top: 0;
+}
+/* El interruptor que no aplica (la biometría fuera de la app del teléfono) se ve apagado y quieto. */
+.m-shell .mk-sw:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ── Las dos preferencias del teléfono (Cuenta) ───────────────────────────────────────────────
+   «Reducir movimiento» hace lo mismo que el ajuste del sistema —la hoja del mockup ya lo respeta
+   con `prefers-reduced-motion`— pero elegido acá: sin animaciones ni rebotes en todo el shell. */
+html[data-reducir-movimiento] .m-shell *,
+html[data-reducir-movimiento] .m-shell *::before,
+html[data-reducir-movimiento] .m-shell *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+/* «Ocultar montos al abrir»: lo mismo que el ojo de la cabecera (`.mk-app.mk-hide` del mockup),
+   puesto antes de pintar. Solo donde está el ojo para volver a verlos. */
+html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-big,
+html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-am {
+  filter: blur(12px);
+}
+
+/* ── La app «detrás» de una hoja (`.app.behind` del mockup) ───────────────────────────────────
+   Mientras hay una hoja abierta, la app se encoge al 93 %, baja 6 px y se atenúa, con el resorte
+   de la hoja (`--spring`, tal cual). Cada pieza se achica por su cuenta alrededor del mismo punto
+   de la ventana (`components/v2/detras.ts` le pone el origen): con `scale` y `translate`, que se
+   suman a la transformación que la pieza ya tenga. `mkv-vuelve` conserva la transición mientras
+   vuelve a su lugar. */
+.m-shell .mkv-detras,
+.m-shell .mkv-vuelve {
+  transition:
+    scale 0.5s
+      linear(
+        0,
+        0.009,
+        0.035 2.1%,
+        0.141 4.4%,
+        0.723 12.9%,
+        0.938 16.7%,
+        1.017,
+        1.062,
+        1.083 24.3%,
+        1.086,
+        1.079 29.9%,
+        1.045 36%,
+        1.012 43.1%,
+        0.996 51%,
+        0.992 57.1%,
+        0.998 69.8%,
+        1
+      ),
+    translate 0.5s
+      linear(
+        0,
+        0.009,
+        0.035 2.1%,
+        0.141 4.4%,
+        0.723 12.9%,
+        0.938 16.7%,
+        1.017,
+        1.062,
+        1.083 24.3%,
+        1.086,
+        1.079 29.9%,
+        1.045 36%,
+        1.012 43.1%,
+        0.996 51%,
+        0.992 57.1%,
+        0.998 69.8%,
+        1
+      ),
+    filter 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+.m-shell .mkv-detras {
+  scale: 0.93;
+  translate: 0 6px;
+  filter: brightness(0.9);
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-shell .mkv-detras,
+  .m-shell .mkv-vuelve {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* ── Explorar «Ritmo del mes» con el dedo ─────────────────────────────────────────────────────
+   La etiqueta del mockup no parte renglón; con importes de nueve cifras en un teléfono angosto
+   sería más ancha que el gráfico. Acá, como mucho, mide lo que el gráfico y lo que no cabe se
+   corta. Con los importes del mockup no cambia nada. */
+.m-shell .mk-ch .mk-tip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* En el mockup el gráfico se queda con todo el gesto (`touch-action: none`): el artboard no se
+   desplaza. Acá la pantalla sí: el dedo que baja sigue desplazando la página, y el que va de lado
+   explora el gráfico. */
+.m-shell .mk-scr {
+  touch-action: pan-y;
+}
+
+/* ── Acceso ───────────────────────────────────────────────────────────────────────────────────
+   En el mockup la pantalla es el marco del teléfono (844 de alto) y la marca se centra en lo que
+   sobra arriba de los botones. Acá el marco es la ventana: el contenido mide al menos su alto, con
+   el relleno del mockup (0 24 34) más el área segura del teléfono. */
+.m-shell [data-acceso-v2] > .mk-sc {
+  min-height: 100dvh;
+  /* Arriba, al menos 24 px: en un teléfono bajo no sobra alto para centrar la marca, y sin esto
+     el isotipo quedaba pegado al borde. */
+  padding: max(24px, env(safe-area-inset-top, 0px)) 24px
+    calc(34px + env(safe-area-inset-bottom, 0px));
+}
+/* El botón de Google en el navegador va dentro de su formulario: que mida lo que los demás. */
+.m-shell [data-acceso-v2] form > .mk-btn {
+  width: 100%;
+}
+/* Lo que falló al entrar, dicho donde se lee. */
+.m-shell [data-acceso-v2] .mkv-error {
+  color: var(--neg);
+  font:
+    600 12px/1.4 var(--font-manrope),
+    Manrope,
+    sans-serif;
+}
+
+/* ── Patrimonio · Protección: la ficha que pregunta ──────────────────────────────────────────
+   Es la misma ficha `k` del mockup (un `div`), pero se toca para contestar si cotiza al seguro
+   social o si tiene vehículo: como `button`, no hereda la letra ni el color, y el navegador le
+   pone borde y centra el texto. */
+.m-shell button.mkv-ficha-pregunta {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Explorar cualquier gráfico con el dedo (`GraficoExplorableV2`): el `scr` del mockup
+   `Movimiento.dc.html` llevaba cursor y etiqueta; con trazos de dos líneas o de barras hace falta
+   además marcar EN QUÉ punto del trazo se está leyendo. Las barras del mockup (`.mk-vb`) tratan a
+   todo `div` de adentro como columna, así que el cursor y la etiqueta van en una envoltura. */
+.m-shell .mkv-explorable {
+  position: relative;
+  flex: none;
+}
+.m-shell .mkv-punto-explorado {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2.5px solid var(--text);
+  box-sizing: border-box;
+  pointer-events: none;
+}

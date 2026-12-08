@@ -248,6 +248,24 @@
   .cols-5 {
     grid-template-columns: 1fr;
   }
+  /* Y cada tarjeta mide lo que mide su columna, no lo que mide su contenido. Un hijo de grilla no
+     se encoge por debajo de su ancho mínimo: una tabla (aunque tenga su propio desplazamiento), un
+     nombre en una sola línea o un control que no parte ensanchaban la tarjeta, la tarjeta la
+     grilla y la grilla la PÁGINA entera. Con esto, lo que no cabe se recorta o se desplaza dentro
+     de su tarjeta. Solo en el shell de escritorio (`.content`): `/m` tiene el suyo. */
+  .content .grid > *,
+  .content .cols-2 > *,
+  .content .cols-3 > *,
+  .content .cols-4 > *,
+  .content .cols-5 > * {
+    min-width: 0;
+  }
+  /* Las acciones de una tarjeta de objetivo (Movimientos · Aportar · Gastar · Retirar · editar ·
+     borrar) van en un renglón que no partía: con la tarjeta ya del ancho de su columna, ese
+     renglón se salía de ella por la derecha. Acá parte en dos; donde cabe en uno no cambia. */
+  .content .goal .acts {
+    flex-wrap: wrap;
+  }
 }
 
 .fs11 {

@@ -42,6 +42,7 @@ import {
 } from "@/modules/assistant/api/actions";
 import { fetchWithTimeout, isTimeoutError } from "@/lib/fetch-timeout";
 import { prepararImagenRecibo } from "@/lib/image/prepare-image";
+import { tomarReciboPendiente } from "@/components/ai/recibo-pendiente";
 import {
   mensajeFalloEscaneo,
   metaFalloEscaneo,
@@ -96,6 +97,11 @@ export type Skin = {
   msgMe: string;
   ava: string;
   bubble: string;
+  /** Clase extra de la burbuja según quién habla (la piel del mockup las distingue así). */
+  bubbleAi?: string;
+  bubbleMe?: string;
+  /** El dibujo del botón de enviar: el de siempre, o la flecha hacia arriba del mockup. */
+  sendIcon?: "flecha";
   /** "text" = «Pensando…» (web); "dots" = tres puntos animados (móvil). */
   typing: "text" | "dots";
   chips: string;
@@ -137,6 +143,11 @@ export type Skin = {
   fieldInput?: string;
   /** Selects dentro de una tarjeta (moneda del alta en lote). */
   fieldSelect?: string;
+  /**
+   * «Basado en · Hoy · Sobres» debajo de cada respuesta (mockup del Asesor). Solo la piel que lo
+   * dibuja lo define; sin él, la fila no se pinta.
+   */
+  basadoEn?: { fila: string; rotulo: string; area: string };
 };
 
 const WEB_SKIN: Skin = {
@@ -218,12 +229,62 @@ const MOBILE_SKIN: Skin = {
   fieldSelect: "m-inp",
 };
 
-export type AssistantVariant = "panel" | "page" | "mobile";
+/**
+ * La piel de `/m` con el shell v2: las clases de los mockups aprobados (`mk-`, portadas de
+ * `cartera.css`) y, donde un chat vivo necesita algo que el artboard no tiene, las de
+ * `mockup-v2-vivo.css` (`mkv-`). Burbujas `bu ai` / `bu me`, compositor `cmp`, píldoras `pl`.
+ */
+const MOCKUP_SKIN: Skin = {
+  scroll: "mkv-hilo",
+  msg: "mkv-msg",
+  msgMe: "mkv-yo",
+  ava: "mkv-ava",
+  bubble: "mk-bu",
+  bubbleAi: "mk-ai",
+  bubbleMe: "mk-me",
+  sendIcon: "flecha",
+  typing: "dots",
+  chips: "mk-r mkv-sugerencias",
+  chip: "mk-pl",
+  bar: "mk-cmp",
+  input: "",
+  send: "mk-ib mk-av",
+  cam: "mk-ib mkv-cam",
+  toolbar: "mk-r mkv-herramientas",
+  toolbarMsg: "mk-note",
+  retention: "mkv-retencion",
+  replyBtn: "mkv-responder",
+  quote: "mkv-cita",
+  replyBar: "mkv-respondiendo",
+  replyBarX: "mk-ib",
+  disclaimer: "mk-note mk-c mkv-aviso",
+  cardWrap: "mkv-msg",
+  card: "mk-bu mk-ai mkv-tarjeta",
+  eyebrow: "mk-ey",
+  amount: "mk-h2 mk-num",
+  amountName: "mk-h2",
+  sub: "mk-note",
+  tagWrap: "mk-r",
+  tag: "mk-tag mk-neu",
+  fieldLabel: "mk-note",
+  error: "mk-note mk-tn",
+  actions: "mk-r mkv-botones",
+  btnPrimary: "mk-pl mk-go",
+  btnSecondary: "mk-pl",
+  done: "mk-bu mk-ai",
+  sobreInput: "mkv-campo",
+  fieldInput: "mkv-campo",
+  fieldSelect: "mkv-campo",
+  basadoEn: { fila: "mk-r", rotulo: "mk-tag mk-neu", area: "mk-tag mk-pos" },
+};
+
+export type AssistantVariant = "panel" | "page" | "mobile" | "mockup";
 
 const SKIN_BY_VARIANT: Record<AssistantVariant, Skin> = {
   panel: WEB_SKIN,
   page: WEB_SKIN,
   mobile: MOBILE_SKIN,
+  mockup: MOCKUP_SKIN,
 };
 
 // ----------------------------------------------------------------------------
@@ -280,6 +341,8 @@ type ChatMsg = {
   dbId?: string;
   /** Mensaje al que este responde. */
   quote?: Quote;
+  /** De qué partes de la app salió esta respuesta del asesor («Basado en»). */
+  basadoEn?: readonly string[];
   action?: AIActionProposal | null;
   /**
    * Estado de la propuesta de este turno. La propuesta PERTENECE al turno que la generó:
@@ -402,6 +465,11 @@ type Props = {
    * quiere y decide él si lo manda — mandarlo solo sería gastarle una consulta sin permiso.
    */
   initialDraft?: string;
+  /** Lo que dice el campo vacío y cómo se anuncia. Por omisión, los textos de siempre. */
+  placeholder?: string;
+  inputLabel?: string;
+  /** Deja el cursor en el campo al abrir: quien llega a dictar o a escribir ya puede hacerlo. */
+  autoFocus?: boolean;
 };
 
 export function AssistantConversation({
@@ -413,6 +481,9 @@ export function AssistantConversation({
   transcript = true,
   scanner = false,
   initialDraft = "",
+  placeholder = "Pregunta sobre tu dinero…",
+  inputLabel = "Mensaje para My Agent C+",
+  autoFocus = false,
 }: Props) {
   const s = SKIN_BY_VARIANT[variant];
   // La PRINCIPAL, no la de visualización: es la moneda con la que se captura.
@@ -442,6 +513,8 @@ export function AssistantConversation({
   const fileRef = useRef<HTMLInputElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  // El hilo guardado ya se cargó (o falló): recién ahí se puede sumar algo sin que la carga lo pise.
+  const [hiloListo, setHiloListo] = useState(false);
   // Cerrojo de envío en un ref, NO en el estado: dos clicks en el mismo tick leen el mismo
   // `sending === false` (React aún no re-renderizó) y ambos pasaban la guarda. El usuario veía
   // su mensaje duplicado y el segundo turno gastaba una llamada al modelo de más.
@@ -471,6 +544,7 @@ export function AssistantConversation({
               role: m.role,
               text: m.content,
               dbId: m.id,
+              ...(m.basadoEn?.length ? { basadoEn: m.basadoEn } : {}),
               ...(m.replyToId
                 ? {
                     quote: citado
@@ -483,6 +557,8 @@ export function AssistantConversation({
         ]);
       } catch {
         // best-effort: si falla la carga, se queda el saludo
+      } finally {
+        if (alive) setHiloListo(true);
       }
     })();
     return () => {
@@ -512,7 +588,7 @@ export function AssistantConversation({
    * lo que hacen las apps de chat en teléfono. Ahí no hay Ctrl ni Shift cómodos, y un Enter que
    * envía convierte cualquier intento de escribir dos renglones en dos mensajes cortados.
    */
-  const enterEnvia = variant !== "mobile";
+  const enterEnvia = variant !== "mobile" && variant !== "mockup";
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>): void => {
     if (e.key !== "Enter") return;
@@ -624,6 +700,9 @@ export function AssistantConversation({
               role: "assistant" as const,
               text: String(data.reply ?? ""),
               action: data.action ?? null,
+              ...(Array.isArray(data.basadoEn) && data.basadoEn.length
+                ? { basadoEn: data.basadoEn.filter((a: unknown) => typeof a === "string") }
+                : {}),
               ...(data.messageIds?.assistant ? { dbId: String(data.messageIds.assistant) } : {}),
             }
           : {
@@ -643,10 +722,15 @@ export function AssistantConversation({
     }
   };
 
-  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = ""; // permite volver a elegir la misma foto
-    if (!file || scanning) return;
+    if (file) void escanear(file);
+  };
+
+  /** Lee la foto de un recibo y deja en el hilo la tarjeta para revisarlo y registrarlo. */
+  const escanear = async (file: File) => {
+    if (scanning) return;
     setScanning(true);
     setMessages((m) => [...m, { id: nextId(), role: "user", text: "📷 Recibo enviado" }]);
     /** Mensaje de fallo con el MOTIVO real, más su rastro en consola (nunca la imagen). */
@@ -708,6 +792,22 @@ export function AssistantConversation({
     }
   };
 
+  // Una foto elegida en otra pantalla (la hoja de registrar del teléfono) se lee al abrir, una
+  // vez que el hilo guardado ya está: si no, la carga del hilo pisaría el recibo recién leído.
+  const escanearRef = useRef(escanear);
+  useEffect(() => {
+    escanearRef.current = escanear;
+  });
+  useEffect(() => {
+    if (!hiloListo || !scanner) return;
+    const foto = tomarReciboPendiente();
+    if (foto) void escanearRef.current(foto);
+  }, [hiloListo, scanner]);
+
+  useEffect(() => {
+    if (autoFocus) taRef.current?.focus();
+  }, [autoFocus]);
+
   return (
     <>
       {transcript ? (
@@ -743,12 +843,22 @@ export function AssistantConversation({
                   fragmento recortado, no un mensaje — renderizar markdown a medias abriría
                   etiquetas sin cerrar. */}
               {m.role === "assistant" ? (
-                <div className={s.bubble}>
+                <div className={cn(s.bubble, s.bubbleAi)}>
                   {m.quote ? <QuoteStrip skin={s} quote={m.quote} /> : null}
                   <div dangerouslySetInnerHTML={{ __html: renderMarkdown(m.text) }} />
+                  {s.basadoEn && m.basadoEn?.length ? (
+                    <div className={s.basadoEn.fila} data-basado-en>
+                      <span className={s.basadoEn.rotulo}>Basado en</span>
+                      {m.basadoEn.map((a) => (
+                        <span key={a} className={s.basadoEn!.area}>
+                          {a}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               ) : (
-                <div className={s.bubble}>
+                <div className={cn(s.bubble, s.bubbleMe)}>
                   {m.quote ? <QuoteStrip skin={s} quote={m.quote} /> : null}
                   {m.text}
                 </div>
@@ -856,7 +966,7 @@ export function AssistantConversation({
             <span className={s.ava}>
               <AgentMark />
             </span>
-            <div className={cn(s.bubble, "muted")}>Leyendo tu recibo…</div>
+            <div className={cn(s.bubble, s.bubbleAi, "muted")}>Leyendo tu recibo…</div>
           </div>
         ) : null}
         <div ref={endRef} />
@@ -923,8 +1033,8 @@ export function AssistantConversation({
           rows={1}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="Pregunta sobre tu dinero…"
-          aria-label="Mensaje para My Agent C+"
+          placeholder={placeholder}
+          aria-label={inputLabel}
           // En la web el Enter envía, así que la tecla del teclado virtual dice "enviar"; en
           // móvil hace salto de línea y decir "enviar" sería mentirle al usuario.
           enterKeyHint={enterEnvia ? "send" : "enter"}
@@ -937,7 +1047,13 @@ export function AssistantConversation({
           disabled={sending || !input.trim()}
           aria-label="Enviar"
         >
-          <Icon name="send" />
+          {s.sendIcon === "flecha" ? (
+            <svg className="mk-ic" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 19V5M6 11l6-6 6 6" />
+            </svg>
+          ) : (
+            <Icon name="send" />
+          )}
         </button>
       </div>
 
@@ -983,7 +1099,7 @@ function Thinking({ skin }: { skin: Skin }) {
       <span className={skin.ava}>
         <AgentMark />
       </span>
-      <div className={cn(skin.bubble, "m-typing")} aria-label="Escribiendo">
+      <div className={cn(skin.bubble, skin.bubbleAi, "m-typing")} aria-label="Escribiendo">
         <i />
         <i />
         <i />

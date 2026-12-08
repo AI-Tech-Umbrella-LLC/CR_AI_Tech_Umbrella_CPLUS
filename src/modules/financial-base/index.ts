@@ -2,11 +2,34 @@
 export { monthlyize } from "./engine/monthlyize";
 export type { Frequency } from "./engine/monthlyize";
 export { computeBaseIndicators } from "./engine/base-engine";
-export { computeHealthScore } from "./engine/health";
+export { computeHealthScore, OBJETIVO_DE_TASA_DE_AHORRO } from "./engine/health";
 // A-01: Flujo del mes canónico
 export { classifyTxnFlow, aggregateMonthFlow } from "./engine/month-flow";
 export type { MonthFlow, FlowClass, MonthFlowRow } from "./engine/month-flow";
 export { getMonthFlow } from "./services/month-flow-service";
+// F3 · piloto: «Libre para gastar» (titular de Hoy y trayectoria de Gastos)
+export {
+  calcularLibreParaGastar,
+  imputarCompromisos,
+  fraccionIdealPorDia,
+  TOLERANCIA_RITMO,
+  DIAS_DE_MES_RECIEN_ABIERTO,
+} from "./engine/free-to-spend";
+export type {
+  LibreParaGastar,
+  VeredictoLibre,
+  PuntoDeRitmo,
+  CompromisoPendiente,
+  EntradaLibreParaGastar,
+  CompromisoDelMes,
+  GastoDelMes,
+  CobroEsperado,
+  LineaDeGasto,
+  MovimientoDeGasto,
+} from "./engine/free-to-spend";
+export { getLibreParaGastar } from "./services/free-to-spend-service";
+export { lecturaDelRitmo, serieDelRitmo } from "./engine/ritmo-lectura";
+export type { LecturaRitmo, TonoRitmo, PuntoRitmoGrafico } from "./engine/ritmo-lectura";
 // Piloto Inicio · Delta 1: helpers de datos
 export { unbudgetedExpenseShare } from "./engine/budget-coverage";
 export type { BudgetCoverage, KeyedValue } from "./engine/budget-coverage";
@@ -108,3 +131,45 @@ export {
   type AutoMerged,
   type DuplicateHint,
 } from "@/modules/financial-base/services/reconcile-service";
+// Comercios y anomalías del gasto (F3 · piloto): motores puros y su servicio de solo lectura.
+export { agregarComercios, claveDeComercio } from "./engine/comercios";
+export type { ComercioAgregado, ComerciosDelPeriodo, GastoConComercio } from "./engine/comercios";
+export { detectarAnomaliasDeGasto, ANOMALIA } from "./engine/anomalias-gasto";
+export type {
+  AnomaliaDeGasto,
+  AnomaliaDeMovimiento,
+  AnomaliaDeCategoria,
+} from "./engine/anomalias-gasto";
+export { getAnaliticaDeGasto, gastosDeLaVentana } from "./services/gasto-analitica-service";
+export type {
+  AnaliticaDeGasto,
+  AnomaliaConNombre,
+  GastoDeLaVentana,
+} from "./services/gasto-analitica-service";
+// Flujo · Resumen y Recurrentes: qué día se paga cada compromiso.
+export {
+  fechasDeCompromisos,
+  diaHabitual,
+  FECHA_DE_COMPROMISO,
+} from "./engine/fechas-de-compromisos";
+export type { FechaDeCompromiso, PagoPasado } from "./engine/fechas-de-compromisos";
+// Hoy · Progreso: el histórico real mes a mes, el mismo de los gráficos de Flujo.
+export { getRealHistory } from "./services/transaction-service";
+export type { HistoryPoint } from "./services/transaction-service";
+// Ingresos, leídos (F4 · Ingresos): motor puro y su servicio de solo lectura.
+export {
+  leerIngresos,
+  estadoDeFuente,
+  estabilidadDe,
+  INGRESO,
+} from "./engine/ingresos-inteligencia";
+export type {
+  FuenteDeIngreso,
+  FuenteLeida,
+  MesDeIngreso,
+  EstadoDeFuente,
+  NivelDeEstabilidad,
+  InteligenciaDeIngreso,
+} from "./engine/ingresos-inteligencia";
+export { getInteligenciaDeIngreso } from "./services/ingresos-inteligencia-service";
+export type { IngresosDelMes } from "./services/ingresos-inteligencia-service";

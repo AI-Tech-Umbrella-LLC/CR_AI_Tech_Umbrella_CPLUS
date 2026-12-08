@@ -144,7 +144,7 @@ describe("/configuracion · sección del plan", () => {
 describe("/m/perfil · plan", () => {
   it("miembro que hereda Max+: «Plan Max+» con «?», y la suscripción sigue siendo la propia", async () => {
     db.efectivo = "max";
-    const html = renderToStaticMarkup(await MobilePerfil());
+    const html = renderToStaticMarkup(await MobilePerfil({ searchParams: Promise.resolve({}) }));
     expect(html).toContain("Plan Max+<span data-helptip");
     expect(html).toContain('data-helptip="Incluido en tu hogar"');
     expect(html).toContain('data-origen="ninguna"');
@@ -154,7 +154,7 @@ describe("/m/perfil · plan", () => {
     db.propio = "max";
     db.efectivo = "max";
     db.stripe = "sub_123";
-    const html = renderToStaticMarkup(await MobilePerfil());
+    const html = renderToStaticMarkup(await MobilePerfil({ searchParams: Promise.resolve({}) }));
     expect(html).toContain("Plan Max+");
     expect(html).not.toContain("data-helptip");
     expect(html).toContain('data-origen="stripe"');

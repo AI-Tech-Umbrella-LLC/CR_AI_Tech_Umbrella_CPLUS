@@ -334,6 +334,81 @@ export function detectDisfruteSpike(p: {
   ];
 }
 
+/** Lo que el detector necesita de una anomalía de gasto (ver `getAnaliticaDeGasto`). */
+export type AnomaliaParaInsight =
+  | {
+      tipo: "categoria";
+      categoriaId: string;
+      categoriaNombre: string;
+      valor: number;
+      promedio: number;
+      veces: number;
+    }
+  | {
+      tipo: "movimiento";
+      categoriaId: string;
+      categoriaNombre: string;
+      valor: number;
+      media: number;
+      veces: number;
+      comercio: string | null;
+    };
+
+/** Cuántas anomalías llegan a la campana: más de dos ya no es una señal, es ruido. */
+export const MAX_ANOMALIAS_EN_CAMPANA = 2;
+
+/** «1,6», «2,9», «13»: una cifra decimal hasta 10 y entero después. */
+function vecesLegible(v: number): string {
+  return v >= 10 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toString().replace(".", ",");
+}
+
+/**
+ * Gasto fuera de lo normal. Recibe las anomalías ya detectadas y ordenadas por exceso, y decide
+ * cuáles merecen la campana:
+ *
+ *  - **Una por categoría.** Un movimiento grande suele disparar las dos reglas (el movimiento y
+ *    su categoría): es la misma historia, y se cuenta la de la categoría, que es la más completa.
+ *  - **Dos como máximo**, las de mayor exceso.
+ *  - **Severidad `observar`**: «se salió de lo normal» no es «está mal». Puede ser el marchamo.
+ *
+ * `relatedId` lleva el mes: la observación de diciembre no se confunde con la de enero, y cuando
+ * el detector deja de emitirla (cambió el mes, o el gasto ya no es anómalo) `syncInsights` la
+ * resuelve sola.
+ */
+export function detectGastoAnomalo(p: {
+  /** El mes analizado, `YYYY-MM`. */
+  mes: string;
+  /** En el orden en que conviene mirarlas (mayor exceso primero). */
+  anomalias: AnomaliaParaInsight[];
+  currency: string;
+}): DetectedInsight[] {
+  const porCategoria = new Map<string, AnomaliaParaInsight>();
+  for (const a of p.anomalias) {
+    const ya = porCategoria.get(a.categoriaId);
+    // La de categoría gana a la de movimiento; entre iguales, la primera (mayor exceso).
+    if (!ya || (ya.tipo === "movimiento" && a.tipo === "categoria")) {
+      porCategoria.set(a.categoriaId, a);
+    }
+  }
+  const fmt = (n: number) => formatMoney(n, p.currency);
+  // El orden de llegada de cada categoría se conserva: `Map` itera por inserción.
+  return [...porCategoria.values()].slice(0, MAX_ANOMALIAS_EN_CAMPANA).map((a) => ({
+    kind: "gasto_fuera_de_lo_normal" as const,
+    severity: "observar" as const,
+    relatedKind: "category" as const,
+    relatedId: `anomalia:${p.mes}:${a.categoriaId}`,
+    metric: Math.round(a.valor),
+    title:
+      a.tipo === "categoria"
+        ? `${a.categoriaNombre} va por encima de lo normal`
+        : `Un gasto en ${a.categoriaNombre} se salió de lo normal`,
+    body:
+      a.tipo === "categoria"
+        ? `Este mes llevás ${fmt(a.valor)} en ${a.categoriaNombre}: ${vecesLegible(a.veces)} veces tu promedio de los últimos tres meses (${fmt(a.promedio)}). Mirá los movimientos y decidí si fue algo puntual o un cambio de hábito.`
+        : `${a.comercio ? `${a.comercio}: ` : ""}${fmt(a.valor)}, ${vecesLegible(a.veces)} veces lo que solés gastar por movimiento en ${a.categoriaNombre} (${fmt(a.media)}). Si era lo previsto, no hay nada que hacer; si no, conviene revisarlo.`,
+  }));
+}
+
 /** Corre los tres detectores snapshot sobre los datos de control. */
 export function runDetectors(
   { goals, debts }: { goals: SavingsGoal[]; debts: Debt[] },
@@ -439,6 +514,7 @@ export const KINDS_DETECTORES = [
   "deuda_creciendo",
   "racha_positiva",
   "gasto_disfrute_alza",
+  "gasto_fuera_de_lo_normal",
   "aporte_pendiente",
   "feed_precios_stale",
   // dividendo-cobro.ts.

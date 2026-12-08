@@ -26,6 +26,7 @@ import {
   elegirNudge,
   type NudgeCopy,
 } from "@/lib/rhythm/nudge-copy";
+import { useAltoEnVariable } from "../lib/alto-en-variable";
 import {
   getRhythmStateAction,
   dismissRhythmNudgeAction,
@@ -64,6 +65,10 @@ export function MobileRhythmNudge() {
   const router = useRouter();
   const [nudge, setNudge] = useState<NudgeCopy | null>(null);
   const [, startTransition] = useTransition();
+  // El aviso flota fijo sobre el botón de crear y mide lo que su texto pida. Publica su alto para
+  // que una pantalla del shell v2 deje ese lugar al final (`mockup-v2-vivo.css`); sin el shell v2
+  // nadie lee la variable.
+  const caja = useAltoEnVariable<HTMLDivElement>("--m-aviso-ritmo", nudge !== null);
 
   useEffect(() => {
     let vivo = true;
@@ -105,7 +110,7 @@ export function MobileRhythmNudge() {
   };
 
   return (
-    <div className="m-rhythm-nudge card" role="status" aria-live="polite">
+    <div className="m-rhythm-nudge card" role="status" aria-live="polite" ref={caja}>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
         <span style={{ color: "var(--accent)", flex: "none", marginTop: 1 }} aria-hidden>
           <Icon name="bell" width={2.4} />

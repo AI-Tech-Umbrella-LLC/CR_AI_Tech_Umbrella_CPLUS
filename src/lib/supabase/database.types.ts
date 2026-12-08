@@ -69,6 +69,11 @@ export type ProfileRow = Timestamps & {
   store_subscription_active: boolean;
   store_platform: "ios" | "android" | null;
   store_product_id: string | null;
+  /**
+   * Producto que entra al renovar tras un PRODUCT_CHANGE diferido (migración 20261028000001);
+   * null si no hay cambio diferido. `store_product_id` sigue siendo el vigente.
+   */
+  store_product_pending: string | null;
   /** Fin del período pagado en la tienda. */
   store_period_end: string | null;
   /** original_app_user_id de RevenueCat. */
@@ -296,6 +301,8 @@ export type RecurringItemRow = Timestamps &
     frequency: string;
     next_date: string | null;
     active: boolean;
+    /** El sobre de un gasto recurrente (migración 20261204000001); null si no tiene. */
+    category_id: string | null;
   };
 
 export type ExpenseItemRow = Timestamps &
@@ -1148,6 +1155,8 @@ export type ChatMessageRow = {
   // Mensaje citado, misma tabla (migración 20260808000001). ON DELETE SET NULL: si la retención
   // borra el citado, este mensaje sobrevive sin la cita.
   reply_to_message_id: string | null;
+  // «Basado en» de una respuesta del asesor (migración 20261205000001); null en el resto.
+  basado_en: string[] | null;
 };
 
 /** Informe de portafolio del carril "deep" (migración 20260805000001). Personal: RLS por dueño. */

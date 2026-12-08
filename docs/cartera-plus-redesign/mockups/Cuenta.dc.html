@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cuenta y configuración</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph {{tema}}">
+<div class="sc" style="gap:12px">
+<div class="r" style="gap:12px">
+<a class="ib" href="Main.dc.html" aria-label="Volver a Hoy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<span class="ey">Cuenta</span>
+</div>
+<div class="card" style="flex-direction:row;align-items:center;gap:14px">
+<span class="ib av" style="width:56px;height:56px;font-size:20px" aria-hidden="true">A</span>
+<div class="col gr1" style="gap:3px"><b style="font:600 17px Sora,sans-serif">Ana Rojas</b><span class="sub">Plan Max · mensual</span></div>
+<span class="chip pos">Activo</span>
+</div>
+<div class="ey" style="margin-top:4px">Preferencias</div>
+<div class="card" style="padding:0 16px">
+<div class="rows">
+<div class="row"><div class="t"><b>Moneda principal</b></div><span class="sub">Colones (₡)</span><svg class="ic s tm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></div>
+<div class="row"><div class="t"><b>Apariencia</b></div><span class="sub">Según el sistema</span><svg class="ic s tm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></div>
+<div class="row"><div class="t"><b>Reducir movimiento</b><span>Sin animaciones ni rebotes</span></div><button class="sw {{mCls}}" onClick="{{ tMov }}" aria-label="Reducir movimiento" aria-pressed="{{ mov }}"></button></div>
+</div>
+</div>
+<div class="ey" style="margin-top:4px">Seguridad</div>
+<div class="card" style="padding:0 16px">
+<div class="rows">
+<div class="row"><div class="t"><b>Pedir Face ID al abrir</b></div><button class="sw {{fCls}}" onClick="{{ tFace }}" aria-label="Pedir Face ID al abrir" aria-pressed="{{ face }}"></button></div>
+<div class="row"><div class="t"><b>Ocultar montos al abrir</b></div><button class="sw {{oCls}}" onClick="{{ tOcu }}" aria-label="Ocultar montos al abrir" aria-pressed="{{ ocu }}"></button></div>
+<div class="row"><div class="t"><b>Avisos</b></div><span class="sub">4 activos</span><svg class="ic s tm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></div>
+</div>
+</div>
+<div class="card" style="padding:0 16px">
+<div class="rows">
+<div class="row"><div class="t"><b>Exportar o importar datos</b></div><svg class="ic s tm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></div>
+<a class="row" href="Acceso.dc.html"><div class="t"><b class="tn">Cerrar sesión</b></div></a>
+</div>
+</div>
+</div>
+<div class="fd"></div>
+<nav class="tb" aria-label="Núcleos">
+<a href="Main.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Hoy</a>
+<a href="Flujo-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4M7 4L3 8M7 4l4 4M17 4v16M17 20l-4-4M17 20l4-4"></path></svg>Flujo</a>
+<a href="Planes-Metas.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>Planes</a>
+<a href="Patrimonio-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"></path></svg>Patrimonio</a>
+<a href="Asesor.dc.html"><span class="cp" aria-hidden="true">C<i>+</i></span>Asesor</a>
+</nav>
+<a class="fab" href="Registrar.dc.html" aria-label="Registrar movimiento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { mov: false, face: true, ocu: false };
+renderVals() {
+const s = this.state;
+return {
+tema: this.props.oscuro ? 'dark' : '',
+mov: s.mov, face: s.face, ocu: s.ocu,
+mCls: s.mov ? '' : 'off', fCls: s.face ? '' : 'off', oCls: s.ocu ? '' : 'off',
+tMov: () => this.setState({ mov: !s.mov }), tFace: () => this.setState({ face: !s.face }), tOcu: () => this.setState({ ocu: !s.ocu })
+};
+}
+}
+</script>
+</body>
+</html>

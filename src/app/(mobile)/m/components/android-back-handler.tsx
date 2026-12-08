@@ -14,6 +14,12 @@
  *  1. Si hay algo encima, Atrás lo cierra. Solo lo de más arriba.
  *  2. Si no, Atrás es Atrás: vuelve en el historial, o al inicio si no hay a dónde.
  *  3. Ya en el inicio, salir exige confirmación: dos toques en menos de dos segundos.
+ * Los pasos 2 y 3 los decide `decidirAtras` (lib/android-atras.ts). El inicio es `/m`
+ * con sesión y `/m/login` en las pantallas sin ella.
+ *
+ * Se monta UNA sola vez, en el layout raíz de /m, para que cubra también el login y nunca
+ * haya dos listeners "backButton" a la vez: Capacitor avisa a todos, y dos harían dos
+ * pasos por toque. Por eso tampoco depende de la ruta: la lee de un ref en cada toque.
  *
  * Solo Android. En iOS no hay botón Atrás, y `exitApp()` ahí es causal de rechazo.
  */
@@ -28,10 +34,8 @@ import {
 } from "@/lib/capacitor/native";
 
 import { useToast } from "./form-kit/toast";
+import { decidirAtras } from "../lib/android-atras";
 import { closeTopOverlay } from "../lib/overlay-stack";
-
-/** Ventana para el segundo toque. Dos segundos es lo que usa Android de fábrica. */
-const MARGEN_SALIDA_MS = 2000;
 
 export function AndroidBackHandler() {
   const router = useRouter();
@@ -39,7 +43,7 @@ export function AndroidBackHandler() {
   const toast = useToast();
 
   // Espejos: el listener nativo se registra UNA vez y sobrevive a los cambios de ruta.
-  // Sin estos refs leería el pathname del primer render y creería estar siempre en /m.
+  // Sin estos refs leería el pathname del primer render y creería estar siempre ahí.
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
   const toastRef = useRef(toast);
@@ -60,21 +64,26 @@ export function AndroidBackHandler() {
       const h = await app.addListener("backButton", (e) => {
         if (closeTopOverlay()) return;
 
-        if (pathnameRef.current !== "/m") {
-          // `canGoBack` lo dice la WebView. Si no hay historial —entrada por deep link,
-          // por ejemplo— volver al inicio es mejor que cerrar la app.
-          if (e.canGoBack) router.back();
-          else router.replace("/m");
-          return;
-        }
-
         const ahora = Date.now();
-        if (ahora - ultimoToqueRef.current < MARGEN_SALIDA_MS) {
-          void app.exitApp();
-          return;
+        const accion = decidirAtras({
+          pathname: pathnameRef.current,
+          canGoBack: e.canGoBack,
+          msDesdeUltimoToque: ahora - ultimoToqueRef.current,
+        });
+        switch (accion.tipo) {
+          case "atras":
+            router.back();
+            return;
+          case "ir":
+            router.replace(accion.destino);
+            return;
+          case "salir":
+            void app.exitApp();
+            return;
+          case "avisar-salida":
+            ultimoToqueRef.current = ahora;
+            toastRef.current.show("Tocá de nuevo para salir", "info");
         }
-        ultimoToqueRef.current = ahora;
-        toastRef.current.show("Tocá de nuevo para salir", "info");
       });
       if (desmontado) void h.remove();
       else handle = h;

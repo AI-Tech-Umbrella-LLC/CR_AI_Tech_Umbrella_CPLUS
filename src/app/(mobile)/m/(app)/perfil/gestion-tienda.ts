@@ -1,26 +1,7 @@
-import { capacitorBrowser, capacitorPlatform } from "@/lib/capacitor/native";
 import { onAppResume } from "../../lib/app-lock";
 
-/**
- * Abre la página de suscripciones de la tienda.
- *
- * En Android NO va por el Custom Tab: `play.google.com` lo reclama la app Play Store, así que
- * Chrome le pasa la URL y el tab queda vacío detrás. Al cerrar Play Store se volvía a ese tab
- * en blanco varios segundos antes de ver la app. Navegando el WebView a la URL, Capacitor ve un
- * host ajeno y lanza un intent ACTION_VIEW (`Bridge.launchIntent`): Play Store abre directo y
- * el WebView no se mueve de la pantalla.
- *
- * En iOS sigue el navegador in-app (SFSafariViewController), que no tiene ese problema.
- */
-export async function abrirGestionTienda(url: string): Promise<void> {
-  if (capacitorPlatform() === "android") {
-    window.location.href = url;
-    return;
-  }
-  const browser = capacitorBrowser();
-  if (browser) await browser.open({ url }).catch(() => window.open(url, "_blank"));
-  else window.open(url, "_blank");
-}
+// Vive en lib/capacitor: también la usa el aviso de tienda del borrado de cuenta.
+export { abrirGestionTienda } from "@/lib/capacitor/gestion-tienda";
 
 let esperandoVuelta = false;
 
