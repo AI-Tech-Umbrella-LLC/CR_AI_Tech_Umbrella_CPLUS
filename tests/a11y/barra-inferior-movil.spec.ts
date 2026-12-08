@@ -54,6 +54,18 @@ async function abrir(browser: Browser, ruta: string) {
   return { ctx, page };
 }
 
+/**
+ * Espera a que la app vuelva ADELANTE después de cerrar una hoja. Mientras hay una hoja abierta,
+ * el contenido queda «detrás» (`detras.ts`: `scale: 0.93` y `translate: 0 6px`), y
+ * `getBoundingClientRect()` incluye esa transformación: medir el ojo en ese momento daba
+ * 83,57 px en vez de 58 (el estado «detrás» entero, con el origen al 40 % de 844 px). Que el
+ * diálogo ya no esté (`toHaveCount(0)`) se cumple en el commit de React, y la vuelta la dispara el
+ * cleanup del efecto de la hoja, que corre después. `.mkv-vuelve` se retira sola a los 600 ms.
+ */
+async function esperarAppAdelante(page: Page) {
+  await expect(page.locator(".m-shell .mkv-detras, .m-shell .mkv-vuelve")).toHaveCount(0);
+}
+
 type Caja = { x: number; y: number; w: number; h: number };
 
 async function caja(page: Page, selector: string): Promise<Caja | null> {
@@ -940,6 +952,7 @@ test("Flujo · Transacciones v2 es el mockup: buscar, filtrar y los renglones qu
     expect(await sobres.locator('.mk-pl[aria-pressed="true"]').count()).toBeLessThanOrEqual(1);
     await sobres.getByRole("button", { name: "Cerrar", exact: true }).click();
     await expect(sobres).toHaveCount(0);
+    await esperarAppAdelante(page);
 
     // Con el teclado se cierra igual que se abrió, y no se borró nada.
     await renglon.focus();
@@ -1046,6 +1059,7 @@ test("Flujo · Recurrentes v2 es el mockup: lo comprometido, el mes de un vistaz
       await expect(hoja.locator(".mk-row")).toHaveCount(cuantos);
       await page.keyboard.press("Escape");
       await expect(hoja).toHaveCount(0);
+      await esperarAppAdelante(page);
     }
   }
 
@@ -1194,6 +1208,7 @@ test("Planes · Deudas v2 es el mockup: cuándo queda libre, cómo baja y cada d
   await expect(ayuda.locator(".mk-note")).toContainText("Supone que las tasas no cambian.");
   await page.keyboard.press("Escape");
   await expect(ayuda).toHaveCount(0);
+  await esperarAppAdelante(page);
 
   // El gráfico: dicho con palabras, el trazo dentro de su lienzo y el eje con el fin del plan.
   const grafico = planes.locator("[data-como-baja]");
@@ -1277,6 +1292,7 @@ test("Planes · Fondos v2 es el mockup: los meses cubiertos y cada fondo con su 
   await expect(ayuda.locator(".mk-note")).toContainText("fondos de emergencia y de paz");
   await page.keyboard.press("Escape");
   await expect(ayuda).toHaveCount(0);
+  await esperarAppAdelante(page);
 
   // Una celda por mes del objetivo, numeradas, y el dibujo dicho con palabras.
   const meses = planes.locator("[data-meses-cubiertos]");
@@ -1504,6 +1520,7 @@ test("Patrimonio · Inversiones v2 es el mockup: el valor, frente a los aportes 
       await expect(hoja.locator("[data-posicion]")).toHaveCount(cuantas);
       await page.keyboard.press("Escape");
       await expect(hoja).toHaveCount(0);
+      await esperarAppAdelante(page);
     }
   } else {
     await expect(frente).toHaveCount(0);
@@ -1668,6 +1685,7 @@ test("Patrimonio · Libertad v2 es el mockup: el avance, el año de llegada, el 
   await expect(ayuda.locator(".mk-note")).toContainText("capital objetivo");
   await page.keyboard.press("Escape");
   await expect(ayuda).toHaveCount(0);
+  await esperarAppAdelante(page);
 
   const camino = pat.locator("[data-el-camino]");
   if ((await camino.count()) > 0) {
