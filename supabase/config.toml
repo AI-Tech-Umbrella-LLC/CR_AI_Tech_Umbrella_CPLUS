@@ -243,6 +243,25 @@ otp_expiry = 3600
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
 
+# Plantillas de CARTERA+ (español, voseo). Estas rigen el entorno LOCAL; en producción el
+# mismo HTML se carga a mano en Supabase → Authentication → Emails. Si cambia uno, cambian
+# los dos. Asunto y archivo en el mismo lugar para que no se desalineen.
+[auth.email.template.confirmation]
+subject = "Confirmá tu correo · CARTERA+"
+content_path = "./supabase/templates/confirmacion.html"
+
+[auth.email.template.recovery]
+subject = "Cambiá tu contraseña · CARTERA+"
+content_path = "./supabase/templates/recuperacion.html"
+
+[auth.email.template.email_change]
+subject = "Confirmá tu correo nuevo · CARTERA+"
+content_path = "./supabase/templates/cambio_correo.html"
+
+[auth.email.template.magic_link]
+subject = "Tu enlace para entrar · CARTERA+"
+content_path = "./supabase/templates/enlace_magico.html"
+
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
 # enabled = true
