@@ -55,6 +55,13 @@ export async function registrarAceptacionConServicio(userId: string): Promise<vo
 }
 
 /**
+ * Por qué hay que pedir la aceptación: `"nueva"` si la cuenta nunca registró ninguna
+ * versión (`terms_version` nulo), `"actualizada"` si aceptó una anterior. Cambia el texto
+ * del banner: a quien nunca aceptó no se le puede decir «Actualizamos los Términos».
+ */
+export type MotivoAceptacion = "nueva" | "actualizada";
+
+/**
  * ¿Esta persona ya aceptó la versión vigente? Lo usa el banner.
  *
  * Ante un fallo devuelve `false` —no molestar— pero DEJANDO RASTRO. Lo envuelve acá y
@@ -64,6 +71,14 @@ export async function registrarAceptacionConServicio(userId: string): Promise<vo
  * que no registra nada y tampoco avisa es peor que uno roto a la vista.
  */
 export async function aceptacionPendiente(userId: string): Promise<boolean> {
+  return (await motivoAceptacion(userId)) !== null;
+}
+
+/**
+ * Igual que `aceptacionPendiente`, pero dice POR QUÉ (`null` = no hay nada que pedir). Misma
+ * política ante fallos: no molestar y dejar rastro.
+ */
+export async function motivoAceptacion(userId: string): Promise<MotivoAceptacion | null> {
   try {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase
@@ -73,13 +88,48 @@ export async function aceptacionPendiente(userId: string): Promise<boolean> {
       .maybeSingle();
     if (error) throw new Error(error.message);
     // Sin fila todavía no se molesta a nadie: el alta la termina su propio flujo.
-    if (!data) return false;
-    return data.terms_version !== LEGAL_VERSION;
+    if (!data) return null;
+    if (data.terms_version === LEGAL_VERSION) return null;
+    return data.terms_version ? "actualizada" : "nueva";
   } catch (e) {
     logger.warn("no se pudo leer la aceptación de términos; no se muestra el aviso", {
       message: e instanceof Error ? e.message : "?",
     });
-    return false;
+    return null;
+  }
+}
+
+/**
+ * Aceptación por conducta en el login NATIVO (Sign in with Apple / Google en la app).
+ *
+ * El login nativo canjea el idToken con `signInWithIdToken` en el cliente y nunca pasa por
+ * `/auth/callback`, que es donde el login web con Google registra la aceptación. Sin esto,
+ * toda cuenta creada desde la app nacía con `terms_version` nulo y veía el banner. El pie
+ * «Al continuar aceptás los Términos y la Política de privacidad» está debajo de los botones
+ * en `/m/login` y `/m/signup`: es el mismo consentimiento informado que en el callback.
+ *
+ * Misma regla que el callback: solo si está pendiente, para no pisar la fecha original (cada
+ * login pasaría por aquí). Con la sesión del usuario, no con service-role: la petición nace
+ * de él (política `profiles_update_own`). Best-effort: nunca tumba un login.
+ */
+export async function registrarAceptacionSiPendiente(): Promise<void> {
+  try {
+    const user = await requireUser();
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("terms_version")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data || data.terms_version === LEGAL_VERSION) return;
+    const { error: errUpdate } = await supabase.from("profiles").update(marca()).eq("id", user.id);
+    if (errUpdate) throw new Error(errUpdate.message);
+  } catch (e) {
+    logger.warn("no se pudo registrar la aceptación del login nativo", {
+      version: LEGAL_VERSION,
+      message: e instanceof Error ? e.message : "?",
+    });
   }
 }
 
