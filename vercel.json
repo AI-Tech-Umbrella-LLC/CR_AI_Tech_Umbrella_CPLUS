@@ -59,6 +59,22 @@
     {
       "path": "/api/account/subscriptions-due",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/ingest/email/poll",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/ingest/email/poll?expunge=1",
+      "schedule": "22 5 * * *"
+    },
+    {
+      "path": "/api/rhythm/diario",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/investments/price-alerts?kinds=price",
+      "schedule": "5 * * * *"
     }
   ]
 }

@@ -228,11 +228,21 @@ describe("workflow del poll", () => {
     path.join(process.cwd(), ".github/workflows/email-ingest-poll.yml"),
     "utf8",
   );
+  const crons: { path: string; schedule: string }[] = JSON.parse(
+    readFileSync(path.join(process.cwd(), "vercel.json"), "utf8"),
+  ).crons;
 
-  it("expurga solo en el tick diario o a mano, y el dry-run manual viene encendido", () => {
-    expect(yml).toContain('- cron: "*/5 * * * *"');
-    expect(yml).toContain('- cron: "20 5 * * *"');
-    expect(yml).toMatch(/\[ "\$SCHEDULE" = "20 5 \* \* \*" \]; then\s+QS="\?expunge=1"/);
+  it("el poll y el expurgo diario los dispara Vercel Cron, no el Action", () => {
+    expect(crons).toContainEqual({ path: "/api/ingest/email/poll", schedule: "*/5 * * * *" });
+    expect(crons).toContainEqual({ path: "/api/ingest/email/poll?expunge=1", schedule: "22 5 * * *" });
+    // El cron diario no pide dry-run ni borrado: el borrado real lo decide el servidor
+    // (INGEST_IMAP_EXPUNGE_ENABLED), igual que antes con el tick diario del Action.
+    expect(crons.some((c) => /dryRun|INGEST_IMAP_EXPUNGE_ENABLED/.test(c.path))).toBe(false);
+    expect(yml).not.toMatch(/^\s*schedule:/m);
+  });
+
+  it("el Action queda solo manual: el expurgo manual viene en dry-run y no puede pedir el borrado", () => {
+    expect(yml).toMatch(/workflow_dispatch:/);
     expect(yml).toMatch(/expunge_dry_run:[\s\S]*?default: true/);
     // El Action no tiene forma de pedir el borrado: no existe ningún parámetro para eso.
     expect(yml).not.toMatch(/dryRun=0|INGEST_IMAP_EXPUNGE_ENABLED=/);
