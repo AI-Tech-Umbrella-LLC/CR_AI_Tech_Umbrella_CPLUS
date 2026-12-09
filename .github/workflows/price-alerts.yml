@@ -1,33 +1,20 @@
-# Alertas de PRECIO — barrido cada 5 minutos (gratis en repo público, sin Vercel Pro).
+# Alertas de PRECIO — disparo MANUAL.
 #
-# Dispara la corrida de precio del endpoint de alertas cada 5 min. Las alertas de FECHA
-# (años invertido, vesting) NO pasan por acá: las corre el cron DIARIO de Vercel
-# (vercel.json, ?kinds=date). Separar cadencias hace que la alerta de precio sirva para
-# salidas sin pagar Vercel Pro.
+# El barrido programado (?kinds=price) lo corre Vercel Cron cada hora (vercel.json, minuto 5),
+# desde que el proyecto está en Vercel Pro. Antes vivía acá porque Vercel Hobby no permitía crons
+# sub-diarios, y GitHub descartaba la mayoría de las corridas de */5. Las alertas de FECHA siguen
+# en el cron diario de Vercel (?kinds=date).
 #
-# CONFIG a crear en el repo (Settings → Secrets and variables → Actions):
-#   · CRON_SECRET     — pestaña "Secrets" (es sensible; se enmascara en logs). El MISMO valor
-#                       que el env CRON_SECRET de Vercel.
-#   · ALERTS_CRON_URL — pestaña "Variables" (la URL de prod no es secreto). La URL del endpoint,
-#                       SIN query. Ejemplo: https://carteraplus.aitechumbrella.com/api/investments/price-alerts
+# Este workflow queda solo para probar a mano ("Run workflow").
 #
-# Caveats honestos:
-#   · NO es tiempo real: el cron de GitHub puede retrasarse (a veces varios minutos); la alerta
-#     es tan frecuente como el barrido (a lo sumo cada 5 minutos).
-#   · GitHub PAUSA los crons programados tras ~60 días SIN actividad en el repo. Un push/commit
-#     los reactiva (o corré el workflow a mano con "Run workflow").
-#   · El free tier de Finnhub/AlphaVantage tiene rate limit → por eso el endpoint deduplica por
-#     símbolo (un getMarketPrice por símbolo, no por alerta).
-#
-# ALTERNATIVA Vercel Pro: si algún día pagan Pro, agregá en vercel.json
-#   { "path": "/api/investments/price-alerts?kinds=price", "schedule": "0 * * * *" }
-# y BORRÁ este workflow (Vercel correría ambas cadencias nativamente).
+# CONFIG (Settings → Secrets and variables → Actions):
+#   · CRON_SECRET     — pestaña "Secrets". El MISMO valor que el env CRON_SECRET de Vercel.
+#   · ALERTS_CRON_URL — pestaña "Variables". La URL del endpoint, SIN query. Ejemplo:
+#                       https://carteraplus.aitechumbrella.com/api/investments/price-alerts
 
 name: price-alerts-sweep
 
 on:
-  schedule:
-    - cron: "*/5 * * * *" # cada 5 minutos (UTC). Es el mínimo que permite GitHub; puede retrasarse.
   workflow_dispatch: {} # disparo manual para pruebas
 
 # Sin permisos de escritura: solo hace una petición HTTP saliente.
