@@ -8,7 +8,7 @@ casi nunca le pegan a un proveedor en vivo.
 
 | camino | dónde corre | cuándo | lee las llaves de |
 |---|---|---|---|
-| **Colector** — `scripts/market-data-collect.ts` | GitHub Actions | cada hora | secrets y variables del Action |
+| **Colector** — `scripts/market-data-collect.ts` | GitHub Actions | cada hora (minuto 17) | secrets y variables del Action |
 | **En vivo** — `src/lib/market-data/providers.ts` | Vercel | cuando el store no tiene el dato fresco | env de Vercel |
 
 Los dos hablan con los proveedores a través de la misma capa, `src/lib/market-data/vendors/`. Ahí

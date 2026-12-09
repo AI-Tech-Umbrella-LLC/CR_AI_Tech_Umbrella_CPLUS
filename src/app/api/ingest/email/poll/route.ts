@@ -11,6 +11,9 @@
  * Acceso: SOLO cron. X-Cron-Secret = CRON_SECRET, o Authorization: Bearer
  * <CRON_SECRET> (el que añade Vercel Cron). `?expunge=1` agrega el expurgo de
  * retención del buzón (lib/ingestion/email/expunge) y no cambia la autorización.
+ * Quién lo dispara: Vercel Cron (vercel.json), cada 5 min, y una vez al día con
+ * `?expunge=1`. El workflow email-ingest-poll.yml queda para disparos manuales
+ * (debug y expurgo en dry-run).
  * Escritura con service-role (sin sesión de usuario); la allowlist es la capa que
  * evita procesar remitentes arbitrarios.
  */

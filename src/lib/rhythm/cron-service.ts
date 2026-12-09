@@ -22,9 +22,10 @@ import "server-only";
  * dispara solo a quien tenga las 19:00 en ese momento. 24 pasadas baratas en vez de una
  * pasada que le acierta a una sola zona.
  *
- * Ese tick horario NO viene de Vercel (el plano de este proyecto rechaza crons sub-diarios)
- * sino de .github/workflows/rhythm-daily-reminder.yml, igual que price-alerts. Para el
- * endpoint es indistinto: ve la misma petición con el mismo CRON_SECRET.
+ * Ese tick horario lo dispara Vercel Cron (vercel.json, `0 * * * *`) desde que el proyecto
+ * está en Vercel Pro; antes venía de .github/workflows/rhythm-daily-reminder.yml, que queda
+ * para disparos manuales. Para el endpoint es indistinto: ve la misma petición con el mismo
+ * CRON_SECRET.
  */
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getNotificationPrefs } from "@/lib/notifications/preferences";
