@@ -46,7 +46,7 @@ name: market-data-refresh
 
 on:
   schedule:
-    - cron: "0 * * * *" # cada hora (UTC)
+    - cron: "17 * * * *" # cada hora en el minuto 17 (UTC): GitHub atrasa o descarta muchas corridas en :00
   workflow_dispatch: {} # disparo manual para pruebas / verificación real
 
 permissions:
