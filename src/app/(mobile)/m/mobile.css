@@ -735,6 +735,12 @@ body:has(.m-shell[data-theme="dark"]) {
   padding: calc(env(safe-area-inset-top) + 32px) calc(20px + env(safe-area-inset-right))
     calc(32px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
 }
+/* Teclado de iOS: con KeyboardResize.None el teclado se superpone sin achicar el WebView.
+   TecladoAuth publica cuánto tapa en --m-teclado (0 sin teclado): la columna se centra en lo
+   visible y el documento puede desplazarse hasta el campo enfocado. */
+.m-shell .m-login {
+  padding-bottom: calc(32px + env(safe-area-inset-bottom) + var(--m-teclado, 0px));
+}
 .m-shell .m-auth {
   display: flex;
   flex-direction: column;
