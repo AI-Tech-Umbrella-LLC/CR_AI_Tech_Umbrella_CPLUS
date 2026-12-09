@@ -1,54 +1,42 @@
 {
-  "pr": 1029,
-  "corrida": 47382740111,
+  "pr": 1050,
+  "corrida": 48216914505,
   "capturas": [
     {
-      "ruta": "/ingresos",
+      "ruta": "/empezar",
       "tema": "dark",
       "ancho": 390,
-      "sha256_despues": "d2c78e714ecd41632fb4580588e4d4ff3e72338e5ca64fe39f1c08d2fcdd75a8"
+      "sha256_despues": "7077acd25dd9648e60c10cb25a2978333efc0f871d71b5d4db839b180a9d26cd"
     },
     {
-      "ruta": "/ingresos",
+      "ruta": "/empezar",
       "tema": "light",
       "ancho": 390,
-      "sha256_despues": "2a7a323b1d8f089365f9e64a8dea9eaa6851426e6c95e8bac3083d4cee56e84e"
+      "sha256_despues": "7077acd25dd9648e60c10cb25a2978333efc0f871d71b5d4db839b180a9d26cd"
     },
     {
-      "ruta": "/mis-acciones__tab-decisiones",
+      "ruta": "/empezar",
       "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "e03318fdcc1188cd2c1fad4ebbb5145aa189c9e9a69b6f2a4dd4afd493f6868a"
+      "ancho": 768,
+      "sha256_despues": "00c15b5f2365d1eb859ca3abb1647e9459f585f54cd61a5712c9d58d668fbec8"
     },
     {
-      "ruta": "/mis-acciones__tab-decisiones",
+      "ruta": "/empezar",
       "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "69db577541ce5592f980d19346b1fb14de4ae576a0260d34f67d83759bfa5aae"
+      "ancho": 768,
+      "sha256_despues": "00c15b5f2365d1eb859ca3abb1647e9459f585f54cd61a5712c9d58d668fbec8"
     },
     {
-      "ruta": "/control-financiero",
+      "ruta": "/empezar",
       "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "ccb1354e53ca015225a8b2f8fa3a26facee3ec8457f0c53de109183eeefb6a70"
+      "ancho": 1280,
+      "sha256_despues": "239b219adbf52319520c367b1d9f25086565f25137d1af3bedd45de73c5301f8"
     },
     {
-      "ruta": "/control-financiero",
+      "ruta": "/empezar",
       "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "3f20f5feab95dc2b39d9b6f6eed85ba07e2f7957b21d0e42778fac544ae60e58"
-    },
-    {
-      "ruta": "/transacciones",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "3890fe665290c74b1d2c4777ad0241c6ab3392515b54519474dfce4708626815"
-    },
-    {
-      "ruta": "/transacciones",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "c9dd6ca97d384f2df3333720131b6eae1fc2aad6fbe960f6f932327141d1351b"
+      "ancho": 1280,
+      "sha256_despues": "239b219adbf52319520c367b1d9f25086565f25137d1af3bedd45de73c5301f8"
     }
   ]
 }
