@@ -25,11 +25,33 @@ import { sanitizePrice } from "@/lib/market-data/validity";
 
 export { isValidSymbol };
 export type AssetType = "stock" | "etf" | "crypto";
-export type MarketPrice = Quote & { symbol: string; assetType: AssetType; cached: boolean };
+export type MarketPrice = Quote & {
+  symbol: string;
+  assetType: AssetType;
+  cached: boolean;
+  /** Solo si el precio salió del store (market_price_cache) y no de un proveedor: su fetched_at. */
+  asOf?: string;
+};
 import { persistMarketPrice } from "@/lib/market-data/persist";
 
 const STOCK_CHAIN = [configuredStockQuote, alphaVantage, yahoo];
 const CRYPTO_CHAIN = [coingecko, binance, coinbase];
+/** Lo que el batch de CoinGecko no trajo cae acá: la cadena de cripto sin volver a CoinGecko. */
+const CRYPTO_CHAIN_SIN_COINGECKO = CRYPTO_CHAIN.filter((p) => p !== coingecko);
+/** Antigüedad máxima del store para servir cripto cuando toda la cadena falla. */
+const STORE_CRIPTO_MAX_MS = 24 * 60 * 60 * 1000;
+
+/** Primer proveedor de la cadena que da precio, o null. */
+async function primeroConPrecio(
+  symbol: string,
+  chain: ((s: string) => Promise<Quote | null>)[],
+): Promise<Quote | null> {
+  for (const provider of chain) {
+    const q = await provider(symbol);
+    if (q) return q;
+  }
+  return null;
+}
 
 // Single-flight: coalesce ráfagas idénticas (mismo set de símbolos en vuelo) → un render = 1 batch,
 // no N. Clave = set ordenado; el promise se comparte y se limpia al resolver.
@@ -62,6 +84,19 @@ export async function getCryptoPricesBatch(
   if (!flight) {
     flight = (async () => {
       const quotes = await coingeckoBatch(need);
+      // Lo que CoinGecko no trajo (401, 429, timeout, o un id que no conoce) va por la cadena
+      // símbolo a símbolo, en paralelo. Antes quedaba sin precio aunque Binance o Coinbase lo
+      // tuvieran.
+      const faltan = need.filter((s) => !quotes[s]);
+      const rescatados = await Promise.all(
+        faltan.map(
+          async (s) => [s, await primeroConPrecio(s, CRYPTO_CHAIN_SIN_COINGECKO)] as const,
+        ),
+      );
+      for (const [s, q] of rescatados) {
+        if (q) quotes[s] = q;
+        else logProviderMiss(s, "crypto");
+      }
       const mapped: Record<string, MarketPrice> = {};
       for (const [s, q] of Object.entries(quotes)) {
         priceCache.set(`price:crypto:${s}`, q, TTL.crypto);
@@ -94,19 +129,56 @@ export async function getMarketPrice(
   // instancia ya lo trajo, esto no vuelve a pegarle al proveedor.
   const chain = assetType === "crypto" ? CRYPTO_CHAIN : STOCK_CHAIN;
   const quote = await priceCache.getOrFetch<Quote | null>(cacheKey, ttl, async () => {
-    for (const provider of chain) {
-      const q = await provider(symbol);
-      if (q) {
-        // Persiste en BD para historial y acceso offline (fire-and-forget).
-        persistMarketPrice(symbol, assetType, q.price, q.currency, q.provider);
-        return q;
-      }
+    const q = await primeroConPrecio(symbol, chain);
+    if (q) {
+      // Persiste en BD para historial y acceso offline (fire-and-forget).
+      persistMarketPrice(symbol, assetType, q.price, q.currency, q.provider);
+      return q;
     }
     logProviderMiss(symbol, assetType);
     return null;
   });
-  if (!quote) return null;
-  return { ...quote, symbol, assetType, cached: false };
+  if (quote) return { ...quote, symbol, assetType, cached: false };
+
+  // Toda la cadena falló. En cripto, el último precio guardado (lo escribe también el colector de
+  // GitHub Actions, que sí alcanza CoinGecko) sirve si tiene menos de 24 h: mejor que un 404. Va
+  // marcado `cached` con su `asOf`, y NO se mete al caché en memoria: el próximo pedido vuelve a
+  // intentar los proveedores.
+  if (assetType === "crypto") return readCryptoPriceFromStore(symbol);
+  return null;
+}
+
+/**
+ * Precio de cripto desde market_price_cache si es de las últimas 24 h; si no, null. Best-effort:
+ * cualquier fallo de BD → null.
+ */
+async function readCryptoPriceFromStore(symbol: string): Promise<MarketPrice | null> {
+  try {
+    const { createServiceRoleClient } = await import("@/lib/supabase/service-role");
+    const admin = createServiceRoleClient();
+    const { data } = await admin
+      .from("market_price_cache")
+      .select("price, currency, provider, fetched_at")
+      .eq("symbol", symbol)
+      .eq("asset_type", "crypto")
+      .maybeSingle();
+    if (!data?.fetched_at) return null;
+    const edad = Date.now() - new Date(data.fetched_at).getTime();
+    if (!Number.isFinite(edad) || edad > STORE_CRIPTO_MAX_MS) return null;
+    const price = sanitizePrice(data.price != null ? Number(data.price) : null);
+    if (price === null) return null;
+    return {
+      price,
+      currency: data.currency ?? "USD",
+      provider: data.provider ?? "store",
+      symbol,
+      assetType: "crypto",
+      cached: true,
+      asOf: data.fetched_at,
+    };
+  } catch {
+    return null;
+  }
 }
 
 /**
