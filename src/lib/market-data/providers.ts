@@ -150,13 +150,17 @@ export async function yahoo(symbol: string): Promise<Quote | null> {
 }
 
 // ---------- Cripto ----------
+/** Host de Binance. Lo comparte el diagnóstico, para medir el mismo que usa la cadena. */
+export const BINANCE_API = "https://api.binance.com";
+
 export async function binance(ticker: string): Promise<Quote | null> {
   const t = ticker.toUpperCase();
   for (const quote of ["USDT", "USDC", "BUSD"]) {
     // 24hr expone último precio + variación % del día en una sola llamada.
-    const data = (await fetchJson(
-      `https://api.binance.com/api/v3/ticker/24hr?symbol=${t}${quote}`,
-    )) as { lastPrice?: string; priceChangePercent?: string } | null;
+    const data = (await fetchJson(`${BINANCE_API}/api/v3/ticker/24hr?symbol=${t}${quote}`)) as {
+      lastPrice?: string;
+      priceChangePercent?: string;
+    } | null;
     const price = data ? num(data.lastPrice) : null;
     if (price)
       return {
