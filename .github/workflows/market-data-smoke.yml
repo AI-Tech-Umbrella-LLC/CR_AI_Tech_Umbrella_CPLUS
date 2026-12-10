@@ -1,0 +1,64 @@
+# Smoke de proveedores de precios DESDE VERCEL.
+#
+# Llama a /api/market-data/diagnostico, que pega una vez a cada proveedor (coingecko, binance,
+# coinbase, finnhub, alphavantage, yahoo) desde la red de Vercel y devuelve status, ms y precio.
+# Falla si la cripto no tiene NINGÚN proveedor OK: así se ve el día que pasa, no cuando alguien
+# nota que su portafolio cripto no tiene precio.
+#
+# Por qué no basta con market-data-refresh: ese colector corre en el runner de GitHub, con otra
+# red y otras llaves. En dic-2026 el colector traía cripto mientras la app en Vercel (iad1) daba
+# 404 para toda cripto: Binance responde 451 desde EE. UU.
+#
+# Acciones/ETF se reportan pero NO tumban el job (sus respaldos son varios y el colector las cubre).
+#
+# CONFIG: el secret CRON_SECRET (el mismo que usan los otros crons). Para probar un preview,
+# "Run workflow" con base_url = la URL del despliegue (sin barra final).
+
+name: market-data-smoke
+
+on:
+  schedule:
+    - cron: "41 13 * * *" # diario, 13:41 UTC (7:41 en Costa Rica); fuera del :00
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "URL base a probar (sin barra final). Vacío = producción."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Diagnóstico de proveedores desde Vercel
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          BASE_URL: ${{ github.event.inputs.base_url || 'https://carteraplus.aitechumbrella.com' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "::error::Falta el secret CRON_SECRET (Settings → Secrets)."
+            exit 1
+          fi
+          code=$(curl -sS -o /tmp/diag.json -w "%{http_code}" --max-time 60 \
+            -H "X-Cron-Secret: ${CRON_SECRET}" \
+            "${BASE_URL}/api/market-data/diagnostico")
+          echo "HTTP ${code}"
+          if [ "${code}" != "200" ]; then
+            cat /tmp/diag.json || true
+            echo "::error::El diagnóstico respondió ${code} (esperaba 200)."
+            exit 1
+          fi
+          jq -r '"región: \(.region // "?") · CoinGecko: \(.coingeckoPlan)"' /tmp/diag.json
+          jq -r '.proveedores[] | "\(.tipo)\t\(.proveedor)\tstatus=\(.status)\t\(.ms) ms\tprecio=\(.precio // "-")\tllave=\(if .llave == null then "n/a" else .llave end)\tok=\(.ok)"' /tmp/diag.json
+          if [ "$(jq -r '.acciones.ok' /tmp/diag.json)" != "true" ]; then
+            echo "::warning::Acciones/ETF sin ningún proveedor OK desde Vercel."
+          fi
+          if [ "$(jq -r '.cripto.ok' /tmp/diag.json)" != "true" ]; then
+            echo "::error::Cripto sin ningún proveedor OK desde Vercel."
+            exit 1
+          fi
+          echo "Cripto OK por: $(jq -r '.cripto.proveedoresOk | join(", ")' /tmp/diag.json)"
