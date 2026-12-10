@@ -14,6 +14,7 @@ const env = vi.hoisted(() => ({
 vi.mock("@/lib/env", () => ({ getServerEnv: () => env }));
 
 import { GET } from "@/app/api/market-data/diagnostico/route";
+import { causaDeRed } from "@/lib/market-data/diagnostico";
 
 const URL = "http://localhost/api/market-data/diagnostico";
 const conAuth = () => new Request(URL, { headers: { "x-cron-secret": "s3cr3t" } });
@@ -107,5 +108,43 @@ describe("GET /api/market-data/diagnostico", () => {
       (x) => x.proveedor === "coinbase",
     );
     expect(cb?.status).toBe("timeout");
+  });
+
+  it("error de red: reporta el código de la causa, nunca el mensaje", async () => {
+    // Como lo vio el preview del #1063: CoinGecko falla en ~30 ms sin respuesta HTTP.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (u: string | URL) => {
+        if (String(u).includes("coingecko.com")) {
+          const cause = Object.assign(new Error("read ECONNRESET api.coingecko.com cg-SECRETA"), {
+            code: "ECONNRESET",
+          });
+          throw new TypeError("fetch failed", { cause });
+        }
+        return redDeVercel(String(u));
+      }),
+    );
+    const res = await GET(conAuth());
+    const texto = await res.clone().text();
+    const d = await res.json();
+    const cg = (d.proveedores as { proveedor: string }[]).find((x) => x.proveedor === "coingecko");
+    expect(cg).toMatchObject({ status: "network", causa: "ECONNRESET", ok: false });
+    expect(texto).not.toContain("SECRETA");
+    expect(texto).not.toContain("coingecko.com");
+  });
+});
+
+describe("causaDeRed", () => {
+  it("código de la causa > código propio > nombre; nunca el mensaje", () => {
+    const conCodigo = (code: string) => Object.assign(new Error("x"), { code });
+    expect(causaDeRed(new TypeError("fetch failed", { cause: conCodigo("ENOTFOUND") }))).toBe(
+      "ENOTFOUND",
+    );
+    expect(causaDeRed(conCodigo("UND_ERR_CONNECT_TIMEOUT"))).toBe("UND_ERR_CONNECT_TIMEOUT");
+    // fetch rechazó la petición antes de salir (p. ej. header inválido): queda el nombre.
+    expect(causaDeRed(new TypeError("Invalid header value: cg-SECRETA"))).toBe("TypeError");
+    // Un "código" con forma de mensaje no pasa el filtro.
+    expect(causaDeRed(conCodigo("falló hacia https://x?token=abc"))).toBe("Error");
+    expect(causaDeRed("texto suelto")).toBeNull();
   });
 });

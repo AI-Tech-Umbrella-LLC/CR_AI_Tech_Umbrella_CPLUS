@@ -27,6 +27,13 @@ export type ResultadoProveedor = {
   ok: boolean;
   /** true/false si el proveedor usa llave; null si es público (no la usa). */
   llave: boolean | null;
+  /**
+   * Solo con status "network": el código del error (`ECONNRESET`, `ENOTFOUND`,
+   * `UND_ERR_CONNECT_TIMEOUT`, un error de TLS…) o, si no trae código, su nombre (`TypeError` =
+   * fetch rechazó la petición antes de salir, p. ej. un header inválido). Nunca el mensaje: puede
+   * traer el host o el valor de un header, es decir, la llave.
+   */
+  causa?: string | null;
 };
 
 export type Diagnostico = {
@@ -53,6 +60,20 @@ type Sonda = {
   precio: (body: unknown) => unknown;
 };
 
+const CODIGO = /^[A-Z][A-Z0-9_]{1,63}$/;
+
+/** Código (o nombre) del error de red, sin el mensaje. Ver `ResultadoProveedor.causa`. */
+export function causaDeRed(err: unknown): string | null {
+  const cause = (err as { cause?: unknown } | null)?.cause as
+    { code?: unknown; name?: unknown } | undefined;
+  if (typeof cause?.code === "string" && CODIGO.test(cause.code)) return cause.code;
+  const code = (err as { code?: unknown } | null)?.code;
+  if (typeof code === "string" && CODIGO.test(code)) return code;
+  const nombre =
+    typeof cause?.name === "string" ? cause.name : err instanceof Error ? err.name : null;
+  return nombre && /^[A-Za-z]{1,64}$/.test(nombre) ? nombre : null;
+}
+
 function positivo(v: unknown): number | null {
   const n = typeof v === "string" ? parseFloat(v) : typeof v === "number" ? v : NaN;
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -77,8 +98,10 @@ async function sondear(s: Sonda, fetchFn: typeof fetch): Promise<ResultadoProvee
     }
     return { ...base, status: res.status, ms, precio, ok: res.ok && precio !== null };
   } catch (err) {
-    const status = err instanceof Error && err.name === "AbortError" ? "timeout" : "network";
-    return { ...base, status, ms: Date.now() - t0, precio: null, ok: false };
+    const ms = Date.now() - t0;
+    if (err instanceof Error && err.name === "AbortError")
+      return { ...base, status: "timeout", ms, precio: null, ok: false };
+    return { ...base, status: "network", ms, precio: null, ok: false, causa: causaDeRed(err) };
   } finally {
     clearTimeout(timer);
   }

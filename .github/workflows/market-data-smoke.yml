@@ -53,7 +53,7 @@ jobs:
             exit 1
           fi
           jq -r '"región: \(.region // "?") · CoinGecko: \(.coingeckoPlan)"' /tmp/diag.json
-          jq -r '.proveedores[] | "\(.tipo)\t\(.proveedor)\tstatus=\(.status)\t\(.ms) ms\tprecio=\(.precio // "-")\tllave=\(if .llave == null then "n/a" else .llave end)\tok=\(.ok)"' /tmp/diag.json
+          jq -r '.proveedores[] | "\(.tipo)\t\(.proveedor)\tstatus=\(.status)\t\(.ms) ms\tprecio=\(.precio // "-")\tllave=\(if .llave == null then "n/a" else .llave end)\tok=\(.ok)\(if .causa then "\tcausa=\(.causa)" else "" end)"' /tmp/diag.json
           if [ "$(jq -r '.acciones.ok' /tmp/diag.json)" != "true" ]; then
             echo "::warning::Acciones/ETF sin ningún proveedor OK desde Vercel."
           fi
