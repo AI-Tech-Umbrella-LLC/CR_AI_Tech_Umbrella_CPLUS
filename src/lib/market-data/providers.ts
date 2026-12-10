@@ -150,17 +150,44 @@ export async function yahoo(symbol: string): Promise<Quote | null> {
 }
 
 // ---------- Cripto ----------
-/** Host de Binance. Lo comparte el diagnóstico, para medir el mismo que usa la cadena. */
-export const BINANCE_API = "https://api.binance.com";
+/**
+ * Como fetchJson, pero devuelve también el status (HTTP, o "timeout"/"network") para loguearlo.
+ * Un proveedor que falla en silencio no se puede diagnosticar: así se vio el 451 de Binance.
+ */
+async function fetchConStatus(
+  url: string,
+  init?: RequestInit,
+): Promise<{ status: number | "timeout" | "network"; body: unknown | null }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { ...init, signal: controller.signal });
+    if (!res.ok) return { status: res.status, body: null };
+    return { status: res.status, body: await res.json() };
+  } catch (err) {
+    const status = err instanceof Error && err.name === "AbortError" ? "timeout" : "network";
+    return { status, body: null };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Host de Binance: el endpoint oficial de SOLO datos de mercado. api.binance.com responde 451
+ * desde EE. UU., y Vercel corre en iad1, así que ahí Binance nunca respondió. Lo comparte el
+ * diagnóstico, para medir el mismo host que usa la cadena.
+ */
+export const BINANCE_API = "https://data-api.binance.vision";
 
 export async function binance(ticker: string): Promise<Quote | null> {
   const t = ticker.toUpperCase();
   for (const quote of ["USDT", "USDC", "BUSD"]) {
     // 24hr expone último precio + variación % del día en una sola llamada.
-    const data = (await fetchJson(`${BINANCE_API}/api/v3/ticker/24hr?symbol=${t}${quote}`)) as {
-      lastPrice?: string;
-      priceChangePercent?: string;
-    } | null;
+    const { status, body } = await fetchConStatus(
+      `${BINANCE_API}/api/v3/ticker/24hr?symbol=${t}${quote}`,
+    );
+    logger.info("binance.call", { pair: `${t}${quote}`, status });
+    const data = body as { lastPrice?: string; priceChangePercent?: string } | null;
     const price = data ? num(data.lastPrice) : null;
     if (price)
       return {
@@ -169,6 +196,8 @@ export async function binance(ticker: string): Promise<Quote | null> {
         provider: "binance",
         changePct: signedNum(data?.priceChangePercent),
       };
+    // Bloqueo por región o rate limit: otro par del mismo host va a dar lo mismo.
+    if (status === 451 || status === 403 || status === 429) return null;
   }
   return null;
 }
