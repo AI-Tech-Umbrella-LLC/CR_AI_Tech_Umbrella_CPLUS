@@ -138,13 +138,13 @@ A worked example of the patterns above. Recurring quoted holdings (`is_recurring
 
 `src/lib/market-data/` tries providers in fallback sequence:
 - Stocks/ETF: Finnhub → AlphaVantage → Yahoo Finance
-- Crypto: Binance → CoinGecko
+- Crypto: CoinGecko → Binance (`data-api.binance.vision` — `api.binance.com` returns 451 from the US, where Vercel runs) → Coinbase spot. `GET /api/market-data/diagnostico` (CRON_SECRET) shows which providers the deployment actually reaches.
 
-Timeout is 3 s per provider for price lookups (`providers.ts`); FX-rate fetches (`fx-rates.ts`) use 6 s. In-memory caching is used (Redis is planned but not yet wired up for market data, so multi-instance deployments share no cache).
+Timeout is 3 s per provider for price lookups (`providers.ts`); FX-rate fetches (`fx-rates.ts`) use 6 s. Prices are cached in `cache.ts` through `TtlCache` (`src/lib/cache/ttl-cache.ts`): memory (L1) + Upstash Redis (L2) shared across instances, same `UPSTASH_REDIS_REST_URL`/`_TOKEN` as rate-limit; without Upstash it degrades to memory only.
 
 ### Rate limiting
 
-`src/lib/rate-limit/` uses a fixed-window counter behind a `RateStore` abstraction: **Upstash Redis** (`RedisRateStore`, INCR + PEXPIRE) when `UPSTASH_REDIS_REST_URL`/`_TOKEN` are set — coherent across Vercel's serverless instances — else an in-memory fallback (`MemoryRateStore`). Redis failures at runtime degrade to memory (fail-open, logged). Buckets are declared in `RATE_LIMITS` (auth, aiChat, receiptScan, marketData, passwordReset, webhook). Note the split: rate-limit is Redis-backed, but the **market-data and economic-indicators caches (`*/cache.ts`) are still memory-only** even when `REDIS_URL` is present — they log and use the in-memory TTL store until a Redis adapter is wired.
+`src/lib/rate-limit/` uses a fixed-window counter behind a `RateStore` abstraction: **Upstash Redis** (`RedisRateStore`, INCR + PEXPIRE) when `UPSTASH_REDIS_REST_URL`/`_TOKEN` are set — coherent across Vercel's serverless instances — else an in-memory fallback (`MemoryRateStore`). Redis failures at runtime degrade to memory (fail-open, logged). Buckets are declared in `RATE_LIMITS` (auth, aiChat, receiptScan, marketData, passwordReset, webhook). The market-data and economic-indicators caches (`*/cache.ts`) use the same Upstash credentials through `TtlCache` (L1 memory + L2 Redis).
 
 ### Security constraints
 

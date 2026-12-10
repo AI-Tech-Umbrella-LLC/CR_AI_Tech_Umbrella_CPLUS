@@ -1,7 +1,7 @@
 /**
  * Orquestador de precios: cadena de proveedores con cache y fallback.
  * Stocks/ETF: cadena configurada (MARKET_PROVIDER_STOCKS; Finnhub si no se configura) →
- * AlphaVantage → Yahoo.  Cripto: CoinGecko → Binance.
+ * AlphaVantage → Yahoo.  Cripto: CoinGecko → Binance → Coinbase.
  */
 import "server-only";
 import { priceCache, TTL } from "@/lib/market-data/cache";
@@ -11,6 +11,7 @@ import {
   alphaVantage,
   yahoo,
   binance,
+  coinbase,
   coingecko,
   coingeckoBatch,
   yahooHistory,
@@ -28,7 +29,7 @@ export type MarketPrice = Quote & { symbol: string; assetType: AssetType; cached
 import { persistMarketPrice } from "@/lib/market-data/persist";
 
 const STOCK_CHAIN = [configuredStockQuote, alphaVantage, yahoo];
-const CRYPTO_CHAIN = [coingecko, binance];
+const CRYPTO_CHAIN = [coingecko, binance, coinbase];
 
 // Single-flight: coalesce ráfagas idénticas (mismo set de símbolos en vuelo) → un render = 1 batch,
 // no N. Clave = set ordenado; el promise se comparte y se limpia al resolver.
