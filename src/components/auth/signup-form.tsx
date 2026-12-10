@@ -60,11 +60,18 @@ export function SignupForm({
   return (
     <form action={action}>
       {next ? <input type="hidden" name="next" value={next} /> : null}
+      {/* Errores de la acción sin campo propio: contraseña filtrada, demasiados intentos. */}
+      {state.message ? (
+        <div className="auth-msg warn" role="alert">
+          {state.message}
+        </div>
+      ) : null}
       <Field
         label="¿Cómo quieres que te llamemos?"
         name="displayName"
         placeholder="Memo, Caro…"
         autoComplete="name"
+        defaultValue={state.values?.displayName}
         error={state.fieldErrors?.displayName}
         required
       />
