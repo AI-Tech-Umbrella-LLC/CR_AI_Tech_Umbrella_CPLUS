@@ -3,7 +3,7 @@
  * { price, currency } o null. Con timeout, sin filtrar secretos en logs.
  *
  * Stocks/ETF: la cadena configurada (MARKET_PROVIDER_STOCKS) → AlphaVantage → Yahoo Finance.
- * Cripto: CoinGecko (plan según COINGECKO_API_PLAN) → Binance.
+ * Cripto: CoinGecko (plan según COINGECKO_API_PLAN) → Binance (data-api.binance.vision) → Coinbase.
  *
  * Los proveedores pagos viven en `vendors/`, que comparte con el colector de GitHub Actions: acá
  * solo se los llama con la env de Vercel.
@@ -200,6 +200,20 @@ export async function binance(ticker: string): Promise<Quote | null> {
     if (status === 451 || status === 403 || status === 429) return null;
   }
   return null;
+}
+
+/**
+ * Coinbase spot: público, sin llave, y responde desde EE. UU. (donde corre Vercel). Tercer
+ * eslabón: no da la variación del día, así que va después de CoinGecko y Binance.
+ */
+export async function coinbase(ticker: string): Promise<Quote | null> {
+  const t = ticker.toUpperCase();
+  const { status, body } = await fetchConStatus(
+    `https://api.coinbase.com/v2/prices/${encodeURIComponent(t)}-USD/spot`,
+  );
+  logger.info("coinbase.call", { pair: `${t}-USD`, status });
+  const price = num((body as { data?: { amount?: string } } | null)?.data?.amount);
+  return price ? { price, currency: "USD", provider: "coinbase" } : null;
 }
 
 // COINGECKO_IDS y pickCoingeckoMatch viven en vendors/coingecko.ts (los comparte el colector) y se
