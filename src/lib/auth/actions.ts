@@ -27,6 +27,14 @@ import { registrarAceptacionConServicio } from "@/lib/legal/aceptacion";
 /** Mensaje genérico cuando se excede el rate limit (no revela detalles). */
 const TOO_MANY = "Demasiados intentos. Espera un momento e inténtalo de nuevo.";
 
+/**
+ * GoTrue devuelve `weak_password` cuando la contraseña es débil o aparece en filtraciones
+ * públicas ("Prevent use of leaked passwords"). Depende solo de la contraseña, así que
+ * decirlo no revela si el correo existe.
+ */
+const CONTRASENA_FILTRADA =
+  "Por seguridad, hace falta otra contraseña: esa aparece en filtraciones públicas o es muy fácil de adivinar.";
+
 export type ActionState = {
   ok: boolean;
   message?: string;
@@ -131,6 +139,19 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
   if (!error && data.user) await registrarAceptacionConServicio(data.user.id);
   if (error) {
     logger.warn("signUp fallido", { code: error.code });
+    if (error.code === "weak_password") {
+      // `values`: React 19 resetea el formulario al terminar la acción; así no se pierde
+      // el nombre, el correo ni la casilla. Nunca la contraseña.
+      return {
+        ok: false,
+        message: CONTRASENA_FILTRADA,
+        values: {
+          displayName: parsed.data.displayName,
+          email: parsed.data.email,
+          acepta_terminos: String(formData.get("acepta_terminos") ?? ""),
+        },
+      };
+    }
     // Mensaje genérico para no revelar si el correo ya existe.
     return {
       ok: true,
@@ -205,6 +226,7 @@ export async function updatePasswordAction(
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
     logger.warn("updatePassword fallido", { code: error.code });
+    if (error.code === "weak_password") return { ok: false, message: CONTRASENA_FILTRADA };
     return { ok: false, message: "No pudimos actualizar la contraseña. El enlace pudo expirar." };
   }
 
