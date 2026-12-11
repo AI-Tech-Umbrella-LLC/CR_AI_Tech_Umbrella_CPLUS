@@ -414,6 +414,29 @@ export async function coingeckoHistory(ticker: string): Promise<number[]> {
   return series.length >= 2 ? series.slice(-SPARK_POINTS) : [];
 }
 
+/**
+ * Cierres diarios (30 velas) de una cripto vía Binance (`data-api.binance.vision`, el host que
+ * responde desde EE. UU.). Cada vela es un array; el cierre es el índice 4, como string. Mismos
+ * pares y mismo criterio que `binance()`: ante 451/403/429 no insiste con otro par del mismo host.
+ */
+export async function binanceHistory(ticker: string): Promise<number[]> {
+  const t = ticker.toUpperCase();
+  for (const quote of ["USDT", "USDC", "BUSD"]) {
+    const { status, body } = await fetchConStatus(
+      `${BINANCE_API}/api/v3/klines?symbol=${t}${quote}&interval=1d&limit=${SPARK_POINTS}`,
+    );
+    logger.info("binance.call", { endpoint: "klines", pair: `${t}${quote}`, status });
+    if (Array.isArray(body)) {
+      const series = (body as unknown[])
+        .map((k) => num(Array.isArray(k) ? k[4] : null))
+        .filter((n): n is number => n !== null);
+      if (series.length >= 2) return series.slice(-SPARK_POINTS);
+    }
+    if (status === 451 || status === 403 || status === 429) return [];
+  }
+  return [];
+}
+
 export function logProviderMiss(symbol: string, assetType: string): void {
   logger.warn("market-data: sin precio en ningún proveedor", { assetType, len: symbol.length });
 }
