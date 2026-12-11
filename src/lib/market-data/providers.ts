@@ -437,6 +437,29 @@ export async function binanceHistory(ticker: string): Promise<number[]> {
   return [];
 }
 
+/** Velas diarias de Coinbase Exchange (público, sin llave). */
+export const COINBASE_EXCHANGE_API = "https://api.exchange.coinbase.com";
+
+/**
+ * Cierres diarios de una cripto vía Coinbase Exchange: tercer respaldo del sparkline. Cada vela es
+ * `[time, low, high, open, close, volume]` y vienen de la más nueva a la más vieja: se ordenan por
+ * `time` y quedan los últimos 30 cierres.
+ */
+export async function coinbaseHistory(ticker: string): Promise<number[]> {
+  const t = ticker.toUpperCase();
+  const { status, body } = await fetchConStatus(
+    `${COINBASE_EXCHANGE_API}/products/${encodeURIComponent(t)}-USD/candles?granularity=86400`,
+  );
+  logger.info("coinbase.call", { endpoint: "candles", pair: `${t}-USD`, status });
+  if (!Array.isArray(body)) return [];
+  const series = (body as unknown[])
+    .filter((v): v is unknown[] => Array.isArray(v) && typeof v[0] === "number")
+    .sort((a, b) => (a[0] as number) - (b[0] as number))
+    .map((v) => num(v[4]))
+    .filter((n): n is number => n !== null);
+  return series.length >= 2 ? series.slice(-SPARK_POINTS) : [];
+}
+
 export function logProviderMiss(symbol: string, assetType: string): void {
   logger.warn("market-data: sin precio en ningún proveedor", { assetType, len: symbol.length });
 }

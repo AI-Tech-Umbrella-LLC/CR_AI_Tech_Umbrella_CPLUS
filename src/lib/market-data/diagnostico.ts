@@ -10,11 +10,11 @@
  * cuerpo de la respuesta: solo `llave: true/false`.
  */
 import { getServerEnv } from "@/lib/env";
-import { BINANCE_API } from "@/lib/market-data/providers";
+import { BINANCE_API, COINBASE_EXCHANGE_API } from "@/lib/market-data/providers";
 import { coingeckoApi, sanearLlaveCoingecko } from "@/lib/market-data/vendors";
 
 export type ProveedorId =
-  "coingecko" | "binance" | "coinbase" | "finnhub" | "alphavantage" | "yahoo";
+  "coingecko" | "binance" | "coinbase" | "coinbase-velas" | "finnhub" | "alphavantage" | "yahoo";
 
 export type ResultadoProveedor = {
   proveedor: ProveedorId;
@@ -204,6 +204,15 @@ export async function diagnosticarProveedores(
       precio: (b) => (b as { data?: { amount?: unknown } }).data?.amount,
     },
     {
+      // Velas del sparkline (otro host que el spot): el "precio" es el cierre de la vela más nueva.
+      proveedor: "coinbase-velas",
+      tipo: "crypto",
+      simbolo: CRIPTO,
+      llave: null,
+      url: `${COINBASE_EXCHANGE_API}/products/BTC-USD/candles?granularity=86400`,
+      precio: (b) => (Array.isArray(b) && Array.isArray(b[0]) ? b[0][4] : null),
+    },
+    {
       proveedor: "finnhub",
       tipo: "stock",
       simbolo: ACCION,
@@ -236,8 +245,11 @@ export async function diagnosticarProveedores(
   ];
 
   const proveedores = await Promise.all(sondas.map((s) => sondear(s, fetchFn)));
+  // Las velas alimentan el sparkline, no el precio: no cuentan para cripto.ok.
   const okDe = (tipo: "crypto" | "stock") =>
-    proveedores.filter((p) => p.tipo === tipo && p.ok).map((p) => p.proveedor);
+    proveedores
+      .filter((p) => p.tipo === tipo && p.ok && p.proveedor !== "coinbase-velas")
+      .map((p) => p.proveedor);
   const criptoOk = okDe("crypto");
   const accionesOk = okDe("stock");
 
