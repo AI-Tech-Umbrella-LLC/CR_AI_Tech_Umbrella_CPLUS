@@ -16,6 +16,8 @@ import {
   coingeckoBatch,
   yahooHistory,
   coingeckoHistory,
+  binanceHistory,
+  coinbaseHistory,
   logProviderMiss,
   type Quote,
   type Highlights,
@@ -181,9 +183,19 @@ async function readCryptoPriceFromStore(symbol: string): Promise<MarketPrice | n
   }
 }
 
+/** Primera serie cripto con ≥ 2 puntos: CoinGecko → Binance → Coinbase. */
+async function cryptoHistory(symbol: string): Promise<number[]> {
+  for (const history of [coingeckoHistory, binanceHistory, coinbaseHistory]) {
+    const series = await history(symbol);
+    if (series.length >= 2) return series;
+  }
+  return [];
+}
+
 /**
  * Serie diaria (~1 mes) para el sparkline del Monitor. Best-effort: Yahoo para
- * stock/ETF, CoinGecko para cripto; [] si no hay datos. Cacheada aparte del
+ * stock/ETF; para cripto CoinGecko → Binance → Coinbase (desde Vercel CoinGecko puede
+ * fallar y la línea de 30 días quedaba vacía); [] si no hay datos. Cacheada aparte del
  * precio (TTL más largo) porque cambia poco intradía.
  */
 export async function getMarketSparkline(
@@ -197,8 +209,7 @@ export async function getMarketSparkline(
   const cached = priceCache.get<number[]>(cacheKey);
   if (cached) return cached;
 
-  const series =
-    assetType === "crypto" ? await coingeckoHistory(symbol) : await yahooHistory(symbol);
+  const series = assetType === "crypto" ? await cryptoHistory(symbol) : await yahooHistory(symbol);
   if (series.length >= 2) priceCache.set(cacheKey, series, TTL.sparkline);
   return series;
 }
