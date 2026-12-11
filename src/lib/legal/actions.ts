@@ -7,7 +7,10 @@
  * al cliente — no queremos publicar el helper de service-role.
  */
 import { revalidarRuta } from "@/lib/revalidation/rutas-espejo";
-import { registrarAceptacionDelUsuario } from "@/lib/legal/aceptacion";
+import {
+  registrarAceptacionDelUsuario,
+  registrarAceptacionSiPendiente,
+} from "@/lib/legal/aceptacion";
 
 export async function aceptarTerminosAction(): Promise<{ ok: boolean }> {
   const r = await registrarAceptacionDelUsuario();
@@ -15,4 +18,12 @@ export async function aceptarTerminosAction(): Promise<{ ok: boolean }> {
   // sin revalidar seguiría ahí hasta la próxima navegación completa.
   if (r.ok) revalidarRuta("/dashboard");
   return r;
+}
+
+/**
+ * Login nativo (Apple / Google en la app): registra la aceptación por conducta si está
+ * pendiente. Lo llaman los botones nativos justo antes de recargar `/m`. Nunca lanza.
+ */
+export async function registrarAceptacionPorConductaAction(): Promise<void> {
+  await registrarAceptacionSiPendiente();
 }

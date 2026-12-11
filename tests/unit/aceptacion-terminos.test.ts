@@ -106,6 +106,8 @@ import {
   registrarAceptacionConServicio,
   registrarAceptacionDelUsuario,
   aceptacionPendiente,
+  motivoAceptacion,
+  registrarAceptacionSiPendiente,
 } from "@/lib/legal/aceptacion";
 
 beforeEach(() => {
@@ -193,6 +195,54 @@ describe("aceptacionPendiente", () => {
     errorDeLectura = { message: 'column "terms_version" does not exist' };
 
     expect(await aceptacionPendiente("u-1")).toBe(false);
+    expect(avisos).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("motivoAceptacion (texto del banner)", () => {
+  it("cuenta que nunca aceptó → «nueva»: no se le puede decir «Actualizamos»", async () => {
+    perfil = { terms_version: null };
+    expect(await motivoAceptacion("u-1")).toBe("nueva");
+  });
+
+  it("aceptó una versión anterior → «actualizada»", async () => {
+    perfil = { terms_version: "2020-01-01" };
+    expect(await motivoAceptacion("u-1")).toBe("actualizada");
+  });
+
+  it("versión vigente o sin fila → nada que pedir", async () => {
+    perfil = { terms_version: LEGAL_VERSION };
+    expect(await motivoAceptacion("u-1")).toBeNull();
+    perfil = null;
+    expect(await motivoAceptacion("u-1")).toBeNull();
+  });
+});
+
+describe("registrarAceptacionSiPendiente (login nativo)", () => {
+  it("cuenta nueva desde la app → registra la versión vigente", async () => {
+    perfil = { terms_version: null };
+    await registrarAceptacionSiPendiente();
+    expect(updates).toHaveLength(1);
+    expect(updates[0]!.terms_version).toBe(LEGAL_VERSION);
+  });
+
+  it("si ya aceptó la vigente, no pisa la fecha original", async () => {
+    perfil = { terms_version: LEGAL_VERSION };
+    await registrarAceptacionSiPendiente();
+    expect(updates).toHaveLength(0);
+  });
+
+  it("sin sesión no escribe ni lanza: nunca frena un login", async () => {
+    usuario = null;
+    await expect(registrarAceptacionSiPendiente()).resolves.toBeUndefined();
+    expect(updates).toHaveLength(0);
+    expect(avisos).toHaveBeenCalledTimes(1);
+  });
+
+  it("si el update falla, deja rastro y no lanza", async () => {
+    perfil = { terms_version: null };
+    errorDeUpdate = { message: "boom" };
+    await expect(registrarAceptacionSiPendiente()).resolves.toBeUndefined();
     expect(avisos).toHaveBeenCalledTimes(1);
   });
 });
