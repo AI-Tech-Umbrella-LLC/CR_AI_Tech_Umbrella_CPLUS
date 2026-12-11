@@ -17,6 +17,7 @@ import {
   marketConfigFromEnv,
   COINGECKO_IDS,
   pickCoingeckoMatch,
+  sanearLlaveCoingecko,
   type MarketKind,
 } from "@/lib/market-data/vendors";
 
@@ -57,6 +58,9 @@ function num(v: unknown): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+/** `coingecko.key_invalida` se loguea una vez por instancia, no en cada llamada. */
+let avisoLlaveInvalida = false;
+
 /**
  * Fetch ÚNICO para CoinGecko. Recibe el PATH (`/simple/price?...`) y le pone host y header según
  * el plan: Demo → api.coingecko.com + x-cg-demo-api-key; Pro (cualquier plan pago) →
@@ -65,7 +69,13 @@ function num(v: unknown): number | null {
  */
 async function coingeckoFetch(path: string): Promise<unknown | null> {
   const env = getServerEnv();
-  const key = env.COINGECKO_API_KEY;
+  // Saneada: una llave con un carácter que fetch rechaza en un header lo tiraría con TypeError
+  // antes de salir. Si no tiene arreglo, se usa la API pública y se avisa UNA vez, sin el valor.
+  const { key, invalida } = sanearLlaveCoingecko(env.COINGECKO_API_KEY);
+  if (invalida && !avisoLlaveInvalida) {
+    avisoLlaveInvalida = true;
+    logger.warn("coingecko.key_invalida", { fallback: "public" });
+  }
   const plan = env.COINGECKO_API_PLAN?.trim().toLowerCase() === "pro" ? "pro" : "demo";
   const { base, headers } = coingeckoApi(plan, key);
   const url = `${base}${path}`;

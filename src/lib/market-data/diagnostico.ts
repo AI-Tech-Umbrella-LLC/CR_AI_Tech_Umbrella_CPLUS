@@ -11,7 +11,7 @@
  */
 import { getServerEnv } from "@/lib/env";
 import { BINANCE_API } from "@/lib/market-data/providers";
-import { coingeckoApi } from "@/lib/market-data/vendors";
+import { coingeckoApi, sanearLlaveCoingecko } from "@/lib/market-data/vendors";
 
 export type ProveedorId =
   "coingecko" | "binance" | "coinbase" | "finnhub" | "alphavantage" | "yahoo";
@@ -99,6 +99,15 @@ export function revisarLlave(key: string): LlaveCheck {
   };
 }
 
+function headersValidos(headers: Record<string, string> | undefined): boolean {
+  try {
+    new Headers(headers);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const CODIGO = /^[A-Z][A-Z0-9_]{1,63}$/;
 
 /** Código (o nombre) del error de red, sin el mensaje. Ver `ResultadoProveedor.causa`. */
@@ -147,8 +156,10 @@ async function sondear(s: Sonda, fetchFn: typeof fetch): Promise<ResultadoProvee
     if (err instanceof Error && err.name === "AbortError")
       return { ...base, status: "timeout", ms, precio: null, ok: false };
     let causa = causaDeRed(err);
-    // TypeError sin código con una llave que Headers rechaza: fetch no llegó a salir por el header.
-    if (causa === "TypeError" && s.llaveCheck?.headerValido === false) causa = "header_invalido";
+    // TypeError sin código con headers que Headers rechaza: fetch no llegó a salir por el header.
+    // Se miran los headers que se mandaron (la llave ya saneada), no la llave tal como está cargada.
+    if (causa === "TypeError" && s.llaveCheck && !headersValidos(s.headers))
+      causa = "header_invalido";
     return { ...base, status: "network", ms, precio: null, ok: false, causa };
   } finally {
     clearTimeout(timer);
@@ -232,7 +243,8 @@ export async function diagnosticarProveedores(
 
   return {
     region: process.env.VERCEL_REGION ?? null,
-    coingeckoPlan: cgKey ? cgPlan : "public",
+    // Con la llave saneada: una que no se puede mandar deja a CoinGecko en la API pública.
+    coingeckoPlan: sanearLlaveCoingecko(cgKey).key ? cgPlan : "public",
     cripto: { ok: criptoOk.length > 0, proveedoresOk: criptoOk },
     acciones: { ok: accionesOk.length > 0, proveedoresOk: accionesOk },
     proveedores,
