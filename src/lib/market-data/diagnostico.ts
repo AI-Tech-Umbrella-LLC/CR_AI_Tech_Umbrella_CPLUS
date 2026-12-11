@@ -34,6 +34,26 @@ export type ResultadoProveedor = {
    * traer el host o el valor de un header, es decir, la llave.
    */
   causa?: string | null;
+  /** Solo CoinGecko con llave: la forma de la llave, nunca su valor. Ver `revisarLlave`. */
+  llaveCheck?: LlaveCheck;
+};
+
+/**
+ * Cómo es la llave, sin decir cuál es. CoinGecko es el único proveedor que la manda en un header,
+ * y fetch rechaza un header con un carácter fuera de Latin-1 (un espacio de ancho cero, una
+ * comilla tipográfica pegada al copiar) o un salto de línea con un `TypeError` sin `code`, antes
+ * de salir a la red.
+ */
+export type LlaveCheck = {
+  largo: number;
+  /** `new Headers()` la acepta: lo mismo que valida fetch antes de mandar la petición. */
+  headerValido: boolean;
+  /** Algún carácter fuera de ASCII (incluye los de ancho cero y las comillas tipográficas). */
+  noAscii: boolean;
+  /** Algún espacio en blanco, en cualquier posición. */
+  espacios: boolean;
+  /** Algún carácter de control (U+0000–U+001F, U+007F–U+009F). */
+  control: boolean;
 };
 
 export type Diagnostico = {
@@ -57,8 +77,27 @@ type Sonda = {
   /** null = falta la llave: no se llama (sería un 401 seguro, que no enseña nada). */
   url: string | null;
   headers?: Record<string, string>;
+  llaveCheck?: LlaveCheck;
   precio: (body: unknown) => unknown;
 };
+
+/** Ver `LlaveCheck`. El error de `Headers` trae el valor en el mensaje: se descarta entero. */
+export function revisarLlave(key: string): LlaveCheck {
+  let headerValido = true;
+  try {
+    new Headers({ "x-cg-demo-api-key": key });
+  } catch {
+    headerValido = false;
+  }
+  const codigos = Array.from(key, (c) => c.codePointAt(0) ?? 0);
+  return {
+    largo: key.length,
+    headerValido,
+    noAscii: codigos.some((n) => n > 0x7f),
+    espacios: /\s/.test(key),
+    control: codigos.some((n) => n < 0x20 || (n >= 0x7f && n <= 0x9f)),
+  };
+}
 
 const CODIGO = /^[A-Z][A-Z0-9_]{1,63}$/;
 
@@ -80,7 +119,13 @@ function positivo(v: unknown): number | null {
 }
 
 async function sondear(s: Sonda, fetchFn: typeof fetch): Promise<ResultadoProveedor> {
-  const base = { proveedor: s.proveedor, tipo: s.tipo, simbolo: s.simbolo, llave: s.llave };
+  const base = {
+    proveedor: s.proveedor,
+    tipo: s.tipo,
+    simbolo: s.simbolo,
+    llave: s.llave,
+    ...(s.llaveCheck ? { llaveCheck: s.llaveCheck } : {}),
+  };
   if (!s.url) return { ...base, status: "sin_llave", ms: 0, precio: null, ok: false };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -101,7 +146,10 @@ async function sondear(s: Sonda, fetchFn: typeof fetch): Promise<ResultadoProvee
     const ms = Date.now() - t0;
     if (err instanceof Error && err.name === "AbortError")
       return { ...base, status: "timeout", ms, precio: null, ok: false };
-    return { ...base, status: "network", ms, precio: null, ok: false, causa: causaDeRed(err) };
+    let causa = causaDeRed(err);
+    // TypeError sin código con una llave que Headers rechaza: fetch no llegó a salir por el header.
+    if (causa === "TypeError" && s.llaveCheck?.headerValido === false) causa = "header_invalido";
+    return { ...base, status: "network", ms, precio: null, ok: false, causa };
   } finally {
     clearTimeout(timer);
   }
@@ -125,6 +173,7 @@ export async function diagnosticarProveedores(
       llave: Boolean(cgKey),
       url: `${cg.base}/simple/price?ids=bitcoin&vs_currencies=usd`,
       headers: cg.headers,
+      ...(cgKey ? { llaveCheck: revisarLlave(cgKey) } : {}),
       precio: (b) => (b as { bitcoin?: { usd?: unknown } }).bitcoin?.usd,
     },
     {
