@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+Prioridades, estado y próximos entregables del proyecto: @PRIORIDADES.md
+
 ## Commands
 
 ```bash
