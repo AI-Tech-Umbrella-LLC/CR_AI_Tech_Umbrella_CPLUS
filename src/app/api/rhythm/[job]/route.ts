@@ -25,11 +25,11 @@
  * Rica, de mañana para el grueso de los usuarios. Que en otras zonas caiga a otra hora no
  * importa: son avisos de DÍA, no de hora, y el día se resuelve en la zona de cada quien.
  *
- * `diario` NO está en vercel.json: lo dispara un workflow de GitHub Actions
- * (.github/workflows/rhythm-daily-reminder.yml). Este proyecto rechaza el deploy con un
- * cron sub-diario —comprobado: 11 crons diarios despliegan y agregar uno `0 * * * *`
- * falla—, y correr cada hora es justamente lo que hace que "las 19:00" sean las de la
- * persona y no las de Vercel. Mismo arreglo que ya usan price-alerts y email-ingest-poll.
+ * `diario` también es un cron de Vercel, pero CADA HORA (`0 * * * *`): correr cada hora es
+ * justamente lo que hace que "las 19:00" sean las de la persona y no las de Vercel. Hasta que
+ * el proyecto pasó a Vercel Pro lo disparaba un workflow de GitHub Actions, porque Hobby
+ * rechazaba el deploy con crons sub-diarios. El workflow sigue existiendo solo para dispararlo
+ * a mano (.github/workflows/rhythm-daily-reminder.yml).
  */
 import { NextResponse } from "next/server";
 import { corsHeaders } from "@/lib/security/cors";
