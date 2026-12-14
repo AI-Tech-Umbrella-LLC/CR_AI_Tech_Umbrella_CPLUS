@@ -274,6 +274,11 @@ export type ActiveInvestmentAlert = {
   yearsThreshold: number | null;
   triggerDate: string | null;
   oneShot: boolean;
+  /**
+   * Última edición de la alerta (ISO; >= created_at). El barrido solo cuenta toques de precio
+   * posteriores: editar el objetivo o reactivarla reinicia la ventana.
+   */
+  updatedAt: string;
 };
 
 /**
@@ -288,7 +293,7 @@ export async function getActiveInvestmentAlerts(
   const admin = createServiceRoleClient();
   let q = admin
     .from("price_alerts")
-    .select(`user_id, household_id, one_shot, ${SELECT}`)
+    .select(`user_id, household_id, one_shot, updated_at, ${SELECT}`)
     .eq("active", true);
   if (kinds && kinds.length > 0) q = q.in("kind", kinds);
   const { data, error } = await q;
@@ -309,6 +314,7 @@ export async function getActiveInvestmentAlerts(
       yearsThreshold: a.yearsThreshold,
       triggerDate: a.triggerDate,
       oneShot: a.oneShot,
+      updatedAt: (r as { updated_at: string }).updated_at,
     };
   });
 }

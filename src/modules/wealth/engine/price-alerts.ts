@@ -20,15 +20,53 @@ export function kindsFromParam(param: string | null | undefined): AlertKind[] | 
   return undefined;
 }
 
+/** Máximo y mínimo que tocó el precio en una ventana (velas de 1 minuto). */
+export type RangoPrecio = { high: number; low: number };
+
+/**
+ * Vela de 1 minuto, redeclarada acá (misma forma que `Vela` de `@/lib/market-data/providers`)
+ * para que el motor siga puro: providers lee la env del servidor.
+ */
+export type VelaMinuto = { openTime: number; high: number; low: number; close: number };
+
+const valido = (n: number): boolean => Number.isFinite(n) && n > 0;
+
+/**
+ * Máximo y mínimo de las velas que abrieron en `desdeMs` o después. Así un pico anterior a la
+ * última edición (o creación) de la alerta no la dispara. Sin velas en ese tramo → null.
+ */
+export function rangoDesde(velas: readonly VelaMinuto[], desdeMs: number): RangoPrecio | null {
+  let high = -Infinity;
+  let low = Infinity;
+  for (const v of velas) {
+    if (!(v.openTime >= desdeMs) || !valido(v.high) || !valido(v.low)) continue;
+    if (v.high > high) high = v.high;
+    if (v.low < low) low = v.low;
+  }
+  return high === -Infinity ? null : { high, low };
+}
+
 /**
  * ¿El precio cruzó el objetivo en la dirección pedida?
  *   above → el precio subió A o por encima del objetivo (price >= target).
  *   below → el precio bajó A o por debajo del objetivo (price <= target).
- * Precio no válido (≤0, NaN) → false (nunca dispara con datos malos).
+ * Con `rango` (máximo/mínimo de la ventana desde la última revisión) también cuenta un TOQUE que
+ * se devolvió: above mira max(price, rango.high); below, min(price, rango.low).
+ * Precio no válido (≤0, NaN) → false (nunca dispara con datos malos). Rango inválido → se ignora.
  */
-export function crossed(direction: AlertDirection, price: number, target: number): boolean {
-  if (!Number.isFinite(price) || price <= 0) return false;
-  return direction === "above" ? price >= target : price <= target;
+export function crossed(
+  direction: AlertDirection,
+  price: number,
+  target: number,
+  rango?: RangoPrecio | null,
+): boolean {
+  if (!valido(price)) return false;
+  if (direction === "above") {
+    const high = rango && valido(rango.high) ? Math.max(price, rango.high) : price;
+    return high >= target;
+  }
+  const low = rango && valido(rango.low) ? Math.min(price, rango.low) : price;
+  return low <= target;
 }
 
 /**
@@ -106,10 +144,13 @@ export type AlertEvalContext = {
   nowIso: string;
   priceByKey: ReadonlyMap<string, { price: number }>;
   purchaseDateByHolding: ReadonlyMap<string, string | null>;
+  /** Rango tocado por alerta de precio (id → máximo/mínimo desde su última edición, en la ventana). */
+  rangoByAlertId?: ReadonlyMap<string, RangoPrecio>;
 };
 
 /** Campos mínimos que una alerta expone para evaluarse (subconjunto del row). */
 export type EvaluableAlert = {
+  id: string;
   kind: AlertKind;
   symbol: string | null;
   assetType: string | null;
@@ -130,7 +171,10 @@ export function alertFires(a: EvaluableAlert, ctx: AlertEvalContext): boolean {
     case "price": {
       if (!a.symbol || !a.assetType || a.direction === null || a.targetPrice === null) return false;
       const quote = ctx.priceByKey.get(priceKey(a.symbol, a.assetType));
-      return quote !== undefined && crossed(a.direction, quote.price, a.targetPrice);
+      return (
+        quote !== undefined &&
+        crossed(a.direction, quote.price, a.targetPrice, ctx.rangoByAlertId?.get(a.id))
+      );
     }
     case "time_held":
       return (

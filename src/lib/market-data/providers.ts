@@ -437,6 +437,42 @@ export async function binanceHistory(ticker: string): Promise<number[]> {
   return [];
 }
 
+/** Vela de 1 minuto: apertura (ms epoch) + máximo, mínimo y cierre en USD. */
+export type Vela = { openTime: number; high: number; low: number; close: number };
+
+/**
+ * Velas de 1 minuto (hasta 60) de una cripto desde `startMs`, vía Binance. Las usa el barrido de
+ * alertas de precio para ver los TOQUES entre dos corridas (el máximo/mínimo de la ventana, no
+ * solo el precio puntual) sin gastar créditos de CoinGecko. Cada vela es
+ * `[openTime, open, high, low, close, ...]`, con los precios como string. Mismos pares y mismo
+ * corte que `binanceHistory`: ante 451/403/429 no insiste con otro par del mismo host.
+ */
+export async function binanceVelas1m(ticker: string, startMs: number): Promise<Vela[]> {
+  const t = ticker.toUpperCase();
+  for (const quote of ["USDT", "USDC", "BUSD"]) {
+    const pair = `${t}${quote}`;
+    const { status, body } = await fetchConStatus(
+      `${BINANCE_API}/api/v3/klines?symbol=${pair}&interval=1m&startTime=${Math.floor(startMs)}&limit=60`,
+    );
+    logger.info("binance.call", { endpoint: "klines1m", pair, status });
+    if (Array.isArray(body)) {
+      const velas: Vela[] = [];
+      for (const k of body as unknown[]) {
+        if (!Array.isArray(k)) continue;
+        const openTime = typeof k[0] === "number" && Number.isFinite(k[0]) ? k[0] : null;
+        const high = num(k[2]);
+        const low = num(k[3]);
+        const close = num(k[4]);
+        if (openTime === null || high === null || low === null || close === null) continue;
+        velas.push({ openTime, high, low, close });
+      }
+      if (velas.length > 0) return velas;
+    }
+    if (status === 451 || status === 403 || status === 429) return [];
+  }
+  return [];
+}
+
 /** Velas diarias de Coinbase Exchange (público, sin llave). */
 export const COINBASE_EXCHANGE_API = "https://api.exchange.coinbase.com";
 
