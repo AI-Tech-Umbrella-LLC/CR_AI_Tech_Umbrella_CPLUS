@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { aceptarTerminosAction } from "@/lib/legal/actions";
+import type { MotivoAceptacion } from "@/lib/legal/aceptacion";
 
 /**
  * Barra de re-aceptación para cuentas que existen desde antes del registro, o para
@@ -33,7 +34,7 @@ import { aceptarTerminosAction } from "@/lib/legal/actions";
  * la frase —uno por documento—, y el tercero se fue. Cualquier enlace nuevo que prometa ambos
  * necesita antes una página que de verdad los contenga.
  */
-export function AceptarTerminosBanner() {
+export function AceptarTerminosBanner({ motivo = "actualizada" }: { motivo?: MotivoAceptacion }) {
   const [oculto, setOculto] = useState(false);
   const [error, setError] = useState(false);
   const [pendiente, empezar] = useTransition();
@@ -56,7 +57,9 @@ export function AceptarTerminosBanner() {
     <div role="region" aria-label="Aceptación de términos" className="legal-accept-bar">
       <div className="legal-accept-caja">
         <p className="legal-accept-texto">
-          Actualizamos los{" "}
+          {/* «Actualizamos» solo es verdad para quien aceptó una versión anterior. A una cuenta
+              que nunca registró ninguna se le pide leerlos, sin inventar un cambio. */}
+          {motivo === "nueva" ? "Revisá los" : "Actualizamos los"}{" "}
           <a href="/terminos" target="_blank" rel="noopener noreferrer">
             Términos
           </a>{" "}

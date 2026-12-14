@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { MobileResetForm } from "../components/mobile-reset-form";
+import { TecladoAuth } from "../components/teclado-auth";
 
 /**
  * Solicitar recuperación de contraseña en el móvil (/m/reset-password), misma piel que
@@ -12,6 +13,8 @@ export const metadata: Metadata = { title: "Recuperar contraseña · CARTERA+" }
 export default function MobileResetPassword() {
   return (
     <div className="m-login">
+      {/* Que el teclado de iOS no tape el campo enfocado (ver teclado-auth.tsx). */}
+      <TecladoAuth />
       {/* Branding (mismo que el login) */}
       <div style={{ textAlign: "center", marginBottom: 24 }}>
         <span

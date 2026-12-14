@@ -46,7 +46,10 @@ vi.mock("@/lib/supabase/server", () => ({
     };
   },
 }));
-vi.mock("@/lib/legal/aceptacion", () => ({ aceptacionPendiente: async () => false }));
+vi.mock("@/lib/legal/aceptacion", () => ({
+  aceptacionPendiente: async () => false,
+  motivoAceptacion: async () => null,
+}));
 vi.mock("@/modules/financial-base", () => ({
   getPrimaryCurrency: async () => "CRC",
   getDisplayCurrency: async () => "CRC",
