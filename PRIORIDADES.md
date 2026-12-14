@@ -55,4 +55,6 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
 - 12-dic-2026 · Se crea este archivo a partir del historial de `main` y de las ramas remotas.
 - 14-dic-2026 · Apple aprobó la app iOS (fin de la pausa de despliegues). Mezclado #1056. Dependabot: menores agrupadas
   en `chore/deps-menores-agrupadas` (Next 16.5, React 19.3 y otras), con formato, lint, tipos y pruebas en verde en local.
+  Con ellas 27 rutas pasan su tope de peso por 1–12 kB, repartido entre varias actualizaciones; topes subidos
+  (medido + 3 %) con aprobación del dueño. La medición de peso ya lee el manifiesto de Next 16.5.
   Sigue: revisar las mayores una por una. Bloqueo: Vercel no publica commits del usuario con rol Viewer.
