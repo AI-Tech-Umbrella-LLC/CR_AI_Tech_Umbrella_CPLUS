@@ -87,6 +87,18 @@ Three clients with different privilege levels — use the right one:
 
 `getUser()` validates session; `requireUser()` throws if unauthenticated.
 
+**API keys (new format, the env var names are legacy).** `NEXT_PUBLIC_SUPABASE_ANON_KEY` holds a
+**publishable** key (`sb_publishable_…`) and `SUPABASE_SERVICE_ROLE_KEY` holds a **secret** key
+(`sb_secret_…`) — in Vercel, `.env.local` and the GitHub Actions secret alike. The legacy JWT
+`anon`/`service_role` keys are being retired; don't reintroduce them. The new keys are opaque
+strings, not JWTs: never decode one or derive a role from it (the Postgres roles `anon`,
+`authenticated`, `service_role` in RLS and grants are unchanged). Scripts that call PostgREST with
+raw `fetch` (`scripts/market-data-collect.ts`, `scripts/backfill-snapshots-household.mjs`,
+`scripts/demo/resembrar-derivadas.mjs`) send the secret key in both `apikey` and
+`Authorization: Bearer`; that works only because the two values are identical — a non-JWT in
+`Authorization` that differs from `apikey` is rejected. CI and `tests/rls` use the local stack's own
+keys and are unaffected.
+
 ### AI layer
 
 `src/lib/ai/provider.ts` defines the `AIProvider` interface — Gemini is the real implementation (`GEMINI_MODEL`, default `gemini-3.5-flash`; vision uses `gemini-2.5-flash`); `StubProvider` is used in tests. The orchestrator in `src/modules/assistant/` builds a Spanish-language system prompt with the user's financial context. AI responses return text + a proposed action object; actions are **never auto-executed** — they're surfaced for user confirmation.
@@ -151,7 +163,7 @@ Timeout is 3 s per provider for price lookups (`providers.ts`); FX-rate fetches 
 ### Security constraints
 
 - **RLS is the authorization layer.** Every user-data table has RLS policies; the service-role client bypasses them — never use it for user-initiated requests.
-- Tables `ai_usage_ledger`, `ai_rate_limits`, `audit_logs`, and `security_events` are service-role-only; they cannot be written by the Supabase anon key.
+- Tables `ai_usage_ledger`, `ai_rate_limits`, `audit_logs`, and `security_events` are service-role-only; they cannot be written with the publishable key (role `anon`/`authenticated`).
 - `profiles.plan` is protected by a Postgres trigger — only the service role can change it.
 - CORS is enforced in route handlers via `src/lib/security/` helpers.
 - Payment webhooks are verified via HMAC signature before any state change.
