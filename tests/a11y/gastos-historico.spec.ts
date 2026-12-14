@@ -366,7 +366,14 @@ test("axe no encuentra nada nuevo en la tarjeta, ni con la tabla abierta", async
   // La línea base de `/gastos` ya reporta contraste; el portón es de INCLUSIÓN.
   const conocidas = new Set(["color-contrast", "nested-interactive", "aria-hidden-focus"]);
   const nuevas = r.violations.filter((v) => !conocidas.has(v.id));
-  expect(nuevas.map((v) => `${v.id} ×${v.nodes.length}`).join("\n")).toBe("");
+  // Con el selector de cada nodo: sin él, el fallo dice QUÉ regla pero no DÓNDE.
+  expect(
+    nuevas
+      .map(
+        (v) => `${v.id} ×${v.nodes.length}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
+      )
+      .join("\n"),
+  ).toBe("");
   await ctx.close();
 });
 
