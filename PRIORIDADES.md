@@ -59,4 +59,6 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   (medido + 3 %) con aprobación del dueño. La medición de peso ya lee el manifiesto de Next 16.5.
   `@axe-core/playwright` se queda en 4.13: la 4.14 activa la regla `label-content-name-mismatch`, que marca el
   buscador de la barra superior y los frascos de `/gastos`. El arreglo de esas etiquetas va en su propio PR.
+  `@playwright/test` se queda en 1.62: la 1.66 trae Chromium 160 (antes 151), que dibuja distinto 61 capturas y
+  hace reprobar el diff visual. Subir el navegador va en su propio PR, con las capturas aprobadas de nuevo.
   Sigue: revisar las mayores una por una. Bloqueo: Vercel no publica commits del usuario con rol Viewer.
