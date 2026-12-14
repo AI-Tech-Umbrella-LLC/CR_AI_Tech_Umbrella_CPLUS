@@ -1140,7 +1140,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
                       <i></i>
                     </span>
                   </p>
-                  <small>Uso limitado · Memoria básica</small>
+                  <small>Unas 100 consultas al mes · Memoria básica</small>
                 </div>
                 <ul>
                   <li>Ingresos, gastos y sobres por categoría</li>
@@ -1189,7 +1189,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
                       <i></i>
                     </span>
                   </p>
-                  <small>Mayor uso · Memoria ampliada</small>
+                  <small>Unas 250 consultas al mes · Memoria ampliada</small>
                 </div>
                 <ul>
                   <li>
@@ -1234,7 +1234,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
                       <i className="lp-on"></i>
                     </span>
                   </p>
-                  <small>Máxima capacidad · Memoria completa</small>
+                  <small>Unas 500 consultas al mes · Memoria completa</small>
                 </div>
                 <ul>
                   <li>
