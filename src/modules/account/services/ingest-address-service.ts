@@ -14,6 +14,8 @@ import "server-only";
  * ofrece direcciones únicas: queda solo el carril heredado de la dirección plana.
  */
 import { requireUser } from "@/lib/auth/session";
+import { getEffectivePlan } from "@/lib/auth/feature-gate";
+import { can } from "@/lib/plan";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getActiveHouseholdId } from "@/lib/household/active";
@@ -43,12 +45,17 @@ async function findLive(
  * Devuelve la dirección de ingesta de la cuenta, creándola la primera vez.
  * null si el dominio no está configurado (o si el alta falla: la pantalla
  * simplemente no la ofrece, sin romperse).
+ *
+ * También null si el plan EFECTIVO no incluye `email_ingest` (Pro+): ni se crea una dirección
+ * nueva ni se muestra la que ya existía. El poller descarta lo que llegue a nombre de una cuenta
+ * sin ese plan, así que ofrecerla sería invitar a reenviar correos que se van a tirar.
  */
 export async function getOrCreateIngestAddress(): Promise<string | null> {
   const domain = ingestAddressDomain();
   if (!domain) return null;
 
   const user = await requireUser();
+  if (!can(await getEffectivePlan(), "email_ingest")) return null;
   const sessionDb = await createSupabaseServerClient();
   const householdId = await getActiveHouseholdId(sessionDb, user.id);
   const admin = createServiceRoleClient();

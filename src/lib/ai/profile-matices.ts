@@ -59,7 +59,10 @@ export function buildMaticesPrompt(p: MaticesInput): { system: string; user: str
  * Genera la nota personal. Devuelve null (sin lanzar) si la IA no está activa,
  * no hay credenciales, o hay timeout/error: el cierre nunca depende de esto.
  */
-export async function generateMatices(p: MaticesInput): Promise<string | null> {
+export async function generateMatices(
+  p: MaticesInput,
+  alUsar?: (tokensIn: number, tokensOut: number) => void | Promise<void>,
+): Promise<string | null> {
   if (getServerEnv().AI_PROVIDER !== "gemini") return null;
   const provider = createGeminiProvider();
   if (!provider) return null;
@@ -67,8 +70,17 @@ export async function generateMatices(p: MaticesInput): Promise<string | null> {
   const { system, user } = buildMaticesPrompt(p);
 
   try {
+    const llamada = provider.chat({
+      system,
+      messages: [{ role: "user", content: user }],
+      maxTokens: 256,
+    });
+    // El consumo se registra aunque gane el timeout: la llamada sigue y los tokens se gastan igual.
+    if (alUsar) {
+      llamada.then((r) => alUsar(r.tokensIn, r.tokensOut)).catch(() => {});
+    }
     const result = await Promise.race([
-      provider.chat({ system, messages: [{ role: "user", content: user }], maxTokens: 256 }),
+      llamada,
       new Promise<null>((resolve) => setTimeout(() => resolve(null), TIMEOUT_MS)),
     ]);
     if (!result) return null;
