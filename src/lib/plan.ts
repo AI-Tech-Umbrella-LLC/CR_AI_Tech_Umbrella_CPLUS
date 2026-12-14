@@ -176,14 +176,16 @@ export function aiTokenLimit(plan: Plan | (string & {})): number {
  * medidor de la landing: es lo que hace entender en tres segundos por qué el
  * precio sube.
  *
- * NO decir «ilimitado» (no está confirmado que no haya tope) ni «tokens»
- * (lenguaje técnico interno). Cuando el límite real esté definido, esto pasa a
- * «hasta X consultas o análisis al mes».
+ * NO decir «ilimitado» (hay tope: `PLAN_TOKEN_LIMITS`) ni «tokens» (lenguaje técnico
+ * interno). Las cifras son las mismas del FAQ («¿Cuántas veces puedo preguntarle al
+ * mes?»): unas 100 / 250 / 500, aproximadas a propósito porque una pregunta corta
+ * consume menos que un análisis de todo el patrimonio. Guardan la proporción de los
+ * topes (2 M / 5 M / 10 M tokens). Si cambia una, cambian las dos.
  */
 export const AGENT_LEVEL: Record<PaidPlan, { nivel: string; detalle: string; tramos: number }> = {
-  esencial: { nivel: "Esencial", detalle: "Uso limitado · Memoria básica", tramos: 1 },
-  pro: { nivel: "Avanzado", detalle: "Mayor uso · Memoria ampliada", tramos: 2 },
-  max: { nivel: "Completo", detalle: "Máxima capacidad · Memoria completa", tramos: 3 },
+  esencial: { nivel: "Esencial", detalle: "Unas 100 consultas al mes · Memoria básica", tramos: 1 },
+  pro: { nivel: "Avanzado", detalle: "Unas 250 consultas al mes · Memoria ampliada", tramos: 2 },
+  max: { nivel: "Completo", detalle: "Unas 500 consultas al mes · Memoria completa", tramos: 3 },
 };
 
 /** La promesa de cada plan, para la página de suscripción. */
