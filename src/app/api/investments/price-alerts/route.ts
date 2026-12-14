@@ -2,7 +2,11 @@
  * GET/POST /api/investments/price-alerts — barrido de alertas de inversión. Cron.
  *
  * Evalúa los tres tipos con datos externos traídos UNA vez:
- *   · price     → getMarketPrice por símbolo distinto; cruza target/direction.
+ *   · price     → un precio por símbolo distinto; cruza target/direction. Cripto: velas de 1
+ *                 minuto de Binance de los últimos VENTANA_MS (precio = cierre de la última vela),
+ *                 así también dispara un TOQUE que se devolvió entre dos corridas y el barrido no
+ *                 gasta créditos de CoinGecko. Si Binance no trae velas, cae a getMarketPrice sin
+ *                 rango. Acciones/ETF: getMarketPrice.
  *   · time_held → hoy − holding.purchaseDate ≥ years_threshold (purchaseDate se lee del
  *                 holding en cada corrida, robusto si la fecha cambia).
  *   · vesting   → hoy ≥ trigger_date.
@@ -21,9 +25,17 @@ import { toSafeResponse, AppError } from "@/lib/errors";
 import { formatMoney } from "@/lib/format";
 import { logger } from "@/lib/logger";
 import type { AssetType as MarketAssetType } from "@/lib/market-data";
+import type { Vela } from "@/lib/market-data/providers";
+import type { RangoPrecio } from "@/modules/wealth/engine/price-alerts";
 import type { ActiveInvestmentAlert } from "@/modules/wealth/services/price-alerts-service";
 
 export const runtime = "nodejs";
+
+/**
+ * Ventana de velas cripto: 15 min de cadencia del cron + 5 de margen por el jitter de Vercel Cron.
+ * Si la cadencia cambia, esta ventana tiene que seguir cubriendo el intervalo entero.
+ */
+const VENTANA_MS = 20 * 60 * 1000;
 
 function isCronRequest(req: Request): boolean {
   return cronAuthorized(
@@ -44,12 +56,17 @@ const MARKET_TYPE: Partial<Record<string, MarketAssetType>> = {
 
 type HoldingMeta = { label: string; purchaseDate: string | null };
 
-/** Texto (título + cuerpo) de una alerta disparada, por tipo. Extensible: un case por kind. */
+/**
+ * Texto (título + cuerpo) de una alerta disparada, por tipo. Extensible: un case por kind.
+ * `tocado`: si lo que disparó fue el máximo/mínimo de la ventana y no el precio actual, el precio
+ * que se tocó; el aviso lo cuenta así ("tocó X y ahora está en Y").
+ */
 function alertCopy(
   alert: ActiveInvestmentAlert,
   price: number,
   priceCurrency: string,
   name: string,
+  tocado?: number,
 ): { title: string; body: string; detail: string } {
   if (alert.kind === "time_held") {
     const n = alert.yearsThreshold ?? 0;
@@ -74,10 +91,19 @@ function alertCopy(
   const cmp = alert.direction === "above" ? "≥" : "≤";
   const verb = alert.direction === "above" ? "alcanzó" : "bajó a";
   const sym = alert.symbol ?? name;
+  const tocadoStr = tocado !== undefined ? formatMoney(tocado, priceCurrency) : null;
+  const extremo = alert.direction === "above" ? "máximo" : "mínimo";
+  const titulo = tocadoStr ? `${sym} tocó ${tocadoStr}` : `${sym} ${verb} ${priceStr}`;
+  const hecho = tocadoStr
+    ? `tocó ${tocadoStr} (${extremo} de los últimos minutos) y ahora está en ${priceStr}`
+    : `${verb} ${priceStr}`;
+  const hechoHtml = tocadoStr
+    ? `tocó <strong>${escapeHtml(tocadoStr)}</strong> (${extremo} de los últimos minutos) y ahora está en <strong>${escapeHtml(priceStr)}</strong>`
+    : `${verb} <strong>${escapeHtml(priceStr)}</strong>`;
   return {
-    title: `${sym} ${verb} ${priceStr}`,
-    body: `${sym} ${verb} ${priceStr} (tu alerta: ${cmp} ${targetStr}). Es información, no una recomendación.`,
-    detail: `${escapeHtml(sym)} ${verb} <strong>${escapeHtml(priceStr)}</strong> (tu alerta: ${cmp} <strong>${escapeHtml(targetStr)}</strong>).`,
+    title: titulo,
+    body: `${sym} ${hecho} (tu alerta: ${cmp} ${targetStr}). Es información, no una recomendación.`,
+    detail: `${escapeHtml(sym)} ${hechoHtml} (tu alerta: ${cmp} <strong>${escapeHtml(targetStr)}</strong>).`,
   };
 }
 
@@ -90,6 +116,7 @@ async function notifyTriggered(
   price: number,
   priceCurrency: string,
   name: string,
+  tocado?: number,
 ): Promise<void> {
   const { createServiceRoleClient } = await import("@/lib/supabase/service-role");
   const admin = createServiceRoleClient();
@@ -97,7 +124,7 @@ async function notifyTriggered(
   const { getActiveHouseholdId } = await import("@/lib/household/active");
 
   const prefs = await getNotificationPrefs(alert.userId, { db: admin, userId: alert.userId });
-  const { title, body, detail } = alertCopy(alert, price, priceCurrency, name);
+  const { title, body, detail } = alertCopy(alert, price, priceCurrency, name, tocado);
 
   // Campana in-app: related_kind queda null (el check de user_insights no admite 'holding');
   // la relación va por related_id = alert.id.
@@ -162,9 +189,16 @@ async function handle(req: Request) {
 
     const { getActiveInvestmentAlerts, markInvestmentAlertTriggered } =
       await import("@/modules/wealth/services/price-alerts-service");
-    const { distinctSymbolFetches, selectFiringAlerts, priceKey, kindsFromParam } =
-      await import("@/modules/wealth/engine/price-alerts");
+    const {
+      distinctSymbolFetches,
+      selectFiringAlerts,
+      priceKey,
+      kindsFromParam,
+      rangoDesde,
+      crossed,
+    } = await import("@/modules/wealth/engine/price-alerts");
     const { getMarketPrice } = await import("@/lib/market-data");
+    const { binanceVelas1m } = await import("@/lib/market-data/providers");
     const { createServiceRoleClient } = await import("@/lib/supabase/service-role");
 
     // ?kinds=price → solo precio (única corrida que llama getMarketPrice); ?kinds=date →
@@ -175,24 +209,37 @@ async function handle(req: Request) {
     const alerts = await getActiveInvestmentAlerts(kindFilter);
     if (alerts.length === 0) {
       return NextResponse.json(
-        { ok: true, kinds: kindsParam ?? "all", alerts: 0, triggered: 0 },
+        { ok: true, kinds: kindsParam ?? "all", alerts: 0, triggered: 0, tocadas: 0 },
         { headers: cors },
       );
     }
 
     // Precios: un fetch por símbolo distinto (solo alertas price). Best-effort por símbolo.
+    // Cripto: velas de 1 minuto de Binance (precio = cierre de la última); sin velas → getMarketPrice.
     const priceAlerts = alerts.filter(
       (a): a is ActiveInvestmentAlert & { symbol: string; assetType: string } =>
         a.kind === "price" && !!a.symbol && !!a.assetType,
     );
     const priceByKey = new Map<string, { price: number; currency: string }>();
+    const inicioVentana = Date.now() - VENTANA_MS;
+    const velasByKey = new Map<string, Vela[]>();
     for (const f of distinctSymbolFetches(priceAlerts)) {
       const marketType = MARKET_TYPE[f.assetType];
       if (!marketType) continue;
+      const key = priceKey(f.symbol, f.assetType);
+      if (f.assetType === "cripto") {
+        const velas = await binanceVelas1m(f.symbol, inicioVentana);
+        const ultima = velas[velas.length - 1];
+        if (ultima) {
+          priceByKey.set(key, { price: ultima.close, currency: "USD" });
+          velasByKey.set(key, velas);
+          continue;
+        }
+      }
       try {
         const quote = await getMarketPrice(f.symbol, marketType);
         if (quote && quote.price > 0) {
-          priceByKey.set(priceKey(f.symbol, f.assetType), {
+          priceByKey.set(key, {
             price: quote.price,
             currency: quote.currency,
           });
@@ -224,18 +271,54 @@ async function handle(req: Request) {
       }
     }
 
+    // Rango tocado por alerta cripto, dentro de la ventana. La ventana de cada alerta arranca en
+    // su updated_at (no created_at): editar el objetivo o reactivarla reinicia la ventana, y un
+    // pico anterior a la edición no debe dispararla. updated_at >= created_at, así que también
+    // cubre la creación.
+    const rangoByAlertId = new Map<string, RangoPrecio>();
+    for (const a of priceAlerts) {
+      const velas = velasByKey.get(priceKey(a.symbol, a.assetType));
+      if (!velas) continue;
+      const editada = Date.parse(a.updatedAt);
+      const desde = Number.isFinite(editada) ? Math.max(editada, inicioVentana) : inicioVentana;
+      const rango = rangoDesde(velas, desde);
+      if (rango) rangoByAlertId.set(a.id, rango);
+    }
+
     const nowIso = new Date().toISOString();
     let triggered = 0;
-    for (const a of selectFiringAlerts(alerts, { nowIso, priceByKey, purchaseDateByHolding })) {
+    let tocadas = 0;
+    const ctx = { nowIso, priceByKey, purchaseDateByHolding, rangoByAlertId };
+    for (const a of selectFiringAlerts(alerts, ctx)) {
       const quote =
         a.symbol && a.assetType ? priceByKey.get(priceKey(a.symbol, a.assetType)) : undefined;
+      // ¿Disparó el rango y no el precio actual? Entonces el aviso cuenta el precio tocado.
+      const rango = rangoByAlertId.get(a.id);
+      const tocado =
+        a.kind === "price" &&
+        quote &&
+        rango &&
+        a.direction !== null &&
+        a.targetPrice !== null &&
+        !crossed(a.direction, quote.price, a.targetPrice)
+          ? a.direction === "above"
+            ? rango.high
+            : rango.low
+          : undefined;
       const name = a.holdingId
         ? (holdingMeta.get(a.holdingId)?.label ?? a.symbol ?? "tu inversión")
         : (a.symbol ?? "tu inversión");
       try {
-        await notifyTriggered(a, quote?.price ?? 0, quote?.currency ?? a.currency ?? "USD", name);
+        await notifyTriggered(
+          a,
+          quote?.price ?? 0,
+          quote?.currency ?? a.currency ?? "USD",
+          name,
+          tocado,
+        );
         await markInvestmentAlertTriggered(a.id, a.oneShot, nowIso);
         triggered += 1;
+        if (tocado !== undefined) tocadas += 1;
       } catch (err) {
         logger.error("investment-alert: disparo falló", {
           alertId: a.id,
@@ -251,6 +334,7 @@ async function handle(req: Request) {
         alerts: alerts.length,
         symbols: priceByKey.size,
         triggered,
+        tocadas,
       },
       { headers: cors },
     );
