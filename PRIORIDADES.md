@@ -57,4 +57,6 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   en `chore/deps-menores-agrupadas` (Next 16.5, React 19.3 y otras), con formato, lint, tipos y pruebas en verde en local.
   Con ellas 27 rutas pasan su tope de peso por 1–12 kB, repartido entre varias actualizaciones; topes subidos
   (medido + 3 %) con aprobación del dueño. La medición de peso ya lee el manifiesto de Next 16.5.
+  `@axe-core/playwright` se queda en 4.13: la 4.14 activa la regla `label-content-name-mismatch`, que marca el
+  buscador de la barra superior y los frascos de `/gastos`. El arreglo de esas etiquetas va en su propio PR.
   Sigue: revisar las mayores una por una. Bloqueo: Vercel no publica commits del usuario con rol Viewer.
