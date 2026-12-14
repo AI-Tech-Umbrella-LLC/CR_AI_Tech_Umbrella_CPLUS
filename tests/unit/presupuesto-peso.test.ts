@@ -49,6 +49,20 @@ describe("los chunks de entrada de una ruta", () => {
     expect(chunks).not.toContain("static/chunks/diferido.js");
   });
 
+  it("lee el formato de Next 16.5, que arma las rutas con constantes", () => {
+    const texto = `(() => {
+const p0 = "/_next/static/chunks/", p2 = "static/chunks/";
+const s = [p0+"x.js",p2+"a.js",p2+"b.js",p2+"c.js"];
+const m = {"clientModules":{"m":{"chunks":[s[0]]}},"entryJSFiles":{"[project]/src/app/layout":[s[1],s[2]],"[project]/src/app/(auth)/login/page":[s[1],s[2],s[3]]}};
+(globalThis.__RSC_MANIFEST ??= {})["/(auth)/login/page"] = m;
+})();`;
+    expect(chunksDeEntrada(texto)).toEqual([
+      "static/chunks/a.js",
+      "static/chunks/b.js",
+      "static/chunks/c.js",
+    ]);
+  });
+
   it("si no se puede leer devuelve null: «no se midió» no es «pesa cero»", () => {
     expect(chunksDeEntrada("globalThis.__RSC_MANIFEST = {};")).toBeNull();
     expect(chunksDeEntrada('x = {"entryJSFiles":{"a":[')).toBeNull();

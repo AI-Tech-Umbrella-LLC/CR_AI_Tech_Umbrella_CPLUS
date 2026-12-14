@@ -1,5 +1,6 @@
 "use client";
 
+import { registrarAceptacionPorConductaAction } from "@/lib/legal/actions";
 import { useEffect, useRef, useState } from "react";
 
 import { signInWithGoogleAction } from "@/lib/auth/actions";
@@ -85,6 +86,9 @@ export function MobileGoogleButton({
       if (res.ok) {
         // Sesión en cookies → SSR autenticado. replace y no href: con href el login quedaba en
         // el historial y Atrás desde /m volvía al formulario con la sesión abierta.
+        // El login nativo no pasa por /auth/callback: la aceptación por conducta (pie legal
+        // bajo los botones) se registra acá. Best-effort: nunca frena la entrada.
+        await registrarAceptacionPorConductaAction().catch(() => {});
         window.location.replace("/m");
         return;
       }

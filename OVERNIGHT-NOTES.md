@@ -10,9 +10,9 @@
 
 | PR | Qué | Estado |
 |---|---|---|
-| [#585](https://github.com/memogrg/Compound-Ascend/pull/585) | **P1** — `consultar_transacciones`: libro diario por fecha/periodo/sobre/comercio con agregación | ✅ mergeado `74f6e10` |
-| [#586](https://github.com/memogrg/Compound-Ascend/pull/586) | **P2** — `consultar_historial`: serie por mes + variación desde snapshots | ✅ mergeado `a31d9af` |
-| [#587](https://github.com/memogrg/Compound-Ascend/pull/587) | **P3** — `consultar_detalle`: pagos, aportes, compras, dividendos, liquidez | ✅ mergeado `97b2bd2` |
+| [#585](https://github.com/AI-Tech-Umbrella-LLC/CR_AI_Tech_Umbrella_CPLUS/pull/585) | **P1** — `consultar_transacciones`: libro diario por fecha/periodo/sobre/comercio con agregación | ✅ mergeado `74f6e10` |
+| [#586](https://github.com/AI-Tech-Umbrella-LLC/CR_AI_Tech_Umbrella_CPLUS/pull/586) | **P2** — `consultar_historial`: serie por mes + variación desde snapshots | ✅ mergeado `a31d9af` |
+| [#587](https://github.com/AI-Tech-Umbrella-LLC/CR_AI_Tech_Umbrella_CPLUS/pull/587) | **P3** — `consultar_detalle`: pagos, aportes, compras, dividendos, liquidez | ✅ mergeado `97b2bd2` |
 
 **PRs saltados:** ninguno. Ningún CI quedó rojo, ninguna migración fue necesaria, `main` nunca quedó roto.
 

@@ -6,7 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { readEffectivePlan } from "@/lib/auth/effective-plan";
 import { debeRedirigirSinPlan } from "../lib/plan-guard";
 import { AceptarTerminosBanner } from "@/components/legal/aceptar-terminos-banner";
-import { aceptacionPendiente } from "@/lib/legal/aceptacion";
+import { motivoAceptacion } from "@/lib/legal/aceptacion";
 import { getPrimaryCurrency, getDisplayCurrency } from "@/modules/financial-base";
 import { getUserTimezone, knownUserTz } from "@/lib/time/user-time";
 import { TimezoneSync } from "@/components/tz/timezone-sync";
@@ -82,7 +82,7 @@ export default async function MobileAppLayout({ children }: { children: React.Re
   }
 
   // Sin `.catch()` mudo: el helper ya degrada a false y lo LOGUEA.
-  const terminosPendientes = user ? await aceptacionPendiente(user.id) : false;
+  const motivoTerminos = user ? await motivoAceptacion(user.id) : null;
 
   return (
     <TimezoneProvider value={knownTz}>
@@ -106,7 +106,7 @@ export default async function MobileAppLayout({ children }: { children: React.Re
         {/* Aceptación de Términos: solo para cuentas anteriores al registro, o cuando
               LEGAL_VERSION suba. Barra inferior, no modal: quien ya tiene sus datos adentro
               no puede quedar encerrado por un aviso legal. */}
-        {terminosPendientes ? <AceptarTerminosBanner /> : null}
+        {motivoTerminos ? <AceptarTerminosBanner motivo={motivoTerminos} /> : null}
         {children}
         {/* Shell v2 (pista M): los cinco núcleos, abajo. Detrás de su propia bandera, apagada
             en producción. Va DESPUÉS del contenido: es `position: fixed`, y así el orden de

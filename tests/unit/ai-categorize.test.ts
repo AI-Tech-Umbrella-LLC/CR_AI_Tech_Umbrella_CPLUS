@@ -14,6 +14,9 @@ const h = vi.hoisted(() => ({
   // Totales por category_id (mes actual) para el filtro de sobres adoptados en listSobresForKind.
   budgetByKey: {} as Record<string, { value: number }>,
   realByKey: {} as Record<string, { value: number }>,
+  // Presupuesto de IA: false = sin plan activo o cupo agotado (assertTokenBudget lanza).
+  conPresupuesto: true,
+  usoSpy: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -23,6 +26,12 @@ vi.mock("@/modules/financial-base/services/budget-service", () => ({
 }));
 vi.mock("@/modules/financial-base/services/transaction-service", () => ({
   getRealTotals: async () => ({ expenseByKey: h.realByKey }),
+}));
+vi.mock("@/lib/ai/usage", () => ({
+  assertTokenBudget: async () => {
+    if (!h.conPresupuesto) throw new Error("RATE_LIMITED");
+  },
+  recordUsage: async (...a: unknown[]) => h.usoSpy(...a),
 }));
 vi.mock("@/lib/ai/providers/gemini", () => ({ createGeminiProvider: () => h.provider }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ id: "u1" }) }));
@@ -101,6 +110,8 @@ beforeEach(() => {
   h.budgetByKey = {};
   h.realByKey = {};
   h.upsertSpy.mockClear();
+  h.conPresupuesto = true;
+  h.usoSpy.mockClear();
   h.cats = [
     cat({ id: "c-comida", name: "Comida", categoryType: "expense" }),
     cat({ id: "c-salario", name: "Salario", categoryType: "income" }),
@@ -127,6 +138,21 @@ describe("suggestSobre", () => {
     h.aiText = "no tengo idea";
     const r = await suggestSobre("Starbucks", [{ id: "c-comida", name: "Comida" }]);
     expect(r).toEqual({ categoryId: null, confidence: 0 });
+  });
+
+  it("registra el consumo en el presupuesto de la persona", async () => {
+    h.aiText = '{"categoryId":"c-comida","confidence":0.9}';
+    await suggestSobre("Starbucks", [{ id: "c-comida", name: "Comida" }]);
+    expect(h.usoSpy).toHaveBeenCalledWith("u1", expect.any(Number), expect.any(Number));
+  });
+
+  it("sin presupuesto de IA (sin plan activo) → sin sugerencia y SIN llamar a Gemini", async () => {
+    h.conPresupuesto = false;
+    h.aiText = '{"categoryId":"c-comida","confidence":0.9}';
+    const r = await suggestSobre("Starbucks", [{ id: "c-comida", name: "Comida" }]);
+    expect(r).toEqual({ categoryId: null, confidence: 0 });
+    expect(h.provider!.chat).not.toHaveBeenCalled();
+    expect(h.usoSpy).not.toHaveBeenCalled();
   });
 
   it("IA no configurada (provider null) → null, sin llamar", async () => {
