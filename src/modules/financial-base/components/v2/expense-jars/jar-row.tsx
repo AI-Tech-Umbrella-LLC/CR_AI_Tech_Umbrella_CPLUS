@@ -141,7 +141,6 @@ export function JarRow({
               font: "inherit",
             }}
             onClick={() => setOpen(true)}
-            aria-label={jar.name}
           >
             <div
               className="env-ic"
@@ -211,7 +210,6 @@ export function JarRow({
             font: "inherit",
           }}
           onClick={() => setOpen(true)}
-          aria-label={jar.name}
         >
           <div
             className="env-ic"
@@ -244,7 +242,6 @@ export function JarRow({
   // Frasco "Por reasignar": líneas que suman en el titular pero cuya categoría
   // ya no se pinta. Estilo de alerta; el modal permite reasignarlas o borrarlas.
   if (jar.kind === "orphan") {
-    const n = jar.items.length + jar.realItems.length;
     // Se muestran los dos totales por separado (planificado vs gastado): son
     // invariantes distintos y un número sumado no significaría nada.
     const totalLabel = [
@@ -273,7 +270,6 @@ export function JarRow({
             font: "inherit",
           }}
           onClick={() => setOpen(true)}
-          aria-label={`${jar.name} · ${n} ${n === 1 ? "línea" : "líneas"}`}
         >
           <div
             className="env-ic"

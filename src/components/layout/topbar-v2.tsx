@@ -88,12 +88,13 @@ export function TopbarV2({
         <div className="topbar-actions">
           {/* Botón, no `<input>`: el campo anterior era decorativo —sin onChange ni
               handler— y un input que no acepta texto engaña a quien usa teclado o lector
-              de pantalla. Mismo aspecto, pero ahora abre la paleta. */}
+              de pantalla. Mismo aspecto, pero ahora abre la paleta. Sin aria-label: el nombre
+              accesible sale del texto visible («Buscar o ir a…» y el atajo), como pide WCAG 2.5.3
+              (regla `label-content-name-mismatch` de axe 4.14). */}
           <button
             type="button"
             ref={refBusqueda}
             className="search tb2-search"
-            aria-label={`Buscar o ir a… (${atajo})`}
             onClick={onAbrirPaleta}
           >
             <Icon name="search" style={{ width: 14, height: 14, color: "var(--muted)" }} />
