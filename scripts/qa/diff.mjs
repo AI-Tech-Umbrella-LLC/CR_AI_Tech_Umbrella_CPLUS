@@ -651,6 +651,15 @@ async function main() {
     console.log(
       `reprobadas (px > ${maxDiffPixels} o delta > ${maxDelta}): ${reprobadas.map((f) => f.imagen).join(", ")}`,
     );
+    // El sha256 COMPLETO de cada reprobada, para escribir `qa/visual-aprobado.json` desde el log.
+    // Sin esto, el único camino era bajar el artefacto `comparacion-visual-pr<N>`, y hay entornos
+    // que leen el log del job pero no pueden bajar artefactos. Imprimirlo no aprueba nada: el
+    // fichero sigue exigiendo la aprobación escrita de Memo, por captura.
+    console.log(
+      `\nsha256 de las reprobadas (corrida ${process.env.GITHUB_RUN_ID ?? "local"}), ` +
+        "para qa/visual-aprobado.json — solo con aprobación escrita de Memo:",
+    );
+    for (const f of reprobadas) console.log(`  ${f.imagen}  ·  ${hashes.get(f.imagen) ?? "?"}`);
   }
 
   // ¿Se comparó TODO el inventario, o solo un trozo?
