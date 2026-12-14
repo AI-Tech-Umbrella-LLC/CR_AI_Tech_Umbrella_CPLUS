@@ -44,7 +44,7 @@ es que el código esté cayendo en la carpeta de spam del usuario, y lo segundo 
 ```
 Banco → bandeja del usuario → (reenvío) → communications@aitechumbrella.com (Gmail, IMAP)
                                                      │
-        GitHub Actions cada 15 min ─ POST /api/ingest/email/poll (X-Cron-Secret)
+        Vercel Cron cada 5 min ─ GET /api/ingest/email/poll (Authorization: Bearer)
                                                      │
                        fetchUnseen(): IMAP search "no leídos" en INBOX
                                                      │
@@ -328,7 +328,7 @@ al usuario, no esperar a que se dé cuenta.
 
 ### 6.4 Alertas mínimas del carril
 
-- Sin corrida del poller en 1 hora → alerta (el cron de GitHub Actions falla en silencio hoy).
+- Sin corrida del poller en 1 hora → alerta (Vercel Cron es *best effort* y no reintenta).
 - `ignorados > 0` en tres corridas seguidas → hay correo llegando de gente que no está en la allowlist.
 - `AUTHENTICATIONFAILED` en el log del poll → el App Password del buzón se murió (ya se loguea, falta que alerte).
 - Correos con dueño y cero movimientos → cola de parsers pendientes (hallazgo P1-4).

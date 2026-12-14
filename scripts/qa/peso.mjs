@@ -10,6 +10,8 @@
  * `scripts/ci/presupuesto-peso.mjs`.
  */
 
+import vm from "node:vm";
+
 /** `/(dashboard)/gastos/page` → `/gastos`; `/(mobile)/m/(app)/page` → `/m`; `/page` → `/`. */
 export function rutaPublica(entrada) {
   const partes = entrada
@@ -23,10 +25,27 @@ export function rutaPublica(entrada) {
  * Los chunks de entrada de una ruta, sin repetir, a partir del texto de su
  * `page_client-reference-manifest.js`. Devuelve `null` si el manifiesto no trae `entryJSFiles`:
  * «no se pudo medir» no puede confundirse con «pesa cero».
+ *
+ * Dos formatos: hasta Next 16.4 `entryJSFiles` es JSON literal; desde 16.5 el manifiesto es un
+ * script que arma las rutas con constantes (`[s[24],s[25]]`). Si el JSON no se puede leer, se
+ * ejecuta el manifiesto (es salida de nuestro propio build) en un contexto aislado y se lee lo
+ * que deja en `__RSC_MANIFEST`.
  */
 export function chunksDeEntrada(textoManifiesto) {
   const inicio = textoManifiesto.indexOf('"entryJSFiles":');
   if (inicio < 0) return null;
+  const entradas = entradasJson(textoManifiesto, inicio) ?? entradasEjecutando(textoManifiesto);
+  if (!entradas || typeof entradas !== "object") return null;
+  const chunks = new Set();
+  for (const lista of Object.values(entradas)) {
+    if (!Array.isArray(lista)) continue;
+    for (const c of lista) if (typeof c === "string" && c.endsWith(".js")) chunks.add(c);
+  }
+  return [...chunks].sort();
+}
+
+/** Formato literal (Next ≤ 16.4): el objeto se recorta por llaves balanceadas y se lee como JSON. */
+function entradasJson(textoManifiesto, inicio) {
   // El valor es un objeto JSON plano { segmento: [chunks] }: se recorta por llaves balanceadas.
   const abre = textoManifiesto.indexOf("{", inicio);
   let nivel = 0;
@@ -40,18 +59,29 @@ export function chunksDeEntrada(textoManifiesto) {
     }
   }
   if (abre < 0 || fin < 0) return null;
-  let entradas;
   try {
-    entradas = JSON.parse(textoManifiesto.slice(abre, fin + 1));
+    return JSON.parse(textoManifiesto.slice(abre, fin + 1));
   } catch {
     return null;
   }
-  const chunks = new Set();
-  for (const lista of Object.values(entradas)) {
-    if (!Array.isArray(lista)) continue;
-    for (const c of lista) if (typeof c === "string" && c.endsWith(".js")) chunks.add(c);
+}
+
+/**
+ * Formato con constantes (Next ≥ 16.5): se ejecuta el manifiesto en un contexto vacío, sin acceso
+ * a nada del proceso, y se toma el `entryJSFiles` de la única ruta que registra.
+ */
+function entradasEjecutando(textoManifiesto) {
+  const contexto = vm.createContext({});
+  try {
+    vm.runInContext(`globalThis.__RSC_MANIFEST ??= {};\n${textoManifiesto}`, contexto, {
+      timeout: 1000,
+    });
+  } catch {
+    return null;
   }
-  return [...chunks].sort();
+  const rutas = Object.values(contexto.__RSC_MANIFEST ?? {});
+  if (rutas.length !== 1) return null;
+  return rutas[0]?.entryJSFiles ?? null;
 }
 
 /**

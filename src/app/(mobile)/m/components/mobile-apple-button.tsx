@@ -15,6 +15,7 @@
  * `window.Capacitor`, que no existe en el servidor, y pintar el botón en SSR para quitarlo
  * al hidratar daría un salto.
  */
+import { registrarAceptacionPorConductaAction } from "@/lib/legal/actions";
 import { useEffect, useState } from "react";
 
 import { isCapacitor, capacitorPlatform } from "@/lib/capacitor/native";
@@ -61,6 +62,9 @@ export function MobileAppleButton({
       // el WebView de iOS en blanco hasta reabrir la app; la recarga hace SSR con la sesión ya
       // en las cookies. replace y no href: Atrás desde /m no debe volver al login. Sin
       // setLoading(false): la página se va.
+      // El login nativo no pasa por /auth/callback: la aceptación por conducta (pie legal
+      // bajo los botones) se registra acá. Best-effort: nunca frena la entrada.
+      await registrarAceptacionPorConductaAction().catch(() => {});
       window.location.replace("/m");
       return;
     }
