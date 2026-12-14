@@ -23,6 +23,7 @@ import { buildProfileReading } from "@/modules/personal-profile/engine/profile-r
 import { computeArchetype } from "@/modules/personal-profile/engine/archetype-engine";
 import { ARCHETYPE_PLAYBOOKS } from "@/lib/ai/advisor-knowledge";
 import { generateMatices } from "@/lib/ai/profile-matices";
+import { assertTokenBudget, recordUsage } from "@/lib/ai/usage";
 import { isSupabaseConfigured, getUser } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendEmail, isEmailConfigured } from "@/lib/email/send";
@@ -374,17 +375,25 @@ export async function generateProfileMaticesAction(): Promise<MaticesResult> {
       return { matices: row.ai_reading };
     }
 
-    const matices = await generateMatices({
-      name,
-      archetypeLabel,
-      archetypeLabel2,
-      dominantValue,
-      moneyScript: arche.moneyScript ?? undefined,
-      dominantEmotion: arche.dominantEmotion,
-      recommendedTone: reading.companionship.tone,
-      topStrength,
-      topOpportunity,
-    });
+    // Presupuesto de IA del plan EFECTIVO, como el chat. Sin plan activo es 0 y esto lanza: cae
+    // al catch de abajo y devuelve { matices: null }, que la UI ya contempla. La caché de arriba
+    // sigue sirviendo el texto ya generado: no gasta.
+    await assertTokenBudget(user.id);
+
+    const matices = await generateMatices(
+      {
+        name,
+        archetypeLabel,
+        archetypeLabel2,
+        dominantValue,
+        moneyScript: arche.moneyScript ?? undefined,
+        dominantEmotion: arche.dominantEmotion,
+        recommendedTone: reading.companionship.tone,
+        topStrength,
+        topOpportunity,
+      },
+      (tokensIn, tokensOut) => recordUsage(user.id, tokensIn, tokensOut),
+    );
 
     // Solo persistimos cuando hay texto; si la IA no respondió, no tocamos el caché.
     if (matices !== null) {
