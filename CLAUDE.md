@@ -81,9 +81,9 @@ Every INSERT into user-data tables must include `household_id` via `getActiveHou
 ### Supabase clients
 
 Three clients with different privilege levels — use the right one:
-- `src/lib/supabase/browser.ts` — client components only
+- `src/lib/supabase/client.ts` (`createClient`) — client components only
 - `src/lib/supabase/server.ts` — server components and actions (cookie-based session)
-- `src/lib/supabase/service.ts` — admin-only (bypasses RLS; only for webhooks/alerts)
+- `src/lib/supabase/service-role.ts` (`createServiceRoleClient`) — admin-only (bypasses RLS; only for webhooks/alerts)
 
 `getUser()` validates session; `requireUser()` throws if unauthenticated.
 
