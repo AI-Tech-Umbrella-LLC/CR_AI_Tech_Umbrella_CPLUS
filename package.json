@@ -22,10 +22,10 @@
     "sim": "vitest run --config sim/vitest.config.ts"
   },
   "dependencies": {
-    "@aparajita/capacitor-biometric-auth": "^9.1.2",
-    "@capacitor/app": "^7.1.2",
-    "@capacitor/core": "^7.6.7",
-    "@capacitor/preferences": "^7.0.4",
+    "@aparajita/capacitor-biometric-auth": "^10.0.0",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/preferences": "^8.0.1",
     "@floating-ui/react": "^0.27.20",
     "@number-flow/react": "^0.6.2",
     "@sentry/nextjs": "^10.75.2",
@@ -79,8 +79,8 @@
   },
   "overrides": {
     "postcss": "$postcss",
-    "@capacitor/android": "7.6.9",
-    "@capacitor/ios": "7.6.9",
+    "@capacitor/android": "8.7.1",
+    "@capacitor/ios": "8.7.1",
     "fast-uri": "3.1.9",
     "source-map-js": "1.2.2",
     "browserslist": "4.29.4",
