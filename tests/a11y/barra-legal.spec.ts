@@ -198,7 +198,9 @@ for (const [ruta, nombre] of [
 
     // Y el texto no promete un bloqueo que no existe: la cuenta sigue funcionando sin aceptar.
     const texto = (await barra(page).innerText()).replace(/\s+/g, " ");
-    expect(texto, texto).toContain("Actualizamos los Términos y la Política de privacidad");
+    // Dos textos válidos según el motivo (ver `MotivoAceptacion`): «Revisá…» para una cuenta
+    // que nunca aceptó y «Actualizamos…» para una que aceptó una versión anterior.
+    expect(texto, texto).toMatch(/(Revisá|Actualizamos) los Términos y la Política de privacidad/);
     expect(texto, texto).toContain("Aceptar");
     expect(texto, texto).not.toMatch(/para seguir usando|dejar[aá] de|bloque/i);
     await ctx.close();

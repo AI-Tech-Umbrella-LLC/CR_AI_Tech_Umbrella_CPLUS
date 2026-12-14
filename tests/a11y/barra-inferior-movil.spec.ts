@@ -11,7 +11,7 @@
  * salto en un fallo cuando el job dice haberla encendido.
  */
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, type Browser, type Page } from "@playwright/test";
+import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 import { apareceA, irA } from "./navegar";
 import { ESTADO_SESION } from "./sesion";
@@ -39,6 +39,33 @@ test.beforeEach(() => {
   test.skip(!banderaEncendida, "requiere NEXT_PUBLIC_M_SHELL_V2=1 en el build del servidor");
 });
 
+/**
+ * Los contextos que abrió `abrir()` y todavía no se cerraron. Un test que falla, o que hace
+ * `test.skip()` a mitad de camino, no llega a su `ctx.close()`: el contexto quedaba vivo el resto
+ * del spec, y como Playwright saca el snapshot de `error-context.md` del PRIMER contexto abierto,
+ * la evidencia de una falla mostraba la pantalla de otro test (Flujo · Gastos, de «Sobre v2»).
+ */
+const abiertos = new Set<BrowserContext>();
+
+test.afterEach(async ({ browser: _browser }, testInfo) => {
+  const fallo = testInfo.status !== testInfo.expectedStatus;
+  for (const ctx of abiertos) {
+    // La captura de la página DEL TEST, antes de cerrarla: estos tests usan su propio contexto y
+    // la opción `screenshot` del config solo cubre la fixture `page`.
+    const page = ctx.pages()[0];
+    if (fallo && page) {
+      await testInfo
+        .attach("pantalla-al-fallar.png", {
+          body: await page.screenshot(),
+          contentType: "image/png",
+        })
+        .catch(() => {});
+    }
+    await ctx.close().catch(() => {});
+  }
+  abiertos.clear();
+});
+
 async function abrir(browser: Browser, ruta: string) {
   const ctx = await browser.newContext({
     storageState: ESTADO_SESION,
@@ -46,12 +73,26 @@ async function abrir(browser: Browser, ruta: string) {
     colorScheme: "light",
     reducedMotion: "reduce",
   });
+  abiertos.add(ctx);
+  ctx.on("close", () => abiertos.delete(ctx));
   const page = await ctx.newPage();
   // El reloj del navegador, congelado: sin esto el spec mide el día en que corre.
   await congelarReloj(page);
   // La barra ES lo que mide este spec: se espera ella, no un hueco en la red.
   await irA(page, ruta, BARRA);
   return { ctx, page };
+}
+
+/**
+ * Espera a que la app vuelva ADELANTE después de cerrar una hoja. Mientras hay una hoja abierta,
+ * el contenido queda «detrás» (`detras.ts`: `scale: 0.93` y `translate: 0 6px`), y
+ * `getBoundingClientRect()` incluye esa transformación: medir el ojo en ese momento daba
+ * 83,57 px en vez de 58 (el estado «detrás» entero, con el origen al 40 % de 844 px). Que el
+ * diálogo ya no esté (`toHaveCount(0)`) se cumple en el commit de React, y la vuelta la dispara el
+ * cleanup del efecto de la hoja, que corre después. `.mkv-vuelve` se retira sola a los 600 ms.
+ */
+async function esperarAppAdelante(page: Page) {
+  await expect(page.locator(".m-shell .mkv-detras, .m-shell .mkv-vuelve")).toHaveCount(0);
 }
 
 type Caja = { x: number; y: number; w: number; h: number };
@@ -940,6 +981,7 @@ test("Flujo · Transacciones v2 es el mockup: buscar, filtrar y los renglones qu
     expect(await sobres.locator('.mk-pl[aria-pressed="true"]').count()).toBeLessThanOrEqual(1);
     await sobres.getByRole("button", { name: "Cerrar", exact: true }).click();
     await expect(sobres).toHaveCount(0);
+    await esperarAppAdelante(page);
 
     // Con el teclado se cierra igual que se abrió, y no se borró nada.
     await renglon.focus();
@@ -1046,6 +1088,7 @@ test("Flujo · Recurrentes v2 es el mockup: lo comprometido, el mes de un vistaz
       await expect(hoja.locator(".mk-row")).toHaveCount(cuantos);
       await page.keyboard.press("Escape");
       await expect(hoja).toHaveCount(0);
+      await esperarAppAdelante(page);
     }
   }
 
@@ -1194,6 +1237,7 @@ test("Planes · Deudas v2 es el mockup: cuándo queda libre, cómo baja y cada d
   await expect(ayuda.locator(".mk-note")).toContainText("Supone que las tasas no cambian.");
   await page.keyboard.press("Escape");
   await expect(ayuda).toHaveCount(0);
+  await esperarAppAdelante(page);
 
   // El gráfico: dicho con palabras, el trazo dentro de su lienzo y el eje con el fin del plan.
   const grafico = planes.locator("[data-como-baja]");
@@ -1277,6 +1321,7 @@ test("Planes · Fondos v2 es el mockup: los meses cubiertos y cada fondo con su 
   await expect(ayuda.locator(".mk-note")).toContainText("fondos de emergencia y de paz");
   await page.keyboard.press("Escape");
   await expect(ayuda).toHaveCount(0);
+  await esperarAppAdelante(page);
 
   // Una celda por mes del objetivo, numeradas, y el dibujo dicho con palabras.
   const meses = planes.locator("[data-meses-cubiertos]");
@@ -1504,6 +1549,7 @@ test("Patrimonio · Inversiones v2 es el mockup: el valor, frente a los aportes 
       await expect(hoja.locator("[data-posicion]")).toHaveCount(cuantas);
       await page.keyboard.press("Escape");
       await expect(hoja).toHaveCount(0);
+      await esperarAppAdelante(page);
     }
   } else {
     await expect(frente).toHaveCount(0);
@@ -1668,6 +1714,7 @@ test("Patrimonio · Libertad v2 es el mockup: el avance, el año de llegada, el 
   await expect(ayuda.locator(".mk-note")).toContainText("capital objetivo");
   await page.keyboard.press("Escape");
   await expect(ayuda).toHaveCount(0);
+  await esperarAppAdelante(page);
 
   const camino = pat.locator("[data-el-camino]");
   if ((await camino.count()) > 0) {
