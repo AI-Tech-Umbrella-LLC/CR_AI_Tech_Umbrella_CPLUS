@@ -2,7 +2,7 @@
 
 > Uno de los **3 proyectos prioritarios** de Memo (TheOffice, Cartera Plus, AuraCare).
 > Objetivo: dejarlo listo lo antes posible. Este archivo lo leen Claude Code y Duet para saber dónde estamos.
-> Los entregables están en orden; los marcados *(propuesta)* esperan confirmación de Memo.
+> Los entregables están en orden; los marcados _(propuesta)_ esperan confirmación de Memo.
 > La guía técnica (arquitectura, comandos, reglas de marca) está en `CLAUDE.md`; este archivo no la repite.
 
 ## Estado (12-dic-2026)
@@ -19,10 +19,10 @@
 
 ## Próximos entregables (en orden)
 
-1. **Cerrar las ramas y PR abiertos** *(propuesta)*: para cada una, decidir mezclar (CI en verde, al día con `main`)
+1. **Cerrar las ramas y PR abiertos** _(propuesta)_: para cada una, decidir mezclar (CI en verde, al día con `main`)
    o cerrar si ya está en `main`. Prioridad a las de seguridad: `fix/rpc-sin-anon`, `chore/deps-seguridad`,
    `fix/auth-contrasena-filtrada`.
-2. **Dependabot** *(aprobado 14-dic)*: las menores van juntas en la rama `chore/deps-menores-agrupadas`
+2. **Dependabot** _(aprobado 14-dic)_: las menores van juntas en la rama `chore/deps-menores-agrupadas`
    (reemplaza #1054, #1012 y #1010). Las mayores siguen aparte, una por una: TypeScript 7 (#1051),
    Capacitor Android 9 (#1052), RevenueCat 15 (#1053), minimatch 11 con @capacitor/assets y rimraf (#993), ESLint 10 (#982).
 3. **Verificar en producción la cadena de precios cripto** con `GET /api/market-data/diagnostico` y dejar el resultado en la bitácora.
@@ -31,9 +31,10 @@
    Actualizar el reporte con su estado real.
 5. Siguiente frente de producto: definirlo con Memo al cerrar los puntos 1–4.
 
-## Definición de terminado *(propuesta)*
+## Definición de terminado _(propuesta)_
 
 CARTERA+ está «listo» cuando:
+
 - No quedan ramas ni PR abiertos sin decisión, y Dependabot está al día.
 - Los riesgos de seguridad abiertos están cerrados o aceptados por escrito.
 - La web y las apps de las tiendas muestran los mismos planes y precios, y el cobro funciona de punta a punta.
