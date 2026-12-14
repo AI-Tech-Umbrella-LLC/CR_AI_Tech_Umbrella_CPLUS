@@ -314,11 +314,10 @@ de `com.revenuecat.purchases:purchases-hybrid-common` al fusionar manifiestos, a
   `variables.gradle`, la sintaxis `=` en `app/build.gradle` y `platform :ios, '15.0'` en el
   `Podfile`. AGP se queda en 8.13.2 (la guía pide ≥ 8.13.0) y el manifest ya tenía `density` en
   `configChanges`.
-- **iOS 15 como mínimo** (Capacitor 8). El `Podfile` ya lo dice, pero el
-  `IPHONEOS_DEPLOYMENT_TARGET` del `project.pbxproj` sigue en 14.0 en sus cuatro configuraciones
-  (proyecto y target App, Debug y Release): hay que pasarlo a 15.0 en Xcode (target App →
-  Build Settings → iOS Deployment Target, y lo mismo en el proyecto), correr `pod install` y
-  commitear `Podfile.lock` y el `pbxproj`.
+- **iOS 15 como mínimo** (Capacitor 8). El `Podfile` y el `IPHONEOS_DEPLOYMENT_TARGET` del
+  `project.pbxproj` (proyecto y target App, Debug y Release) ya dicen 15.0; en el `pbxproj` no
+  cambió nada más (firma intacta). Falta, en una Mac: `cd mobile-shell/ios/App && pod install`
+  y commitear `Podfile.lock`.
 - **UIScene (Capacitor 8.5+)**: no está adoptado. Hace falta para compilar con Xcode 27, no con
   Xcode 26. Al adoptarlo, el `SceneDelegate` tiene que instanciar `CarteraBridgeViewController`
   (no `CAPBridgeViewController`) y el retorno OAuth (`auth-callback`) tiene que pasar por la
