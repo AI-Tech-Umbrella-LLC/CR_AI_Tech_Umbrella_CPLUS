@@ -1,18 +1,61 @@
 import { getJson, isoDate, isoInstant, positive, signed } from "./http.ts";
 import type { CoingeckoPlan, MarketVendor, VendorDeps, VendorHighlight } from "./types.ts";
 
+/** Espacios de ancho cero y BOM: invisibles al pegar, y fetch los rechaza en un header. */
+const ANCHO_CERO = /[\u200B-\u200D\u2060\uFEFF]/g;
+const COMILLAS = `"'\`\u2018\u2019\u201A\u201B\u201C\u201D\u201E\u00AB\u00BB`;
+
+function esControl(c: string): boolean {
+  const n = c.codePointAt(0) ?? 0;
+  return n < 0x20 || (n >= 0x7f && n <= 0x9f);
+}
+
+function esHeaderValido(valor: string): boolean {
+  try {
+    new Headers({ "x-cg-demo-api-key": valor });
+    return true;
+  } catch {
+    return false; // el mensaje trae el valor: no se propaga
+  }
+}
+
+/**
+ * La llave tal como se puede mandar. Quita lo que un copiar-pegar suele arrastrar: espacios de
+ * ancho cero y caracteres de control (en cualquier posición), espacios y comillas (rectas o
+ * tipográficas) al inicio y al final. Si aun así fetch no la aceptaría en un header, `key` es
+ * undefined e `invalida` es true: se usa la API pública en lugar de fallar en cada llamada.
+ */
+export function sanearLlaveCoingecko(raw: string | undefined): {
+  key: string | undefined;
+  invalida: boolean;
+} {
+  if (raw === undefined) return { key: undefined, invalida: false };
+  let s = Array.from(raw.replace(ANCHO_CERO, ""))
+    .filter((c) => !esControl(c))
+    .join("")
+    .trim();
+  let i = 0;
+  let j = s.length;
+  while (i < j && COMILLAS.includes(s[i]!)) i++;
+  while (j > i && COMILLAS.includes(s[j - 1]!)) j--;
+  s = s.slice(i, j).trim();
+  return s && esHeaderValido(s) ? { key: s, invalida: false } : { key: undefined, invalida: true };
+}
+
 /**
  * Host y header según el plan. Los planes PAGOS (Basic incluido) usan `pro-api` con
  * `x-cg-pro-api-key`; la Demo gratis usa el host público con `x-cg-demo-api-key`. Mezclarlos
  * no degrada: la llamada falla. Por eso el plan se declara (`COINGECKO_API_PLAN`) — las dos
  * llaves empiezan igual y no se pueden distinguir mirándolas.
  *
- * Sin llave se usa el host público sin header, que es como corría antes de tener una.
+ * Sin llave se usa el host público sin header, que es como corría antes de tener una. La llave se
+ * sanea acá (`sanearLlaveCoingecko`); una que no se puede mandar en un header cuenta como ausente.
  */
 export function coingeckoApi(
   plan: CoingeckoPlan,
-  key: string | undefined,
+  raw: string | undefined,
 ): { base: string; headers: Record<string, string> } {
+  const { key } = sanearLlaveCoingecko(raw);
   if (!key) return { base: "https://api.coingecko.com/api/v3", headers: {} };
   return plan === "pro"
     ? { base: "https://pro-api.coingecko.com/api/v3", headers: { "x-cg-pro-api-key": key } }
