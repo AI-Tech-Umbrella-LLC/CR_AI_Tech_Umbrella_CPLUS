@@ -120,7 +120,9 @@ export function JarDatePicker({ current }: { current: string }) {
     <div ref={wrapRef} style={{ position: "relative", flex: "none" }}>
       <button
         type="button"
-        aria-label="Fecha de corte de los frascos"
+        // El nombre empieza por lo que se ve (la fecha): WCAG 2.5.3, regla
+        // `label-content-name-mismatch` de axe 4.14.
+        aria-label={`${triggerLabel}, fecha de corte de los frascos`}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
