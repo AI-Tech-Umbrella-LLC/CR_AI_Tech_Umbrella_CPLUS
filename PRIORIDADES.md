@@ -61,4 +61,5 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   buscador de la barra superior y los frascos de `/gastos`. El arreglo de esas etiquetas va en su propio PR.
   `@playwright/test` se queda en 1.62: la 1.66 trae Chromium 160 (antes 151), que dibuja distinto 61 capturas y
   hace reprobar el diff visual. Subir el navegador va en su propio PR, con las capturas aprobadas de nuevo.
+  `recharts` se queda en 3.10: la 3.11 dibuja distinto el histórico de `/gastos` (6 capturas). Va en su propio PR.
   Sigue: revisar las mayores una por una. Bloqueo: Vercel no publica commits del usuario con rol Viewer.
