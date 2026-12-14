@@ -3,7 +3,7 @@
  * { price, currency } o null. Con timeout, sin filtrar secretos en logs.
  *
  * Stocks/ETF: la cadena configurada (MARKET_PROVIDER_STOCKS) → AlphaVantage → Yahoo Finance.
- * Cripto: CoinGecko (plan según COINGECKO_API_PLAN) → Binance.
+ * Cripto: CoinGecko (plan según COINGECKO_API_PLAN) → Binance (data-api.binance.vision) → Coinbase.
  *
  * Los proveedores pagos viven en `vendors/`, que comparte con el colector de GitHub Actions: acá
  * solo se los llama con la env de Vercel.
@@ -17,6 +17,7 @@ import {
   marketConfigFromEnv,
   COINGECKO_IDS,
   pickCoingeckoMatch,
+  sanearLlaveCoingecko,
   type MarketKind,
 } from "@/lib/market-data/vendors";
 
@@ -57,6 +58,9 @@ function num(v: unknown): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+/** `coingecko.key_invalida` se loguea una vez por instancia, no en cada llamada. */
+let avisoLlaveInvalida = false;
+
 /**
  * Fetch ÚNICO para CoinGecko. Recibe el PATH (`/simple/price?...`) y le pone host y header según
  * el plan: Demo → api.coingecko.com + x-cg-demo-api-key; Pro (cualquier plan pago) →
@@ -65,7 +69,13 @@ function num(v: unknown): number | null {
  */
 async function coingeckoFetch(path: string): Promise<unknown | null> {
   const env = getServerEnv();
-  const key = env.COINGECKO_API_KEY;
+  // Saneada: una llave con un carácter que fetch rechaza en un header lo tiraría con TypeError
+  // antes de salir. Si no tiene arreglo, se usa la API pública y se avisa UNA vez, sin el valor.
+  const { key, invalida } = sanearLlaveCoingecko(env.COINGECKO_API_KEY);
+  if (invalida && !avisoLlaveInvalida) {
+    avisoLlaveInvalida = true;
+    logger.warn("coingecko.key_invalida", { fallback: "public" });
+  }
   const plan = env.COINGECKO_API_PLAN?.trim().toLowerCase() === "pro" ? "pro" : "demo";
   const { base, headers } = coingeckoApi(plan, key);
   const url = `${base}${path}`;
@@ -150,13 +160,44 @@ export async function yahoo(symbol: string): Promise<Quote | null> {
 }
 
 // ---------- Cripto ----------
+/**
+ * Como fetchJson, pero devuelve también el status (HTTP, o "timeout"/"network") para loguearlo.
+ * Un proveedor que falla en silencio no se puede diagnosticar: así se vio el 451 de Binance.
+ */
+async function fetchConStatus(
+  url: string,
+  init?: RequestInit,
+): Promise<{ status: number | "timeout" | "network"; body: unknown | null }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { ...init, signal: controller.signal });
+    if (!res.ok) return { status: res.status, body: null };
+    return { status: res.status, body: await res.json() };
+  } catch (err) {
+    const status = err instanceof Error && err.name === "AbortError" ? "timeout" : "network";
+    return { status, body: null };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Host de Binance: el endpoint oficial de SOLO datos de mercado. api.binance.com responde 451
+ * desde EE. UU., y Vercel corre en iad1, así que ahí Binance nunca respondió. Lo comparte el
+ * diagnóstico, para medir el mismo host que usa la cadena.
+ */
+export const BINANCE_API = "https://data-api.binance.vision";
+
 export async function binance(ticker: string): Promise<Quote | null> {
   const t = ticker.toUpperCase();
   for (const quote of ["USDT", "USDC", "BUSD"]) {
     // 24hr expone último precio + variación % del día en una sola llamada.
-    const data = (await fetchJson(
-      `https://api.binance.com/api/v3/ticker/24hr?symbol=${t}${quote}`,
-    )) as { lastPrice?: string; priceChangePercent?: string } | null;
+    const { status, body } = await fetchConStatus(
+      `${BINANCE_API}/api/v3/ticker/24hr?symbol=${t}${quote}`,
+    );
+    logger.info("binance.call", { pair: `${t}${quote}`, status });
+    const data = body as { lastPrice?: string; priceChangePercent?: string } | null;
     const price = data ? num(data.lastPrice) : null;
     if (price)
       return {
@@ -165,8 +206,24 @@ export async function binance(ticker: string): Promise<Quote | null> {
         provider: "binance",
         changePct: signedNum(data?.priceChangePercent),
       };
+    // Bloqueo por región o rate limit: otro par del mismo host va a dar lo mismo.
+    if (status === 451 || status === 403 || status === 429) return null;
   }
   return null;
+}
+
+/**
+ * Coinbase spot: público, sin llave, y responde desde EE. UU. (donde corre Vercel). Tercer
+ * eslabón: no da la variación del día, así que va después de CoinGecko y Binance.
+ */
+export async function coinbase(ticker: string): Promise<Quote | null> {
+  const t = ticker.toUpperCase();
+  const { status, body } = await fetchConStatus(
+    `https://api.coinbase.com/v2/prices/${encodeURIComponent(t)}-USD/spot`,
+  );
+  logger.info("coinbase.call", { pair: `${t}-USD`, status });
+  const price = num((body as { data?: { amount?: string } } | null)?.data?.amount);
+  return price ? { price, currency: "USD", provider: "coinbase" } : null;
 }
 
 // COINGECKO_IDS y pickCoingeckoMatch viven en vendors/coingecko.ts (los comparte el colector) y se
@@ -354,6 +411,52 @@ export async function coingeckoHistory(ticker: string): Promise<number[]> {
   const series = (data?.prices ?? [])
     .map((p) => p[1])
     .filter((n): n is number => typeof n === "number" && n > 0);
+  return series.length >= 2 ? series.slice(-SPARK_POINTS) : [];
+}
+
+/**
+ * Cierres diarios (30 velas) de una cripto vía Binance (`data-api.binance.vision`, el host que
+ * responde desde EE. UU.). Cada vela es un array; el cierre es el índice 4, como string. Mismos
+ * pares y mismo criterio que `binance()`: ante 451/403/429 no insiste con otro par del mismo host.
+ */
+export async function binanceHistory(ticker: string): Promise<number[]> {
+  const t = ticker.toUpperCase();
+  for (const quote of ["USDT", "USDC", "BUSD"]) {
+    const { status, body } = await fetchConStatus(
+      `${BINANCE_API}/api/v3/klines?symbol=${t}${quote}&interval=1d&limit=${SPARK_POINTS}`,
+    );
+    logger.info("binance.call", { endpoint: "klines", pair: `${t}${quote}`, status });
+    if (Array.isArray(body)) {
+      const series = (body as unknown[])
+        .map((k) => num(Array.isArray(k) ? k[4] : null))
+        .filter((n): n is number => n !== null);
+      if (series.length >= 2) return series.slice(-SPARK_POINTS);
+    }
+    if (status === 451 || status === 403 || status === 429) return [];
+  }
+  return [];
+}
+
+/** Velas diarias de Coinbase Exchange (público, sin llave). */
+export const COINBASE_EXCHANGE_API = "https://api.exchange.coinbase.com";
+
+/**
+ * Cierres diarios de una cripto vía Coinbase Exchange: tercer respaldo del sparkline. Cada vela es
+ * `[time, low, high, open, close, volume]` y vienen de la más nueva a la más vieja: se ordenan por
+ * `time` y quedan los últimos 30 cierres.
+ */
+export async function coinbaseHistory(ticker: string): Promise<number[]> {
+  const t = ticker.toUpperCase();
+  const { status, body } = await fetchConStatus(
+    `${COINBASE_EXCHANGE_API}/products/${encodeURIComponent(t)}-USD/candles?granularity=86400`,
+  );
+  logger.info("coinbase.call", { endpoint: "candles", pair: `${t}-USD`, status });
+  if (!Array.isArray(body)) return [];
+  const series = (body as unknown[])
+    .filter((v): v is unknown[] => Array.isArray(v) && typeof v[0] === "number")
+    .sort((a, b) => (a[0] as number) - (b[0] as number))
+    .map((v) => num(v[4]))
+    .filter((n): n is number => n !== null);
   return series.length >= 2 ? series.slice(-SPARK_POINTS) : [];
 }
 
