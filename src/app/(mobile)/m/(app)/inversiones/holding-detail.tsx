@@ -58,6 +58,7 @@ import {
   SheetSelect,
   useToast,
 } from "../../components/form-kit";
+import { HelpTip } from "@/components/shared/help-tip";
 import { MScrubChart, type MPoint } from "../../components/m-scrub-chart";
 import { DividendForm } from "./inversiones-forms";
 
@@ -834,8 +835,15 @@ export function HoldingDetailSheet({
 
             {/* Alertas de inversión (precio si cotiza · años invertido · vesting) */}
             <div>
-              <div className="sec-title" style={{ marginBottom: 6 }}>
+              <div
+                className="sec-title"
+                style={{ marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}
+              >
                 Alertas
+                <HelpTip
+                  text="Revisamos el precio cada 15 minutos. En cripto también detectamos si tocó tu objetivo entre una revisión y otra. Acciones y ETF usan el precio del momento de cada revisión."
+                  label="Cada cuánto revisamos el precio"
+                />
               </div>
               <div className="muted" style={{ fontSize: 12, lineHeight: 1.45, marginBottom: 8 }}>
                 Te avisamos por correo y en la campana cuando se cumpla la condición. No es tiempo
