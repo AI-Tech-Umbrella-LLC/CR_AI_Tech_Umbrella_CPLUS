@@ -22,7 +22,12 @@ export type {
   VendorHighlight,
   VendorId,
 } from "./types.ts";
-export { coingeckoApi, COINGECKO_IDS, pickCoingeckoMatch } from "./coingecko.ts";
+export {
+  coingeckoApi,
+  COINGECKO_IDS,
+  pickCoingeckoMatch,
+  sanearLlaveCoingecko,
+} from "./coingecko.ts";
 export { toTwelveSymbol, parseExchangeSuffixes } from "./twelvedata.ts";
 export {
   parseChain,
