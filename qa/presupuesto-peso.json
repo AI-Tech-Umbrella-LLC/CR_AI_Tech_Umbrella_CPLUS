@@ -12,19 +12,23 @@
       "kb": 258
     },
     "/configuracion": {
-      "kb": 533
+      "kb": 557,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 540,4 kB + 3 % (antes 533 kB)."
     },
     "/configurar": {
-      "kb": 515
+      "kb": 536,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 519,8 kB + 3 % (antes 515 kB)."
     },
     "/configurar/[wizard]": {
-      "kb": 515
+      "kb": 536,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 519,8 kB + 3 % (antes 515 kB)."
     },
     "/control-financiero": {
       "kb": 320
     },
     "/dashboard": {
-      "kb": 516
+      "kb": 544,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 527,6 kB + 3 % (antes 516 kB)."
     },
     "/deudas": {
       "kb": 328
@@ -33,7 +37,8 @@
       "kb": 312
     },
     "/dev/ui": {
-      "kb": 473
+      "kb": 499,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 484,4 kB + 3 % (antes 473 kB)."
     },
     "/eliminar-cuenta": {
       "kb": 215
@@ -48,10 +53,12 @@
       "kb": 220
     },
     "/gastos": {
-      "kb": 611
+      "kb": 639,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 619,7 kB + 3 % (antes 611 kB)."
     },
     "/ingresos": {
-      "kb": 545
+      "kb": 574,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 556,9 kB + 3 % (antes 545 kB)."
     },
     "/invitacion/aceptar": {
       "kb": 220
@@ -63,7 +70,8 @@
       "kb": 221
     },
     "/m": {
-      "kb": 579
+      "kb": 606,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 588,2 kB + 3 % (antes 579 kB)."
     },
     "/m/[...rest]": {
       "kb": 255
@@ -76,13 +84,16 @@
       "porque": "Ruta nueva (Asesor v2: la conversación compartida más la barra). Medido 343,2 kB + 3 %."
     },
     "/m/configurar": {
-      "kb": 541
+      "kb": 559,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 542,6 kB + 3 % (antes 541 kB)."
     },
     "/m/configurar/[wizard]": {
-      "kb": 541
+      "kb": 559,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 542,6 kB + 3 % (antes 541 kB)."
     },
     "/m/deudas": {
-      "kb": 528
+      "kb": 551,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 534,7 kB + 3 % (antes 528 kB)."
     },
     "/m/fondos": {
       "kb": 327,
@@ -96,22 +107,26 @@
       "porque": "Ruta nueva (detalle de un sobre, Flujo · Sobre v2). Medido 315,6 kB + 3 % + 2 kB."
     },
     "/m/indicadores": {
-      "kb": 519
+      "kb": 542,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 525,7 kB + 3 % (antes 519 kB)."
     },
     "/m/ingresos": {
       "kb": 332
     },
     "/m/inversiones": {
-      "kb": 539
+      "kb": 564,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 547,1 kB + 3 % (antes 539 kB)."
     },
     "/m/libertad": {
-      "kb": 520
+      "kb": 544,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 527,8 kB + 3 % (antes 520 kB)."
     },
     "/m/login": {
       "kb": 359
     },
     "/m/metas": {
-      "kb": 528
+      "kb": 550,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 533,3 kB + 3 % (antes 528 kB)."
     },
     "/m/mi-base-financiera": {
       "kb": 334,
@@ -121,13 +136,16 @@
       "kb": 305
     },
     "/m/mis-acciones": {
-      "kb": 553
+      "kb": 576,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 559,1 kB + 3 % (antes 553 kB)."
     },
     "/m/patrimonio": {
-      "kb": 526
+      "kb": 549,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 532,2 kB + 3 % (antes 526 kB)."
     },
     "/m/perfil": {
-      "kb": 566
+      "kb": 592,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 574,2 kB + 3 % (antes 566 kB)."
     },
     "/m/perfil-financiero": {
       "kb": 296
@@ -136,7 +154,8 @@
       "kb": 324
     },
     "/m/proteccion": {
-      "kb": 526
+      "kb": 551,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 534,8 kB + 3 % (antes 526 kB)."
     },
     "/m/recurrentes": {
       "kb": 327,
@@ -155,25 +174,32 @@
       "kb": 354
     },
     "/mi-base-financiera": {
-      "kb": 545
+      "kb": 574,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 556,9 kB + 3 % (antes 545 kB)."
     },
     "/mi-perfil-financiero": {
-      "kb": 502
+      "kb": 523,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 506,9 kB + 3 % (antes 502 kB)."
     },
     "/mi-rich-life": {
-      "kb": 502
+      "kb": 523,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 506,9 kB + 3 % (antes 502 kB)."
     },
     "/mis-acciones": {
-      "kb": 521
+      "kb": 542,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 526 kB + 3 % (antes 521 kB)."
     },
     "/patrimonio": {
-      "kb": 514
+      "kb": 534,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 518,3 kB + 3 % (antes 514 kB)."
     },
     "/patrimonio/indicadores": {
-      "kb": 503
+      "kb": 524,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 508,1 kB + 3 % (antes 503 kB)."
     },
     "/patrimonio/proteccion": {
-      "kb": 502
+      "kb": 523,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 506,9 kB + 3 % (antes 502 kB)."
     },
     "/privacidad": {
       "kb": 215
@@ -194,7 +220,8 @@
       "kb": 215
     },
     "/transacciones": {
-      "kb": 548
+      "kb": 577,
+      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 560,1 kB + 3 % (antes 548 kB)."
     }
   }
 }
