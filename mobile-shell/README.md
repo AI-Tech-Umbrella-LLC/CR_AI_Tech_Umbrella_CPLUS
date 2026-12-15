@@ -213,7 +213,7 @@ Play rechaza un `versionCode` igual o menor al último subido. En CI se pasa por
 
 ### 10. AAB del build 2 (David, en su máquina)
 
-El build 2 lleva Capacitor 8.7.1 y RevenueCat 15.3.0. Con `main` al día y los pasos 2 y 3 ya
+El build 2 lleva Capacitor 8.7.1 y RevenueCat 14.2.0. Con `main` al día y los pasos 2 y 3 ya
 hechos (upload key y `keystore.properties`):
 
 ```bash
@@ -312,10 +312,22 @@ poné un `assets/icon.png` (1024×1024) y `assets/splash.png` (2732×2732) y cor
 
 ## Suscripciones (RevenueCat)
 
-`@revenuecat/purchases-capacitor` **11.3.2**. Su `peerDependency` es `@capacitor/core >=7.0.0`,
-así que también acepta el Capacitor 8 de este shell. Del 12 en adelante pide `>=8.0.0` y trae
-otro `purchases-hybrid-common` por debajo: subirlo es un cambio aparte, porque
-`src/lib/capacitor/purchases.ts` copia valores de esa versión exacta.
+`@revenuecat/purchases-capacitor` **14.2.0** (desde el build 2; el build 1 de las tiendas trae
+la 11.3.2). Su `peerDependency` es `@capacitor/core >=8.0.0` y trae `purchases-hybrid-common`
+**20.14.0** (iOS 15 y `minSdk` 24 como mínimo, igual que el shell).
+
+La web es la misma para los dos builds, así que solo usa lo que existe igual en 11.3.2 y en
+14.2.0: las firmas de `configure`, `logIn`, `logOut`, `getOfferings`, `purchasePackage`,
+`restorePurchases`, `getCustomerInfo` y la consulta de elegibilidad de la prueba no cambiaron,
+y los campos que lee `src/lib/capacitor/native.ts` siguen en `purchases-typescript-internal-esm`
+20.14.0 (solo se agregaron campos). `PRORATION_MODE` mantiene `IMMEDIATE_WITH_TIME_PRORATION = 1`
+y `DEFERRED = 6`, que es lo que copia `src/lib/capacitor/purchases.ts`, y
+`googleProductChangeInfo` sigue aceptado (la 20.14.0 ya trae `productChangeInfo`, que no usamos para
+no romper el build 1).
+
+No usamos la 15.x: exige Swift Package Manager en iOS y este shell usa CocoaPods (su
+`purchases-hybrid-common` 21.x no está publicado en CocoaPods). Pasar el shell a Swift Package
+Manager queda para después del build 2.
 
 ### El shell no conoce ninguna llave
 
