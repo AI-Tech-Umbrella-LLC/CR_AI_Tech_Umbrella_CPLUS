@@ -316,8 +316,10 @@ de `com.revenuecat.purchases:purchases-hybrid-common` al fusionar manifiestos, a
   `configChanges`.
 - **iOS 15 como mínimo** (Capacitor 8). El `Podfile` y el `IPHONEOS_DEPLOYMENT_TARGET` del
   `project.pbxproj` (proyecto y target App, Debug y Release) ya dicen 15.0; en el `pbxproj` no
-  cambió nada más (firma intacta). Falta, en una Mac: `cd mobile-shell/ios/App && pod install`
-  y commitear `Podfile.lock`.
+  cambió nada más (firma intacta). El `pod install` lo corre el job **iOS shell**
+  (`.github/workflows/ios-shell.yml`) en una Mac de GitHub: compila para el simulador sin firma
+  y, si el `Podfile.lock` commiteado quedó viejo, imprime el nuevo en su log para commitearlo.
+  La prueba en un iPhone sigue siendo manual.
 - **UIScene (Capacitor 8.5+)**: no está adoptado. Hace falta para compilar con Xcode 27, no con
   Xcode 26. Al adoptarlo, el `SceneDelegate` tiene que instanciar `CarteraBridgeViewController`
   (no `CAPBridgeViewController`) y el retorno OAuth (`auth-callback`) tiene que pasar por la
