@@ -92,12 +92,27 @@ export async function GET(req: Request): Promise<Response> {
   }
 }
 
+/**
+ * ¿El cuerpo trae `List-Unsubscribe=One-Click`? RFC 8058 admite
+ * application/x-www-form-urlencoded y multipart/form-data: formData() lee los dos.
+ * Si no se puede parsear como formulario (content-type ausente u otro), se busca
+ * el par en el texto crudo. Se clona antes porque el cuerpo solo se lee una vez.
+ */
+async function esOneClick(req: Request): Promise<boolean> {
+  const copia = req.clone();
+  try {
+    const form = await req.formData();
+    return form.get("List-Unsubscribe") === "One-Click";
+  } catch {
+    const body = await copia.text().catch(() => "");
+    return body.includes("List-Unsubscribe=One-Click");
+  }
+}
+
 /** Baja de un clic (RFC 8058). El cuerpo debe traer `List-Unsubscribe=One-Click`. */
 export async function POST(req: Request): Promise<Response> {
   if (!getServerEnv().UNSUBSCRIBE_SECRET) return text("Baja no disponible.", 503);
-  // Funciona con form-urlencoded (Gmail) y con multipart: basta con que el par esté en el cuerpo.
-  const body = await req.text().catch(() => "");
-  if (!body.includes("List-Unsubscribe=One-Click")) {
+  if (!(await esOneClick(req))) {
     return text("Solicitud de baja inválida.", 400);
   }
   const r = await procesarBaja(req);

@@ -49,7 +49,7 @@ describe("listUnsubscribeHeaders", () => {
 });
 
 describe("POST /api/notifications/unsubscribe (one-click)", () => {
-  it("token válido → 200 texto plano y apaga SOLO el canal del token", async () => {
+  it("token válido (form-urlencoded, como Gmail) → 200 texto plano y apaga SOLO el canal del token", async () => {
     env.UNSUBSCRIBE_SECRET = SECRET;
     const res = await POST(post(signUnsubscribeToken(UID, "email", SECRET)));
     expect(res.status).toBe(200);
@@ -68,6 +68,44 @@ describe("POST /api/notifications/unsubscribe (one-click)", () => {
       const res = await POST(post(token));
       expect(res.status).toBe(400);
     }
+    expect(setNotificationChannel).not.toHaveBeenCalled();
+  });
+
+  it("acepta el cuerpo como multipart/form-data", async () => {
+    env.UNSUBSCRIBE_SECRET = SECRET;
+    const form = new FormData();
+    form.set("List-Unsubscribe", "One-Click");
+    // Sin content-type explícito: Request lo pone con su boundary.
+    const req = new Request(
+      `https://app.test/api/notifications/unsubscribe?token=${signUnsubscribeToken(UID, "email", SECRET)}`,
+      { method: "POST", body: form },
+    );
+    expect(req.headers.get("content-type")).toMatch(/^multipart\/form-data; boundary=/);
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    expect(setNotificationChannel).toHaveBeenCalledTimes(1);
+  });
+
+  it("sin content-type de formulario cae al texto crudo", async () => {
+    env.UNSUBSCRIBE_SECRET = SECRET;
+    const req = new Request(
+      `https://app.test/api/notifications/unsubscribe?token=${signUnsubscribeToken(UID, "email", SECRET)}`,
+      { method: "POST", headers: { "content-type": "text/plain" }, body: ONE_CLICK },
+    );
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    expect(setNotificationChannel).toHaveBeenCalledTimes(1);
+  });
+
+  it("multipart sin el campo One-Click → 400", async () => {
+    env.UNSUBSCRIBE_SECRET = SECRET;
+    const form = new FormData();
+    form.set("otra", "cosa");
+    const req = new Request(
+      `https://app.test/api/notifications/unsubscribe?token=${signUnsubscribeToken(UID, "email", SECRET)}`,
+      { method: "POST", body: form },
+    );
+    expect((await POST(req)).status).toBe(400);
     expect(setNotificationChannel).not.toHaveBeenCalled();
   });
 
