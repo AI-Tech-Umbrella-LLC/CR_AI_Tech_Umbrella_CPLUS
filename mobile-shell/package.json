@@ -31,7 +31,7 @@
     "@capacitor/preferences": "^8.0.1",
     "@capacitor/splash-screen": "^8.0.2",
     "@capgo/capacitor-social-login": "^7.20.0",
-    "@revenuecat/purchases-capacitor": "^15.3.0"
+    "@revenuecat/purchases-capacitor": "^14.2.0"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
