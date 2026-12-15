@@ -7,8 +7,9 @@
 # vía Supabase service key — RECHAZANDO precios ≤0 (nunca guarda "$0"; preserva el último bueno).
 # La app/AI/valuación/alertas LEEN de ese store.
 #
-# CADENCIA: cada hora. Si se cambia, ajustar MARKET_RUNS_PER_DAY: la guarda de costo proyecta el
-# gasto del día multiplicando lo de una corrida por esa cantidad.
+# CADENCIA: cada hora, disparada por Vercel Cron (vercel.json → /api/market-data/dispatch, minuto 17).
+# Si se cambia, ajustar MARKET_RUNS_PER_DAY: la guarda de costo proyecta el gasto del día
+# multiplicando lo de una corrida por esa cantidad.
 #
 # NODE 24 SIN INSTALAR NADA: el script es TypeScript y Node ≥22.18 le quita los tipos solo. No hay
 # `npm ci`: todo lo que importa (src/lib/market-data/vendors) es TypeScript sin dependencias.
@@ -37,17 +38,23 @@
 # el FINNHUB_TOKEN de este Action dio 401 más de diez días mientras la app mostraba precios frescos
 # con el token de Vercel.
 #
-# Caveats: el cron de GitHub puede retrasarse unos minutos y se PAUSA tras ~60 días sin actividad del
-# repo (un push lo reactiva, o corré "Run workflow"). El script se AUTOVERIFICA por tipo de activo:
+# Caveats: si el disparo desde Vercel falla (token vencido o sin permiso), la corrida del cron sale en
+# rojo en Vercel → Cron Jobs y el colector no corre. El script se AUTOVERIFICA por tipo de activo:
 # falla si un tipo entero quedó sin precios, o si el PRIMARIO de una cadena no resolvió nada y lo
 # tapó el respaldo. En los dos casos escribe primero lo que sí consiguió.
 
 name: market-data-refresh
 
 on:
-  schedule:
-    - cron: "17 * * * *" # cada hora en el minuto 17 (UTC): GitHub atrasa o descarta muchas corridas en :00
-  workflow_dispatch: {} # disparo manual para pruebas / verificación real
+  # SIN schedule: el cron de GitHub descartaba casi todas las corridas (1 por día o menos en
+  # diciembre de 2026). Lo dispara Vercel Cron cada hora en el minuto 17 vía la API
+  # (/api/market-data/dispatch, con GITHUB_DISPATCH_TOKEN). También se puede correr a mano.
+  workflow_dispatch: {}
+
+# Una corrida a la vez: si una se atrasa, la siguiente espera en vez de pisarla.
+concurrency:
+  group: market-data-refresh
+  cancel-in-progress: false
 
 permissions:
   contents: read

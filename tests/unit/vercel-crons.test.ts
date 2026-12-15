@@ -15,7 +15,12 @@ const crons: Cron[] = JSON.parse(
   readFileSync(path.join(process.cwd(), "vercel.json"), "utf8"),
 ).crons;
 
-const WORKFLOWS_MOVIDOS = ["email-ingest-poll", "price-alerts", "rhythm-daily-reminder"];
+const WORKFLOWS_MOVIDOS = [
+  "email-ingest-poll",
+  "price-alerts",
+  "rhythm-daily-reminder",
+  "market-data-refresh",
+];
 
 describe("vercel.json crons", () => {
   it("incluye los crons sub-diarios que antes corrían en GitHub Actions", () => {
@@ -26,6 +31,10 @@ describe("vercel.json crons", () => {
       path: "/api/investments/price-alerts?kinds=price",
       schedule: "*/15 * * * *",
     });
+  });
+
+  it("dispara el colector de mercado desde Vercel (GitHub ya no lo agenda)", () => {
+    expect(crons).toContainEqual({ path: "/api/market-data/dispatch", schedule: "17 * * * *" });
   });
 
   it("no repite el mismo path con el mismo schedule", () => {
