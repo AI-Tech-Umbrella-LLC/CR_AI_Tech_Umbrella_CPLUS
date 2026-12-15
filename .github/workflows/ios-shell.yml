@@ -1,0 +1,119 @@
+name: iOS shell
+
+# Compila el shell de Capacitor para el simulador de iOS en una Mac de GitHub, sin firma ni
+# secretos. Existe porque nadie del equipo tiene Mac: es lo que corre `pod install` y avisa
+# cuando el `Podfile.lock` commiteado ya no corresponde a las dependencias. No reemplaza la
+# prueba en un iPhone ni el build de la tienda, que siguen siendo manuales.
+on:
+  pull_request:
+    paths:
+      - "mobile-shell/**"
+      - "!mobile-shell/android/**"
+      - ".github/workflows/ios-shell.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mobile-shell/**"
+      - "!mobile-shell/android/**"
+      - ".github/workflows/ios-shell.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-shell-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-simulator:
+    name: iOS shell (simulador, sin firma)
+    # Capacitor 8 pide Xcode 26 (ver README, Notas de versión).
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile-shell
+    env:
+      # Sin esto CocoaPods revienta con «Unicode Normalization not appropriate for ASCII-8BIT».
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@v7
+
+      # Node 22: el CLI de Capacitor 8 lo exige.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: mobile-shell/package-lock.json
+
+      - name: Versiones
+        run: |
+          xcodebuild -version
+          pod --version
+
+      # postinstall corre patch-package: los parches de patches/ son parte del build nativo.
+      - run: npm ci
+
+      # `cap sync ios` copia www/ y la config, y corre `pod install` en ios/App.
+      - run: npx cap sync ios
+
+      # El Podfile.lock que dejó `pod install`, entero, para poder commitearlo sin una Mac.
+      - name: Podfile.lock resultante
+        id: lock
+        run: |
+          if git diff --quiet -- ios/App/Podfile.lock; then
+            echo "Podfile.lock al día."
+            echo "desactualizado=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::el Podfile.lock commiteado no corresponde a las dependencias; abajo va el que generó pod install"
+            git diff -- ios/App/Podfile.lock
+            echo "----- Podfile.lock generado (inicio) -----"
+            cat ios/App/Podfile.lock
+            echo "----- Podfile.lock generado (fin) -----"
+            echo "desactualizado=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: steps.lock.outputs.desactualizado == '1'
+        with:
+          name: Podfile.lock
+          path: mobile-shell/ios/App/Podfile.lock
+          retention-days: 14
+
+      # Solo los archivos que genera el sync y están en .gitignore pueden cambiar.
+      - name: Deriva de cap sync (fuera del Podfile.lock)
+        run: |
+          if ! git diff --exit-code -- ios/ ':(exclude)ios/App/Podfile.lock'; then
+            echo "::error::cap sync ios dejó cambios sin commitear en ios/"
+            exit 1
+          fi
+
+      - name: Compilar para el simulador
+        working-directory: mobile-shell/ios/App
+        run: |
+          rc=0
+          xcodebuild build \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            > xcodebuild.log 2>&1 || rc=$?
+          grep -E '(error:|\*\* BUILD)' xcodebuild.log | head -100 || true
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::xcodebuild terminó con $rc; últimas líneas:"
+            tail -80 xcodebuild.log
+          fi
+          exit "$rc"
+
+      # Al final, para que un lock viejo no esconda si compila o no.
+      - name: Podfile.lock al día
+        if: steps.lock.outputs.desactualizado == '1'
+        run: |
+          echo "::error::commiteá el Podfile.lock del paso «Podfile.lock resultante» (o del artefacto)"
+          exit 1
