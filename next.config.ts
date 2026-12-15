@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["recharts", "lucide-react", "@tabler/icons-react", "motion"],
   },
+  // exceljs se carga con require de Node en el servidor, sin pasar por Turbopack: su dependencia
+  // unzipper (>= 0.12.5, la versión sin el Zip Slip) tiene un require opcional de
+  // `@aws-sdk/client-s3` para abrir zips desde S3, que no usamos y que Turbopack no puede
+  // resolver al empaquetar. Externo, ese require solo correría si alguien llamara a Open.s3_v3.
+  serverExternalPackages: ["exceljs"],
   // typedRoutes se habilitará cuando el set de rutas se estabilice (las rutas de
   // navegación con anclas #seccion son strings dinámicos en F0).
   async headers() {
