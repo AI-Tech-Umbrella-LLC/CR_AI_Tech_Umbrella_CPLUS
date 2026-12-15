@@ -15,7 +15,14 @@ import { logger } from "@/lib/logger";
 
 type Env = ReturnType<typeof getServerEnv>;
 export type SendResult = { ok: boolean; skipped?: boolean; error?: string };
-export type SendParams = { to: string; subject: string; html: string; replyTo?: string };
+export type SendParams = {
+  to: string;
+  subject: string;
+  html: string;
+  replyTo?: string;
+  /** Cabeceras extra del mensaje (p. ej. List-Unsubscribe). */
+  headers?: Record<string, string>;
+};
 
 const TIMEOUT_MS = 10000;
 
@@ -95,6 +102,7 @@ async function sendViaSmtp(env: Env, params: SendParams): Promise<SendResult> {
       subject: params.subject,
       html: params.html,
       ...(params.replyTo ? { replyTo: params.replyTo } : {}),
+      ...(params.headers ? { headers: params.headers } : {}),
     });
     return { ok: true };
   } catch (err) {
@@ -121,6 +129,7 @@ async function sendViaResend(env: Env, params: SendParams): Promise<SendResult> 
         subject: params.subject,
         html: params.html,
         ...(params.replyTo ? { reply_to: params.replyTo } : {}),
+        ...(params.headers ? { headers: params.headers } : {}),
       }),
       signal: controller.signal,
     });

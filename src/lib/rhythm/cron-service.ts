@@ -162,6 +162,7 @@ async function enviarCorreoRitmo(args: {
   const { getServerEnv } = await import("@/lib/env");
   const { sendEmail, isEmailConfigured } = await import("@/lib/email/send");
   const { signUnsubscribeToken } = await import("@/lib/notifications/unsubscribe-token");
+  const { listUnsubscribeHeaders } = await import("@/lib/email/list-unsubscribe");
   const { escapeHtml } = await import("@/lib/security/escape-html");
 
   if (!isEmailConfigured()) return false;
@@ -185,7 +186,12 @@ async function enviarCorreoRitmo(args: {
     `recordatorios del mes. <a href="${unsubUrl}" style="color:#6b7280">Darme de baja</a>.</p>` +
     `</div>`;
 
-  const res = await sendEmail({ to: args.to, subject: args.subject, html });
+  const res = await sendEmail({
+    to: args.to,
+    subject: args.subject,
+    html,
+    headers: listUnsubscribeHeaders(unsubUrl),
+  });
   return res.ok;
 }
 
