@@ -52,13 +52,13 @@ PODS:
   - PromisesObjC (2.4.1)
   - PromisesSwift (2.4.1):
     - PromisesObjC (= 2.4.1)
-  - PurchasesHybridCommon (17.25.0):
-    - RevenueCat (= 5.51.1)
+  - PurchasesHybridCommon (20.14.0):
+    - RevenueCat (= 5.103.2)
   - RecaptchaInterop (101.0.0)
-  - RevenueCat (5.51.1)
-  - RevenuecatPurchasesCapacitor (11.3.2):
+  - RevenueCat (5.103.2)
+  - RevenuecatPurchasesCapacitor (14.2.0):
     - Capacitor
-    - PurchasesHybridCommon (= 17.25.0)
+    - PurchasesHybridCommon (= 20.14.0)
 
 DEPENDENCIES:
   - "AparajitaCapacitorBiometricAuth (from `../../node_modules/@aparajita/capacitor-biometric-auth`)"
@@ -128,10 +128,10 @@ SPEC CHECKSUMS:
   GTMSessionFetcher: 5aea5ba6bd522a239e236100971f10cb71b96ab6
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   PromisesSwift: 217dea0fd5d2ad65222a109c48698add13cc1c5b
-  PurchasesHybridCommon: 6a79a873ab52f777bfa36e9516f3fcd84d3b3428
+  PurchasesHybridCommon: fe2f1d51ee7c1d3ec1d81e0cd8543f6606fd13d1
   RecaptchaInterop: 11e0b637842dfb48308d242afc3f448062325aba
-  RevenueCat: eab035bbab271faccfef5c36eaff2a1ffef14dc0
-  RevenuecatPurchasesCapacitor: fa376932f9967c7ab4b5eac477e824d90393b91a
+  RevenueCat: 6c1a2275cb24de3701c8d038fa2d3026b93f7c52
+  RevenuecatPurchasesCapacitor: 0f91defcfd1fcb904117fc8d245f6f03bc237aea
 
 PODFILE CHECKSUM: 90977c92d4ebc82770c55b6e0943ba279afd94ab
 

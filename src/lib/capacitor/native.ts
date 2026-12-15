@@ -80,7 +80,8 @@ type SplashScreenPlugin = {
 };
 
 /**
- * Subconjunto de @revenuecat/purchases-capacitor 11.3.2 (compras dentro de la app). Las firmas
+ * Subconjunto de @revenuecat/purchases-capacitor (compras dentro de la app), común a la 11.3.2
+ * del build 1 de las tiendas y a la 14.2.0 del build 2: las firmas no cambiaron. Las firmas
  * salen de su `definitions.d.ts`; solo están los campos que leemos. El plugin no trae
  * `showManageSubscriptions`: para gestionar se usa `customerInfo.managementURL`.
  */
@@ -103,7 +104,7 @@ export type PurchasesStoreProduct = {
   readonly defaultOption: SubscriptionOption | null;
 };
 
-/** `PurchasesIntroPrice` de purchases-typescript-internal-esm 17.25.0 (offerings.d.ts). */
+/** `PurchasesIntroPrice` de purchases-typescript-internal-esm 17.25.0 y 20.14.0 (offerings.d.ts). */
 export type PurchasesIntroPrice = {
   /** Precio en la moneda local. */
   readonly price: number;
@@ -119,7 +120,7 @@ export type PurchasesIntroPrice = {
   readonly periodNumberOfUnits: number;
 };
 
-/** `Period` de purchases-typescript-internal-esm 17.25.0. */
+/** `Period` de purchases-typescript-internal-esm 17.25.0 y 20.14.0. */
 export type PurchasesPeriod = {
   readonly unit: "DAY" | "WEEK" | "MONTH" | "YEAR" | "UNKNOWN";
   readonly value: number;
@@ -127,14 +128,14 @@ export type PurchasesPeriod = {
   readonly iso8601: string;
 };
 
-/** `PricingPhase` de purchases-typescript-internal-esm 17.25.0 (sin los campos que no leemos). */
+/** `PricingPhase` de purchases-typescript-internal-esm 17.25.0 y 20.14.0 (sin los campos que no leemos). */
 export type PricingPhase = {
   readonly billingPeriod: PurchasesPeriod;
   /** Cuántas veces se repite la fase; null si es infinita. */
   readonly billingCycleCount: number | null;
 };
 
-/** `SubscriptionOption` de Google Play (purchases-typescript-internal-esm 17.25.0), lo que leemos. */
+/** `SubscriptionOption` de Google Play (purchases-typescript-internal-esm 17.25.0 y 20.14.0), lo que leemos. */
 export type SubscriptionOption = {
   readonly id: string;
   /** La fase gratis de la opción, si la tiene. */
@@ -142,7 +143,7 @@ export type SubscriptionOption = {
 };
 
 /**
- * `INTRO_ELIGIBILITY_STATUS` de purchases-typescript-internal-esm 17.25.0. Android siempre
+ * `INTRO_ELIGIBILITY_STATUS` de purchases-typescript-internal-esm 17.25.0 y 20.14.0. Android siempre
  * contesta 0 (desconocido).
  */
 export const INTRO_ELIGIBILITY_STATUS = {
@@ -155,7 +156,7 @@ export const INTRO_ELIGIBILITY_STATUS = {
 export type IntroEligibilityStatus =
   (typeof INTRO_ELIGIBILITY_STATUS)[keyof typeof INTRO_ELIGIBILITY_STATUS];
 
-/** `IntroEligibility` de purchases-typescript-internal-esm 17.25.0. */
+/** `IntroEligibility` de purchases-typescript-internal-esm 17.25.0 y 20.14.0. */
 export type IntroEligibility = {
   readonly status: IntroEligibilityStatus;
   readonly description: string;
