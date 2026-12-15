@@ -1,5 +1,8 @@
 /**
  * GET /api/notifications/unsubscribe?token=… — baja pública de un canal por enlace.
+ * POST (mismo token por query) — baja de un clic RFC 8058: Gmail/Yahoo la llaman
+ * server-to-server (sin sesión, cookies ni Origin) con el cuerpo
+ * `List-Unsubscribe=One-Click`. Responde texto plano.
  * Stateless: el token HMAC codifica {userId, channel}. Verifica firma y SOLO apaga
  * esa clave para ese userId (service-role). Sin sesión, sin PII en la URL. Token
  * inválido/manipulado → rechazo limpio. Si falta UNSUBSCRIBE_SECRET, degrada con
@@ -33,18 +36,28 @@ h1{font-size:18px;margin:0 0 10px}p{font-size:14px;line-height:1.55;color:#aab1b
   });
 }
 
-export async function GET(req: Request): Promise<Response> {
+function text(body: string, status: number): Response {
+  return new Response(body, {
+    status,
+    headers: { "content-type": "text/plain; charset=utf-8" },
+  });
+}
+
+type Baja =
+  | { kind: "sin-secret" }
+  | { kind: "token-invalido" }
+  | { kind: "ok"; channel: NotificationChannel }
+  | { kind: "error" };
+
+/** Verifica el token del query y apaga SOLO ese canal para ese userId. Compartido por GET y POST. */
+async function procesarBaja(req: Request): Promise<Baja> {
   const secret = getServerEnv().UNSUBSCRIBE_SECRET;
-  if (!secret) {
-    // Degradación controlada: no se puede verificar sin secret.
-    return page("No disponible", "La baja por enlace no está disponible ahora mismo.", 503);
-  }
+  // Degradación controlada: no se puede verificar sin secret.
+  if (!secret) return { kind: "sin-secret" };
 
   const token = new URL(req.url).searchParams.get("token") ?? "";
   const payload = verifyUnsubscribeToken(token, secret);
-  if (!payload) {
-    return page("Enlace inválido", "Este enlace de baja no es válido o expiró.", 400);
-  }
+  if (!payload) return { kind: "token-invalido" };
 
   try {
     const { createServiceRoleClient } = await import("@/lib/supabase/service-role");
@@ -54,13 +67,48 @@ export async function GET(req: Request): Promise<Response> {
       db,
       userId: payload.userId,
     });
-    return page(
-      "Listo, te diste de baja",
-      `Ya no recibirás ${CHANNEL_LABEL[payload.channel]}. Puedes reactivarlos cuando quieras desde Configuración.`,
-      200,
-    );
+    return { kind: "ok", channel: payload.channel };
   } catch (err) {
     logger.error("unsubscribe fallido", { message: err instanceof Error ? err.message : "?" });
-    return page("Algo salió mal", "No pudimos procesar tu baja. Intenta más tarde.", 500);
+    return { kind: "error" };
+  }
+}
+
+export async function GET(req: Request): Promise<Response> {
+  const r = await procesarBaja(req);
+  switch (r.kind) {
+    case "sin-secret":
+      return page("No disponible", "La baja por enlace no está disponible ahora mismo.", 503);
+    case "token-invalido":
+      return page("Enlace inválido", "Este enlace de baja no es válido o expiró.", 400);
+    case "ok":
+      return page(
+        "Listo, te diste de baja",
+        `Ya no recibirás ${CHANNEL_LABEL[r.channel]}. Puedes reactivarlos cuando quieras desde Configuración.`,
+        200,
+      );
+    case "error":
+      return page("Algo salió mal", "No pudimos procesar tu baja. Intenta más tarde.", 500);
+  }
+}
+
+/** Baja de un clic (RFC 8058). El cuerpo debe traer `List-Unsubscribe=One-Click`. */
+export async function POST(req: Request): Promise<Response> {
+  if (!getServerEnv().UNSUBSCRIBE_SECRET) return text("Baja no disponible.", 503);
+  // Funciona con form-urlencoded (Gmail) y con multipart: basta con que el par esté en el cuerpo.
+  const body = await req.text().catch(() => "");
+  if (!body.includes("List-Unsubscribe=One-Click")) {
+    return text("Solicitud de baja inválida.", 400);
+  }
+  const r = await procesarBaja(req);
+  switch (r.kind) {
+    case "sin-secret":
+      return text("Baja no disponible.", 503);
+    case "token-invalido":
+      return text("Token de baja inválido.", 400);
+    case "ok":
+      return text("Baja procesada.", 200);
+    case "error":
+      return text("No se pudo procesar la baja.", 500);
   }
 }
