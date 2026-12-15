@@ -1,42 +1,42 @@
 {
-  "pr": 1050,
-  "corrida": 48216914505,
+  "pr": 1074,
+  "corrida": 49396254291,
   "capturas": [
     {
-      "ruta": "/empezar",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "7077acd25dd9648e60c10cb25a2978333efc0f871d71b5d4db839b180a9d26cd"
-    },
-    {
-      "ruta": "/empezar",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "7077acd25dd9648e60c10cb25a2978333efc0f871d71b5d4db839b180a9d26cd"
-    },
-    {
-      "ruta": "/empezar",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "00c15b5f2365d1eb859ca3abb1647e9459f585f54cd61a5712c9d58d668fbec8"
-    },
-    {
-      "ruta": "/empezar",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "00c15b5f2365d1eb859ca3abb1647e9459f585f54cd61a5712c9d58d668fbec8"
-    },
-    {
-      "ruta": "/empezar",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "239b219adbf52319520c367b1d9f25086565f25137d1af3bedd45de73c5301f8"
-    },
-    {
-      "ruta": "/empezar",
+      "ruta": "/gastos",
       "tema": "light",
       "ancho": 1280,
-      "sha256_despues": "239b219adbf52319520c367b1d9f25086565f25137d1af3bedd45de73c5301f8"
+      "sha256_despues": "6ef82b21457b990d2f8cffe5e16dd0bbd3604239ddaf60f454568c63e40878ff"
+    },
+    {
+      "ruta": "/gastos",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "9dc87f36a321d60e2c89386cd1d4ace8656dd9f1836c8c71f53a3a09605f07c2"
+    },
+    {
+      "ruta": "/gastos",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "6be7fd83329e61b9cfbb7eae80e84a05ea17869338d682cd164c88546054f3a9"
+    },
+    {
+      "ruta": "/gastos",
+      "tema": "dark",
+      "ancho": 1280,
+      "sha256_despues": "a4a30eeae2686ea53e0ee6c5fb157bdd052e6c5c030b1686c7583699103ed9bd"
+    },
+    {
+      "ruta": "/gastos",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "a545c312095477910f8bc5583911d5018591c4eb5043e05bdca451b1b9d2ea00"
+    },
+    {
+      "ruta": "/gastos",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "f3284b2efb6cddab4d8b091a7c374240106dacfd19a2a76de4b708e7663d6514"
     }
   ]
 }
