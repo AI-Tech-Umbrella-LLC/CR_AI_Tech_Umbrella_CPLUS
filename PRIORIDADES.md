@@ -16,6 +16,9 @@
   publica. Desde el 15-dic los PR se mezclan con **rebase** y las ramas se actualizan a nombre de Claude, no con el botón
   de GitHub. Producción desplegó bien #1083 y #1081 así.
 - **PR abiertos:** ninguno. #1084 devolvió el override de css-select 7 que #1081 quitó (alerta media de `css-what`).
+- **Interfaz nueva de `/m` en producción:** la app de la tienda abre `/m` de producción, así que la interfaz que ve quien
+  la descarga la decide el build de Vercel. Desde el 15-dic el build de producción enciende `NEXT_PUBLIC_M_SHELL_V2`
+  solo, salvo que Vercel la fije (un `0` la apaga). La web de escritorio (`NEXT_PUBLIC_WEB_V2`) sigue apagada.
 - **Pendiente fuera del código:** entorno `app-store` con sus 4 secretos, acuerdos, impuestos y banca en App Store Connect,
   prueba en un iPhone real con compra y reembolso, AAB del build 2 (David), plantillas de #1060 en el Supabase de producción
   y borrar las claves legadas de Supabase y Gemini.
@@ -77,3 +80,5 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   CocoaPods en la Mac de GitHub); cerrado #1053. Memo decidió no pasar a Vercel Pro: se mezcla con rebase para que los
   commits salgan a nombre de Claude y se desplieguen (producción en verde con #1083 y #1081). Al rehacer #1081 se perdió
   el override de css-select 7; lo devolvió #1084. Sigue: entorno `app-store` y App Store Connect, AAB de David.
+- 15-dic-2026 · La app descargada mostraba la interfaz vieja: la bandera del shell móvil v2 seguía apagada en
+  producción. Memo eligió encenderla desde el código (decisión 21). Sigue: abrir la app y revisar las 22 pantallas.

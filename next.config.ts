@@ -2,6 +2,14 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 import { buildSecurityHeaders } from "./src/lib/security/headers";
 import { CABECERA_BANDERAS, cabeceraBanderas } from "./src/lib/qa/banderas";
+import { banderasDeProduccion } from "./src/lib/banderas-de-produccion";
+
+// La interfaz nueva de /m encendida en el build de producción de Vercel (ver
+// `src/lib/banderas-de-produccion.ts`). Se aplica al entorno ANTES de todo lo demás: así la
+// inlinea el compilador y la cabecera de banderas de más abajo dice la verdad. `env` la repite
+// para que llegue al bundle aunque el compilador hubiera leído el entorno antes.
+const encendidas = banderasDeProduccion(process.env);
+Object.assign(process.env, encendidas);
 
 /**
  * CARTERA+ — configuración Next.js
@@ -9,6 +17,7 @@ import { CABECERA_BANDERAS, cabeceraBanderas } from "./src/lib/qa/banderas";
  */
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  env: encendidas,
   poweredByHeader: false,
   // Tree-shaking dirigido de librerías con muchos exports: importa solo lo usado
   // en vez del barrel completo (mejora el tamaño de bundle y el cold start).
