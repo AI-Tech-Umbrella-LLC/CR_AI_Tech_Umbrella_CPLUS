@@ -34,6 +34,11 @@ import { testEmailAction, type EmailTestResult } from "@/modules/account/api/act
 import { updatePasswordAction } from "@/lib/auth/actions";
 import { IngestAddressCard } from "@/modules/account/components/ingest-address-card";
 import { IngestNotices } from "@/modules/account/components/ingest-notices";
+import {
+  WalletShortcutCard,
+  useWalletVisible,
+} from "@/modules/account/components/wallet-shortcut-card";
+import type { WalletSettingsView } from "@/modules/account/services/wallet-service";
 import type { IngestNoticesView } from "@/modules/account/services/ingest-notices-service";
 import type { NotificationChannel, NotificationPrefs } from "@/lib/notifications/preferences";
 
@@ -82,6 +87,8 @@ export function ConfiguracionManager({
   notifications,
   ingestAddress,
   ingestNotices,
+  wallet,
+  walletShortcutUrl,
   household,
   emailConfigured,
 }: {
@@ -90,12 +97,15 @@ export function ConfiguracionManager({
   notifications: NotificationPrefs;
   ingestAddress: string | null;
   ingestNotices: IngestNoticesView;
+  wallet: WalletSettingsView | null;
+  walletShortcutUrl: string | null;
   household: HouseholdMembersView | null;
   emailConfigured: boolean;
 }) {
   const [sheet, setSheet] = useState<SheetId>(null);
   const { mode: themeMode, setMode: setThemeMode } = useThemeMode();
   const [danger, setDanger] = useState<0 | 1 | 2>(0);
+  const walletVisible = useWalletVisible();
 
   return (
     <>
@@ -208,6 +218,16 @@ export function ConfiguracionManager({
           </p>
         )}
       </MContentCard>
+
+      {/* Pagos con Apple Wallet (atajo de iOS). La tarjeta se oculta sola en Android. */}
+      {wallet && walletVisible ? (
+        <>
+          <MSectionHeader title="Pagos con Apple Wallet" />
+          <MContentCard style={{ marginBottom: 14 }}>
+            <WalletShortcutCard initial={wallet} shortcutUrl={walletShortcutUrl} />
+          </MContentCard>
+        </>
+      ) : null}
 
       {/* Seguridad — contraseña (fila del kit) + probar correo (.srow con botón y resultado) +
           candado biométrico (su propia tarjeta, solo en la app nativa). */}

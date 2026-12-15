@@ -63,6 +63,11 @@ export function leerMontoPropuesta(amount: string): number | undefined {
   return parseMonto(amount);
 }
 
+/** Pago de Apple Wallet con sobre elegido: se ofrece crear la regla del comercio. */
+function ofreceRecordar(p: PendingProposalView, categoryId: string | null | undefined): boolean {
+  return p.sourceKind === "apple_wallet" && Boolean(categoryId) && Boolean(p.merchant);
+}
+
 /** Solo lo que cambió respecto a la propuesta viaja como override. */
 function diffOverrides(p: PendingProposalView, d: Draft, categoryId: string): ProposalOverrides {
   const ov: ProposalOverrides = {};
@@ -101,6 +106,8 @@ export function PorRevisarCard({
   const [ignorarDup, setIgnorarDup] = useState<Set<string>>(() => new Set());
   // Sobre elegido por fila (sin desplegar la edición) y borrador de edición abierto.
   const [sobre, setSobre] = useState<Record<string, string>>({});
+  // «Recordar este comercio» (pagos de Apple Wallet): marcado salvo que lo desmarquen.
+  const [olvidar, setOlvidar] = useState<Set<string>>(() => new Set());
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
 
@@ -172,6 +179,7 @@ export function PorRevisarCard({
   const confirmar = (p: PendingProposalView) => {
     const d = editing === p.id && draft ? draft : draftFrom(p);
     const ov = diffOverrides(p, d, sobre[p.id] ?? "");
+    if (ofreceRecordar(p, ov.categoryId) && !olvidar.has(p.id)) ov.recordarComercio = true;
     const hayCambios = Object.keys(ov).length > 0;
     run(
       p.id,
@@ -430,6 +438,27 @@ export function PorRevisarCard({
                         </option>
                       ))}
                     </select>
+                  ) : null}
+                  {ofreceRecordar(p, sobre[p.id]) ? (
+                    <label
+                      className="muted"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11 }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={!olvidar.has(p.id)}
+                        disabled={rowBusy}
+                        onChange={(e) =>
+                          setOlvidar((prev) => {
+                            const next = new Set(prev);
+                            if (e.target.checked) next.delete(p.id);
+                            else next.add(p.id);
+                            return next;
+                          })
+                        }
+                      />
+                      Recordar este comercio
+                    </label>
                   ) : null}
                   <button
                     type="button"

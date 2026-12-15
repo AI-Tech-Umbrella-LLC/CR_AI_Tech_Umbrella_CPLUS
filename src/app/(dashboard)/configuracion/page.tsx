@@ -21,6 +21,11 @@ import { EmailTester } from "@/modules/account/components/email-tester";
 import { IngestAddressCard } from "@/modules/account/components/ingest-address-card";
 import { getOrCreateIngestAddress } from "@/modules/account/services/ingest-address-service";
 import { IngestNotices } from "@/modules/account/components/ingest-notices";
+import { WalletShortcutCard } from "@/modules/account/components/wallet-shortcut-card";
+import {
+  getWalletSettings,
+  type WalletSettingsView,
+} from "@/modules/account/services/wallet-service";
 import {
   listMyIngestNotices,
   EMPTY_NOTICES,
@@ -90,6 +95,12 @@ export default async function Page() {
     } catch {
       ingestNotices = EMPTY_NOTICES;
     }
+  }
+
+  // Pagos con Apple Wallet: null si la migración no está aplicada o algo falla.
+  let wallet: WalletSettingsView | null = null;
+  if (isSupabaseConfigured()) {
+    wallet = await getWalletSettings().catch(() => null);
   }
 
   // Miembros del hogar. Best-effort: si falla, no se muestra la sección.
@@ -256,6 +267,15 @@ export default async function Page() {
         {ingestAddress ? <IngestAddressCard address={ingestAddress} /> : null}
         <IngestNotices view={ingestNotices} />
       </SetRow>
+
+      {wallet ? (
+        <SetRow title="Pagos con Apple Wallet" desc="Desde tu iPhone, con un atajo.">
+          <WalletShortcutCard
+            initial={wallet}
+            shortcutUrl={process.env.NEXT_PUBLIC_WALLET_SHORTCUT_URL || null}
+          />
+        </SetRow>
+      ) : null}
 
       <SetRow
         title="Notificaciones"
