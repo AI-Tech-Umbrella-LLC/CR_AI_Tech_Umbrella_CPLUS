@@ -93,6 +93,63 @@ export interface PagoWallet {
   rawText: string;
 }
 
+/** Transacción del hogar tal como la lee la ruta para conciliar. */
+export interface TxnParaConciliar {
+  id: string;
+  amount: number | string;
+  currency: string;
+  occurred_on: string;
+  merchant_or_source: string | null;
+  description: string | null;
+  origin: string | null;
+}
+
+/** Propuesta pendiente del hogar tal como la lee la ruta para conciliar. */
+export interface PropuestaParaConciliar {
+  id: string;
+  amount: number | string;
+  currency: string;
+  occurred_on: string;
+  merchant: string | null;
+  source_kind: string | null;
+}
+
+/**
+ * Lo que el dedup ±1 día compara: gastos que entraron por OTRA puerta (correo del
+ * banco, recibo, a mano). Lo que vino de Wallet se excluye: dos compras iguales el
+ * mismo día (dos cafés de ₡2.500) son dos pagos, no uno. El reintento del MISMO
+ * pago lo cubre `external_ref` (minuto). Puro.
+ */
+export function movimientosComparables(
+  txns: TxnParaConciliar[],
+  props: PropuestaParaConciliar[],
+): Movimiento[] {
+  const out: Movimiento[] = [];
+  for (const t of txns) {
+    if (t.origin === WALLET_SOURCE_KIND) continue;
+    out.push({
+      id: t.id,
+      kind: "gasto",
+      amount: Number(t.amount),
+      currency: t.currency,
+      occurredOn: t.occurred_on,
+      merchant: t.merchant_or_source ?? t.description ?? null,
+    });
+  }
+  for (const p of props) {
+    if (p.source_kind === WALLET_SOURCE_KIND) continue;
+    out.push({
+      id: p.id,
+      kind: "gasto",
+      amount: Number(p.amount),
+      currency: p.currency,
+      occurredOn: p.occurred_on,
+      merchant: p.merchant ?? null,
+    });
+  }
+  return out;
+}
+
 /** Puertos que la ruta implementa con service-role. */
 export interface WalletDeps {
   /** Token NO revocado por su sha256, o null. */
@@ -106,7 +163,8 @@ export interface WalletDeps {
   ajustes(userId: string): Promise<WalletAjustes | null>;
   /** Hay ya una transacción o propuesta del hogar con esta referencia (reintento del atajo). */
   existeReferencia(userId: string, externalRef: string): Promise<boolean>;
-  /** Gastos del hogar (transacciones + propuestas pendientes) entre dos fechas. */
+  /** Gastos del hogar (transacciones + propuestas pendientes) entre dos fechas que NO
+   *  vinieron de Wallet (ver `movimientosComparables`). */
   movimientosDelHogar(userId: string, desde: string, hasta: string): Promise<Movimiento[]>;
   /** Regla de comercio con sobre, o null. */
   reglaPara(userId: string, merchant: string): Promise<WalletRegla | null>;
