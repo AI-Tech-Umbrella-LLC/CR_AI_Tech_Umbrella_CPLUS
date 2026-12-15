@@ -96,6 +96,10 @@ const serverSchema = z.object({
   APPLE_SIWA_KEY_ID: optionalStr,
   APPLE_SIWA_PRIVATE_KEY: optionalStr,
   CRON_SECRET: optionalStr,
+  // Fine-grained PAT con «Actions: write» sobre el repo: /api/market-data/dispatch lo usa para
+  // pedirle a GitHub una corrida del colector de mercado (workflow_dispatch). Sin él, el cron
+  // responde 503 y el colector no corre.
+  GITHUB_DISPATCH_TOKEN: optionalStr,
   // Firma HMAC de los tokens de baja de correo (ruta pública). Si falta, la baja
   // por enlace se degrada con un error controlado (no crashea).
   UNSUBSCRIBE_SECRET: optionalStr,
