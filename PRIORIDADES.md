@@ -5,17 +5,20 @@
 > Los entregables están en orden; los marcados _(propuesta)_ esperan confirmación de Memo.
 > La guía técnica (arquitectura, comandos, reglas de marca) está en `CLAUDE.md`; este archivo no la repite.
 
-## Estado (12-dic-2026)
+## Estado (14-dic-2026, noche)
 
-- Repositorio transferido a la organización **AI-Tech-Umbrella-LLC** el 9-dic (#1055).
-- `main` al 11-dic: app web (Next.js 15 + Supabase + Gemini) y app móvil (Capacitor) con planes alineados a
-  las tiendas, crons sub-diarios en Vercel Pro, y la cadena de precios cripto con respaldo
-  (CoinGecko → Binance → Coinbase) más el diagnóstico de proveedores desde Vercel.
-- **Ramas sin borrar:** 19 ramas de trabajo (la mayoría del 3 al 10 de dic.: contraseña filtrada, correos de Supabase con
-  la marca, consultas al mes en planes, aceptación de términos en el login nativo, dependencias de seguridad,
-  EXECUTE a anon en funciones SECURITY DEFINER, planes anuales en la web, plan en el servidor, Home v2,
-  pantallas de Ingresos y Gastos, `vista/m-shell-v2`) y 15 de Dependabot. Varias ya están mezcladas
-  por squash; hay que verificarlo PR por PR.
+- Repositorio en la organización **AI-Tech-Umbrella-LLC** desde el 9-dic (#1055). Apple aprobó la app iOS el 14-dic.
+- Mezclados el 14-dic: seguridad (#1056 sin EXECUTE a anon, #1062 contraseña filtrada, #1047 plan validado en el servidor,
+  #1057 npm audit), correos de Supabase con la marca (#1060), planes y web (#1059, #973 período mensual/anual),
+  arreglos de la prueba en iPhone (#1058), alertas de precio cada 15 min (#1071) y documentación de la publishable key (#1070).
+- Dependencias: menores agrupadas (#1068), @capacitor/assets 4 (#1069), axe 4.14 con las etiquetas corregidas (#1073),
+  recharts 3.11 (#1074), Playwright 1.66 / Chromium 160 (#1075) y Capacitor 8.7.1 (#1076, cierra las alertas de tar).
+- iOS sin Mac propia: el job «iOS shell» (#1078) corre `pod install` y compila el shell para el simulador en una Mac de GitHub.
+  La prueba en un iPhone real sigue siendo manual (Xcode o TestFlight).
+- **PR abiertos:** #1077 (baja de un clic en correos, de David), #1053 RevenueCat 15 y #1052 Capacitor Android 9 (Dependabot, mayores).
+- **Alertas de Dependabot abiertas:** 7 (1 alta: `unzipper`; 6 medias: `glob`, `minimatch`, `uuid`, `css-what`).
+- **Pendiente fuera del código:** plantillas de #1060 en el Supabase de producción, borrar las claves legadas de Supabase y Gemini,
+  Vercel Pro, y lo de App Store Connect (acuerdos, impuestos y banca).
 
 ## Próximos entregables (en orden)
 
@@ -63,3 +66,8 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   hace reprobar el diff visual. Subir el navegador va en su propio PR, con las capturas aprobadas de nuevo.
   `recharts` se queda en 3.10: la 3.11 dibuja distinto el histórico de `/gastos` (6 capturas). Va en su propio PR.
   Sigue: revisar las mayores una por una. Bloqueo: Vercel no publica commits del usuario con rol Viewer.
+- 14-dic-2026 (noche) · Mezclados en orden #1072, #1070, #1060, #1073, #1074, #973, #1076 y #1075, cada uno con CI en verde.
+  El diff visual se aprobó en `qa/visual-aprobado.json` para /empezar (#973) y para las 43 capturas que cambian con Chromium 160 (#1075).
+  E2E se colgó dos veces en la descarga del Supabase CLI (#1074 y #1075); un reintento lo resolvió.
+  #1078: job de iOS en una Mac de GitHub, con el `Podfile.lock` regenerado para Capacitor 8.7.1.
+  Sigue: #1077, las mayores #1052 y #1053, y la alerta alta de `unzipper`. Bloqueo: Vercel no publica commits del usuario con rol Viewer.
