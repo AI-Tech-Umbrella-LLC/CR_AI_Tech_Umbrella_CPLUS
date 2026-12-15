@@ -8,7 +8,7 @@ casi nunca le pegan a un proveedor en vivo.
 
 | camino | dónde corre | cuándo | lee las llaves de |
 |---|---|---|---|
-| **Colector** — `scripts/market-data-collect.ts` | GitHub Actions | cada hora (minuto 17) | secrets y variables del Action |
+| **Colector** — `scripts/market-data-collect.ts` | GitHub Actions, disparado por Vercel Cron | cada hora (minuto 17) | secrets y variables del Action |
 | **En vivo** — `src/lib/market-data/providers.ts` | Vercel | cuando el store no tiene el dato fresco | env de Vercel |
 
 Los dos hablan con los proveedores a través de la misma capa, `src/lib/market-data/vendors/`. Ahí
@@ -17,6 +17,14 @@ hay **una** implementación de cada proveedor, detrás de un contrato único (`g
 
 El colector corre en GitHub y no en Vercel porque desde Vercel CoinGecko no respondía (timeouts
 hasta para BTC, y el store terminaba en $0).
+
+**Quién lo dispara.** Hasta diciembre de 2026 lo agendaba el `schedule` del propio workflow, y
+GitHub descartaba casi todas las corridas (una por día o menos, con el cron cada hora). Ahora el
+reloj lo pone Vercel Cron: `/api/market-data/dispatch` (minuto 17) pide un `workflow_dispatch` a la
+API de GitHub, que sí corre siempre. Necesita en Vercel `GITHUB_DISPATCH_TOKEN`: un fine-grained
+PAT de la cuenta `support@`, solo para este repo, con **Actions: Read and write**. Si falta, vence
+o no tiene permiso, el cron responde 503/502 y se ve en rojo en Vercel → Cron Jobs. Rotarlo antes
+de que venza.
 
 ## Las llaves viven en DOS lugares
 
