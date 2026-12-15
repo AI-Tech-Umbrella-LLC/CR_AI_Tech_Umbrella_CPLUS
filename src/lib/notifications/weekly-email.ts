@@ -9,6 +9,7 @@ import "server-only";
 import { getServerEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { sendEmail } from "@/lib/email/send";
+import { listUnsubscribeHeaders } from "@/lib/email/list-unsubscribe";
 import { getNotificationPrefs } from "@/lib/notifications/preferences";
 import { signUnsubscribeToken } from "@/lib/notifications/unsubscribe-token";
 import { runForUsersBestEffort } from "@/lib/insights/insights-service";
@@ -57,7 +58,12 @@ export async function sendWeeklyDigestForUser(userId: string, ctx?: AuthContext)
   const token = signUnsubscribeToken(userId, "email", cfg.secret);
   const unsubUrl = `${cfg.baseUrl}/api/notifications/unsubscribe?token=${token}`;
 
-  await sendEmail({ to, subject: digest.subject, html: digest.html + unsubscribeFooter(unsubUrl) });
+  await sendEmail({
+    to,
+    subject: digest.subject,
+    html: digest.html + unsubscribeFooter(unsubUrl),
+    headers: listUnsubscribeHeaders(unsubUrl),
+  });
 }
 
 /** Envía el digest semanal a TODOS los usuarios (Vercel Cron). Best-effort. */

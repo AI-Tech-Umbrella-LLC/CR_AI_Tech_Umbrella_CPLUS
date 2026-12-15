@@ -160,10 +160,13 @@ async function notifyTriggered(
       const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
       const secret = process.env.UNSUBSCRIBE_SECRET;
       let footer = "";
+      let headers: Record<string, string> | undefined;
       if (baseUrl && secret) {
         const { signUnsubscribeToken } = await import("@/lib/notifications/unsubscribe-token");
         const token = signUnsubscribeToken(alert.userId, "email", secret);
         const url = `${baseUrl}/api/notifications/unsubscribe?token=${token}`;
+        const { listUnsubscribeHeaders } = await import("@/lib/email/list-unsubscribe");
+        headers = listUnsubscribeHeaders(url);
         footer = `<p style="color:#888;font-size:12px;margin-top:16px">¿No querés estos correos? <a href="${url}">Darte de baja de las alertas por correo</a>.</p>`;
       }
       const html =
@@ -173,7 +176,7 @@ async function notifyTriggered(
         `Se revisa periódicamente, no en tiempo real.</p>` +
         `<p style="color:#888;font-size:12px">CARTERA+ · alerta de inversión automática</p>` +
         footer;
-      await sendEmail({ to, subject: title, html });
+      await sendEmail({ to, subject: title, html, ...(headers ? { headers } : {}) });
     } catch (err) {
       logger.error("investment-alert: email falló", {
         message: err instanceof Error ? err.message : "?",
