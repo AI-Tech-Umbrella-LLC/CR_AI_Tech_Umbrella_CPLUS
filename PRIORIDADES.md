@@ -5,20 +5,20 @@
 > Los entregables están en orden; los marcados _(propuesta)_ esperan confirmación de Memo.
 > La guía técnica (arquitectura, comandos, reglas de marca) está en `CLAUDE.md`; este archivo no la repite.
 
-## Estado (14-dic-2026, noche)
+## Estado (15-dic-2026)
 
 - Repositorio en la organización **AI-Tech-Umbrella-LLC** desde el 9-dic (#1055). Apple aprobó la app iOS el 14-dic.
-- Mezclados el 14-dic: seguridad (#1056 sin EXECUTE a anon, #1062 contraseña filtrada, #1047 plan validado en el servidor,
-  #1057 npm audit), correos de Supabase con la marca (#1060), planes y web (#1059, #973 período mensual/anual),
-  arreglos de la prueba en iPhone (#1058), alertas de precio cada 15 min (#1071) y documentación de la publishable key (#1070).
-- Dependencias: menores agrupadas (#1068), @capacitor/assets 4 (#1069), axe 4.14 con las etiquetas corregidas (#1073),
-  recharts 3.11 (#1074), Playwright 1.66 / Chromium 160 (#1075) y Capacitor 8.7.1 (#1076, cierra las alertas de tar).
-- iOS sin Mac propia: el job «iOS shell» (#1078) corre `pod install` y compila el shell para el simulador en una Mac de GitHub.
-  La prueba en un iPhone real sigue siendo manual (Xcode o TestFlight).
-- **PR abiertos:** #1077 (baja de un clic en correos, de David), #1053 RevenueCat 15 y #1052 Capacitor Android 9 (Dependabot, mayores).
-- **Alertas de Dependabot abiertas:** 7 (1 alta: `unzipper`; 6 medias: `glob`, `minimatch`, `uuid`, `css-what`).
-- **Pendiente fuera del código:** plantillas de #1060 en el Supabase de producción, borrar las claves legadas de Supabase y Gemini,
-  Vercel Pro, y lo de App Store Connect (acuerdos, impuestos y banca).
+- Build 2 de las tiendas en `main`: números de versión (#1082), RevenueCat 14.2.0 en el shell (#1081; la 15.x exige
+  Swift Package Manager en iOS) y job manual de TestFlight (#1083). Cerrados #1052 y #1053 (Dependabot, mayores).
+- iOS sin Mac propia: el job «iOS shell» (#1078) compila el shell para el simulador en una Mac de GitHub, y
+  «iOS TestFlight» (#1083) archiva, firma y sube el build cuando el entorno `app-store` tenga sus 4 secretos.
+- **Despliegues en Vercel:** la cuenta support es la dueña del equipo; un commit con autor memogrg (rol Viewer) no se
+  publica. Desde el 15-dic los PR se mezclan con **rebase** y las ramas se actualizan a nombre de Claude, no con el botón
+  de GitHub. Producción desplegó bien #1083 y #1081 así.
+- **PR abiertos:** ninguno. #1084 devolvió el override de css-select 7 que #1081 quitó (alerta media de `css-what`).
+- **Pendiente fuera del código:** entorno `app-store` con sus 4 secretos, acuerdos, impuestos y banca en App Store Connect,
+  prueba en un iPhone real con compra y reembolso, AAB del build 2 (David), plantillas de #1060 en el Supabase de producción
+  y borrar las claves legadas de Supabase y Gemini.
 
 ## Próximos entregables (en orden)
 
@@ -48,6 +48,8 @@ CARTERA+ está «listo» cuando:
 - **Repositorio público:** sin datos de usuarios, correos, montos reales ni secretos en código, pruebas, commits o PR.
 - Un entregable = una rama + un PR con CI en verde. No mezclar a `main` sin aprobación de Memo, salvo que él
   autorice auto-merge para esa corrida (como en `OVERNIGHT-NOTES.md`).
+- Mezclar con **rebase** y actualizar las ramas localmente (rebase sobre `main`), nunca con «Update branch» de GitHub:
+  los commits a nombre de memogrg no se despliegan en Vercel.
 - Migraciones de Supabase: en la rama, **sin aplicar** a producción hasta que Memo apruebe.
 - Al cerrar la sesión, actualizar la sección «Estado» de este archivo y la bitácora.
 
@@ -71,3 +73,7 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   E2E se colgó dos veces en la descarga del Supabase CLI (#1074 y #1075); un reintento lo resolvió.
   #1078: job de iOS en una Mac de GitHub, con el `Podfile.lock` regenerado para Capacitor 8.7.1.
   Sigue: #1077, las mayores #1052 y #1053, y la alerta alta de `unzipper`. Bloqueo: Vercel no publica commits del usuario con rol Viewer.
+- 15-dic-2026 · Build 2: mezclados #1082 (versiones), #1083 (job de TestFlight) y #1081 (RevenueCat 14.2.0, compila con
+  CocoaPods en la Mac de GitHub); cerrado #1053. Memo decidió no pasar a Vercel Pro: se mezcla con rebase para que los
+  commits salgan a nombre de Claude y se desplieguen (producción en verde con #1083 y #1081). Al rehacer #1081 se perdió
+  el override de css-select 7; lo devolvió #1084. Sigue: entorno `app-store` y App Store Connect, AAB de David.
