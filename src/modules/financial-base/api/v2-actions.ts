@@ -541,7 +541,7 @@ export async function addTransactionAction(
 }
 
 const PROPOSAL_COLS =
-  "id, kind, amount, currency, occurred_on, merchant, card_last4, confidence, bank_code, external_ref";
+  "id, kind, amount, currency, occurred_on, merchant, card_last4, confidence, bank_code, external_ref, source_kind";
 
 /**
  * Correcciones que el usuario puede hacer ANTES de confirmar una propuesta, en la
@@ -565,6 +565,9 @@ const proposalOverridesSchema = z.object({
   note: z.string().trim().max(280).optional(),
   categoryId: proposalUuidOrNull.optional(),
   accountId: proposalUuidOrNull.optional(),
+  /** «Recordar este comercio»: con sobre elegido, crea/actualiza la regla del comercio
+   *  para que la próxima vez entre sola (pagos de Apple Wallet). */
+  recordarComercio: z.boolean().optional(),
 });
 export type ProposalOverrides = z.infer<typeof proposalOverridesSchema>;
 
@@ -625,6 +628,20 @@ export async function confirmIngestProposalAction(
       // Revierte el claim: la transacción no se creó, la propuesta vuelve a pending.
       await supabase.from("ingest_proposals").update({ status: "pending" }).eq("id", id);
       return res;
+    }
+    // «Recordar este comercio»: best-effort, el movimiento ya quedó registrado.
+    if (ov.recordarComercio && ov.categoryId && view.merchant) {
+      try {
+        await upsertRuleForMerchant(
+          view.merchant,
+          view.kind === "ingreso" ? "income" : "expense",
+          ov.categoryId,
+        );
+      } catch (ruleErr) {
+        logger.warn("confirmIngestProposal: no se pudo recordar el comercio", {
+          message: ruleErr instanceof Error ? ruleErr.message : "?",
+        });
+      }
     }
     revalidarRuta("/transacciones");
     revalidarRuta("/dashboard");

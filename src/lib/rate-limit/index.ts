@@ -126,6 +126,10 @@ export const RATE_LIMITS = {
   // Webhooks firmados: la firma es la defensa real; esto solo corta el costo
   // de CPU de intentos masivos de firma invalida.
   webhook: { limit: 30, windowMs: 60_000 },
+  // Atajo de Apple Wallet: un pago por compra. Por token (techo holgado para
+  // ráfagas reales) y por IP antes de buscar el token (corta intentos al azar).
+  walletIngest: { limit: 20, windowMs: 60_000 },
+  walletIngestIp: { limit: 60, windowMs: 60_000 },
 } satisfies Record<string, RateLimitConfig>;
 
 /**

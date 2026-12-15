@@ -70,7 +70,8 @@ export type BaseIndicators = {
 // ---------- Base Financiera V2 ----------
 export type TxnKind = "ingreso" | "gasto" | "transferencia" | "ajuste";
 export type TxnStatus = "confirmed" | "pending_review";
-export type TxnOrigin = "manual" | "scanned" | "imported" | "recurring" | "ai_assisted";
+export type TxnOrigin =
+  "manual" | "scanned" | "imported" | "recurring" | "ai_assisted" | "apple_wallet";
 export type BudgetType = "income" | "expense";
 export type AccountKind = "banco" | "efectivo" | "tarjeta" | "otro";
 /** Entidad a la que puede vincularse una transacción (Fase 0 · solo schema). */

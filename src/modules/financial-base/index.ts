@@ -53,6 +53,8 @@ export {
   deleteTransaction,
 } from "./services/transaction-service";
 export type { LinkedMovement } from "./services/transaction-service";
+// Reglas de comercio para la ingesta sin sesión (atajo de Apple Wallet).
+export { findMatchingRuleForUser } from "./services/rules-service";
 export { getLiquidityBalance } from "./services/liquidity-service";
 // Cuentas del usuario (trazabilidad de liquidez para la IA).
 export { listAccounts } from "./services/accounts-service";
