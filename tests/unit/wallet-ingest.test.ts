@@ -9,10 +9,13 @@ import {
   tokenDeAutorizacion,
 } from "@/lib/ingestion/wallet/token";
 import {
+  movimientosComparables,
   procesarPagoWallet,
   referenciaWallet,
   ultimos4,
   type PagoWallet,
+  type PropuestaParaConciliar,
+  type TxnParaConciliar,
   type WalletDeps,
   type WalletRegla,
 } from "@/lib/ingestion/wallet/ingest";
@@ -24,11 +27,19 @@ const TOKEN = generarTokenWallet();
 const AUTH = `Bearer ${TOKEN}`;
 const AHORA = new Date("2026-12-15T18:30:00Z"); // 12:30 en Costa Rica
 
-/** Deps en memoria: lo que se crea queda visible para la siguiente llamada. */
-function fakeDeps(over: Partial<WalletDeps> & { existentes?: Movimiento[] } = {}) {
+/**
+ * Deps en memoria: lo que se crea queda visible para la siguiente llamada, con su
+ * origen (apple_wallet), y `movimientosDelHogar` pasa por el mismo filtro que la ruta.
+ */
+function fakeDeps(
+  over: Partial<WalletDeps> & {
+    otrasTxns?: TxnParaConciliar[];
+    otrasProps?: PropuestaParaConciliar[];
+  } = {},
+) {
   const txns: Array<{ pago: PagoWallet; regla: WalletRegla }> = [];
   const props: PagoWallet[] = [];
-  const existentes = over.existentes ?? [];
+  let reloj = AHORA;
   const deps: WalletDeps = {
     buscarToken: async (h) => (h === hashTokenWallet(TOKEN) ? { id: "tok-1", userId: UID } : null),
     tocarToken: vi.fn(async () => undefined),
@@ -42,17 +53,32 @@ function fakeDeps(over: Partial<WalletDeps> & { existentes?: Movimiento[] } = {}
     }),
     existeReferencia: async (_u, ref) =>
       txns.some((t) => t.pago.externalRef === ref) || props.some((p) => p.externalRef === ref),
-    movimientosDelHogar: async () => [
-      ...existentes,
-      ...props.map((p, i) => ({
-        id: `prop-${i}`,
-        kind: "gasto" as const,
-        amount: p.amount,
-        currency: p.currency,
-        occurredOn: p.occurredOn,
-        merchant: p.merchant,
-      })),
-    ],
+    movimientosDelHogar: async () =>
+      movimientosComparables(
+        [
+          ...(over.otrasTxns ?? []),
+          ...txns.map(({ pago }, i) => ({
+            id: `txn-${i}`,
+            amount: pago.amount,
+            currency: pago.currency,
+            occurred_on: pago.occurredOn,
+            merchant_or_source: pago.merchant,
+            description: null,
+            origin: "apple_wallet",
+          })),
+        ],
+        [
+          ...(over.otrasProps ?? []),
+          ...props.map((p, i) => ({
+            id: `prop-${i}`,
+            amount: p.amount,
+            currency: p.currency,
+            occurred_on: p.occurredOn,
+            merchant: p.merchant,
+            source_kind: "apple_wallet",
+          })),
+        ],
+      ),
     reglaPara: async () => null,
     crearTransaccion: async (_u, pago, regla) => {
       txns.push({ pago, regla });
@@ -63,10 +89,17 @@ function fakeDeps(over: Partial<WalletDeps> & { existentes?: Movimiento[] } = {}
       return { id: `prop-${props.length}` };
     },
     appUrl: "https://app.test",
-    ahora: () => AHORA,
+    ahora: () => reloj,
     ...over,
   };
-  return { deps, txns, props };
+  return {
+    deps,
+    txns,
+    props,
+    avanzar: (ms: number) => {
+      reloj = new Date(reloj.getTime() + ms);
+    },
+  };
 }
 
 const PAGO = { comercio: "Automercado", monto: "₡5 000,00", tarjeta: "BAC Visa •• 1234" };
@@ -229,23 +262,66 @@ describe("procesarPagoWallet", () => {
     expect(props).toHaveLength(0);
   });
 
-  it("el mismo pago dos veces → la segunda es duplicado", async () => {
-    const { deps, props } = fakeDeps();
+  it("el mismo pago reenviado en el mismo minuto → duplicado (external_ref)", async () => {
+    const { deps, props, avanzar } = fakeDeps();
     expect((await procesarPagoWallet(AUTH, PAGO, deps)).body.estado).toBe("por-revisar");
+    avanzar(20_000); // reintento del atajo, mismo minuto
     expect((await procesarPagoWallet(AUTH, PAGO, deps)).body.estado).toBe("duplicado");
     expect(props).toHaveLength(1);
   });
 
-  it("el aviso del banco ya entró (propuesta de correo) → duplicado", async () => {
-    const avisoBac: Movimiento = {
-      id: "prop-bac",
-      kind: "gasto",
+  it("dos pagos idénticos en minutos distintos → dos registros (dos cafés)", async () => {
+    const cafe = { comercio: "Café Britt", monto: "₡2 500,00" };
+    const { deps, props, avanzar } = fakeDeps();
+    expect((await procesarPagoWallet(AUTH, cafe, deps)).body.estado).toBe("por-revisar");
+    avanzar(3 * 60_000);
+    expect((await procesarPagoWallet(AUTH, cafe, deps)).body.estado).toBe("por-revisar");
+    expect(props).toHaveLength(2);
+    expect(props[0]!.externalRef).not.toBe(props[1]!.externalRef);
+  });
+
+  it("dos cafés idénticos con auto-confirmación → dos transacciones", async () => {
+    const cafe = { comercio: "Café Britt", monto: "₡2 500,00" };
+    const { deps, txns, avanzar } = fakeDeps({
+      reglaPara: async () => ({ categoryId: "cat-cafe", categoryName: "Café", accountId: null }),
+      ajustes: async () => ({
+        enabled: true,
+        autoConfirm: true,
+        primaryCurrency: "CRC",
+        timezone: "America/Costa_Rica",
+      }),
+    });
+    expect((await procesarPagoWallet(AUTH, cafe, deps)).body.estado).toBe("registrado");
+    avanzar(60 * 60_000);
+    expect((await procesarPagoWallet(AUTH, cafe, deps)).body.estado).toBe("registrado");
+    expect(txns).toHaveLength(2);
+  });
+
+  it("pago de Wallet vs transacción manual igual del día anterior → duplicado", async () => {
+    const manual: TxnParaConciliar = {
+      id: "txn-manual",
       amount: 5000,
       currency: "CRC",
-      occurredOn: "2026-12-15",
-      merchant: "AUTOMERCADO",
+      occurred_on: "2026-12-14",
+      merchant_or_source: "Automercado",
+      description: null,
+      origin: "manual",
     };
-    const { deps, props } = fakeDeps({ existentes: [avisoBac] });
+    const { deps, props } = fakeDeps({ otrasTxns: [manual] });
+    expect((await procesarPagoWallet(AUTH, PAGO, deps)).body.estado).toBe("duplicado");
+    expect(props).toHaveLength(0);
+  });
+
+  it("el aviso del banco ya entró (propuesta de correo) → duplicado", async () => {
+    const avisoBac: PropuestaParaConciliar = {
+      id: "prop-bac",
+      amount: 5000,
+      currency: "CRC",
+      occurred_on: "2026-12-15",
+      merchant: "AUTOMERCADO",
+      source_kind: "bank_notification",
+    };
+    const { deps, props } = fakeDeps({ otrasProps: [avisoBac] });
     const r = await procesarPagoWallet(AUTH, PAGO, deps);
     expect(r.body.estado).toBe("duplicado");
     expect(props).toHaveLength(0);
@@ -265,6 +341,36 @@ describe("procesarPagoWallet", () => {
     const r = await procesarPagoWallet(AUTH, PAGO, deps);
     expect(r.status).toBe(500);
     expect(r.body.mensaje).toBeTruthy();
+  });
+});
+
+describe("movimientosComparables", () => {
+  it("excluye transacciones con origin apple_wallet y propuestas con source_kind apple_wallet", () => {
+    const base = { amount: "2500", currency: "CRC", occurred_on: "2026-12-15" };
+    const out = movimientosComparables(
+      [
+        {
+          ...base,
+          id: "t-wallet",
+          merchant_or_source: "Café",
+          description: null,
+          origin: "apple_wallet",
+        },
+        {
+          ...base,
+          id: "t-manual",
+          merchant_or_source: null,
+          description: "Café",
+          origin: "manual",
+        },
+      ],
+      [
+        { ...base, id: "p-wallet", merchant: "Café", source_kind: "apple_wallet" },
+        { ...base, id: "p-bac", merchant: "CAFE", source_kind: "bank_notification" },
+      ],
+    );
+    expect(out.map((m) => m.id)).toEqual(["t-manual", "p-bac"]);
+    expect(out[0]).toMatchObject({ amount: 2500, merchant: "Café", kind: "gasto" });
   });
 });
 

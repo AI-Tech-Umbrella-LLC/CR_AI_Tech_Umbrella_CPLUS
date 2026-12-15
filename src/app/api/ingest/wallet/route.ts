@@ -15,11 +15,11 @@ import { can } from "@/lib/plan";
 import { rateLimit, RATE_LIMITS, clientIp } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 import {
+  movimientosComparables,
   procesarPagoWallet,
   WALLET_SOURCE_KIND,
   type WalletDeps,
 } from "@/lib/ingestion/wallet/ingest";
-import type { Movimiento } from "@/lib/ingestion/reconcile";
 import { createTransaction, findMatchingRuleForUser } from "@/modules/financial-base";
 
 export const runtime = "nodejs";
@@ -91,46 +91,29 @@ function construirDeps(db: Db): WalletDeps {
 
     async movimientosDelHogar(userId, desde, hasta) {
       const ids = await householdMemberIds(db, userId);
+      // Lo que vino de Wallet no cuenta para el dedup ±1 día (dos cafés iguales son dos
+      // pagos); se excluye en la consulta y otra vez en movimientosComparables.
       const [txns, props] = await Promise.all([
         db
           .from("transactions")
-          .select("id, amount, currency, occurred_on, merchant_or_source, description")
+          .select("id, amount, currency, occurred_on, merchant_or_source, description, origin")
           .in("user_id", ids)
           .eq("kind", "gasto")
+          .neq("origin", WALLET_SOURCE_KIND)
           .gte("occurred_on", desde)
           .lte("occurred_on", hasta),
         db
           .from("ingest_proposals")
-          .select("id, amount, currency, occurred_on, merchant")
+          .select("id, amount, currency, occurred_on, merchant, source_kind")
           .in("user_id", ids)
           .eq("kind", "gasto")
           .eq("status", "pending")
+          .neq("source_kind", WALLET_SOURCE_KIND)
           .gte("occurred_on", desde)
           .lte("occurred_on", hasta),
       ]);
       if (txns.error || props.error) throw new Error("no se pudieron leer los movimientos");
-      const out: Movimiento[] = [];
-      for (const t of txns.data ?? []) {
-        out.push({
-          id: t.id,
-          kind: "gasto",
-          amount: Number(t.amount),
-          currency: t.currency,
-          occurredOn: t.occurred_on,
-          merchant: t.merchant_or_source ?? t.description ?? null,
-        });
-      }
-      for (const p of props.data ?? []) {
-        out.push({
-          id: p.id,
-          kind: "gasto",
-          amount: Number(p.amount),
-          currency: p.currency,
-          occurredOn: p.occurred_on,
-          merchant: p.merchant ?? null,
-        });
-      }
-      return out;
+      return movimientosComparables(txns.data ?? [], props.data ?? []);
     },
 
     async reglaPara(userId, merchant) {

@@ -69,8 +69,9 @@ instalarlo.
   `₡`/`CRC` → CRC, `$`/`US$`/`USD` → USD; sin símbolo, la moneda principal de la persona.
 - **Idempotencia:** `external_ref = wallet:` + hash(usuario, comercio normalizado, monto, moneda,
   minuto del pago).
-- **Conciliación:** antes de crear nada, `reconcile.buscarCandidato` compara contra las
-  transacciones y las propuestas pendientes del hogar en ±1 día. Ojo: dos compras idénticas el
-  mismo día en el mismo comercio se toman como una.
+- **Conciliación:** antes de crear nada, `reconcile.buscarCandidato` compara en ±1 día contra las
+  transacciones y las propuestas pendientes del hogar que entraron por **otra** puerta (correo del
+  banco, recibo, a mano). Lo que vino de Wallet no se compara: dos cafés iguales el mismo día son
+  dos pagos. El reintento del mismo pago lo frena `external_ref` (mismo minuto).
 - **Rate-limit:** 20 pagos por minuto por llave y 60 intentos por minuto por IP (Upstash).
 - **Plan:** el mismo gate que la lectura de correo (`email_ingest`, Pro+).
