@@ -37,14 +37,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Node 20, igual que el job principal de ci.yml (Capacitor 7 es por Node 20; ver README).
+      # Node 22: el CLI de Capacitor 8 lo exige (engines >=22; ver README, Notas de versión).
       - uses: actions/setup-node@v6
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: mobile-shell/package-lock.json
 
-      # AGP 8.13.2 / Gradle 8.13 piden JDK 17+ y no corren sobre 25. Temurin 21 es el que
+      # AGP 8.13.2 / Gradle 8.14.3 piden JDK 17+ y no corren sobre 25. Temurin 21 es el que
       # documenta el README para compilar en local.
       - uses: actions/setup-java@v6
         with:
