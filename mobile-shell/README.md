@@ -112,8 +112,8 @@ También hay un permiso de `CAMERA`: el escáner de recibos de `/m/asistente` us
 
 ### 1. JDK 17–21
 
-Gradle 8.13 corre sobre JDK 17 a 21. El JBR que trae **Android Studio Quail es Java 25** y
-Gradle 8.13 no arranca sobre él (`Unsupported class file major version 69`). Instalá Temurin 21
+Gradle 8.14.3 corre sobre JDK 17 a 21. El JBR que trae **Android Studio Quail es Java 25** y
+Gradle 8.14.3 no arranca sobre él (`Unsupported class file major version 69`). Instalá Temurin 21
 y apuntá `JAVA_HOME` ahí:
 
 ```powershell
@@ -267,10 +267,10 @@ poné un `assets/icon.png` (1024×1024) y `assets/splash.png` (2732×2732) y cor
 
 ## Suscripciones (RevenueCat)
 
-`@revenuecat/purchases-capacitor` **11.3.2**. No es el último: del 12 en adelante el
-`peerDependency` es `@capacitor/core >=8.0.0` y este shell va en Capacitor 7 (ver *Notas de
-versión*). El 11 es el último major con `>=7.0.0`, y el mismo `purchases-hybrid-common`
-por debajo.
+`@revenuecat/purchases-capacitor` **11.3.2**. Su `peerDependency` es `@capacitor/core >=7.0.0`,
+así que también acepta el Capacitor 8 de este shell. Del 12 en adelante pide `>=8.0.0` y trae
+otro `purchases-hybrid-common` por debajo: subirlo es un cambio aparte, porque
+`src/lib/capacitor/purchases.ts` copia valores de esa versión exacta.
 
 ### El shell no conoce ninguna llave
 
@@ -308,7 +308,22 @@ de `com.revenuecat.purchases:purchases-hybrid-common` al fusionar manifiestos, a
 
 ## Notas de versión
 
-- **Capacitor 7.6.7** (no 8.x): el CLI de Capacitor 8 exige Node ≥ 22 y este entorno usa Node 20.
-  Capacitor 7 empaqueta Android/iOS igual. Al pasar a Node 22 se puede subir a Capacitor 8.
+- **Capacitor 8.7.1**. El CLI de Capacitor 8 exige **Node ≥ 22** (el job `android-shell.yml` usa
+  Node 22). Trae `tar` 8, que cierra las alertas de `tar` 7 del CLI 7. Migración según la guía
+  oficial 7 → 8: Gradle 8.14.3, `google-services` 4.4.4, las versiones de AndroidX de
+  `variables.gradle`, la sintaxis `=` en `app/build.gradle` y `platform :ios, '15.0'` en el
+  `Podfile`. AGP se queda en 8.13.2 (la guía pide ≥ 8.13.0) y el manifest ya tenía `density` en
+  `configChanges`.
+- **iOS 15 como mínimo** (Capacitor 8). El `Podfile` y el `IPHONEOS_DEPLOYMENT_TARGET` del
+  `project.pbxproj` (proyecto y target App, Debug y Release) ya dicen 15.0; en el `pbxproj` no
+  cambió nada más (firma intacta). Falta, en una Mac: `cd mobile-shell/ios/App && pod install`
+  y commitear `Podfile.lock`.
+- **UIScene (Capacitor 8.5+)**: no está adoptado. Hace falta para compilar con Xcode 27, no con
+  Xcode 26. Al adoptarlo, el `SceneDelegate` tiene que instanciar `CarteraBridgeViewController`
+  (no `CAPBridgeViewController`) y el retorno OAuth (`auth-callback`) tiene que pasar por la
+  escena. Guía: https://capacitorjs.com/docs/updating/8-5
+- `@capgo/capacitor-social-login` sigue en 7.20.0 (`peerDependency` `>=7.0.0`); su línea 8 es
+  un cambio aparte. El parche de `patch-package` para `@aparajita/capacitor-biometric-auth`
+  se borró: la 10.0.0 ya usa `proguard-android-optimize.txt`.
 - Tema: el `backgroundColor` de `capacitor.config.ts` usa el canvas claro (`#F1EFE8`), que es
   el fondo detrás del WebView. El tema de la app lo decide la web servida, no el shell.
