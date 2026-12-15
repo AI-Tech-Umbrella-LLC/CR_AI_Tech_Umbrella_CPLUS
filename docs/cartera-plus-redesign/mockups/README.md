@@ -30,8 +30,9 @@ Los datos son de ejemplo (Ana Rojas, diciembre): ninguno es de una cuenta real.
    acomodados en columnas.
 3. **La evidencia de cada PR de pantalla es el lado a lado**: captura a 390 px junto a su mockup.
    Si difieren, el PR no está listo.
-4. Mientras Apple revisa la versión 1.0, lo que cambie `/m` entra detrás de
-   `NEXT_PUBLIC_M_SHELL_V2` (apagada en producción) y se enciende después de la aprobación.
+4. Mientras Apple revisaba la versión 1.0, lo que cambiaba `/m` entraba detrás de
+   `NEXT_PUBLIC_M_SHELL_V2`. Apple la aprobó el 14-dic-2026 y desde el 15-dic el build de
+   producción la enciende solo (`src/lib/banderas-de-produccion.ts`); un `0` en Vercel la apaga.
 
 ## Dónde está cada pantalla (4-dic-2026)
 
