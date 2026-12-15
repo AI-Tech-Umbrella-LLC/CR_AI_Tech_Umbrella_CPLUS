@@ -128,6 +128,10 @@ export type UserSettingsRow = Timestamps & {
   peace_fund_months: number;
   /** Zona horaria IANA del usuario (p.ej. "America/Costa_Rica"). Null → cookie tz o UTC. */
   timezone: string | null;
+  /** Pagos de Apple Wallet por atajo (migración 20261215000001). Default false. */
+  wallet_import_enabled: boolean;
+  /** Registrar sin revisión cuando el comercio ya tiene regla. Default false. */
+  wallet_auto_confirm: boolean;
 };
 
 export type HouseholdRow = Timestamps & {
@@ -1227,6 +1231,20 @@ export type IngestProposalRow = Audited & {
   created_at: string;
   /** Conciliador (migración 20260905000002): movimiento con el que se unió (status 'merged'). */
   merged_into: string | null;
+  /** Nombre de la tarjeta que manda Apple Wallet (migración 20261215000001). */
+  wallet_card: string | null;
+};
+
+/** Token del atajo de Apple Wallet: solo el sha256 (migración 20261215000001).
+ *  Insert/update solo service-role; el dueño puede leer y borrar las suyas. */
+export type WalletIngestTokenRow = {
+  id: string;
+  user_id: string;
+  household_id: string | null;
+  token_hash: string;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
 };
 
 /** Tarjeta por cuenta: el último-4 es etiqueta DENTRO de la cuenta (migración 0029). */
@@ -1395,6 +1413,11 @@ export interface Database {
       // Ingesta por correo (migración 0027). El poller usa service-role.
       ingest_addresses: UserTable<IngestAddressRow>;
       ingest_notices: UserTable<IngestNoticeRow>;
+      wallet_ingest_tokens: TableShape<
+        WalletIngestTokenRow,
+        Partial<WalletIngestTokenRow> & { user_id: string; token_hash: string },
+        Partial<WalletIngestTokenRow>
+      >;
       ingest_proposals: UserTable<IngestProposalRow>;
       account_cards: UserTable<AccountCardRow>;
       // Caché de sugerencias de sobre por (usuario, comercio) (migración 0032).
