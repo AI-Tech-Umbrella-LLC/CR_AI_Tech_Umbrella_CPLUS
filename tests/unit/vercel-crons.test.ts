@@ -24,7 +24,7 @@ describe("vercel.json crons", () => {
     expect(crons).toContainEqual({ path: "/api/rhythm/diario", schedule: "0 * * * *" });
     expect(crons).toContainEqual({
       path: "/api/investments/price-alerts?kinds=price",
-      schedule: "5 * * * *",
+      schedule: "*/15 * * * *",
     });
   });
 

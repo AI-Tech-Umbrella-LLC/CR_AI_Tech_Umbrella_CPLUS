@@ -9,6 +9,7 @@ import {
   selectFiringAlerts,
   kindsFromParam,
   inferDirection,
+  rangoDesde,
   type EvaluableAlert,
   type AlertEvalContext,
 } from "@/modules/wealth/engine/price-alerts";
@@ -173,5 +174,110 @@ describe("kindsFromParam · cadencias separadas por tipo", () => {
     const kinds = kindsFromParam("price")!;
     expect(kinds).not.toContain("time_held");
     expect(kinds).not.toContain("vesting");
+  });
+});
+
+describe("crossed con rango · toques entre dos revisiones", () => {
+  it("above dispara por el máximo de la ventana aunque el precio actual esté por debajo", () => {
+    expect(crossed("above", 79000, 80000, { high: 80100, low: 78500 })).toBe(true);
+    expect(crossed("above", 79000, 80000, { high: 79900, low: 78500 })).toBe(false);
+  });
+
+  it("below dispara por el mínimo de la ventana aunque el precio actual esté por encima", () => {
+    expect(crossed("below", 61000, 60000, { high: 61500, low: 59900 })).toBe(true);
+    expect(crossed("below", 61000, 60000, { high: 61500, low: 60100 })).toBe(false);
+  });
+
+  it("un rango inválido se ignora (decide el precio puntual)", () => {
+    expect(crossed("above", 79000, 80000, { high: NaN, low: NaN })).toBe(false);
+    expect(crossed("above", 79000, 80000, { high: -1, low: 0 })).toBe(false);
+    expect(crossed("below", 61000, 60000, { high: 0, low: 0 })).toBe(false);
+    expect(crossed("above", 81000, 80000, { high: NaN, low: NaN })).toBe(true);
+  });
+
+  it("un precio inválido sigue sin disparar aunque el rango cruce", () => {
+    expect(crossed("above", 0, 80000, { high: 90000, low: 70000 })).toBe(false);
+    expect(crossed("below", NaN, 60000, { high: 90000, low: 50000 })).toBe(false);
+  });
+
+  it("sin rango (undefined o null) es idéntico a antes", () => {
+    for (const [d, p, t] of [
+      ["above", 80000, 80000],
+      ["above", 79999, 80000],
+      ["below", 60000, 60000],
+      ["below", 60001, 60000],
+    ] as const) {
+      expect(crossed(d, p, t, undefined)).toBe(crossed(d, p, t));
+      expect(crossed(d, p, t, null)).toBe(crossed(d, p, t));
+    }
+  });
+});
+
+describe("rangoDesde · máximo y mínimo de las velas desde un instante", () => {
+  const velas = [
+    { openTime: 1_000, high: 100, low: 90, close: 95 },
+    { openTime: 2_000, high: 120, low: 99, close: 110 },
+    { openTime: 3_000, high: 115, low: 105, close: 112 },
+  ];
+
+  it("excluye las velas que abrieron antes de `desde`", () => {
+    expect(rangoDesde(velas, 0)).toEqual({ high: 120, low: 90 });
+    expect(rangoDesde(velas, 2_000)).toEqual({ high: 120, low: 99 });
+    expect(rangoDesde(velas, 2_500)).toEqual({ high: 115, low: 105 });
+  });
+
+  it("null si no queda ninguna vela", () => {
+    expect(rangoDesde(velas, 3_001)).toBeNull();
+    expect(rangoDesde([], 0)).toBeNull();
+  });
+});
+
+describe("alertFires con rango · cada alerta usa SU rango", () => {
+  const prices = new Map([[priceKey("BTC", "cripto"), { price: 79000 }]]);
+  const vieja = A({ id: "vieja", kind: "price", symbol: "BTC", assetType: "cripto", direction: "above", targetPrice: 80000 });
+  const nueva = A({ id: "nueva", kind: "price", symbol: "BTC", assetType: "cripto", direction: "above", targetPrice: 80000 });
+
+  it("dispara la alerta cuyo rango tocó el objetivo y no la otra del mismo símbolo", () => {
+    // La vieja vio el pico (80.100); la nueva se creó después y solo vio hasta 79.500.
+    const rangoByAlertId = new Map([
+      ["vieja", { high: 80100, low: 78000 }],
+      ["nueva", { high: 79500, low: 78000 }],
+    ]);
+    const c = ctx({ priceByKey: prices, rangoByAlertId });
+    expect(alertFires(vieja, c)).toBe(true);
+    expect(alertFires(nueva, c)).toBe(false);
+    expect(selectFiringAlerts([vieja, nueva], c).map((a) => a.id)).toEqual(["vieja"]);
+  });
+
+  it("sin rango para la alerta → solo el precio puntual", () => {
+    const c = ctx({ priceByKey: prices, rangoByAlertId: new Map([["otra", { high: 99999, low: 1 }]]) });
+    expect(alertFires(vieja, c)).toBe(false);
+  });
+});
+
+describe("ventana por alerta · editar o reactivar reinicia la ventana", () => {
+  // Mismo cálculo que el barrido: rangoDesde(velas, max(updatedAt, inicioVentana)).
+  const ahora = Date.parse("2026-12-14T19:00:00.000Z");
+  const inicioVentana = ahora - 20 * 60_000;
+  const velas = [
+    // Pico a 80.100 hace 15 min: dentro de la ventana de 20 min.
+    { openTime: ahora - 15 * 60_000, high: 80100, low: 79000, close: 79500 },
+    { openTime: ahora - 5 * 60_000, high: 79600, low: 79000, close: 79200 },
+    { openTime: ahora - 60_000, high: 79400, low: 79000, close: 79100 },
+  ];
+  const prices = new Map([[priceKey("BTC", "cripto"), { price: 79100 }]]);
+  const alerta = A({ id: "a1", kind: "price", symbol: "BTC", assetType: "cripto", direction: "above", targetPrice: 80000 });
+  const evalua = (updatedAt: string) => {
+    const rango = rangoDesde(velas, Math.max(Date.parse(updatedAt), inicioVentana));
+    const rangoByAlertId = new Map(rango ? [["a1", rango]] : []);
+    return alertFires(alerta, ctx({ priceByKey: prices, rangoByAlertId }));
+  };
+
+  it("editada hace 10 min: el pico de hace 15 (anterior a la edición) NO la dispara", () => {
+    expect(evalua(new Date(ahora - 10 * 60_000).toISOString())).toBe(false);
+  });
+
+  it("sin edición reciente (updated_at viejo): el mismo pico SÍ la dispara", () => {
+    expect(evalua("2026-12-01T00:00:00.000Z")).toBe(true);
   });
 });
