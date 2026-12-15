@@ -1,42 +1,42 @@
 {
-  "pr": 1050,
-  "corrida": 48216914505,
+  "pr": 973,
+  "corrida": 49429786187,
   "capturas": [
     {
       "ruta": "/empezar",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "7077acd25dd9648e60c10cb25a2978333efc0f871d71b5d4db839b180a9d26cd"
-    },
-    {
-      "ruta": "/empezar",
       "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "7077acd25dd9648e60c10cb25a2978333efc0f871d71b5d4db839b180a9d26cd"
-    },
-    {
-      "ruta": "/empezar",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "00c15b5f2365d1eb859ca3abb1647e9459f585f54cd61a5712c9d58d668fbec8"
+      "ancho": 1280,
+      "sha256_despues": "81570cf40291a48d2add2051ea11db694011bc87f6edc88ae6b2f71b2dc8b34c"
     },
     {
       "ruta": "/empezar",
       "tema": "light",
       "ancho": 768,
-      "sha256_despues": "00c15b5f2365d1eb859ca3abb1647e9459f585f54cd61a5712c9d58d668fbec8"
+      "sha256_despues": "9e370678e6b62da71c09c606d8aed6efd17493111f8192103868ec5442b14389"
+    },
+    {
+      "ruta": "/empezar",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "83877d212935430076dfb13c50ea3c807c6c88c02839ff49ed6bfbe52b33b796"
     },
     {
       "ruta": "/empezar",
       "tema": "dark",
       "ancho": 1280,
-      "sha256_despues": "239b219adbf52319520c367b1d9f25086565f25137d1af3bedd45de73c5301f8"
+      "sha256_despues": "81570cf40291a48d2add2051ea11db694011bc87f6edc88ae6b2f71b2dc8b34c"
     },
     {
       "ruta": "/empezar",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "239b219adbf52319520c367b1d9f25086565f25137d1af3bedd45de73c5301f8"
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "9e370678e6b62da71c09c606d8aed6efd17493111f8192103868ec5442b14389"
+    },
+    {
+      "ruta": "/empezar",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "83877d212935430076dfb13c50ea3c807c6c88c02839ff49ed6bfbe52b33b796"
     }
   ]
 }
