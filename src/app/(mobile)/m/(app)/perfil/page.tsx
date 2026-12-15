@@ -14,6 +14,10 @@ import { isEmailConfigured } from "@/lib/email/send";
 import { listHouseholdMembers, type HouseholdMembersView } from "@/modules/personal-profile";
 import { getOrCreateIngestAddress } from "@/modules/account/services/ingest-address-service";
 import {
+  getWalletSettings,
+  type WalletSettingsView,
+} from "@/modules/account/services/wallet-service";
+import {
   listMyIngestNotices,
   EMPTY_NOTICES,
   type IngestNoticesView,
@@ -100,6 +104,10 @@ export default async function MobilePerfil({
       household = null;
     }
   }
+  // Pagos con Apple Wallet: null si la migración no está aplicada o algo falla.
+  const wallet: WalletSettingsView | null = isSupabaseConfigured()
+    ? await getWalletSettings().catch(() => null)
+    : null;
   const emailConfigured = isEmailConfigured();
 
   // ¿Por dónde paga? Decide si Ajustes ofrece gestionar/restaurar en la tienda (solo en la app
@@ -274,6 +282,8 @@ export default async function MobilePerfil({
           notifications={acc.notifications}
           ingestAddress={ingestAddress}
           ingestNotices={ingestNotices}
+          wallet={wallet}
+          walletShortcutUrl={process.env.NEXT_PUBLIC_WALLET_SHORTCUT_URL || null}
           household={household}
           emailConfigured={emailConfigured}
         />

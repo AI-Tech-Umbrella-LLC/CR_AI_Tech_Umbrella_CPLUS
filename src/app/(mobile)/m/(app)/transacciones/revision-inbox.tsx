@@ -36,6 +36,7 @@ import {
   MoneyField,
   DateField,
   SheetSelect,
+  Toggle,
   CUR_OPTS,
 } from "../../components/form-kit";
 import type { ProposalOverrides } from "@/modules/financial-base/api/v2-actions";
@@ -122,6 +123,11 @@ function shortDate(iso: string): string {
   return formatDayMonthTiny(d);
 }
 
+/** Pago de Apple Wallet con sobre elegido: se ofrece crear la regla del comercio. */
+function ofreceRecordar(p: PendingProposalView, categoryId: string): boolean {
+  return p.sourceKind === "apple_wallet" && Boolean(categoryId) && Boolean(p.merchant);
+}
+
 export function RevisionInbox({
   proposals,
   uncategorized,
@@ -157,6 +163,8 @@ export function RevisionInbox({
     merchant: string;
     note: string;
     categoryId: string;
+    /** «Recordar este comercio» (pagos de Apple Wallet). */
+    recordar: boolean;
   } | null>(null);
 
   function abrirEdicion(p: PendingProposalView) {
@@ -168,6 +176,7 @@ export function RevisionInbox({
       merchant: p.merchant ?? "",
       note: "",
       categoryId: "",
+      recordar: true,
     });
   }
 
@@ -185,6 +194,7 @@ export function RevisionInbox({
     }
     if (draft.note.trim()) ov.note = draft.note.trim();
     if (draft.categoryId) ov.categoryId = draft.categoryId;
+    if (ofreceRecordar(p, draft.categoryId) && draft.recordar) ov.recordarComercio = true;
     return ov;
   }
   const [link, setLink] = useState<UnlinkedCandidate | null>(null);
@@ -671,6 +681,15 @@ export function RevisionInbox({
               placeholder="Elegí un sobre (opcional)"
               sheetTitle="Sobre"
             />
+            {ofreceRecordar(edit, draft.categoryId) ? (
+              <Toggle
+                name="recordar"
+                label="Recordar este comercio"
+                hint="La próxima vez entra solo a este sobre."
+                value={draft.recordar}
+                onChange={(v) => setDraft({ ...draft, recordar: v })}
+              />
+            ) : null}
             <button
               type="button"
               className="m-btn m-btn-primary m-btn-block"
