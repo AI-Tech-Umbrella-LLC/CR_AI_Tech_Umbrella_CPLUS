@@ -43,6 +43,9 @@
     "@capacitor/assets": {
       "sharp": "0.35.5",
       "tar": "7.5.22"
+    },
+    "node-html-parser": {
+      "css-select": "7.0.0"
     }
   }
 }
