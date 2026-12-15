@@ -209,9 +209,29 @@ firma lo que llega a los teléfonos la genera y guarda Google; la nuestra (el `.
 
 Play rechaza un `versionCode` igual o menor al último subido. En CI se pasa por
 `ANDROID_VERSION_CODE`; a mano, editá el fallback en `app/build.gradle` antes de cada
-`bundleRelease`. El `versionName` (`1.0.0`) es solo lo que ve el usuario.
+`bundleRelease`. El `versionName` (`1.0.1` desde el build 2) es solo lo que ve el usuario.
+
+### 10. AAB del build 2 (David, en su máquina)
+
+El build 2 lleva Capacitor 8.7.1 y RevenueCat 15.3.0. Con `main` al día y los pasos 2 y 3 ya
+hechos (upload key y `keystore.properties`):
+
+```bash
+git pull && npm ci && cd mobile-shell && npm ci
+npx cap sync android
+cd android
+ANDROID_VERSION_CODE=<el último versionCode subido a Play + 1> ./gradlew clean bundleRelease
+```
+
+Después, los pasos 6 y 7 (alineamiento de 16 KB y prueba con `bundletool`) y la prueba en
+sandbox de la prueba de 14 días y de una compra. Subirlo a Play y elegir la pista es una
+decisión del dueño del proyecto.
 
 ## iOS
+
+Build 2: `MARKETING_VERSION` 1.0 y `CURRENT_PROJECT_VERSION` 2 en el `project.pbxproj`. App Store
+Connect rechaza un número de build repetido dentro de la misma versión, así que cada subida a
+TestFlight sube `CURRENT_PROJECT_VERSION`.
 
 Requiere **Xcode completo** (no solo Command Line Tools) y **CocoaPods** (ya instalado: 1.16.2).
 El proyecto Xcode ya está creado en `ios/`, pero el `pod install` quedó **pendiente** porque
