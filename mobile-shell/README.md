@@ -243,6 +243,31 @@ cd ios/App && pod install && cd -                                  # instala las
 npm run open:ios                                                    # cap open ios → abre en Xcode
 ```
 
+## Build de la tienda (TestFlight)
+
+Nadie del equipo tiene Mac, así que el build de iOS para la tienda sale del job manual
+**iOS a TestFlight** (`.github/workflows/ios-testflight.yml`): Actions → «iOS a TestFlight» →
+Run workflow, desde `main`. Pide el número de build (`CURRENT_PROJECT_VERSION`, mayor que el
+último subido) y si se sube o no. Sin marcar «subir», solo archiva y firma: sirve para probar la
+firma sin mandar nada a Apple. Subir a TestFlight no publica en la App Store; enviar el build a
+revisión se hace a mano en App Store Connect.
+
+La firma es automática con una clave de API de App Store Connect, sin `.p12`: Xcode pide el
+certificado de distribución y el perfil a Apple. Antes de la primera corrida, el dueño de la
+cuenta crea en GitHub (Settings → Environments) el entorno **app-store**, idealmente con revisor
+obligatorio, y le carga cuatro secretos:
+
+| Secreto | Qué es |
+|---|---|
+| `APPLE_TEAM_ID` | el Team ID de la cuenta de Apple Developer |
+| `ASC_KEY_ID` | el Key ID de la clave de API (App Store Connect → Usuarios y acceso → Integraciones) |
+| `ASC_ISSUER_ID` | el Issuer ID que muestra esa misma página |
+| `ASC_KEY_P8_BASE64` | el archivo `AuthKey_<KeyID>.p8` en base64 (`base64 -i AuthKey_XXXX.p8`) |
+
+La clave necesita rol **Admin**, o **App Manager** con acceso a los certificados de distribución
+administrados en la nube. El `.p8` se descarga una sola vez: guardalo en el gestor de
+contraseñas de la empresa, nunca en el repo.
+
 ## Requisitos de App Store
 
 Dos cosas que Apple revisa antes de aceptar el binario y que hay que mantener a mano:

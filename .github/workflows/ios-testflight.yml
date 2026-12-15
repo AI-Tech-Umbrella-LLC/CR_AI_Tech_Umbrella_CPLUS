@@ -1,0 +1,181 @@
+name: iOS a TestFlight
+
+# Archiva el shell de Capacitor en una Mac de GitHub, lo firma y, si se pide, lo sube a
+# TestFlight. Existe porque nadie del equipo tiene Mac. Solo corre a mano (Actions → «iOS a
+# TestFlight» → Run workflow) y solo desde main. Subir a TestFlight no publica en la App Store:
+# enviar el build a revisión sigue siendo un paso manual en App Store Connect.
+#
+# Firma automática con una clave de API de App Store Connect (sin .p12 en el repo ni en los
+# secretos): Xcode pide el certificado de distribución y el perfil a Apple con
+# -allowProvisioningUpdates. La clave necesita rol Admin, o App Manager con acceso a los
+# certificados de distribución administrados en la nube. Secretos del entorno «app-store»:
+#   APPLE_TEAM_ID       el Team ID de la cuenta de Apple Developer
+#   ASC_KEY_ID          el Key ID de la clave de API
+#   ASC_ISSUER_ID       el Issuer ID de App Store Connect
+#   ASC_KEY_P8_BASE64   el archivo AuthKey_<KeyID>.p8 en base64 (base64 -i AuthKey_XXXX.p8)
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "CURRENT_PROJECT_VERSION del build (tiene que ser mayor que el último subido a TestFlight)"
+        required: true
+        default: "2"
+      subir:
+        description: "Subir a TestFlight. Sin marcar, solo archiva y firma (prueba de la firma)."
+        type: boolean
+        default: false
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    name: Archivar, firmar y subir
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: app-store
+    defaults:
+      run:
+        working-directory: mobile-shell
+    env:
+      # Sin esto CocoaPods revienta con «Unicode Normalization not appropriate for ASCII-8BIT».
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+      BUILD_NUMBER: ${{ inputs.build_number }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validar el número de build
+        run: |
+          if ! [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::build_number tiene que ser un entero"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: mobile-shell/package-lock.json
+
+      - name: Versiones
+        run: |
+          xcodebuild -version
+          pod --version
+
+      - run: npm ci
+
+      - run: npx cap sync ios
+
+      # El build de la tienda sale de lo commiteado: si pod install cambió algo, se corta acá.
+      - name: Sin deriva tras cap sync
+        run: |
+          if ! git diff --exit-code -- ios/; then
+            echo "::error::cap sync ios cambió archivos commiteados (¿Podfile.lock viejo?). Correr el job «iOS shell» y commitear su resultado antes."
+            exit 1
+          fi
+
+      - name: Clave de API de App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for v in ASC_KEY_ID ASC_KEY_P8_BASE64 ASC_ISSUER_ID APPLE_TEAM_ID; do
+            if [ -z "${!v}" ]; then
+              echo "::error::falta el secreto $v en el entorno app-store"
+              exit 1
+            fi
+          done
+          key_path="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$key_path"
+          chmod 600 "$key_path"
+          echo "ASC_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+
+      - name: Archivar y firmar
+        working-directory: mobile-shell/ios/App
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          rc=0
+          xcodebuild archive \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            > archive.log 2>&1 || rc=$?
+          grep -E '(error:|\*\* ARCHIVE)' archive.log | head -100 || true
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::xcodebuild archive terminó con $rc; últimas líneas:"
+            tail -80 archive.log
+          fi
+          exit "$rc"
+
+      - name: Subir a TestFlight
+        if: inputs.subir
+        working-directory: mobile-shell/ios/App
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          rc=0
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            > export.log 2>&1 || rc=$?
+          grep -E '(error:|\*\* EXPORT|Upload succeeded|Uploaded)' export.log | head -100 || true
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::la subida a TestFlight terminó con $rc; últimas líneas:"
+            tail -80 export.log
+          fi
+          exit "$rc"
+
+      - name: Resumen
+        if: success()
+        run: |
+          if [ "${{ inputs.subir }}" = "true" ]; then
+            echo "Build $BUILD_NUMBER subido a TestFlight. App Store Connect lo procesa en unos minutos; enviarlo a revisión es manual." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Build $BUILD_NUMBER archivado y firmado. No se subió: la firma funciona." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # El .p8 vive solo en esta corrida; la Mac de GitHub se descarta igual al terminar.
+      - name: Borrar la clave
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/ExportOptions.plist"
