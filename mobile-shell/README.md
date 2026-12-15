@@ -267,10 +267,18 @@ poné un `assets/icon.png` (1024×1024) y `assets/splash.png` (2732×2732) y cor
 
 ## Suscripciones (RevenueCat)
 
-`@revenuecat/purchases-capacitor` **11.3.2**. Su `peerDependency` es `@capacitor/core >=7.0.0`,
-así que también acepta el Capacitor 8 de este shell. Del 12 en adelante pide `>=8.0.0` y trae
-otro `purchases-hybrid-common` por debajo: subirlo es un cambio aparte, porque
-`src/lib/capacitor/purchases.ts` copia valores de esa versión exacta.
+`@revenuecat/purchases-capacitor` **15.3.0** (desde el build 2; el build 1 de las tiendas trae
+la 11.3.2). Su `peerDependency` es `@capacitor/core >=8.0.0` y trae `purchases-hybrid-common`
+**21.9.0** (iOS 15 y `minSdk` 24 como mínimo, igual que el shell).
+
+La web es la misma para los dos builds, así que solo usa lo que existe igual en 11.3.2 y en
+15.3.0: las firmas de `configure`, `logIn`, `logOut`, `getOfferings`, `purchasePackage`,
+`restorePurchases`, `getCustomerInfo` y la consulta de elegibilidad de la prueba no cambiaron,
+y los campos que lee `src/lib/capacitor/native.ts` siguen en `purchases-typescript-internal-esm`
+21.9.0 (solo se agregaron campos). `PRORATION_MODE` mantiene `IMMEDIATE_WITH_TIME_PRORATION = 1`
+y `DEFERRED = 6`, que es lo que copia `src/lib/capacitor/purchases.ts`, y
+`googleProductChangeInfo` sigue aceptado (la 21.9.0 suma `productChangeInfo`, que no usamos para
+no romper el build 1).
 
 ### El shell no conoce ninguna llave
 

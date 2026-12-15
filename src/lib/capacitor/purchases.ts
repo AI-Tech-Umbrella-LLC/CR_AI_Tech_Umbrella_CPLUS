@@ -35,7 +35,8 @@ export const CAMBIO_RECHAZADO =
 /**
  * Modos de reemplazo de Google Play para un cambio de plan. Copiados del enum `PRORATION_MODE`
  * de mobile-shell/node_modules/@revenuecat/purchases-typescript-internal-esm/dist/offerings.js
- * (17.25.0, la que fija purchases-capacitor 11.3.2). No se importa el paquete interno: es una
+ * (17.25.0 con purchases-capacitor 11.3.2 y 21.9.0 con la 15.3.0: mismos valores). No se
+ * importa el paquete interno: es una
  * dependencia de mobile-shell, no de la web.
  *  · IMMEDIATE_WITH_TIME_PRORATION (1): entra ya y lo que quedaba del período se acredita.
  *  · DEFERRED (6): entra cuando vence lo pagado, y recién ahí se cobra el plan nuevo.
