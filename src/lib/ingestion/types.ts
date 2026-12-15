@@ -6,7 +6,12 @@
  */
 
 export type IngestionSourceKind =
-  "bank_notification" | "email_notification" | "statement_import" | "receipt_ocr" | "aggregator";
+  | "bank_notification"
+  | "email_notification"
+  | "statement_import"
+  | "receipt_ocr"
+  | "aggregator"
+  | "apple_wallet";
 
 /** Movimiento crudo normalizado por una fuente, antes de aterrizar como transacción. */
 export interface RawMovement {

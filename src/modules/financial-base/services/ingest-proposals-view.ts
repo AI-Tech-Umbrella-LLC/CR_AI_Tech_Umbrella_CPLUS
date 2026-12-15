@@ -27,12 +27,14 @@ export interface PendingProposalView {
   confidence: number;
   bankCode: string | null;
   externalRef: string | null;
+  /** Puerta por la que entró ('bank_notification', 'apple_wallet', …). */
+  sourceKind?: string | null;
   /** Movimiento ya registrado por otra puerta que parece el mismo (conciliador). */
   possibleDuplicate?: DuplicateHint | null;
 }
 
 const COLS =
-  "id, kind, amount, currency, occurred_on, merchant, card_last4, confidence, bank_code, external_ref";
+  "id, kind, amount, currency, occurred_on, merchant, card_last4, confidence, bank_code, external_ref, source_kind";
 
 type ProposalRow = {
   id: string;
@@ -45,6 +47,7 @@ type ProposalRow = {
   confidence: number;
   bank_code?: string | null;
   external_ref?: string | null;
+  source_kind?: string | null;
 };
 
 type CardRow = { last4: string; label: string; holder_name: string | null };
@@ -68,6 +71,7 @@ export function mapProposalRow(row: ProposalRow, cards: CardRow[]): PendingPropo
     confidence: row.confidence,
     bankCode: row.bank_code ?? null,
     externalRef: row.external_ref ?? null,
+    sourceKind: row.source_kind ?? null,
   };
 }
 
@@ -104,8 +108,10 @@ export function proposalToTxnInput(p: PendingProposalView) {
     occurredOn: p.occurredOn,
     merchantOrSource: p.merchant ?? undefined,
     description: description || (p.kind === "ingreso" ? "Ingreso" : "Gasto"),
-    origin: "imported" as const,
-    source: "email" as const,
+    // Un pago de Apple Wallet conserva su puerta; el resto entró por el correo del banco.
+    ...(p.sourceKind === "apple_wallet"
+      ? { origin: "apple_wallet" as const, source: "apple_wallet" as const }
+      : { origin: "imported" as const, source: "email" as const }),
     status: "confirmed" as const,
     confidence: p.confidence,
     ...(p.externalRef ? { externalRef: p.externalRef } : {}),
