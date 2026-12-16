@@ -54,10 +54,23 @@ const SOLO_NUMERICO = /[^0-9.,]/g;
  *
  * Solo al final. Al inicio NO: «.5» es medio, y hay avisos que lo escriben así.
  */
-const COLGANTE_FINAL = /[.,]+$/;
+function sinColganteFinal(s: string): string {
+  // Recorrido de atrás hacia adelante en vez de /[.,]+$/: ese regex, ante una racha larga de
+  // separadores que NO llega al final, reintenta desde cada posición (cuadrático). CodeQL
+  // js/polynomial-redos.
+  let fin = s.length;
+  while (fin > 0 && (s[fin - 1] === "." || s[fin - 1] === ",")) fin--;
+  return s.slice(0, fin);
+}
 
-/** Paréntesis con dígitos adentro: notación contable de negativo, «(1.234,56)». */
-const PARENTESIS_CONTABLE = /\(\s*[^()]*\d[^()]*\)/;
+/** Paréntesis con dígitos adentro: notación contable de negativo, «(1.234,56)».
+ *  Busca cada grupo `( … )` sin paréntesis anidados y después mira si trae un dígito. Es lo
+ *  mismo que el viejo /\(\s*[^()]*\d[^()]*\)/, pero lineal: aquel probaba todas las
+ *  posiciones posibles del dígito (CodeQL js/polynomial-redos). */
+const GRUPO_PARENTESIS = /\([^()]*\)/g;
+function tieneParentesisContable(s: string): boolean {
+  return (s.match(GRUPO_PARENTESIS) ?? []).some((g) => /\d/.test(g));
+}
 
 /** El último separador es el decimal; todos los demás, de miles. */
 function decimalEnElUltimo(s: string): string {
@@ -142,8 +155,8 @@ function interpretarSeparadores(s: string, opciones: OpcionesMonto = {}): string
  * Devuelve `""` si no quedó ningún dígito.
  */
 export function normalizarMontoTexto(input: string, opciones: OpcionesMonto = {}): string {
-  const negativo = input.includes("-") || PARENTESIS_CONTABLE.test(input);
-  const limpio = input.replace(SOLO_NUMERICO, "").replace(COLGANTE_FINAL, "");
+  const negativo = input.includes("-") || tieneParentesisContable(input);
+  const limpio = sinColganteFinal(input.replace(SOLO_NUMERICO, ""));
   if (!/\d/.test(limpio)) return "";
   const cuerpo = interpretarSeparadores(limpio, opciones);
   return negativo ? `-${cuerpo}` : cuerpo;
