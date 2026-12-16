@@ -1233,6 +1233,8 @@ export type IngestProposalRow = Audited & {
   merged_into: string | null;
   /** Nombre de la tarjeta que manda Apple Wallet (migración 20261215000001). */
   wallet_card: string | null;
+  /** Migración 20261215000002: propuesta de Apple Wallet a la que se unió este aviso (status 'merged'). */
+  merged_into_proposal: string | null;
 };
 
 /** Token del atajo de Apple Wallet: solo el sha256 (migración 20261215000001).
