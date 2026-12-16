@@ -236,12 +236,13 @@ export interface EmailIngestDeps {
   isProcessed(eventId: string): Promise<boolean>;
   /** Registra el correo como procesado (processed_events). */
   markProcessed(eventId: string): Promise<void>;
-  /** Inserta las propuestas en cola. Devuelve cuántas se insertaron y cuántas
-   *  chocaron con el único (cuenta, external_ref) — la misma compra en 2 correos. */
+  /** Inserta las propuestas en cola. Devuelve cuántas se insertaron, cuántas
+   *  chocaron con el único (cuenta, external_ref) — la misma compra en 2 correos — y
+   *  cuántas se unieron a un pago pendiente de Apple Wallet (no quedan pendientes). */
   saveProposals(
     movements: RawMovement[],
     owner: EmailOwner,
-  ): Promise<{ inserted: number; duplicated: number }>;
+  ): Promise<{ inserted: number; duplicated: number; unidos?: number }>;
   /** Marca el correo como leído en el buzón (best-effort). */
   markSeen(message: ImapMessage): Promise<void>;
   /** ¿El plan EFECTIVO del dueño incluye `email_ingest`? null = no se pudo saber (error de la
@@ -256,6 +257,7 @@ export interface EmailIngestDeps {
 export interface IngestSummary {
   procesados: number; // dueño resuelto y correo consumido (parseado + marcado)
   propuestos: number; // propuestas insertadas en ingest_proposals
+  unidosWallet: number; // avisos unidos a un pago pendiente de Apple Wallet (sin propuesta nueva)
   ignorados: number; // ningún candidato está en la allowlist (se deja sin leer, por si acaso)
   duplicados: number; // correo ya procesado (por id) o propuesta repetida (cuenta, ref)
   ambiguos: number; // candidatos de DOS cuentas distintas: no se procesa, se alerta
@@ -328,6 +330,7 @@ export async function processInboundEmails(
   const summary: IngestSummary = {
     procesados: 0,
     propuestos: 0,
+    unidosWallet: 0,
     ignorados: 0,
     duplicados: 0,
     ambiguos: 0,
@@ -391,9 +394,11 @@ export async function processInboundEmails(
       );
       // d) Encolar propuestas. Los choques (cuenta, external_ref) — la misma compra
       //    llegada a 2 correos — cuentan como duplicados, no como propuestas.
-      const { inserted, duplicated } = await deps.saveProposals(conFecha, owner);
+      //    Un aviso de un pago que ya entró por Apple Wallet se une a esa propuesta.
+      const { inserted, duplicated, unidos } = await deps.saveProposals(conFecha, owner);
       summary.propuestos += inserted;
       summary.duplicados += duplicated;
+      summary.unidosWallet += unidos ?? 0;
     } else {
       // Sin movimiento. O es la confirmación de reenvío de Gmail (hay que
       // mostrársela al usuario para que la complete) o es un banco que todavía

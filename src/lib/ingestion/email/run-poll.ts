@@ -24,10 +24,122 @@ import {
 } from "@/lib/ingestion/email/imap-client";
 import { expungeExpiredMail, type ExpungeReport } from "@/lib/ingestion/email/expunge";
 import { lookupOwnerByIngestAddress } from "@/lib/ingestion/email/address-lookup";
+import {
+  guardarAvisos,
+  WALLET_SOURCE_KIND,
+  type AlmacenPropuestas,
+} from "@/lib/ingestion/email/une-wallet";
 import { readEffectivePlan } from "@/lib/auth/effective-plan";
 import { can } from "@/lib/plan";
 
 const PROVIDER = "email_ingest";
+
+/**
+ * La cola `ingest_proposals` para el poller, con service-role. Las propuestas pendientes de Apple
+ * Wallet se buscan por cuenta (hogar si hay, si no usuario), igual que el único de external_ref.
+ */
+export function almacenPropuestas(
+  supabase: ReturnType<typeof createServiceRoleClient>,
+): AlmacenPropuestas {
+  return {
+    async pendientesWallet(dueno, desde, hasta) {
+      let q = supabase
+        .from("ingest_proposals")
+        .select("id, kind, amount, currency, occurred_on, merchant, card_last4, bank_code")
+        .eq("source_kind", WALLET_SOURCE_KIND)
+        .eq("status", "pending")
+        .gte("occurred_on", desde)
+        .lte("occurred_on", hasta);
+      q = dueno.householdId
+        ? q.eq("household_id", dueno.householdId)
+        : q.eq("user_id", dueno.userId).is("household_id", null);
+      const { data, error } = await q;
+      if (error) {
+        // Sin candidatos el aviso entra como hoy: pendiente. Mejor dos que ninguno.
+        logger.warn("email-ingest: no se pudieron leer los pagos de Wallet", {
+          message: error.message,
+        });
+        return [];
+      }
+      const filas = data ?? [];
+      if (filas.length === 0) return [];
+
+      // Las que ya recibieron su aviso no vuelven a ser candidatas (dos cafés iguales).
+      const { data: unidas, error: errUnidas } = await supabase
+        .from("ingest_proposals")
+        .select("merged_into_proposal")
+        .in(
+          "merged_into_proposal",
+          filas.map((f) => f.id),
+        );
+      if (errUnidas) {
+        logger.warn("email-ingest: no se pudieron leer los avisos unidos", {
+          message: errUnidas.message,
+        });
+        return [];
+      }
+      const yaUnidas = new Set((unidas ?? []).map((u) => u.merged_into_proposal));
+      return filas
+        .filter((f) => !yaUnidas.has(f.id))
+        .map((f) => ({
+          id: f.id,
+          kind: f.kind,
+          amount: Number(f.amount),
+          currency: f.currency,
+          occurredOn: f.occurred_on,
+          merchant: f.merchant,
+          cardLast4: f.card_last4,
+          bankCode: f.bank_code,
+        }));
+    },
+
+    async insertar(m, dueno, unidoA) {
+      // Insert por fila para distinguir choques: el índice único es por expresión
+      // (coalesce(household_id,user_id), external_ref) y parcial, así que no se
+      // puede targetear con onConflict de PostgREST. Una violación 23505 = la misma
+      // compra (cuenta, referencia) ya estaba → se cuenta como duplicado.
+      const { error } = await supabase.from("ingest_proposals").insert({
+        user_id: dueno.userId,
+        household_id: dueno.householdId,
+        kind: m.kind,
+        amount: m.amount,
+        currency: m.currency,
+        occurred_on: m.occurredOn,
+        merchant: m.merchant,
+        description: m.description,
+        bank_code: m.bankCode,
+        external_ref: m.externalRef,
+        source_kind: m.sourceKind,
+        confidence: m.confidence,
+        card_last4: m.cardLast4 ?? null,
+        raw_text: m.rawText,
+        // La columna solo se nombra al unir: sin la migración aplicada (y sin pagos de Wallet,
+        // que la traen después), el insert de siempre sigue funcionando igual.
+        ...(unidoA
+          ? { status: "merged" as const, merged_into_proposal: unidoA }
+          : { status: "pending" as const }),
+      });
+      if (!error) return "ok";
+      if (error.code === "23505") return "duplicado";
+      logger.warn("email-ingest: fallo al insertar propuesta", { message: error.message });
+      return "error";
+    },
+
+    async completar(id, cambios) {
+      // Solo si sigue pendiente: si la persona ya la confirmó, no se toca.
+      const { error } = await supabase
+        .from("ingest_proposals")
+        .update(cambios)
+        .eq("id", id)
+        .eq("status", "pending");
+      if (error) {
+        logger.warn("email-ingest: no se pudo completar el pago de Wallet", {
+          message: error.message,
+        });
+      }
+    },
+  };
+}
 
 /** Construye las dependencias del poller con service-role + el cliente IMAP. */
 export function buildDeps(
@@ -62,40 +174,8 @@ export function buildDeps(
         );
     },
 
-    async saveProposals(movements, owner): Promise<{ inserted: number; duplicated: number }> {
-      let inserted = 0;
-      let duplicated = 0;
-      // Insert por fila para distinguir choques: el índice único es por expresión
-      // (coalesce(household_id,user_id), external_ref) y parcial, así que no se
-      // puede targetear con onConflict de PostgREST. Una violación 23505 = la misma
-      // compra (cuenta, referencia) ya estaba → se cuenta como duplicado.
-      for (const m of movements) {
-        const { error } = await supabase.from("ingest_proposals").insert({
-          user_id: owner.userId,
-          household_id: owner.householdId,
-          kind: m.kind,
-          amount: m.amount,
-          currency: m.currency,
-          occurred_on: m.occurredOn,
-          merchant: m.merchant,
-          description: m.description,
-          bank_code: m.bankCode,
-          external_ref: m.externalRef,
-          source_kind: m.sourceKind,
-          confidence: m.confidence,
-          status: "pending" as const,
-          card_last4: m.cardLast4 ?? null,
-          raw_text: m.rawText,
-        });
-        if (!error) {
-          inserted += 1;
-        } else if (error.code === "23505") {
-          duplicated += 1;
-        } else {
-          logger.warn("email-ingest: fallo al insertar propuesta", { message: error.message });
-        }
-      }
-      return { inserted, duplicated };
+    async saveProposals(movements, owner) {
+      return guardarAvisos(movements, owner, almacenPropuestas(supabase));
     },
 
     async saveNotice(notice, owner): Promise<void> {
