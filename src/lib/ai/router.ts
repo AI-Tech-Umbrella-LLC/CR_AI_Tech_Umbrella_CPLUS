@@ -252,11 +252,21 @@ export function extractPeriodo(text: string): string | null {
 const TERMINO_STOP =
   /^(?:total|todo|general|promedio|hoy|ayer|esta semana|la semana|el mes|este mes|el a[nñ]o|este a[nñ]o|qu[eé]|eso|ello|mi|mis)$/i;
 
+/**
+ * Colapsa cada racha de espacios en uno solo. Va ANTES de las cadenas de `.replace` que recortan
+ * la cola temporal: esos patrones combinan `\s+ … ?\s*` y, con una racha larga de espacios, el
+ * motor de regex prueba todas las particiones (un mensaje de 2000 caracteres tardaba ~10 s en el
+ * servidor). Con un solo espacio por racha no hay particiones que probar. CodeQL js/polynomial-redos.
+ */
+function colapsarEspacios(s: string | undefined): string | undefined {
+  return s?.replace(/\s+/g, " ").trim();
+}
+
 export function extractTerminoGasto(text: string): string | null {
   const m = text.match(
     /(?:gast[eéoó]\w*|pagu[eé]|compr[eéoó]\w*)\s+(?:le\s+)?(?:en|a|con|para)\s+(?:el\s+|la\s+|los\s+|las\s+|mi\s+|mis\s+|un\s+|una\s+)?([^,.?!¿¡]+)/i,
   );
-  let t = m?.[1]?.trim();
+  let t = colapsarEspacios(m?.[1]);
   if (!t) return null;
   // Corta el marcador temporal pegado al término ("en walmart este mes" → "walmart").
   t = t
@@ -300,7 +310,7 @@ export function extractSobreMencionado(text: string): string | null {
   const m = text.match(
     /\b(?:transacci\w*|movimientos?|gastos?|compras?|consumos?)\s+(?:de|del|en|para)\s+(?:la\s+|el\s+|los\s+|las\s+|mi\s+|mis\s+|un\s+|una\s+)?([^,.?!¿¡]+)/i,
   );
-  let t = m?.[1]?.trim();
+  let t = colapsarEspacios(m?.[1]);
   if (!t) return null;
   // Corta el marcador temporal pegado ("restaurantes del mes pasado" → "restaurantes").
   t = t
@@ -350,7 +360,7 @@ const REPORTADOS_VERBO =
 export function extractSobreReportado(text: string): string | null {
   if (!REPORTADOS_SUSTANTIVO.test(text) || !REPORTADOS_VERBO.test(text)) return null;
   const m = text.match(/\b(?:en|de|del|para|dentro\s+de)\s+([^,.?!¿¡]+)/i);
-  let t = m?.[1]?.trim();
+  let t = colapsarEspacios(m?.[1]);
   if (!t) return null;
   // Artículos y la palabra "sobre/frasco" delante del nombre ("para el sobre de restaurantes").
   // Van PRIMERO: con "la semana pasada" la cola temporal se comía "semana pasada" y dejaba un
@@ -476,10 +486,10 @@ export function extractAmount(text: string): { monto: number; moneda: string | n
  */
 export function extractAffordDesc(text: string): string | null {
   const t = text.trim();
-  let desc = t.match(AFFORD_VERB_RE)?.[1]?.trim() ?? null;
+  let desc = colapsarEspacios(t.match(AFFORD_VERB_RE)?.[1]) ?? null;
   if (!desc) {
     const mi = t.match(AFFORD_ITEM_RE);
-    desc = (mi?.[1] ?? mi?.[2])?.trim() ?? null;
+    desc = colapsarEspacios(mi?.[1] ?? mi?.[2]) ?? null;
   }
   if (!desc) return null;
   desc = desc

@@ -24,25 +24,94 @@ export interface DecodedMail {
   attached: DecodedMail[];
 }
 
+/** Quita los bloques <style>/<script>/<head> enteros, igual que el viejo
+ *  /<(style|script|head)[\s\S]*?<\/\1\s*>/gi pero en tiempo lineal: ante muchas aperturas
+ *  sin cierre, ese regex recorría el resto del correo desde cada una (cuadrático; el correo
+ *  llega de afuera, así que su tamaño no lo controlamos). Si un tipo de bloque no tiene cierre
+ *  más adelante, ninguna apertura posterior de ese tipo lo tiene: se deja como está (el HTML
+ *  permite omitir </head>) y no se vuelve a buscar. */
+function quitarBloques(html: string): string {
+  const apertura = /<(style|script|head)/gi;
+  const sinCierre = new Set<string>();
+  let out = "";
+  let desde = 0;
+  for (let m = apertura.exec(html); m; m = apertura.exec(html)) {
+    const nombre = (m[1] ?? "").toLowerCase();
+    if (sinCierre.has(nombre)) continue;
+    const cierre = new RegExp(`<\\/${nombre}\\s*>`, "gi");
+    cierre.lastIndex = m.index + m[0].length;
+    const c = cierre.exec(html);
+    if (!c) {
+      sinCierre.add(nombre);
+      continue;
+    }
+    out += html.slice(desde, m.index) + " ";
+    desde = c.index + c[0].length;
+    apertura.lastIndex = desde;
+  }
+  return out + html.slice(desde);
+}
+
+/** Quita los comentarios <!-- … --> con `indexOf` (mismo motivo). Uno sin cierre deja el
+ *  resto como está, igual que el regex de antes. */
+function quitarComentarios(html: string): string {
+  let out = "";
+  let desde = 0;
+  for (let i = html.indexOf("<!--"); i !== -1; i = html.indexOf("<!--", desde)) {
+    const fin = html.indexOf("-->", i + 4);
+    if (fin === -1) break;
+    out += html.slice(desde, i) + " ";
+    desde = fin + 3;
+  }
+  return out + html.slice(desde);
+}
+
+/** Cambia cada etiqueta `<…>` por un espacio, igual que el viejo /<[^>]+>/g: desde cada «<»
+ *  hasta el «>» siguiente, con al menos un carácter en medio («<>» no es etiqueta). Con
+ *  `indexOf` porque, ante muchos «<» sin ningún «>» detrás, el regex recorría el resto del
+ *  texto desde cada uno (cuadrático). */
+function quitarEtiquetas(html: string): string {
+  let out = "";
+  let desde = 0;
+  let i = html.indexOf("<");
+  while (i !== -1) {
+    const j = html.indexOf(">", i + 1);
+    if (j === -1) break;
+    if (j === i + 1) {
+      i = html.indexOf("<", i + 1);
+      continue;
+    }
+    out += html.slice(desde, i) + " ";
+    desde = j + 1;
+    i = html.indexOf("<", desde);
+  }
+  return out + html.slice(desde);
+}
+
 /** Quita etiquetas HTML y colapsa espacios (fallback cuando no hay text/plain).
  *  Los bloques <style>/<script>/<head> se descartan enteros: su contenido no es
  *  texto del correo (los estados de cuenta de BAC llegan con hojas de estilo). */
 export function stripHtml(html: string): string {
-  return html
-    .replace(/<(style|script|head)[\s\S]*?<\/\1\s*>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<\s*(br|\/p|\/div|\/tr|\/li|\/h[1-6])\s*>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/[ \t]+/g, " ")
-    .replace(/ ?\n ?/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  return (
+    quitarEtiquetas(
+      quitarComentarios(quitarBloques(html)).replace(
+        /<\s*(br|\/p|\/div|\/tr|\/li|\/h[1-6])\s*>/gi,
+        "\n",
+      ),
+    )
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'")
+      // `&amp;` va de ÚLTIMO: si fuera primero, «&amp;lt;» (el texto literal «&lt;») se
+      // decodificaría dos veces y terminaría en «<». CodeQL js/double-escaping.
+      .replace(/&amp;/gi, "&")
+      .replace(/[ \t]+/g, " ")
+      .replace(/ ?\n ?/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim()
+  );
 }
 
 function bodyText(parsed: ParsedMail): string {
