@@ -42,7 +42,8 @@ export async function pollIngestNow(): Promise<PollNowResult> {
       message: "La lectura de correo no está encendida todavía.",
     };
   }
-  const encontrado = out.propuestos > 0 || out.confirmacionesGmail > 0 || out.sinParsear > 0;
+  const encontrado =
+    out.propuestos > 0 || out.unidosWallet > 0 || out.confirmacionesGmail > 0 || out.sinParsear > 0;
   return {
     ok: true,
     encontrado,
