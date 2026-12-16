@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  descartarPropuesta,
   enriquecimientoDesdeAviso,
   guardarAvisos,
+  type AlmacenDescarte,
   WALLET_SOURCE_KIND,
   type AlmacenPropuestas,
   type DuenoAviso,
@@ -25,7 +27,7 @@ interface Fila {
   occurredOn: string;
   merchant: string | null;
   sourceKind: string;
-  status: "pending" | "merged" | "confirmed";
+  status: "pending" | "merged" | "confirmed" | "discarded";
   externalRef: string | null;
   cardLast4: string | null;
   bankCode: string | null;
@@ -96,7 +98,31 @@ function cola(iniciales: Fila[] = []) {
       if (cambios.bank_code !== undefined) f.bankCode = cambios.bank_code;
     },
   };
-  return { filas, almacen, pendientes: () => filas.filter((f) => f.status === "pending") };
+  const descarte: AlmacenDescarte = {
+    async reclamar(id) {
+      const f = filas.find((x) => x.id === id && x.status === "pending");
+      if (!f) return null;
+      f.status = "discarded";
+      return { sourceKind: f.sourceKind };
+    },
+    async liberarAvisos(walletId) {
+      const unidos = filas.filter(
+        (f) => f.status === "merged" && f.mergedIntoProposal === walletId,
+      );
+      for (const f of unidos) {
+        f.status = "pending";
+        f.mergedIntoProposal = null;
+      }
+      return unidos.length;
+    },
+  };
+  // «Por revisar» = lo pendiente.
+  return {
+    filas,
+    almacen,
+    descarte,
+    pendientes: () => filas.filter((f) => f.status === "pending"),
+  };
 }
 
 function pagoWallet(id: string, over: Partial<Fila> = {}): Fila {
@@ -278,5 +304,57 @@ describe("enriquecimientoDesdeAviso", () => {
         { cardLast4: null, bankCode: null },
       ),
     ).toEqual({});
+  });
+});
+
+describe("descartar el pago de Wallet que tenía un aviso unido", () => {
+  it("el aviso del banco reaparece en «Por revisar»", async () => {
+    const q = cola([pagoWallet("w-1")]);
+    await guardarAvisos([aviso()], DUENO, q.almacen);
+    expect(q.pendientes().map((p) => p.id)).toEqual(["w-1"]);
+
+    const r = await descartarPropuesta("w-1", q.descarte);
+
+    expect(r).toEqual({ ok: true, liberados: 1 });
+    const porRevisar = q.pendientes();
+    expect(porRevisar).toHaveLength(1);
+    expect(porRevisar[0]!.sourceKind).toBe("email_bac");
+    expect(porRevisar[0]!.mergedIntoProposal).toBeNull();
+    expect(porRevisar[0]!.amount).toBe(2500);
+    expect(q.filas.find((f) => f.id === "w-1")!.status).toBe("discarded");
+  });
+
+  it("con dos cafés, solo vuelve el aviso del café descartado", async () => {
+    const q = cola([pagoWallet("w-1"), pagoWallet("w-2")]);
+    await guardarAvisos([aviso({ externalRef: "bac:ref-1" })], DUENO, q.almacen);
+    await guardarAvisos([aviso({ externalRef: "bac:ref-2" })], DUENO, q.almacen);
+    const avisoDeW2 = q.filas.find((f) => f.mergedIntoProposal === "w-2")!;
+
+    await descartarPropuesta("w-2", q.descarte);
+
+    const ids = q
+      .pendientes()
+      .map((p) => p.id)
+      .sort();
+    expect(ids).toEqual([avisoDeW2.id, "w-1"].sort());
+    expect(q.filas.find((f) => f.mergedIntoProposal === "w-1")!.status).toBe("merged");
+  });
+
+  it("descartar una propuesta del correo no toca los avisos unidos", async () => {
+    const q = cola([pagoWallet("w-1")]);
+    await guardarAvisos([aviso()], DUENO, q.almacen);
+    await guardarAvisos([aviso({ amount: 9900, externalRef: "bac:otra" })], DUENO, q.almacen);
+    const suelto = q.pendientes().find((p) => p.sourceKind === "email_bac")!;
+
+    const r = await descartarPropuesta(suelto.id, q.descarte);
+
+    expect(r).toEqual({ ok: true, liberados: 0 });
+    expect(q.filas.filter((f) => f.status === "merged")).toHaveLength(1);
+    expect(q.pendientes().map((p) => p.id)).toEqual(["w-1"]);
+  });
+
+  it("una propuesta que ya no está pendiente no se descarta ni libera nada", async () => {
+    const q = cola([pagoWallet("w-1", { status: "confirmed" })]);
+    expect(await descartarPropuesta("w-1", q.descarte)).toEqual({ ok: false, liberados: 0 });
   });
 });

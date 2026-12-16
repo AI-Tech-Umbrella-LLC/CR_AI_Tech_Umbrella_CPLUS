@@ -13,8 +13,14 @@
  * Una propuesta de Wallet que ya recibió su aviso no vuelve a ser candidata: dos cafés iguales por
  * Wallet y un aviso → el aviso se une a UNO; el segundo aviso, al otro.
  *
- * PURO y sin "server-only": la BD entra por `AlmacenPropuestas`; se prueba sin BD.
+ * Al revés también: si la persona DESCARTA ese pago de Wallet, los avisos unidos vuelven a
+ * «Por revisar» (`descartarPropuesta`), para que el gasto no se pierda.
+ *
+ * PURO y sin "server-only": la BD entra por `AlmacenPropuestas` / `AlmacenDescarte`; se prueba
+ * sin BD.
  */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
 import { buscarCandidato, type Movimiento } from "@/lib/ingestion/reconcile";
 import type { RawMovement } from "@/lib/ingestion/types";
 
@@ -123,4 +129,66 @@ export async function guardarAvisos(
     if (Object.keys(cambios).length > 0) await almacen.completar(wallet.id, cambios);
   }
   return res;
+}
+
+// ── Descartar un pago de Wallet que tenía avisos unidos ─────────────────────────────────────────
+
+/**
+ * Lo que necesita el descarte. `reclamar` pasa la propuesta de 'pending' a 'discarded' de forma
+ * atómica y dice de qué fuente era (null = ya no estaba pendiente). `liberarAvisos` devuelve a
+ * 'pending' los avisos 'merged' que apuntaban a ella.
+ */
+export interface AlmacenDescarte {
+  reclamar(id: string): Promise<{ sourceKind: string } | null>;
+  liberarAvisos(walletId: string): Promise<number>;
+}
+
+/**
+ * Descarta una propuesta. Si era un pago de Apple Wallet con avisos del banco unidos, esos avisos
+ * vuelven a «Por revisar»: el aviso se había unido para no duplicar el gasto, no para perderlo.
+ * Devuelve false si la propuesta ya no estaba pendiente.
+ */
+export async function descartarPropuesta(
+  id: string,
+  almacen: AlmacenDescarte,
+): Promise<{ ok: boolean; liberados: number }> {
+  const reclamada = await almacen.reclamar(id);
+  if (!reclamada) return { ok: false, liberados: 0 };
+  if (reclamada.sourceKind !== WALLET_SOURCE_KIND) return { ok: true, liberados: 0 };
+  return { ok: true, liberados: await almacen.liberarAvisos(id) };
+}
+
+/** `AlmacenDescarte` sobre Supabase: el cliente de sesión (RLS) o el service-role. */
+export function almacenDescarte(
+  db: SupabaseClient<Database>,
+  log: { warn: (msg: string, meta?: Record<string, unknown>) => void },
+): AlmacenDescarte {
+  return {
+    async reclamar(id) {
+      const { data } = await db
+        .from("ingest_proposals")
+        .update({ status: "discarded" })
+        .eq("id", id)
+        .eq("status", "pending")
+        .select("source_kind")
+        .maybeSingle();
+      return data ? { sourceKind: data.source_kind } : null;
+    },
+    async liberarAvisos(walletId) {
+      const { data, error } = await db
+        .from("ingest_proposals")
+        .update({ status: "pending", merged_into_proposal: null })
+        .eq("merged_into_proposal", walletId)
+        .eq("status", "merged")
+        .select("id");
+      if (error) {
+        // El descarte ya quedó; si esto falla (p. ej. sin la migración), se registra y sigue.
+        log.warn("ingesta: no se pudieron devolver los avisos unidos al pago de Wallet", {
+          message: error.message,
+        });
+        return 0;
+      }
+      return data?.length ?? 0;
+    },
+  };
 }

@@ -8,6 +8,8 @@ import "server-only";
  */
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { listAccountCards, resolveCardLabel } from "@/lib/ingestion/cards-service";
+import { almacenDescarte, descartarPropuesta } from "@/lib/ingestion/email/une-wallet";
+import { logger } from "@/lib/logger";
 
 /** Propuesta lista para ofrecer al usuario (con etiqueta de tarjeta resuelta). */
 export interface PendingProposal {
@@ -110,8 +112,11 @@ export async function markProposalConfirmed(id: string): Promise<void> {
   await supabase.from("ingest_proposals").update({ status: "confirmed" }).eq("id", id);
 }
 
-/** Marca una propuesta como discarded (el usuario la descartó). */
+/**
+ * Marca una propuesta como discarded (el usuario la descartó). Si era un pago de Apple Wallet con
+ * avisos del banco unidos, esos avisos vuelven a 'pending'.
+ */
 export async function markProposalDiscarded(id: string): Promise<void> {
   const supabase = createServiceRoleClient();
-  await supabase.from("ingest_proposals").update({ status: "discarded" }).eq("id", id);
+  await descartarPropuesta(id, almacenDescarte(supabase, logger));
 }

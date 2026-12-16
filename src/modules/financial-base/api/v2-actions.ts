@@ -102,6 +102,7 @@ import {
   proposalToTxnInput,
 } from "@/modules/financial-base/services/ingest-proposals-view";
 import { logger } from "@/lib/logger";
+import { almacenDescarte, descartarPropuesta } from "@/lib/ingestion/email/une-wallet";
 import {
   autoMergePendingProposal,
   mergeProposalIntoTransaction,
@@ -726,14 +727,10 @@ export async function discardIngestProposalAction(id: string): Promise<ActionRes
   try {
     await requireUser();
     const supabase = await createSupabaseServerClient();
-    const { data: claimed } = await supabase
-      .from("ingest_proposals")
-      .update({ status: "discarded" })
-      .eq("id", id)
-      .eq("status", "pending")
-      .select("id")
-      .maybeSingle();
-    if (!claimed) return { ok: false, message: "Esa propuesta ya no está disponible." };
+    // Claim atómico (pending → discarded). Si era un pago de Apple Wallet con avisos del banco
+    // unidos, esos avisos vuelven a «Por revisar»: el gasto no se pierde.
+    const { ok } = await descartarPropuesta(id, almacenDescarte(supabase, logger));
+    if (!ok) return { ok: false, message: "Esa propuesta ya no está disponible." };
     revalidarRuta("/transacciones");
     return { ok: true };
   } catch (err) {
