@@ -244,6 +244,7 @@ describe("email ingestion · processInboundEmails", () => {
     expect(summary).toEqual({
       procesados: 2,
       propuestos: 1,
+      unidosWallet: 0,
       ignorados: 0,
       duplicados: 1,
       ambiguos: 0,
@@ -288,6 +289,7 @@ describe("email ingestion · processInboundEmails", () => {
     expect(summary).toEqual({
       procesados: 1,
       propuestos: 1,
+      unidosWallet: 0,
       ignorados: 0,
       duplicados: 0,
       ambiguos: 0,
@@ -312,6 +314,7 @@ describe("email ingestion · processInboundEmails", () => {
     expect(summary).toEqual({
       procesados: 0,
       propuestos: 0,
+      unidosWallet: 0,
       ignorados: 1,
       duplicados: 0,
       ambiguos: 0,
@@ -331,6 +334,7 @@ describe("email ingestion · processInboundEmails", () => {
     expect(summary).toEqual({
       procesados: 0,
       propuestos: 0,
+      unidosWallet: 0,
       ignorados: 0,
       duplicados: 1,
       ambiguos: 0,
@@ -356,6 +360,7 @@ describe("email ingestion · processInboundEmails", () => {
     expect(summary).toEqual({
       procesados: 1,
       propuestos: 0,
+      unidosWallet: 0,
       ignorados: 0,
       duplicados: 0,
       ambiguos: 0,
