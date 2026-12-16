@@ -27,8 +27,10 @@ alter table public.wallet_ingest_tokens force row level security;
 
 -- El dueño ve y borra las suyas. Sin policy de insert/update: el alta, la
 -- revocación y last_used_at los escribe el servidor con service-role.
+drop policy if exists wit_sel on public.wallet_ingest_tokens;
 create policy wit_sel on public.wallet_ingest_tokens
   for select using (user_id = auth.uid());
+drop policy if exists wit_del on public.wallet_ingest_tokens;
 create policy wit_del on public.wallet_ingest_tokens
   for delete using (user_id = auth.uid());
 
