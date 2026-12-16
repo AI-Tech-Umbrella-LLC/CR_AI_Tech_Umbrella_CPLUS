@@ -49,11 +49,11 @@ CARTERA+ está «listo» cuando:
 ## Reglas para cualquier sesión (además de `CLAUDE.md`)
 
 - **Repositorio público:** sin datos de usuarios, correos, montos reales ni secretos en código, pruebas, commits o PR.
-- Un entregable = una rama + un PR con CI en verde. No mezclar a `main` sin aprobación de Memo, salvo que él
-  autorice auto-merge para esa corrida (como en `OVERNIGHT-NOTES.md`).
+- Un entregable = una rama + un PR con CI en verde. No mezclar a `main` sin aprobación de Memo o David, salvo que
+  uno de ellos autorice auto-merge para esa corrida (como en `OVERNIGHT-NOTES.md`).
 - Mezclar con **rebase** y actualizar las ramas localmente (rebase sobre `main`), nunca con «Update branch» de GitHub:
   los commits a nombre de memogrg no se despliegan en Vercel.
-- Migraciones de Supabase: en la rama, **sin aplicar** a producción hasta que Memo apruebe.
+- Migraciones de Supabase: en la rama, **sin aplicar** a producción hasta que Memo o David aprueben.
 - Al cerrar la sesión, actualizar la sección «Estado» de este archivo y la bitácora.
 
 ## Bitácora de sesiones
@@ -82,3 +82,9 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   el override de css-select 7; lo devolvió #1084. Sigue: entorno `app-store` y App Store Connect, AAB de David.
 - 15-dic-2026 · La app descargada mostraba la interfaz vieja: la bandera del shell móvil v2 seguía apagada en
   producción. Memo eligió encenderla desde el código (decisión 21). Sigue: abrir la app y revisar las 22 pantallas.
+- 16-dic-2026 · Wallet fase 1: mezclados #1087 (atajo de iOS → `POST /api/ingest/wallet`, sección en Configuración,
+  «recordar este comercio») y #1089 (el aviso del banco por correo se une al pago pendiente de Wallet, y vuelve a
+  «Por revisar» si se descarta ese pago). Las migraciones `20261215000001` y `20261215000002` se aplicaron en
+  producción y quedaron registradas. Aprobó David como cofundador; desde hoy Memo o David aprueban mezclas y
+  migraciones. Diff visual: aprobadas las 10 capturas de /configuracion y /m/perfil. Sigue: contraste del
+  interruptor apagado en web/tema claro (PR aparte).
