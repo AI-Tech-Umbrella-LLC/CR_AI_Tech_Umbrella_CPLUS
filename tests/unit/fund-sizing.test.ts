@@ -10,6 +10,7 @@ import {
   FUND_HORIZON_MONTHS,
 } from "@/modules/wealth/engine/fund-sizing";
 import { detectPeaceFundGap } from "@/lib/insights/detectors";
+import { provisionNoMensualEsencial } from "@/modules/wealth/services/fund-sizing-service";
 
 const RATES = { USD: 1, CRC: 510 };
 
@@ -67,19 +68,53 @@ describe("fund-sizing · engine puro", () => {
 
   it("hito activeFund: emergency → peace → done", () => {
     expect(
-      computeDefenseFunds({ emergencyTarget: 1000, emergencyCurrent: 0, peaceMonths: 3, essentialMonthly: 1000, peaceCurrent: 0 }).activeFund,
+      computeDefenseFunds({
+        emergencyTarget: 1000,
+        emergencyCurrent: 0,
+        peaceMonths: 3,
+        essentialMonthly: 1000,
+        peaceCurrent: 0,
+      }).activeFund,
     ).toBe("emergency");
     expect(
-      computeDefenseFunds({ emergencyTarget: 1000, emergencyCurrent: 1000, peaceMonths: 3, essentialMonthly: 1000, peaceCurrent: 500 }).activeFund,
+      computeDefenseFunds({
+        emergencyTarget: 1000,
+        emergencyCurrent: 1000,
+        peaceMonths: 3,
+        essentialMonthly: 1000,
+        peaceCurrent: 500,
+      }).activeFund,
     ).toBe("peace");
     expect(
-      computeDefenseFunds({ emergencyTarget: 1000, emergencyCurrent: 1000, peaceMonths: 3, essentialMonthly: 1000, peaceCurrent: 3000 }).activeFund,
+      computeDefenseFunds({
+        emergencyTarget: 1000,
+        emergencyCurrent: 1000,
+        peaceMonths: 3,
+        essentialMonthly: 1000,
+        peaceCurrent: 3000,
+      }).activeFund,
     ).toBe("done");
   });
 
   it("peaceMonths se acota a 3-6", () => {
-    expect(computeDefenseFunds({ emergencyTarget: 0, emergencyCurrent: 0, peaceMonths: 1, essentialMonthly: 100, peaceCurrent: 0 }).peace.months).toBe(3);
-    expect(computeDefenseFunds({ emergencyTarget: 0, emergencyCurrent: 0, peaceMonths: 9, essentialMonthly: 100, peaceCurrent: 0 }).peace.months).toBe(6);
+    expect(
+      computeDefenseFunds({
+        emergencyTarget: 0,
+        emergencyCurrent: 0,
+        peaceMonths: 1,
+        essentialMonthly: 100,
+        peaceCurrent: 0,
+      }).peace.months,
+    ).toBe(3);
+    expect(
+      computeDefenseFunds({
+        emergencyTarget: 0,
+        emergencyCurrent: 0,
+        peaceMonths: 9,
+        essentialMonthly: 100,
+        peaceCurrent: 0,
+      }).peace.months,
+    ).toBe(6);
   });
 
   it("exclusión de circularidad: reconoce los goal_type de los fondos de defensa", () => {
@@ -99,7 +134,9 @@ describe("fund-sizing · engine puro", () => {
   it("detectLongTermObligation: hipoteca sin deuda crítica → caso clave", () => {
     // Hipoteca (plazo largo) y ninguna crítica → true.
     expect(
-      detectLongTermObligation([{ termMonths: 240, classification: "estrategica", balance: 50000 }]),
+      detectLongTermObligation([
+        { termMonths: 240, classification: "estrategica", balance: 50000 },
+      ]),
     ).toBe(true);
     // Por debt_type hipoteca.
     expect(detectLongTermObligation([{ debtType: "hipoteca", balance: 40000 }])).toBe(true);
@@ -121,7 +158,12 @@ describe("detectPeaceFundGap · notificación del fondo de paz", () => {
   const base = { peaceMonths: 3, recommendedMonthly: 100, currency: "USD" };
 
   it("emergencia cubierta + paz incompleta → emite la notificación con meses y monto", () => {
-    const out = detectPeaceFundGap({ ...base, emergencyCovered: true, peaceCovered: false, monthsActual: 1.5 });
+    const out = detectPeaceFundGap({
+      ...base,
+      emergencyCovered: true,
+      peaceCovered: false,
+      monthsActual: 1.5,
+    });
     expect(out).toHaveLength(1);
     expect(out[0]!.kind).toBe("fondo_paz");
     expect(out[0]!.body).toContain("1.5 de 3");
@@ -129,10 +171,69 @@ describe("detectPeaceFundGap · notificación del fondo de paz", () => {
   });
 
   it("emergencia NO cubierta → no emite (hito activo es emergencia)", () => {
-    expect(detectPeaceFundGap({ ...base, emergencyCovered: false, peaceCovered: false, monthsActual: 0 })).toEqual([]);
+    expect(
+      detectPeaceFundGap({
+        ...base,
+        emergencyCovered: false,
+        peaceCovered: false,
+        monthsActual: 0,
+      }),
+    ).toEqual([]);
   });
 
   it("paz ya cubierta → no emite (self-clearing)", () => {
-    expect(detectPeaceFundGap({ ...base, emergencyCovered: true, peaceCovered: true, monthsActual: 3 })).toEqual([]);
+    expect(
+      detectPeaceFundGap({ ...base, emergencyCovered: true, peaceCovered: true, monthsActual: 3 }),
+    ).toEqual([]);
+  });
+});
+
+describe("fondo de paz · gastos esenciales no mensuales (#759)", () => {
+  it("el objetivo suma la parte mensual de lo que no llega todos los meses", () => {
+    const plan = computeDefenseFunds({
+      emergencyTarget: 1000,
+      emergencyCurrent: 1000,
+      peaceMonths: 6,
+      essentialMonthly: 2000,
+      nonMonthlyEssentialMonthly: 100, // p. ej. marchamo anual de 1200
+      peaceCurrent: 0,
+    });
+    expect(plan.peace.target).toBe(12600); // 6 × (2000 + 100)
+  });
+
+  it("sin provisión no mensual queda igual que antes", () => {
+    const base = {
+      emergencyTarget: 1000,
+      emergencyCurrent: 1000,
+      peaceMonths: 3,
+      essentialMonthly: 2000,
+      peaceCurrent: 0,
+    };
+    expect(computeDefenseFunds(base).peace.target).toBe(6000);
+    expect(computeDefenseFunds({ ...base, nonMonthlyEssentialMonthly: 0 }).peace.target).toBe(6000);
+    expect(computeDefenseFunds({ ...base, nonMonthlyEssentialMonthly: -50 }).peace.target).toBe(
+      6000,
+    );
+  });
+
+  it("provisionNoMensualEsencial mensualiza solo lo multi-mes y convierte la moneda", () => {
+    const total = provisionNoMensualEsencial(
+      [
+        { amount: 1200, frequency: "anual", currency: "USD" }, // 100
+        { amount: 600, frequency: "semestral", currency: "USD" }, // 100
+        { amount: 51000, frequency: "trimestral", currency: "CRC" }, // 17000 CRC = 33.33 USD
+        { amount: 500, frequency: "mensual", currency: "USD" }, // ya está en el mes → no
+        { amount: 100, frequency: "quincenal", currency: "USD" }, // sub-mensual → no
+        { amount: 900, frequency: "unico", currency: "USD" }, // no recurrente → no
+        { amount: 0, frequency: "anual", currency: "USD" },
+      ],
+      "USD",
+      RATES,
+    );
+    expect(total).toBeCloseTo(233.33, 2);
+  });
+
+  it("sin recurrentes la provisión es 0", () => {
+    expect(provisionNoMensualEsencial([], "CRC", RATES)).toBe(0);
   });
 });

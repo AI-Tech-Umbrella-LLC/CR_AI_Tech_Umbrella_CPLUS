@@ -10,7 +10,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth/session";
 import { resolveAuth, type AuthContext } from "@/lib/auth/auth-context";
 import { householdMemberIds } from "@/lib/household/active";
-import { getPrimaryCurrency } from "@/modules/financial-base";
+import { getPrimaryCurrency, monthlyize, type Frequency } from "@/modules/financial-base";
 import { getFxRates } from "@/lib/market-data/fx-rates";
 import { convertCurrency } from "@/lib/fx";
 import { getEssentialMonthlyExpense } from "@/modules/wealth/services/essential-expense-service";
@@ -60,6 +60,41 @@ export async function setPeaceMonths(months: number): Promise<number> {
   return clamped;
 }
 
+/** Un gasto recurrente para la provisión no mensual: monto por pago, frecuencia y moneda. */
+export type RecurringExpenseSignal = {
+  amount: number;
+  frequency: string | null;
+  currency: string | null;
+};
+
+/**
+ * Parte mensual de los gastos ESENCIALES que no llegan todos los meses (marchamo, matrícula):
+ * lo que hay que apartar cada mes para que no lleguen de sorpresa. Solo cuenta lo multi-mes
+ * (bimensual o más largo): lo mensual y sub-mensual ya cae dentro del mes.
+ *
+ * Por qué hace falta (#759): las líneas de presupuesto que nacen de un recurrente no llevan
+ * sobre, así que el gasto esencial —que suma sobres esenciales— nunca las ve. Las PÓLIZAS no
+ * entran acá: las esenciales ya están en el gasto esencial, mensualizadas por su entidad, y
+ * sumarlas otra vez las contaría dos veces. Quien llama pasa solo recurrentes de sobres
+ * esenciales. Pura.
+ */
+export function provisionNoMensualEsencial(
+  items: RecurringExpenseSignal[],
+  currency: string,
+  rates: Record<string, number>,
+): number {
+  let total = 0;
+  for (const it of items) {
+    const amount = Number(it.amount);
+    if (!Number.isFinite(amount) || amount <= 0) continue;
+    const mensual = monthlyize(amount, (it.frequency ?? "mensual") as Frequency);
+    // Multi-mes ⇔ el promedio mensual es MENOR que un pago (y mayor que 0: `unico` da 0).
+    if (!(mensual > 0) || mensual >= amount) continue;
+    total += convertCurrency(mensual, it.currency ?? currency, currency, rates);
+  }
+  return Math.round(total * 100) / 100;
+}
+
 /** Plan dimensionado de los fondos de emergencia y paz, en la moneda PRINCIPAL del usuario. */
 export async function getDefenseFundsReport(ctx?: AuthContext): Promise<DefenseFundsReport> {
   const { db: supabase, userId } = await resolveAuth(ctx);
@@ -77,6 +112,25 @@ export async function getDefenseFundsReport(ctx?: AuthContext): Promise<DefenseF
     ctx,
   }).catch(() => null);
   const essentialMonthly = essential?.total ?? 0;
+
+  // Gastos recurrentes de sobres ESENCIALES que no llegan todos los meses (#759). El gasto
+  // esencial no los trae: sus líneas de presupuesto nacen sin sobre.
+  const { data: recurrentes } = await supabase
+    .from("recurring_items")
+    .select("amount,frequency,currency,expense_categories!inner(is_essential)")
+    .in("user_id", members)
+    .eq("kind", "gasto")
+    .eq("active", true)
+    .eq("expense_categories.is_essential", true);
+  const nonMonthlyEssentialMonthly = provisionNoMensualEsencial(
+    (recurrentes ?? []).map((r) => ({
+      amount: Number(r.amount ?? 0),
+      frequency: r.frequency,
+      currency: r.currency,
+    })),
+    currency,
+    rates,
+  );
 
   // Acumulado por fondo (metas savings_goals defensa:fondo_*), convertido a la moneda principal.
   const { data: goals } = await supabase
@@ -116,6 +170,7 @@ export async function getDefenseFundsReport(ctx?: AuthContext): Promise<DefenseF
     emergencyCurrent: sumBy("defensa:fondo_emergencia"),
     peaceMonths,
     essentialMonthly,
+    nonMonthlyEssentialMonthly,
     peaceCurrent: sumBy("defensa:fondo_paz"),
   });
   return {
