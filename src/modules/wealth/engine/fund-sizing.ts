@@ -136,6 +136,9 @@ export function computeDefenseFunds(input: {
   emergencyCurrent: number;
   peaceMonths: number;
   essentialMonthly: number; // SIN aportes a los fondos de defensa
+  /** Parte mensual de los gastos ESENCIALES que no llegan todos los meses (ver
+   *  `provisionNoMensualEsencial` en el servicio). Va aparte porque `essentialMonthly` no la trae. */
+  nonMonthlyEssentialMonthly?: number;
   peaceCurrent: number;
   horizonMonths?: number;
 }): DefenseFundsPlan {
@@ -143,14 +146,17 @@ export function computeDefenseFunds(input: {
   const emergency = sizeFund(input.emergencyTarget, input.emergencyCurrent, horizon);
 
   const months = clamp(Math.round(input.peaceMonths), PEACE_MONTHS_MIN, PEACE_MONTHS_MAX);
-  const peaceTarget = months * Math.max(0, input.essentialMonthly);
-  const peaceBase = sizeFund(peaceTarget, input.peaceCurrent, horizon);
+  // Doctrina (#759): 3-6 meses de gastos «mensuales más la proporción de los anuales».
+  const peaceBase =
+    Math.max(0, input.essentialMonthly) + Math.max(0, input.nonMonthlyEssentialMonthly ?? 0);
+  const peaceTarget = months * peaceBase;
+  const peaceSizing = sizeFund(peaceTarget, input.peaceCurrent, horizon);
 
   // Hito: EMERGENCIA primero. Mientras no esté cubierta, no se recomienda aportar a paz.
   const blockedByEmergency = !emergency.covered;
   const peace = {
-    ...peaceBase,
-    recommendedMonthly: blockedByEmergency ? 0 : peaceBase.recommendedMonthly,
+    ...peaceSizing,
+    recommendedMonthly: blockedByEmergency ? 0 : peaceSizing.recommendedMonthly,
     months,
     blockedByEmergency,
   };

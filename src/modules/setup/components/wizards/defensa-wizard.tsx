@@ -79,7 +79,7 @@ export function DefensaWizard({
       eyebrow: "Paso 2 · La tranquilidad",
       title: "Tu fondo de paz",
       sub: "Meses de gasto esencial cubiertos si tu ingreso se detiene.",
-      help: "El fondo de paz cubre entre 3 y 6 meses de tu gasto esencial. Cuántos meses es tu decisión: más meses = más tranquilidad y más tiempo para juntarlo. El objetivo se recalcula solo con tu gasto esencial real.",
+      help: "El fondo de paz cubre entre 3 y 6 meses de tu gasto esencial, más la parte mensual de los gastos esenciales que no llegan todos los meses (el marchamo, una matrícula). Cuántos meses es tu decisión: más meses = más tranquilidad y más tiempo para juntarlo. El objetivo se recalcula solo con tu gasto real.",
       celebration: "Con eso, perder el ingreso deja de ser una emergencia inmediata.",
       done: status[1]!.done,
       render: () => <PazStep snapshot={snapshot} />,
