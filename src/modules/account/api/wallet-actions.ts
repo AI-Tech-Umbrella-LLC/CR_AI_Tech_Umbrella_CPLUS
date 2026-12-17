@@ -10,6 +10,7 @@ import { isSupabaseConfigured } from "@/lib/auth/session";
 import { logger } from "@/lib/logger";
 import {
   emitirTokenWallet,
+  getWalletUltimoUso,
   setWalletAutoConfirm,
   setWalletImport,
 } from "@/modules/account/services/wallet-service";
@@ -79,5 +80,16 @@ export async function setWalletAutoConfirmAction(on: unknown): Promise<WalletAct
       message: err instanceof Error ? err.message : "?",
     });
     return { ok: false, message: MSG_ERROR };
+  }
+}
+
+/** «Probar conexión»: el último pago recibido, para ver si el atajo llegó. Solo lectura. */
+export async function ultimoUsoWalletAction(): Promise<{ ok: boolean; ultimoUso: string | null }> {
+  if (!isSupabaseConfigured()) return { ok: false, ultimoUso: null };
+  try {
+    const ultimoUso = await getWalletUltimoUso();
+    return ultimoUso === undefined ? { ok: false, ultimoUso: null } : { ok: true, ultimoUso };
+  } catch {
+    return { ok: false, ultimoUso: null };
   }
 }
