@@ -16,6 +16,8 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/toast";
+import { Modal } from "@/components/ui/modal";
+import { HelpTip } from "@/components/shared/help-tip";
 import { capacitorPlatform } from "@/lib/capacitor/native";
 import {
   abrirAtajos,
@@ -23,8 +25,8 @@ import {
   copiarCuandoLlegue,
   PRUEBA_CADA_MS,
   PRUEBA_TOPE_MS,
+  CORREO_SOPORTE,
   URL_ATAJOS,
-  URL_AYUDA,
   URL_PROBAR,
 } from "@/modules/account/components/wallet-guiado";
 import { formateadorFecha } from "@/lib/format";
@@ -115,6 +117,66 @@ function Interruptor({
 
 type Prueba = "idle" | "esperando" | "conectado" | "no-llego";
 
+/** Lo que más falla cuando el pago no llega, en orden de probabilidad. */
+const AYUDA_SIN_LLEGAR: { titulo: string; tip: string }[] = [
+  {
+    titulo: "Datos móviles para Wallet y Atajos",
+    tip: "En Ajustes → Datos móviles, activá Wallet y Atajos. Sin eso, el atajo no sale cuando pagás fuera del Wi-Fi.",
+  },
+  {
+    titulo: "Ejecutar inmediatamente",
+    tip: "En Atajos → Automatización → «Cartera + Pago», elegí Ejecutar inmediatamente. Si pide confirmación, el pago queda esperando hasta que la toques.",
+  },
+  {
+    titulo: "Generar una llave nueva",
+    tip: "Si la notificación dice que la llave no es válida, generá una nueva acá, borrá el atajo y volvé a agregarlo con la llave nueva.",
+  },
+];
+
+/** Hoja «Si no llega nada»: las tres causas, con su ayuda, y el correo de soporte. */
+function AyudaSinLlegar({
+  onClose,
+  onRegenerar,
+  pending,
+}: {
+  onClose: () => void;
+  onRegenerar: () => void;
+  pending: boolean;
+}) {
+  return (
+    <Modal title="Si no llega nada" sub="Revisá esto en tu iPhone." onClose={onClose}>
+      <div className="modal-body">
+        <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 12 }}>
+          {AYUDA_SIN_LLEGAR.map((item, i) => (
+            <li key={item.titulo} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Paso n={i + 1} />
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--ink)" }}>
+                {item.titulo}
+              </span>
+              <HelpTip text={item.tip} label={item.titulo} />
+            </li>
+          ))}
+        </ol>
+        <p style={{ fontSize: 13, color: "var(--ink-2)", margin: "16px 0 0" }}>
+          ¿Sigue sin llegar? Escribinos a{" "}
+          <a href={`mailto:${CORREO_SOPORTE}?subject=Pagos%20con%20Apple%20Wallet`}>
+            {CORREO_SOPORTE}
+          </a>
+          .
+        </p>
+      </div>
+      <div className="modal-foot">
+        <button type="button" className="btn" onClick={onRegenerar} disabled={pending}>
+          Generar llave nueva
+        </button>
+        <button type="button" className="btn btn-primary" onClick={onClose}>
+          Listo
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 function Paso({ n }: { n: number }) {
   return (
     <span
@@ -155,6 +217,7 @@ export function WalletShortcutCard({
   const [copiado, setCopiado] = useState(false);
   const [ultimoUso, setUltimoUso] = useState(initial.ultimoUso);
   const [prueba, setPrueba] = useState<Prueba>("idle");
+  const [ayuda, setAyuda] = useState(false);
   const visible = useWalletVisible();
 
   // «Probar conexión»: relee el último uso al volver a la app y cada 3 s, hasta 60 s.
@@ -370,9 +433,21 @@ export function WalletShortcutCard({
               ) : prueba === "no-llego" ? (
                 <span className="muted">
                   Todavía no llegó: revisá el paso {shortcutUrl ? 3 : 2}.{" "}
-                  <a href={URL_AYUDA} target="_blank" rel="noreferrer">
+                  <button
+                    type="button"
+                    onClick={() => setAyuda(true)}
+                    style={{
+                      font: "inherit",
+                      background: "none",
+                      border: 0,
+                      padding: 0,
+                      color: "var(--green, #378451)",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
                     Ayuda
-                  </a>
+                  </button>
                 </span>
               ) : null}
             </span>
@@ -402,6 +477,9 @@ export function WalletShortcutCard({
             >
               Revocar y generar nueva
             </button>
+            <button type="button" className="btn btn-ghost" onClick={() => setAyuda(true)}>
+              Si no llega nada
+            </button>
             {ultimoUso ? (
               <span className="muted" style={{ fontSize: 12.5 }}>
                 Último pago recibido:{" "}
@@ -412,6 +490,17 @@ export function WalletShortcutCard({
             ) : null}
           </div>
         </>
+      ) : null}
+
+      {ayuda ? (
+        <AyudaSinLlegar
+          onClose={() => setAyuda(false)}
+          pending={pending}
+          onRegenerar={() => {
+            setAyuda(false);
+            emitir(regenerarTokenWalletAction, false);
+          }}
+        />
       ) : null}
     </div>
   );
