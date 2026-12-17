@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   abrirAtajos,
   copiarCuandoLlegue,
+  esDispositivoIOS,
   URL_PROBAR,
 } from "@/modules/account/components/wallet-guiado";
 
@@ -91,5 +92,46 @@ describe("abrir Atajos", () => {
     vi.stubGlobal("window", { location });
     abrirAtajos("shortcuts://");
     expect(location.href).toBe("shortcuts://");
+  });
+});
+
+describe("esDispositivoIOS", () => {
+  const UA = {
+    iphone:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1",
+    ipadViejo:
+      "Mozilla/5.0 (iPad; CPU OS 12_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/12.1 Mobile/15E148 Safari/604.1",
+    // iPadOS 13+ y una Mac dan el MISMO user agent: lo que cambia es la pantalla táctil.
+    macOIpad:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15",
+    windows:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    android:
+      "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36",
+  };
+
+  it("iPhone y iPad en el navegador", () => {
+    expect(esDispositivoIOS({ userAgent: UA.iphone, maxTouchPoints: 5 })).toBe(true);
+    expect(esDispositivoIOS({ userAgent: UA.ipadViejo, maxTouchPoints: 5 })).toBe(true);
+  });
+
+  it("iPad que se presenta como Macintosh, por la pantalla táctil", () => {
+    expect(esDispositivoIOS({ userAgent: UA.macOIpad, maxTouchPoints: 5 })).toBe(true);
+  });
+
+  it("una Mac de verdad no es iOS", () => {
+    expect(esDispositivoIOS({ userAgent: UA.macOIpad, maxTouchPoints: 0 })).toBe(false);
+    expect(esDispositivoIOS({ userAgent: UA.macOIpad })).toBe(false);
+  });
+
+  it("Windows y Android en el navegador no son iOS", () => {
+    expect(esDispositivoIOS({ userAgent: UA.windows, maxTouchPoints: 10 })).toBe(false);
+    expect(esDispositivoIOS({ userAgent: UA.android, maxTouchPoints: 5 })).toBe(false);
+  });
+
+  it("el shell de Capacitor manda sobre el user agent", () => {
+    expect(esDispositivoIOS({ userAgent: UA.windows }, "ios")).toBe(true);
+    expect(esDispositivoIOS({ userAgent: UA.iphone, maxTouchPoints: 5 }, "android")).toBe(false);
+    expect(esDispositivoIOS({ userAgent: UA.iphone, maxTouchPoints: 5 }, "web")).toBe(true);
   });
 });
