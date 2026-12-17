@@ -186,12 +186,16 @@ const AYUDA_SIN_LLEGAR: { titulo: string; tip: string }[] = [
     tip: "En Atajos → Automatización → «Cartera + Pago», elegí Ejecutar inmediatamente. Si pide confirmación, el pago queda esperando hasta que la toques.",
   },
   {
+    titulo: "Borrá los atajos duplicados",
+    tip: "Si en Atajos aparece «Cartera + Pago 2», «Probar conexión» corre el viejo. Dejá uno solo, llamado exactamente «Cartera + Pago».",
+  },
+  {
     titulo: "Generar una llave nueva",
     tip: "Si la notificación dice que la llave no es válida, generá una nueva acá, borrá el atajo y volvé a agregarlo con la llave nueva.",
   },
 ];
 
-/** Hoja «Si no llega nada»: las tres causas, con su ayuda, y el correo de soporte. */
+/** Hoja «Si no llega nada»: las causas, cada una con su ayuda, y el correo de soporte. */
 function AyudaSinLlegar({
   onClose,
   onRegenerar,
