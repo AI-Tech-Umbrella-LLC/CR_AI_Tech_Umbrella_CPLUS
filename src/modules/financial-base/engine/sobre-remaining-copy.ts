@@ -92,6 +92,49 @@ export function sobreRemainingText(s: SobreRemaining | null | undefined, fmt: Fm
 }
 
 /**
+ * El sobre como quedaría si se registra un gasto de `monto` (ya en la moneda del sobre). Puro:
+ * la vista previa del formulario, ANTES de guardar. `monedaDelGasto` distinta de la del sobre
+ * se suma a `convertidasDesde`, para que la nota de conversión lo diga.
+ */
+export function sobreTrasGasto(
+  s: SobreRemaining,
+  monto: number,
+  monedaDelGasto?: string,
+): SobreRemaining {
+  const m = Number.isFinite(monto) && monto > 0 ? monto : 0;
+  const desde = s.convertidasDesde ?? [];
+  const convertidasDesde =
+    monedaDelGasto && monedaDelGasto !== s.currency && !desde.includes(monedaDelGasto)
+      ? [...desde, monedaDelGasto]
+      : desde;
+  return {
+    ...s,
+    spent: s.spent + m,
+    remaining: s.remaining - m,
+    ...(convertidasDesde.length > 0 ? { convertidasDesde } : {}),
+  };
+}
+
+/**
+ * La frase de la vista previa, en condicional: el gasto todavía no se guardó. null si no hay
+ * nada que decir. Mismo tono que `sobreRemainingText`: un dato, no una alarma, y nunca bloquea
+ * el guardado.
+ */
+export function sobrePreviewText(s: SobreRemaining | null | undefined, fmt: Fmt): string | null {
+  if (!s) return null;
+  if (!s.hasBudget) return `${s.path} · sin presupuesto asignado este mes`;
+  if (s.remaining < 0)
+    return conNota(
+      `${s.path} · con este gasto te pasarías por ${fmt(-s.remaining, s.currency)}`,
+      s,
+    );
+  return conNota(
+    `${s.path} · te quedarían ${fmt(s.remaining, s.currency)} de ${fmt(s.budget, s.currency)} este mes`,
+    s,
+  );
+}
+
+/**
  * Mensaje de ÉXITO tras registrar (chat y toasts): confirma el hecho y da el restante.
  * Con `null` degrada al genérico en vez de inventar cifras.
  */
