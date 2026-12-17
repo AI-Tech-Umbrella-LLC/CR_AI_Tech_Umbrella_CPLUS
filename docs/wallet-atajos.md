@@ -78,6 +78,8 @@ en el encabezado: `Authorization` = `Bearer cpw_…`.
   eso, el atajo no sale cuando pagás fuera del Wi-Fi.
 - Revisá que la automatización diga «Ejecutar inmediatamente»; si pide confirmación, el pago
   queda esperando hasta que la toques.
+- **Atajos duplicados:** si en Atajos aparece «Cartera + Pago 2» (se agregó dos veces), «Probar
+  conexión» corre el viejo. Dejá uno solo, llamado exactamente «Cartera + Pago».
 - Si la notificación dice que la llave no es válida, generá una nueva en Configuración, borrá el
   atajo y volvé a agregarlo (paso 2) con la llave nueva.
 
