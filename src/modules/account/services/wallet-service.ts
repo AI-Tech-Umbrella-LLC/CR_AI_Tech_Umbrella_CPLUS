@@ -62,6 +62,28 @@ export async function getWalletSettings(): Promise<WalletSettingsView | null> {
   };
 }
 
+/**
+ * Último pago recibido por alguna llave viva (ISO), para «Probar conexión». Liviano: solo lee
+ * los tokens de la persona (RLS), sin plan ni ajustes. undefined si la lectura falló.
+ */
+export async function getWalletUltimoUso(): Promise<string | null | undefined> {
+  const user = await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("wallet_ingest_tokens")
+    .select("last_used_at")
+    .eq("user_id", user.id)
+    .is("revoked_at", null);
+  if (error) return undefined;
+  return (
+    (data ?? [])
+      .map((t) => t.last_used_at)
+      .filter((d): d is string => Boolean(d))
+      .sort()
+      .at(-1) ?? null
+  );
+}
+
 async function revocarTokens(
   admin: ReturnType<typeof createServiceRoleClient>,
   userId: string,
