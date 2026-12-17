@@ -12,10 +12,12 @@ import {
   formatMoney,
 } from "@/lib/format";
 import {
+  sobrePreviewText,
   sobreRemainingText,
   type SobreRemaining,
 } from "@/modules/financial-base/engine/sobre-remaining-copy";
 import { useState } from "react";
+import { useSobrePreview } from "@/modules/financial-base/components/v2/use-sobre-preview";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
@@ -124,6 +126,17 @@ export function QuickAddModal({
   const [note, setNote] = useState(item?.description ?? "");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Vista previa del sobre ANTES de guardar. Solo en el alta: al editar, el gasto ya cuenta en
+  // el sobre y sumarlo otra vez daría una cifra falsa.
+  const vistaSobre = useSobrePreview({
+    activo: isGasto && !editing,
+    categoryId,
+    occurredOn: date,
+    amount: Number(amount),
+    currency,
+  });
+  const textoVistaSobre = sobrePreviewText(vistaSobre, formatMoney);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -310,6 +323,22 @@ export function QuickAddModal({
                   </option>
                 ))}
               </select>
+              {textoVistaSobre ? (
+                <p
+                  aria-live="polite"
+                  data-vista-sobre
+                  style={{
+                    margin: "6px 0 0",
+                    fontSize: 12.5,
+                    color:
+                      vistaSobre && vistaSobre.hasBudget && vistaSobre.remaining < 0
+                        ? "var(--warn-texto, var(--warn))"
+                        : "var(--muted)",
+                  }}
+                >
+                  {textoVistaSobre}
+                </p>
+              ) : null}
             </div>
           ) : (
             <div className="fld">
