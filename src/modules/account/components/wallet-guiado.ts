@@ -7,9 +7,8 @@ import { capacitorBrowser } from "@/lib/capacitor/native";
 /** Abre Atajos y corre el atajo por su nombre. */
 export const URL_PROBAR = "shortcuts://run-shortcut?name=Cartera%20%2B%20Pago";
 export const URL_ATAJOS = "shortcuts://";
-/** Ayuda de «Si no llega nada» (la guía pública del atajo). */
-export const URL_AYUDA =
-  "https://github.com/AI-Tech-Umbrella-LLC/CR_AI_Tech_Umbrella_CPLUS/blob/main/docs/wallet-atajos.md#si-no-llega-nada";
+/** Soporte, al pie de «Si no llega nada». */
+export const CORREO_SOPORTE = "support@aitechumbrella.com";
 export const PRUEBA_CADA_MS = 3000;
 export const PRUEBA_TOPE_MS = 60_000;
 
