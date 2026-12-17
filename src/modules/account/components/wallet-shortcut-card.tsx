@@ -18,6 +18,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/toast";
 import { Modal } from "@/components/ui/modal";
 import { HelpTip } from "@/components/shared/help-tip";
+import QRCode from "qrcode";
 import { capacitorPlatform } from "@/lib/capacitor/native";
 import {
   abrirAtajos,
@@ -26,6 +27,7 @@ import {
   PRUEBA_CADA_MS,
   PRUEBA_TOPE_MS,
   CORREO_SOPORTE,
+  esDispositivoIOS,
   URL_ATAJOS,
   URL_PROBAR,
 } from "@/modules/account/components/wallet-guiado";
@@ -48,17 +50,73 @@ const TIP_AGREGAR = "Atajos te pide la llave: pegala y tocá Agregar atajo.";
 const TIP_AUTOMATIZACION =
   "En Automatización, encendé «Cartera + Pago» y elegí Ejecutar inmediatamente.";
 const TIP_PROBAR = "Corre el atajo una vez y miramos si llegó. Volvé a CARTERA+ cuando termine.";
+const TIP_DESDE_IPHONE =
+  "Atajos y Apple Wallet solo existen en el iPhone. Escaneá el código con la cámara, entrá a tu perfil y seguí los pasos ahí.";
 const TIP_TOKEN =
   "La llave que identifica tu cuenta en el atajo. La mostramos una sola vez; si la perdés, generá una nueva y la anterior deja de servir.";
+
+type DondeWallet = "ios" | "otro" | "android-app";
+
+/** Dónde corre la tarjeta. null hasta montar: el user agent solo se conoce en el navegador. */
+function useDondeWallet(): DondeWallet | null {
+  const [donde, setDonde] = useState<DondeWallet | null>(null);
+  useEffect(() => {
+    const shell = capacitorPlatform();
+    if (shell === "android") setDonde("android-app");
+    else setDonde(esDispositivoIOS(navigator, shell) ? "ios" : "otro");
+  }, []);
+  return donde;
+}
 
 /**
  * ¿Se ofrece Wallet en esta plataforma? false hasta montar (evita pintar la sección
  * un instante en el shell de Android) y false en Android.
  */
 export function useWalletVisible(): boolean {
-  const [plataforma, setPlataforma] = useState<"ios" | "android" | "web" | null>(null);
-  useEffect(() => setPlataforma(capacitorPlatform()), []);
-  return plataforma !== null && plataforma !== "android";
+  const donde = useDondeWallet();
+  return donde !== null && donde !== "android-app";
+}
+
+/** Fuera de iOS: «Esto se configura desde tu iPhone», con un QR al perfil de /m. */
+function DesdeTuIPhone() {
+  const [qr, setQr] = useState<string | null>(null);
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    let base = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
+    while (base.endsWith("/")) base = base.slice(0, -1);
+    const destino = `${base}/m/perfil`;
+    setUrl(destino);
+    let vivo = true;
+    // Mismo criterio que el QR de invitación: se lee desde otra pantalla a pocos centímetros.
+    QRCode.toDataURL(destino, { width: 320, margin: 1, errorCorrectionLevel: "M" })
+      .then((d) => vivo && setQr(d))
+      .catch(() => vivo && setQr(null));
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  return (
+    <div
+      className="statecard"
+      style={{ margin: "10px 0", display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}
+    >
+      {qr ? (
+        // eslint-disable-next-line @next/next/no-img-element -- data: URI generado en el cliente, como el QR de invitación.
+        <img src={qr} alt="Código QR para abrir CARTERA+ en tu iPhone" width={112} height={112} />
+      ) : (
+        <div aria-hidden style={{ width: 112, height: 112 }} />
+      )}
+      <div style={{ flex: 1, minWidth: 180 }}>
+        <div className="nt" style={{ display: "flex", alignItems: "center" }}>
+          Esto se configura desde tu iPhone
+          <Tip text={TIP_DESDE_IPHONE} />
+        </div>
+        <div className="nd" style={{ wordBreak: "break-all" }}>
+          {url}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function Tip({ text }: { text: string }) {
@@ -218,7 +276,9 @@ export function WalletShortcutCard({
   const [ultimoUso, setUltimoUso] = useState(initial.ultimoUso);
   const [prueba, setPrueba] = useState<Prueba>("idle");
   const [ayuda, setAyuda] = useState(false);
-  const visible = useWalletVisible();
+  const donde = useDondeWallet();
+  const visible = donde !== null && donde !== "android-app";
+  const enIOS = donde === "ios";
 
   // «Probar conexión»: relee el último uso al volver a la app y cada 3 s, hasta 60 s.
   const sondeo = useRef<{ base: string | null; desde: number; timer: number | null } | null>(null);
@@ -344,7 +404,7 @@ export function WalletShortcutCard({
       <div className="notif">
         <div>
           <div className="nt" style={{ display: "flex", alignItems: "center" }}>
-            <Paso n={1} />
+            {enIOS ? <Paso n={1} /> : null}
             Importar mis pagos de Apple Wallet
             <Tip text={TIP_IMPORTAR} />
           </div>
@@ -357,6 +417,9 @@ export function WalletShortcutCard({
           onChange={importar}
         />
       </div>
+
+      {/* Fuera de iOS los pasos 2–4 no sirven: el atajo, Atajos y la prueba viven en el iPhone. */}
+      {!enIOS ? <DesdeTuIPhone /> : null}
 
       {enabled ? (
         <>
@@ -394,7 +457,7 @@ export function WalletShortcutCard({
             </div>
           ) : null}
 
-          {shortcutUrl ? (
+          {enIOS && shortcutUrl ? (
             <div className="row" style={fila}>
               <Paso n={2} />
               <button
@@ -408,50 +471,54 @@ export function WalletShortcutCard({
             </div>
           ) : null}
 
-          <div className="row" style={fila}>
-            <Paso n={shortcutUrl ? 3 : 2} />
-            <button type="button" className="btn" onClick={() => abrirAtajos(URL_ATAJOS)}>
-              Activar automatización
-            </button>
-            <Tip text={TIP_AUTOMATIZACION} />
-          </div>
+          {enIOS ? (
+            <>
+              <div className="row" style={fila}>
+                <Paso n={shortcutUrl ? 3 : 2} />
+                <button type="button" className="btn" onClick={() => abrirAtajos(URL_ATAJOS)}>
+                  Activar automatización
+                </button>
+                <Tip text={TIP_AUTOMATIZACION} />
+              </div>
 
-          <div className="row" style={fila}>
-            <Paso n={shortcutUrl ? 4 : 3} />
-            <button
-              type="button"
-              className="btn"
-              onClick={probar}
-              disabled={prueba === "esperando"}
-            >
-              {prueba === "esperando" ? "Esperando el atajo…" : "Probar conexión"}
-            </button>
-            <Tip text={TIP_PROBAR} />
-            <span role="status" aria-live="polite" style={{ fontSize: 12.5 }}>
-              {prueba === "conectado" ? (
-                <strong style={{ color: "var(--green, #378451)" }}>Conectado ✓</strong>
-              ) : prueba === "no-llego" ? (
-                <span className="muted">
-                  Todavía no llegó: revisá el paso {shortcutUrl ? 3 : 2}.{" "}
-                  <button
-                    type="button"
-                    onClick={() => setAyuda(true)}
-                    style={{
-                      font: "inherit",
-                      background: "none",
-                      border: 0,
-                      padding: 0,
-                      color: "var(--green, #378451)",
-                      fontWeight: 600,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Ayuda
-                  </button>
+              <div className="row" style={fila}>
+                <Paso n={shortcutUrl ? 4 : 3} />
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={probar}
+                  disabled={prueba === "esperando"}
+                >
+                  {prueba === "esperando" ? "Esperando el atajo…" : "Probar conexión"}
+                </button>
+                <Tip text={TIP_PROBAR} />
+                <span role="status" aria-live="polite" style={{ fontSize: 12.5 }}>
+                  {prueba === "conectado" ? (
+                    <strong style={{ color: "var(--green, #378451)" }}>Conectado ✓</strong>
+                  ) : prueba === "no-llego" ? (
+                    <span className="muted">
+                      Todavía no llegó: revisá el paso {shortcutUrl ? 3 : 2}.{" "}
+                      <button
+                        type="button"
+                        onClick={() => setAyuda(true)}
+                        style={{
+                          font: "inherit",
+                          background: "none",
+                          border: 0,
+                          padding: 0,
+                          color: "var(--green, #378451)",
+                          fontWeight: 600,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Ayuda
+                      </button>
+                    </span>
+                  ) : null}
                 </span>
-              ) : null}
-            </span>
-          </div>
+              </div>
+            </>
+          ) : null}
 
           <div className="notif" style={{ marginTop: 12 }}>
             <div>
@@ -477,9 +544,11 @@ export function WalletShortcutCard({
             >
               Revocar y generar nueva
             </button>
-            <button type="button" className="btn btn-ghost" onClick={() => setAyuda(true)}>
-              Si no llega nada
-            </button>
+            {enIOS ? (
+              <button type="button" className="btn btn-ghost" onClick={() => setAyuda(true)}>
+                Si no llega nada
+              </button>
+            ) : null}
             {ultimoUso ? (
               <span className="muted" style={{ fontSize: 12.5 }}>
                 Último pago recibido:{" "}

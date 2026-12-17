@@ -64,3 +64,28 @@ export function copiarCuandoLlegue(llave: Promise<string | null>): Promise<boole
   }
   return plano();
 }
+
+/** Lo que hace falta de `navigator` para saber si es iOS (se inyecta en los tests). */
+export interface NavegadorIOS {
+  userAgent: string;
+  maxTouchPoints?: number;
+}
+
+/**
+ * ¿Este dispositivo es un iPhone o iPad? Solo ahí sirven `shortcuts://` y el enlace de iCloud.
+ *
+ *  · El shell de Capacitor manda: «ios» sí, «android» no.
+ *  · En el navegador: iPhone, iPad o iPod en el user agent.
+ *  · iPadOS 13+ se presenta como «Macintosh» (Safari de escritorio): se distingue de una Mac por
+ *    la pantalla táctil (`maxTouchPoints` > 1; una Mac da 0).
+ */
+export function esDispositivoIOS(
+  nav: NavegadorIOS,
+  shell: "ios" | "android" | "web" = "web",
+): boolean {
+  if (shell === "ios") return true;
+  if (shell === "android") return false;
+  const ua = nav.userAgent;
+  if (ua.includes("iPhone") || ua.includes("iPad") || ua.includes("iPod")) return true;
+  return ua.includes("Macintosh") && (nav.maxTouchPoints ?? 0) > 1;
+}
