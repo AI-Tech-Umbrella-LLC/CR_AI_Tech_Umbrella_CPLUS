@@ -145,6 +145,60 @@ describe("token del atajo", () => {
     expect(tokenDeAutorizacion(null)).toBeNull();
   });
 
+  it("acepta la llave con o sin Bearer, repetido, con espacios, saltos de línea o comillas", () => {
+    const variantes = [
+      TOKEN,
+      `Bearer ${TOKEN}`,
+      `BEARER ${TOKEN}`,
+      `Bearer Bearer ${TOKEN}`,
+      `  Bearer   ${TOKEN}  `,
+      `\n${TOKEN}\n`,
+      `Bearer\t${TOKEN}\r\n`,
+      `"${TOKEN}"`,
+      `'${TOKEN}'`,
+      `\u201C${TOKEN}\u201D`,
+      `Bearer "${TOKEN}"`,
+      `"Bearer ${TOKEN}"`,
+      ` "Bearer Bearer ${TOKEN}" `,
+    ];
+    for (const v of variantes) expect(tokenDeAutorizacion(v)).toBe(TOKEN);
+  });
+
+  it("rechaza lo que no es una llave", () => {
+    const malas = [
+      "",
+      "   ",
+      "Bearer",
+      "Bearer ",
+      '""',
+      "cpw_",
+      "Bearer otra-cosa",
+      `Basic ${TOKEN}`,
+      `${TOKEN} extra`,
+      `Bearer ${TOKEN.slice(0, 10)} ${TOKEN.slice(10)}`,
+      `${TOKEN}!`,
+      `cpw_${"a".repeat(300)}`,
+      `${" ".repeat(2000)}${TOKEN}`,
+      `Bearer Bearer Bearer Bearer Bearer ${TOKEN}`,
+    ];
+    for (const m of malas) expect(tokenDeAutorizacion(m)).toBeNull();
+  });
+
+  it("una variante aceptada llega al endpoint; una llave inválida con el mismo formato sigue en 401", async () => {
+    const { deps } = fakeDeps();
+    const ok = await procesarPagoWallet(` "Bearer Bearer ${TOKEN}"\n`, PAGO, deps);
+    expect(ok.status).not.toBe(401);
+    for (const formato of [
+      (t: string) => t,
+      (t: string) => `Bearer Bearer ${t}`,
+      (t: string) => `"${t}"`,
+    ]) {
+      const { deps: d } = fakeDeps();
+      const r = await procesarPagoWallet(formato(generarTokenWallet()), PAGO, d);
+      expect(r).toMatchObject({ status: 401, body: { estado: "no-autorizado" } });
+    }
+  });
+
   it("el hash es estable y no contiene el token", () => {
     expect(hashTokenWallet(TOKEN)).toBe(hashTokenWallet(TOKEN));
     expect(hashTokenWallet(TOKEN)).toMatch(/^[0-9a-f]{64}$/);
