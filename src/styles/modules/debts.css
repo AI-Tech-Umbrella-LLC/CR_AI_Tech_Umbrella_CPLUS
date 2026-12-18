@@ -1056,6 +1056,11 @@
   transition: 0.2s;
   box-shadow: var(--e1);
 }
+/* Apagado en tema claro: el borde --line queda en 1,27:1 contra la tarjeta;
+   --muted da 6,45:1 (WCAG 1.4.11 pide ≥ 3:1). El tema oscuro no cambia. */
+:root:not([data-theme="dark"]) .sw-toggle input:not(:checked) + .tr {
+  border-color: var(--muted);
+}
 .sw-toggle input:checked + .tr {
   background: var(--accent);
   border-color: var(--accent);
