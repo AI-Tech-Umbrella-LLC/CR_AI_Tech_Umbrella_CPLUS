@@ -1,66 +1,66 @@
 {
-  "pr": 1087,
-  "corrida": 49819446755,
+  "pr": 1094,
+  "corrida": 50181712935,
   "capturas": [
     {
       "ruta": "/configuracion",
       "tema": "dark",
       "ancho": 1280,
-      "sha256_despues": "4defae497d5e44d8a34bcdb15593137b8d4d51b244218396aef4f3f9d156fee7"
+      "sha256_despues": "7e3d7d7dca8e5dda86cc895f0c42c26f6399ae6de5d8ead5ddbc27e9f21d2df0"
     },
     {
       "ruta": "/configuracion",
       "tema": "light",
       "ancho": 1280,
-      "sha256_despues": "72e2bb8d7f26dc362018260d249caa267c8151e77172ea1b303d96f2cfed8029"
+      "sha256_despues": "928d19977b60a57da9e33930ca87aa057da8aa759f6686afa98d891ec2ada236"
     },
     {
       "ruta": "/configuracion",
       "tema": "dark",
       "ancho": 768,
-      "sha256_despues": "e19a182087cd523330fb9782855186f664acfe0145e48670aa6d650885cf27d7"
+      "sha256_despues": "21bb1137626471c20efc2902b0d11ef280e88134a3005e0e020c38c59c40f810"
     },
     {
       "ruta": "/configuracion",
       "tema": "light",
       "ancho": 768,
-      "sha256_despues": "0d787435bc9a919e380cb2b70812e2b8c9ed7aba8e86d769ec6cfb4ee1107076"
-    },
-    {
-      "ruta": "/m/perfil",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "850442a62dbbdeb6242b060ebe3fbd0717a460838014699aaaaeb7b34d365a3d"
-    },
-    {
-      "ruta": "/m/perfil",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "97e5df75d9ed22a8b4cf68d700055b1ae1d545e357350bbb1886aa36fe03a574"
+      "sha256_despues": "0cbdf6262e6e824ed682ceeeb121844926544a2c8f4ccec9907b8cc85e1933d4"
     },
     {
       "ruta": "/configuracion",
       "tema": "dark",
       "ancho": 390,
-      "sha256_despues": "9f4de9c27492fc2e447287a64a7766b121e52409527ccc33363ce368336db77d"
+      "sha256_despues": "06da19a61a14a1d9e2090f6cee7bdf208d19cb241d2eb3906e8d883f63ed789d"
     },
     {
       "ruta": "/configuracion",
       "tema": "light",
       "ancho": 390,
-      "sha256_despues": "ce83f84888772e2c202a8e246b801ddacfbd5b1f0f947aaa5bcebd1dd1a23bdf"
+      "sha256_despues": "6406de3c52b12745b46bc1a972eda6041f0f50a48b3487ed2cc7fb214d66b789"
+    },
+    {
+      "ruta": "/m/perfil",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "b1af75cbced092edf9c651dc0c4a294fa838f1bf3bec6ce7ac3588c8dca1bcb7"
+    },
+    {
+      "ruta": "/m/perfil",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "be60b42441773dde47f388852d39816317b2d8b7ba05c87da65a5342db481417"
     },
     {
       "ruta": "/m/perfil",
       "tema": "dark",
       "ancho": 390,
-      "sha256_despues": "1ba33ae5cba489960e6c9973e0e7f11d82b8572e6908a825a8c140d3bbf3ec6a"
+      "sha256_despues": "b1c728090926af66c08d2c9f5782919e280cf9693a138fc2bb956b678173fa86"
     },
     {
       "ruta": "/m/perfil",
       "tema": "light",
       "ancho": 390,
-      "sha256_despues": "0653a415fdac6a15e66449c98529f4af01561d68d96b5e28cbae44a4abeb756f"
+      "sha256_despues": "54988736ff31e45544d23f1f3ea0790a8649d8f2eb4b6433596354cfd19cf9a9"
     }
   ]
 }
