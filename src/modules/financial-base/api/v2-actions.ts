@@ -69,7 +69,12 @@ import {
 import { monthPeriod } from "@/modules/financial-base/engine/period";
 import { nombreMes } from "@/modules/financial-base/engine/frequency-copy";
 import { getSobreRemaining } from "@/modules/financial-base/services/sobre-remaining";
-import type { SobreRemaining } from "@/modules/financial-base/engine/sobre-remaining-copy";
+import { getFxRates } from "@/lib/market-data/fx-rates";
+import { convertCurrency } from "@/lib/fx";
+import {
+  sobreTrasGasto,
+  type SobreRemaining,
+} from "@/modules/financial-base/engine/sobre-remaining-copy";
 import { userCurrentPeriod, userToday } from "@/lib/time/user-time";
 import {
   createTransaction,
@@ -476,6 +481,39 @@ export async function registerPassiveIncomeWithStubAction(raw: unknown): Promise
  * muestra el mensaje genérico — nunca se pierde una transacción por no poder calcular un dato
  * informativo.
  */
+const previewSobreSchema = z.object({
+  categoryId: z.string().uuid(),
+  occurredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  amount: z.number().positive().max(1e12),
+  currency: z.string().min(3).max(4),
+});
+
+/**
+ * Vista previa del sobre ANTES de guardar un gasto: cómo quedaría si se registra `amount` en
+ * `currency` el día `occurredOn`. No escribe nada. El monto se pasa a la moneda del sobre con
+ * las mismas tasas que el restante de después de guardar. `null` si no hay qué mostrar (sin
+ * sesión, sobre que no es del usuario, tasas caídas para una moneda distinta): el formulario
+ * simplemente no muestra la línea.
+ */
+export async function previewSobreAction(raw: unknown): Promise<SobreRemaining | null> {
+  const parsed = previewSobreSchema.safeParse(raw);
+  if (!parsed.success || !isSupabaseConfigured()) return null;
+  const { categoryId, occurredOn, amount, currency } = parsed.data;
+  try {
+    const antes = await getSobreRemaining(categoryId, occurredOn);
+    if (!antes) return null;
+    let monto = amount;
+    if (currency !== antes.currency) {
+      const rates = await getFxRates();
+      if (!rates[currency] || !rates[antes.currency]) return null;
+      monto = convertCurrency(amount, currency, antes.currency, rates);
+    }
+    return sobreTrasGasto(antes, monto, currency);
+  } catch {
+    return null;
+  }
+}
+
 export async function addTransactionAction(
   raw: unknown,
 ): Promise<ActionResult & { sobre?: SobreRemaining; unido?: AutoMerged }> {

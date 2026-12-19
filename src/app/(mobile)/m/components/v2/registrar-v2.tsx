@@ -19,9 +19,11 @@ import {
   receivePartialIncomeAction,
 } from "@/modules/financial-base/api/v2-actions";
 import {
+  sobrePreviewText,
   sobreRemainingText,
   type SobreRemaining,
 } from "@/modules/financial-base/engine/sobre-remaining-copy";
+import { useSobrePreview } from "@/modules/financial-base/components/v2/use-sobre-preview";
 
 import { glifoDelMovimiento } from "../../lib/flujo-transacciones-v2";
 import {
@@ -186,6 +188,16 @@ export function RegistrarV2({
     datos?.moneda ??
     "CRC";
 
+  // Vista previa del sobre ANTES de guardar: «te quedarían…» o «con este gasto te pasarías…».
+  const vistaPrevia = useSobrePreview({
+    activo: abierta && e.tipo === "gasto",
+    categoryId: e.sobreId,
+    occurredOn: e.fecha,
+    amount: Number(e.monto || "0"),
+    currency: moneda,
+  });
+  const textoVista = sobrePreviewText(vistaPrevia, formatMoney);
+
   const guardar = async () => {
     if (guardando) return;
     const r = cargaDeRegistro(e, {
@@ -349,6 +361,22 @@ export function RegistrarV2({
             </>
           )}
         </div>
+
+        {textoVista ? (
+          <p
+            className="mk-s mk-c mk-tm"
+            style={{
+              margin: "2px 0 0",
+              ...(vistaPrevia && vistaPrevia.hasBudget && vistaPrevia.remaining < 0
+                ? { color: "var(--warn)" }
+                : {}),
+            }}
+            aria-live="polite"
+            data-vista-sobre
+          >
+            {textoVista}
+          </p>
+        ) : null}
 
         <div className="mk-g2">
           <input
