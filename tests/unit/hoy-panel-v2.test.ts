@@ -9,6 +9,7 @@ import { calcularLibreParaGastar } from "@/modules/financial-base/engine/free-to
 
 import { trazosDelRitmo } from "../../src/app/(mobile)/m/lib/hoy-movil";
 import {
+  arranqueDeHoyV2,
   cifraCorta,
   ETIQUETA_DEL_RITMO,
   cuentaSinDatos,
@@ -238,5 +239,62 @@ describe("el veredicto, como etiqueta de píldora", () => {
     const vm = hoyPanelV2(abajo, fmt, "2026-12-18");
     expect(vm.frase).toMatch(/^₡\d+ por debajo del ritmo ideal$/);
     expect(vm.ritmo!.descripcion).toMatch(/Vas ₡\d+ por debajo del ritmo ideal\.$/);
+  });
+});
+
+describe("Hoy para una cuenta sin datos: los cuatro asistentes en el armazón v2", () => {
+  const asistente = (
+    id: string,
+    title: string,
+    status: "sin_empezar" | "en_curso" | "listo",
+    done = 0,
+    total = 4,
+  ) => ({
+    id,
+    title,
+    purpose: `Para qué sirve ${title}`,
+    mobileHref: `/m/configurar/${id}`,
+    done,
+    total,
+    status,
+  });
+
+  it("cuenta nueva: los cuatro sin empezar y el botón lleva a Presupuesto", () => {
+    const a = arranqueDeHoyV2([
+      asistente("presupuesto", "Presupuesto", "sin_empezar"),
+      asistente("control", "Control", "sin_empezar"),
+      asistente("defensa", "Defensa", "sin_empezar"),
+      asistente("crecimiento", "Crecimiento", "sin_empezar"),
+    ]);
+    expect(a.pasos.map((p) => p.estado)).toEqual([
+      "Sin empezar",
+      "Sin empezar",
+      "Sin empezar",
+      "Sin empezar",
+    ]);
+    expect(a.siguiente?.href).toBe("/m/configurar/presupuesto");
+    expect(a.boton).toBe("Empezar con Presupuesto");
+  });
+
+  it("a medio camino: «2 de 5», y el botón sigue con el primero sin terminar", () => {
+    const a = arranqueDeHoyV2([
+      asistente("presupuesto", "Presupuesto", "listo", 4, 4),
+      asistente("control", "Control", "en_curso", 2, 5),
+      asistente("defensa", "Defensa", "sin_empezar"),
+    ]);
+    expect(a.pasos.map((p) => p.estado)).toEqual(["Listo", "2 de 5", "Sin empezar"]);
+    expect(a.pasos[0]?.listo).toBe(true);
+    expect(a.siguiente?.id).toBe("control");
+    expect(a.boton).toBe("Seguir con Control");
+  });
+
+  it("todos listos, o sin progreso cargado: no hay botón", () => {
+    expect(
+      arranqueDeHoyV2([asistente("presupuesto", "Presupuesto", "listo", 4, 4)]).boton,
+    ).toBeNull();
+    const vacio = arranqueDeHoyV2([]);
+    expect(vacio.pasos).toEqual([]);
+    expect(vacio.siguiente).toBeNull();
+    expect(vacio.boton).toBeNull();
   });
 });

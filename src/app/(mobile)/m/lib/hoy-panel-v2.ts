@@ -192,3 +192,59 @@ export function hoyPanelV2(
     ],
   };
 }
+
+/**
+ * Un asistente de configuración como lo muestra Hoy · Panel v2 mientras la cuenta no tiene datos.
+ * Antes, una cuenta vacía caía en la pantalla anterior (encabezado, hub y carrusel): quien
+ * descargaba la app veía primero la interfaz vieja. Ahora ve el mismo armazón v2 con los cuatro
+ * asistentes adentro.
+ */
+export type PasoDeArranqueV2 = {
+  id: string;
+  titulo: string;
+  proposito: string;
+  href: string;
+  /** «Sin empezar», «2 de 5» o «Listo». */
+  estado: string;
+  listo: boolean;
+};
+
+export type ArranqueDeHoyV2 = {
+  pasos: PasoDeArranqueV2[];
+  /** El primer asistente sin terminar: a donde lleva el botón. `null` si están todos listos. */
+  siguiente: PasoDeArranqueV2 | null;
+  /** «Empezar con Presupuesto» o «Seguir con Control». `null` si no hay siguiente. */
+  boton: string | null;
+};
+
+type ProgresoDeAsistente = {
+  id: string;
+  title: string;
+  purpose: string;
+  mobileHref: string;
+  done: number;
+  total: number;
+  status: "sin_empezar" | "en_curso" | "listo";
+};
+
+/** Los cuatro asistentes, en su orden, con el estado escrito como lo lee la persona. */
+export function arranqueDeHoyV2(progreso: readonly ProgresoDeAsistente[]): ArranqueDeHoyV2 {
+  const pasos = progreso.map((p): PasoDeArranqueV2 => ({
+    id: p.id,
+    titulo: p.title,
+    proposito: p.purpose,
+    href: p.mobileHref,
+    estado:
+      p.status === "listo"
+        ? "Listo"
+        : p.status === "sin_empezar"
+          ? "Sin empezar"
+          : `${p.done} de ${p.total}`,
+    listo: p.status === "listo",
+  }));
+  const siguiente = pasos.find((p) => !p.listo) ?? null;
+  const boton = siguiente
+    ? `${siguiente.estado === "Sin empezar" ? "Empezar" : "Seguir"} con ${siguiente.titulo}`
+    : null;
+  return { pasos, siguiente, boton };
+}
