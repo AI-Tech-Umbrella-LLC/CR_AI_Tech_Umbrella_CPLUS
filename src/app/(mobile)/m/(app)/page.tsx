@@ -31,6 +31,7 @@ import { ProximaAccionFicha } from "../components/home-cards/proxima-accion";
 import { ProximaAccionAlerta } from "../components/home-cards/proxima-accion-alerta";
 import { MobileHeader } from "../components/mobile-header";
 import { HoyPanelV2 } from "../components/v2/hoy-panel-v2";
+import { HoyArranqueV2 } from "../components/v2/hoy-arranque-v2";
 import { cuentaSinDatos } from "../lib/hoy-panel-v2";
 import { inicialDe } from "../lib/inicial-v2";
 import { HomeAddLauncher } from "../components/home-add-launcher";
@@ -143,8 +144,21 @@ export default async function MobileHome() {
   // Shell v2 (decisión 20: la app queda tal cual los mockups): con la bandera encendida Hoy · Panel
   // ES el mockup `Main.dc.html`, no la pantalla anterior con un titular encima. `m-scroll` se
   // conserva porque es quien reserva el alto de la barra; el relleno lo pone el mockup. Una cuenta
-  // sin datos sigue viendo la pantalla que la lleva a configurar: el mockup dibuja una en marcha.
-  if (libre && !cuentaSinDatos(libre)) {
+  // sin datos ve el MISMO armazón v2 con los cuatro asistentes (`HoyArranqueV2`): antes caía en la
+  // pantalla anterior, y lo primero que veía quien descargaba la app era la interfaz vieja.
+  if (libre && cuentaSinDatos(libre)) {
+    return (
+      <div className="m-scroll">
+        <HoyArranqueV2
+          progreso={setupProgress}
+          hoyISO={await userToday()}
+          inicial={inicialDe(data.name)}
+        />
+        <HomeAddLauncher />
+      </div>
+    );
+  }
+  if (libre) {
     return (
       <div className="m-scroll">
         <HoyPanelV2
