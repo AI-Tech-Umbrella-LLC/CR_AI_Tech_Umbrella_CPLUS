@@ -65,7 +65,7 @@ export function HoyArranqueV2({
                   <b>{p.titulo}</b>
                   <span>{p.proposito}</span>
                 </span>
-                <span className={`mk-a${p.listo ? " mk-pos" : ""}`}>
+                <span className={p.listo ? "mk-a mk-pos" : "mk-a"}>
                   <span>{p.estado}</span>
                 </span>
                 <IconoV2 className="mk-tm" d="M9 6l6 6-6 6" />
