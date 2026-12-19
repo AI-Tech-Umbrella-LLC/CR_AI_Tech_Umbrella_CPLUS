@@ -173,12 +173,24 @@ describe("solo con el shell v2", () => {
     expect(src).toMatch(
       /!preview && mShellV2Enabled\(\)\s*\? getLibreParaGastar\(\)\.catch\(\(\) => null\)\s*: Promise\.resolve\(null\)/,
     );
-    // Hoy · Panel v2 sale por un único camino, y solo si hubo «libre para gastar» que mostrar
-    // (una cuenta sin datos sigue viendo la pantalla que la lleva a configurar).
+    // Hoy v2 sale solo si hubo «libre para gastar» que mostrar. Una cuenta sin datos ve el mismo
+    // armazón v2 con los asistentes (`HoyArranqueV2`), y con datos, el panel con la cifra.
     expect(src).toMatch(
-      /if \(libre && !cuentaSinDatos\(libre\)\) \{\s*return \(\s*<div className="m-scroll">\s*<HoyPanelV2/,
+      /if \(libre && cuentaSinDatos\(libre\)\) \{\s*return \(\s*<div className="m-scroll">\s*<HoyArranqueV2/,
     );
+    expect(src).toMatch(/if \(libre\) \{\s*return \(\s*<div className="m-scroll">\s*<HoyPanelV2/);
     expect(src.match(/<HoyPanelV2/g)).toHaveLength(1);
+    expect(src.match(/<HoyArranqueV2/g)).toHaveLength(1);
+  });
+
+  it("Hoy para una cuenta sin datos: de servidor y solo con clases del mockup", () => {
+    const src = leer("src/app/(mobile)/m/components/v2/hoy-arranque-v2.tsx");
+    expect(src).not.toContain('"use client"');
+    const clases = [...src.matchAll(/className=(?:"([^"]+)"|\{`([^`]+)`\})/g)]
+      .flatMap((m) => (m[1] ?? m[2] ?? "").split(/\s+/))
+      .filter((c) => c && !c.includes("$"));
+    expect(clases.length).toBeGreaterThan(8);
+    for (const c of clases) expect(c, `«${c}» no es una clase del mockup`).toMatch(/^mk-/);
   });
 
   it("la pantalla es de servidor y no trae una librería de gráficos al teléfono", () => {
