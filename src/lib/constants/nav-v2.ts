@@ -35,6 +35,11 @@ export type Pestana = {
   hrefM?: string | null;
   status: EstadoPestana;
   nota?: string;
+  /**
+   * Feature de plan que hace falta para abrir esta pestaña (ver `PLAN_FEATURES` en @/lib/plan).
+   * Solo el dato: todavía nadie lo lee. Indicadores y Fondos no lo llevan: quedan abiertos.
+   */
+  requiere?: "crecimiento";
 };
 
 export type Nucleo = {
@@ -166,6 +171,7 @@ export const NUCLEOS: readonly Nucleo[] = [
         href: "/mi-rich-life",
         hrefM: "/m/patrimonio",
         status: "existente",
+        requiere: "crecimiento",
       },
       {
         id: "inversiones",
@@ -174,6 +180,7 @@ export const NUCLEOS: readonly Nucleo[] = [
         hrefM: "/m/inversiones",
         status: "existente",
         nota: "ruta futura /patrimonio/inversiones",
+        requiere: "crecimiento",
       },
       {
         id: "proteccion",
@@ -181,6 +188,7 @@ export const NUCLEOS: readonly Nucleo[] = [
         href: "/patrimonio/proteccion",
         hrefM: "/m/proteccion",
         status: "existente",
+        requiere: "crecimiento",
       },
       {
         id: "libertad",
@@ -189,6 +197,7 @@ export const NUCLEOS: readonly Nucleo[] = [
         hrefM: "/m/libertad",
         status: "futura",
         nota: "en web vive dentro de /mi-rich-life; en móvil ya tiene pantalla propia",
+        requiere: "crecimiento",
       },
       {
         id: "indicadores",
