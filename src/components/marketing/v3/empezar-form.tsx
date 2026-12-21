@@ -2,14 +2,15 @@
 
 import { useActionState } from "react";
 import { empezarAction, signInWithGoogleAction, type ActionState } from "@/lib/auth/actions";
-import { PAID_PLANS, esPeriodo, type PaidPlan, type Periodo } from "@/lib/plan";
+import { esPeriodo, esPlanEnVenta, type PaidPlan, type Periodo } from "@/lib/plan";
+import { tiersV2Enabled } from "@/lib/flags";
 import { CasillaTerminos } from "@/components/legal/casilla-terminos";
 import { PeriodoYPlanes, PrecioPrimerCobro } from "./empezar-planes";
 
 const inicial: ActionState = { ok: false };
 
 function esPlanDePago(v: string | undefined): v is PaidPlan {
-  return typeof v === "string" && (PAID_PLANS as readonly string[]).includes(v);
+  return esPlanEnVenta(v, tiersV2Enabled());
 }
 
 /**

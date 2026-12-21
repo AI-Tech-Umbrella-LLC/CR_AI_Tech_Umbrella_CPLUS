@@ -11,7 +11,8 @@
  * `never`). Con `type` el tipado del cliente funciona correctamente.
  */
 
-export type Plan = "ninguno" | "esencial" | "pro" | "max";
+export type Plan =
+  "ninguno" | "esencial" | "pro" | "max" | "ess" | "essplus" | "progrupo" | "wealth";
 export type HouseholdType = "solo" | "pareja" | "familia" | "socios";
 export type HouseholdRole = "owner" | "adult" | "member" | "viewer";
 export type MemberStatus = "active" | "invited" | "removed";

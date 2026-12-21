@@ -1,14 +1,15 @@
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth/session";
 import { getClientEnv } from "@/lib/env";
-import { PAID_PLANS, esPeriodo, type PaidPlan, type Periodo } from "@/lib/plan";
+import { esPeriodo, esPlanEnVenta, type PaidPlan, type Periodo } from "@/lib/plan";
+import { tiersV2Enabled } from "@/lib/flags";
 import { getEstadoSuscripcion } from "@/modules/account/services/subscription-service";
 import { crearCheckout } from "@/modules/account/services/checkout-service";
 
 export const dynamic = "force-dynamic";
 
 function esPlanDePago(v: string | undefined): v is PaidPlan {
-  return typeof v === "string" && (PAID_PLANS as readonly string[]).includes(v);
+  return esPlanEnVenta(v, tiersV2Enabled());
 }
 
 /**

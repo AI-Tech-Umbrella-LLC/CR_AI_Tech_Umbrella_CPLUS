@@ -1,6 +1,7 @@
+import { tiersV2Enabled } from "@/lib/flags";
 import {
-  PAID_PLANS,
   PERIODOS,
+  planesEnVenta,
   PLAN_LABEL,
   PLAN_PRICE_USD,
   PLAN_PROMISE,
@@ -28,7 +29,7 @@ export function PeriodoYPlanes({ plan, periodo }: { plan: PaidPlan; periodo: Per
         ))}
       </div>
       <div className="emp-planes" role="radiogroup" aria-label="Plan">
-        {PAID_PLANS.map((p) => (
+        {planesEnVenta(tiersV2Enabled()).map((p) => (
           <label key={p} className="emp-plan">
             <input type="radio" name="plan" value={p} defaultChecked={p === plan} />
             <span className="emp-plan-cuerpo">
@@ -54,7 +55,7 @@ export function PeriodoYPlanes({ plan, periodo }: { plan: PaidPlan; periodo: Per
 export function PrecioPrimerCobro() {
   return (
     <>
-      {PAID_PLANS.map((p) => (
+      {planesEnVenta(tiersV2Enabled()).map((p) => (
         <strong key={p} className={`emp-precio-${p}`}>
           {PERIODOS.map((per) => (
             <span key={per} className={`emp-por-${per}`}>

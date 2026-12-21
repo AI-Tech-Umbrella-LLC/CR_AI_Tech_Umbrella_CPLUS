@@ -16,13 +16,14 @@ import { stripeConfigurado } from "@/lib/billing/stripe";
 import { PlanesPicker } from "@/modules/account/components/planes-picker";
 import { FacturacionButton } from "@/modules/account/components/facturacion-button";
 import { ContinuarPago } from "@/modules/account/components/continuar-pago";
-import { PAID_PLANS, PLAN_LABEL, TRIAL_DAYS, type PaidPlan } from "@/lib/plan";
+import { esPlanEnVenta, PLAN_LABEL, TRIAL_DAYS, type PaidPlan } from "@/lib/plan";
+import { tiersV2Enabled } from "@/lib/flags";
 
 import { formatDateLong } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 function esPlanDePago(v: string | undefined): v is PaidPlan {
-  return typeof v === "string" && (PAID_PLANS as readonly string[]).includes(v);
+  return esPlanEnVenta(v, tiersV2Enabled());
 }
 
 function fecha(iso: string): string {

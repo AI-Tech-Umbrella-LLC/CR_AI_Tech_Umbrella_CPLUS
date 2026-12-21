@@ -37,9 +37,34 @@ export const PLAN_TOKEN_LIMITS = {
   esencial: 2_000_000,
   pro: 5_000_000,
   max: 10_000_000,
+  // Planes nuevos: la escalera crece de Essential a Wealth.
+  ess: 1_500_000,
+  essplus: 2_000_000,
+  progrupo: 5_000_000,
+  wealth: 10_000_000,
 } as const;
 
 export type PlanConLimite = keyof typeof PLAN_TOKEN_LIMITS;
+
+/**
+ * Escaneos de recibos por GRUPO (hogar) al mes. Todavía no lo aplica nadie: es el contrato
+ * de los planes nuevos. Igual que el cupo de tokens, crece con el plan.
+ */
+export const PLAN_SCAN_LIMITS = {
+  ninguno: 0,
+  esencial: 100,
+  pro: 300,
+  max: 600,
+  ess: 150,
+  essplus: 250,
+  progrupo: 400,
+  wealth: 1000,
+} as const satisfies Record<PlanConLimite, number>;
+
+/** Escaneos al mes del plan. Un plan desconocido no tiene cupo, igual que `isWithinLimit`. */
+export function scanLimit(plan: PlanConLimite | (string & {})): number {
+  return PLAN_SCAN_LIMITS[plan as PlanConLimite] ?? 0;
+}
 
 /**
  * `plan` acepta `string` por lo mismo que `aiTokenLimit` (ver @/lib/plan): el
