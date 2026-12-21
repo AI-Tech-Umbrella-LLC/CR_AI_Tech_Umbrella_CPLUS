@@ -226,11 +226,11 @@ export const PLAN_PRICE_USD: Record<PaidPlan, Record<Periodo, number>> = {
   esencial: { mensual: 16.99, anual: 159.99 },
   pro: { mensual: 33.99, anual: 319.99 },
   max: { mensual: 46.99, anual: 449.99 },
-  // Planes nuevos: el anual es doce meses con 10 % de descuento, redondeado a ,99.
-  ess: { mensual: 14.99, anual: 161.99 },
-  essplus: { mensual: 19.99, anual: 215.99 },
-  progrupo: { mensual: 99.99, anual: 1079.99 },
-  wealth: { mensual: 199.99, anual: 2159.99 },
+  // Planes nuevos: los anuales son los precios creados en Stripe y en las tiendas.
+  ess: { mensual: 14.99, anual: 149.99 },
+  essplus: { mensual: 19.99, anual: 199.99 },
+  progrupo: { mensual: 99.99, anual: 999.99 },
+  wealth: { mensual: 199.99, anual: 1999.99 },
 };
 
 /** Los planes que tienen precio con código de referido: solo los nuevos. */
@@ -241,10 +241,10 @@ export type PlanConReferido = "ess" | "essplus" | "progrupo" | "wealth";
  * mostrar un precio, las pantallas usan `precioPara`, nunca esta tabla directo.
  */
 export const PLAN_PRICE_REFERIDO: Record<PlanConReferido, Record<Periodo, number>> = {
-  ess: { mensual: 13.49, anual: 149.99 },
-  essplus: { mensual: 17.99, anual: 199.99 },
+  ess: { mensual: 13.49, anual: 134.99 },
+  essplus: { mensual: 17.99, anual: 179.99 },
   progrupo: { mensual: 89.99, anual: 799.99 },
-  wealth: { mensual: 179.99, anual: 1199.99 },
+  wealth: { mensual: 179.99, anual: 999.99 },
 };
 
 function tieneReferido(plan: PaidPlan): plan is PlanConReferido {

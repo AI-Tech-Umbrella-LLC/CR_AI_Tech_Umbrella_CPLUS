@@ -146,14 +146,22 @@ describe("PLAN_RANK", () => {
 });
 
 describe("precios de los planes nuevos", () => {
-  it("lista: el anual es doce meses con 10 % de descuento, redondeado a ,99", () => {
-    expect(PLAN_PRICE_USD.ess).toEqual({ mensual: 14.99, anual: 161.99 });
-    expect(PLAN_PRICE_USD.essplus).toEqual({ mensual: 19.99, anual: 215.99 });
-    expect(PLAN_PRICE_USD.progrupo).toEqual({ mensual: 99.99, anual: 1079.99 });
-    expect(PLAN_PRICE_USD.wealth).toEqual({ mensual: 199.99, anual: 2159.99 });
+  it("lista: los mismos precios que Stripe y las tiendas", () => {
+    expect(PLAN_PRICE_USD.ess).toEqual({ mensual: 14.99, anual: 149.99 });
+    expect(PLAN_PRICE_USD.essplus).toEqual({ mensual: 19.99, anual: 199.99 });
+    expect(PLAN_PRICE_USD.progrupo).toEqual({ mensual: 99.99, anual: 999.99 });
+    expect(PLAN_PRICE_USD.wealth).toEqual({ mensual: 199.99, anual: 1999.99 });
+  });
+
+  it("el anual de lista es menor que doce mensuales", () => {
     for (const p of NUEVOS) {
-      const { mensual, anual } = PLAN_PRICE_USD[p];
-      expect(Math.floor(mensual * 12 * 0.9) + 0.99).toBeCloseTo(anual, 2);
+      expect(PLAN_PRICE_USD[p].anual, p).toBeLessThan(PLAN_PRICE_USD[p].mensual * 12);
+    }
+  });
+
+  it("el anual con código es menor que el anual de lista", () => {
+    for (const p of NUEVOS) {
+      expect(PLAN_PRICE_REFERIDO[p].anual, p).toBeLessThan(PLAN_PRICE_USD[p].anual);
     }
   });
 
@@ -165,10 +173,10 @@ describe("precios de los planes nuevos", () => {
 
   it("con código de referido", () => {
     expect(PLAN_PRICE_REFERIDO).toEqual({
-      ess: { mensual: 13.49, anual: 149.99 },
-      essplus: { mensual: 17.99, anual: 199.99 },
+      ess: { mensual: 13.49, anual: 134.99 },
+      essplus: { mensual: 17.99, anual: 179.99 },
       progrupo: { mensual: 89.99, anual: 799.99 },
-      wealth: { mensual: 179.99, anual: 1199.99 },
+      wealth: { mensual: 179.99, anual: 999.99 },
     });
   });
 
