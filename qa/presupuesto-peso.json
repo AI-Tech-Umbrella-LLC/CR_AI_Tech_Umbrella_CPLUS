@@ -171,7 +171,8 @@
       "kb": 324
     },
     "/m/transacciones": {
-      "kb": 354
+      "kb": 366,
+      "porque": "PR #1100: el contrato de los planes nuevos agranda src/lib/plan.ts (cuatro planes más, con sus precios, beneficios y límites), que entra en el JS del cliente. Medido 354,4 kB + 3 % (antes 354 kB)."
     },
     "/mi-base-financiera": {
       "kb": 574,
