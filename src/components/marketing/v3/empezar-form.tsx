@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { empezarAction, signInWithGoogleAction, type ActionState } from "@/lib/auth/actions";
 import { esPeriodo, esPlanEnVenta, type PaidPlan, type Periodo } from "@/lib/plan";
 import { tiersV2Enabled } from "@/lib/flags";
+import { planDestacado } from "@/lib/planes/vitrina";
 import { CasillaTerminos } from "@/components/legal/casilla-terminos";
 import { PeriodoYPlanes, PrecioPrimerCobro } from "./empezar-planes";
 
@@ -149,7 +150,7 @@ export function EmpezarForm({
  */
 function GoogleEnvio() {
   const conGoogle = (fd: FormData) => {
-    const plan = String(fd.get("plan") ?? "pro");
+    const plan = String(fd.get("plan") ?? planDestacado(tiersV2Enabled()));
     const periodo = fd.get("periodo") === "anual" ? "anual" : "mensual";
     fd.set("next", `/empezar/pagar?plan=${plan}&periodo=${periodo}`);
     return signInWithGoogleAction(fd);

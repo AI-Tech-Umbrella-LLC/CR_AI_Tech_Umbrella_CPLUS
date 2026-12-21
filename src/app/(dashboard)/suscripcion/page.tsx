@@ -56,7 +56,9 @@ export default async function SuscripcionPage({
             ? "Ya tenés tu cuenta. Falta un paso: la tarjeta. No se cobra nada durante la prueba y podés cancelar antes sin que se cobre."
             : sinPlan
               ? "Tu cuenta no tiene una suscripción activa. Tus datos siguen acá, intactos: elegí un plan y volvés a donde estabas. Si preferís no seguir, desde Configuración podés descargar toda tu información."
-              : "Todos los planes te ayudan a entender y organizar tus finanzas. Lo que cambia es la profundidad con la que My Agent C+ puede conocerte, recordar tu historia y acompañar tus decisiones."}
+              : tiersV2Enabled()
+                ? "Todos los planes te ayudan a entender y organizar tus finanzas. Lo que cambia es cuántas personas entran en tu hogar, cuánto te acompaña My Agent C+ y si suman Crecimiento: inversiones, protección y patrimonio."
+                : "Todos los planes te ayudan a entender y organizar tus finanzas. Lo que cambia es la profundidad con la que My Agent C+ puede conocerte, recordar tu historia y acompañar tus decisiones."}
         </p>
       </header>
 

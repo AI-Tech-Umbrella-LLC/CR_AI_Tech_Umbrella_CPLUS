@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Landing } from "@/components/marketing/v3/landing";
+import { Faqs } from "@/components/marketing/v3/faqs";
 import { AGENT_LEVEL } from "@/lib/plan";
 
 /**
@@ -7,22 +10,30 @@ import { AGENT_LEVEL } from "@/lib/plan";
  * My Agent C+. Antes las tarjetas decían «Uso limitado / Mayor uso» y el FAQ «100 / 250 /
  * 500 consultas al mes»: dos respuestas distintas a la misma pregunta.
  */
-describe("consultas al mes: una sola cifra en toda la web", () => {
-  const faq = readFileSync("src/components/marketing/v3/faqs.tsx", "utf8");
-  const landing = readFileSync("src/components/marketing/v3/landing.tsx", "utf8");
-  const cifras = { esencial: "100", pro: "250", max: "500" } as const;
+afterEach(() => vi.unstubAllEnvs());
 
+const landing = () => renderToStaticMarkup(createElement(Landing));
+const faq = () => renderToStaticMarkup(createElement(Faqs));
+
+const CASOS = [
+  { bandera: "", cifras: { esencial: "100", pro: "250", max: "500" } },
+  { bandera: "1", cifras: { ess: "90", essplus: "120", progrupo: "300" } },
+] as const;
+
+describe.each(CASOS)("consultas al mes, bandera «$bandera»", ({ bandera, cifras }) => {
   for (const [plan, n] of Object.entries(cifras)) {
-    it(`${plan}: ${n}`, () => {
-      expect(AGENT_LEVEL[plan as keyof typeof cifras].detalle).toContain(
+    it(`${plan}: ${n} en plan.ts, la landing y el FAQ`, () => {
+      vi.stubEnv("NEXT_PUBLIC_TIERS_V2", bandera);
+      expect(AGENT_LEVEL[plan as keyof typeof AGENT_LEVEL].detalle).toContain(
         `Unas ${n} consultas al mes`,
       );
-      expect(landing).toContain(`Unas ${n} consultas al mes`);
-      expect(faq).toMatch(new RegExp(`${n}( consultas al mes)? en`));
+      expect(landing()).toContain(`Unas ${n} consultas al mes`);
+      expect(faq()).toMatch(new RegExp(`${n}( consultas al mes)? en`));
     });
   }
 
   it("nadie vuelve al copy vago", () => {
-    expect(landing).not.toMatch(/Uso limitado|Mayor uso|Máxima capacidad/);
+    vi.stubEnv("NEXT_PUBLIC_TIERS_V2", bandera);
+    expect(landing()).not.toMatch(/Uso limitado|Mayor uso|Máxima capacidad/);
   });
 });

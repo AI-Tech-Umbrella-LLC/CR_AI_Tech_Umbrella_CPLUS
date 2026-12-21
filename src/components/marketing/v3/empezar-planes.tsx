@@ -1,10 +1,12 @@
 import { tiersV2Enabled } from "@/lib/flags";
+import { ahorroDelPlan, resumenDelPlan } from "@/lib/planes/vitrina";
 import {
+  AGENT_LEVEL,
   PERIODOS,
   planesEnVenta,
   PLAN_LABEL,
-  PLAN_PRICE_USD,
   PLAN_PROMISE,
+  precioPara,
   type PaidPlan,
   type Periodo,
 } from "@/lib/plan";
@@ -15,9 +17,11 @@ const POR: Record<Periodo, string> = { mensual: "/mes", anual: "/año" };
 /**
  * El período y el plan de /empezar, como radios estilizados. Lo comparten el alta y el modo
  * «reanudar». Sin JS: cada precio se pinta en los dos períodos y el CSS `:has()` muestra el
- * del período marcado (`emp-por-mensual` / `emp-por-anual`).
+ * del período marcado (`emp-por-mensual` / `emp-por-anual`). Con los planes nuevos, cada
+ * tarjeta suma lo que incluye y, en el anual, cuánto se ahorra.
  */
 export function PeriodoYPlanes({ plan, periodo }: { plan: PaidPlan; periodo: Periodo }) {
+  const v2 = tiersV2Enabled();
   return (
     <>
       <div className="emp-periodo" role="radiogroup" aria-label="Período de pago">
@@ -29,7 +33,7 @@ export function PeriodoYPlanes({ plan, periodo }: { plan: PaidPlan; periodo: Per
         ))}
       </div>
       <div className="emp-planes" role="radiogroup" aria-label="Plan">
-        {planesEnVenta(tiersV2Enabled()).map((p) => (
+        {planesEnVenta(v2).map((p) => (
           <label key={p} className="emp-plan">
             <input type="radio" name="plan" value={p} defaultChecked={p === plan} />
             <span className="emp-plan-cuerpo">
@@ -37,17 +41,35 @@ export function PeriodoYPlanes({ plan, periodo }: { plan: PaidPlan; periodo: Per
               <span className="emp-plan-precio">
                 {PERIODOS.map((per) => (
                   <span key={per} className={`emp-por-${per}`}>
-                    ${PLAN_PRICE_USD[p][per]}
+                    ${precioPara(p, per, false)}
                     <small>{POR[per]}</small>
                   </span>
                 ))}
+                {v2 ? <AhorroAnual plan={p} /> : null}
               </span>
               <span className="emp-plan-promesa">{PLAN_PROMISE[p]}</span>
+              {v2 ? (
+                <span className="emp-plan-incluye">
+                  <span>{resumenDelPlan(p)}</span>
+                  <span>{AGENT_LEVEL[p].detalle}</span>
+                </span>
+              ) : null}
             </span>
           </label>
         ))}
       </div>
     </>
+  );
+}
+
+/** El ahorro de pagar el año. Solo se ve con el anual marcado (`emp-por-anual`). */
+function AhorroAnual({ plan }: { plan: PaidPlan }) {
+  const pct = ahorroDelPlan(plan);
+  if (pct === null) return null;
+  return (
+    <span className="emp-por-anual">
+      <span className="emp-ahorro">Ahorrás {pct} %</span>
+    </span>
   );
 }
 
@@ -59,7 +81,7 @@ export function PrecioPrimerCobro() {
         <strong key={p} className={`emp-precio-${p}`}>
           {PERIODOS.map((per) => (
             <span key={per} className={`emp-por-${per}`}>
-              ${PLAN_PRICE_USD[p][per]}
+              ${precioPara(p, per, false)}
               {per === "anual" ? " por el año" : null}
             </span>
           ))}

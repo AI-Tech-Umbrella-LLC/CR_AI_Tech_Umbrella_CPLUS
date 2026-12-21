@@ -3,6 +3,7 @@ import { Empezar } from "@/components/marketing/v3/empezar";
 import { getUser } from "@/lib/auth/session";
 import { esPeriodo, esPlanEnVenta, type PaidPlan, type Periodo } from "@/lib/plan";
 import { tiersV2Enabled } from "@/lib/flags";
+import { planDestacado } from "@/lib/planes/vitrina";
 import {
   fechaPrimerCobro,
   MENSAJE_PRECIO_NO_DISPONIBLE,
@@ -27,7 +28,7 @@ function esPlanDePago(v: string | undefined): v is PaidPlan {
  * Es pública (está en PUBLIC_PREFIXES del middleware) pero decide según quién
  * llega:
  *  · sin sesión → el formulario de alta con el plan preseleccionado (`?plan=`,
- *    Pro si no viene ninguno: es el que la landing recomienda);
+ *    el destacado si no viene ninguno: es el que la landing recomienda);
  *  · con sesión y plan vivo → al panel, no hay nada que comprar;
  *  · con sesión y sin plan → modo «reanudar»: la cuenta existe, falta pagar.
  *    Es adonde manda el muro del middleware y el `cancel_url` de Stripe.
@@ -42,7 +43,7 @@ export default async function EmpezarPage({
   searchParams: Promise<{ plan?: string; periodo?: string; error?: string; reanudar?: string }>;
 }) {
   const { plan, periodo, error } = await searchParams;
-  const elegido: PaidPlan = esPlanDePago(plan) ? plan : "pro";
+  const elegido: PaidPlan = esPlanDePago(plan) ? plan : planDestacado(tiersV2Enabled());
   const cada: Periodo = esPeriodo(periodo) ? periodo : "mensual";
   const errorPago = error === "pago";
   const errorPrecio = error === "precio" ? MENSAJE_PRECIO_NO_DISPONIBLE[cada] : null;

@@ -479,6 +479,25 @@
   color: var(--mut);
   line-height: 1.35;
 }
+/* Solo con los planes nuevos: qué incluye cada uno, a todo el ancho de la tarjeta. */
+.lp .emp-plan-incluye {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--mut);
+}
+.lp .emp-ahorro {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  letter-spacing: 0;
+  text-align: right;
+  color: var(--green-deep);
+}
 
 /* Línea de tiempo: hoy $0 · día 7 aviso · día 14 primer cobro. */
 .lp .emp-linea {
@@ -533,12 +552,18 @@
 /* El precio del primer cobro sigue al plan marcado, sin JavaScript. */
 .lp .emp-precio-esencial,
 .lp .emp-precio-pro,
-.lp .emp-precio-max {
+.lp .emp-precio-max,
+.lp .emp-precio-ess,
+.lp .emp-precio-essplus,
+.lp .emp-precio-progrupo {
   display: none;
 }
 .lp .emp-form:has(input[name="plan"][value="esencial"]:checked) .emp-precio-esencial,
 .lp .emp-form:has(input[name="plan"][value="pro"]:checked) .emp-precio-pro,
-.lp .emp-form:has(input[name="plan"][value="max"]:checked) .emp-precio-max {
+.lp .emp-form:has(input[name="plan"][value="max"]:checked) .emp-precio-max,
+.lp .emp-form:has(input[name="plan"][value="ess"]:checked) .emp-precio-ess,
+.lp .emp-form:has(input[name="plan"][value="essplus"]:checked) .emp-precio-essplus,
+.lp .emp-form:has(input[name="plan"][value="progrupo"]:checked) .emp-precio-progrupo {
   display: inline;
 }
 /* Y cada precio (el de la tarjeta y el del primer cobro) sigue al período marcado. Mensual
