@@ -1466,6 +1466,16 @@ export interface Database {
         Args: { p_code: string };
         Returns: string | null;
       };
+      my_referrals: {
+        Args: Record<string, never>;
+        Returns: {
+          first_name: string | null;
+          email_masked: string | null;
+          referred_at: string;
+          plan: string;
+          active: boolean;
+        }[];
+      };
       get_invitation_by_token: {
         Args: { p_token: string };
         Returns: {
