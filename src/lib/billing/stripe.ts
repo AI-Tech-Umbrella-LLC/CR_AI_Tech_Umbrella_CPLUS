@@ -92,23 +92,51 @@ export class PrecioNoDisponible extends Error {
   constructor(
     readonly plan: PaidPlan,
     readonly periodo: Periodo,
+    readonly referido = false,
   ) {
-    super(`No hay precio activo para ${plan} ${periodo} (${LOOKUP_KEY[plan][periodo]}).`);
+    super(
+      `No hay precio activo para ${plan} ${periodo} (${lookupKeyDe(plan, periodo, referido)}).`,
+    );
     this.name = "PrecioNoDisponible";
   }
 }
 
-/** Precio vigente de un plan en un período. Lanza `PrecioNoDisponible` si no existe. */
-export async function precioDe(plan: PaidPlan, periodo: Periodo): Promise<string> {
+/** ¿Ese plan tiene precio con código de referido? Solo los planes nuevos. */
+export function tienePrecioReferido(plan: PaidPlan): plan is PlanConReferido {
+  return (PLANES_CON_REFERIDO as readonly string[]).includes(plan);
+}
+
+/** La lookup_key del precio a cobrar: con código si se pide y el plan lo tiene. */
+export function lookupKeyDe(plan: PaidPlan, periodo: Periodo, referido = false): string {
+  return referido && tienePrecioReferido(plan)
+    ? LOOKUP_KEY_REFERIDO[plan][periodo]
+    : LOOKUP_KEY[plan][periodo];
+}
+
+/** ¿El precio de esta suscripción es uno con código de referido? */
+export function esPrecioReferido(sub: Stripe.Subscription): boolean {
+  const key = sub.items?.data?.[0]?.price?.lookup_key;
+  return Boolean(key && key.endsWith(SUFIJO_REFERIDO) && PLAN_POR_LOOKUP[key]);
+}
+
+/**
+ * Precio vigente de un plan en un período (con código de referido si `referido` y el plan lo
+ * tiene). Lanza `PrecioNoDisponible` si no existe: quien llama no cae a otro precio.
+ */
+export async function precioDe(
+  plan: PaidPlan,
+  periodo: Periodo,
+  referido = false,
+): Promise<string> {
   const stripe = getStripe();
   if (!stripe) throw new Error("Stripe no está configurado.");
   const { data } = await stripe.prices.list({
-    lookup_keys: [LOOKUP_KEY[plan][periodo]],
+    lookup_keys: [lookupKeyDe(plan, periodo, referido)],
     active: true,
     limit: 1,
   });
   const precio = data[0];
-  if (!precio) throw new PrecioNoDisponible(plan, periodo);
+  if (!precio) throw new PrecioNoDisponible(plan, periodo, referido && tienePrecioReferido(plan));
   return precio.id;
 }
 

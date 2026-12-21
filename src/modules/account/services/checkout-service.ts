@@ -12,11 +12,13 @@ import "server-only";
  * Claude nunca ve ni maneja los datos de la tarjeta: los pide Stripe en su
  * propio dominio y nosotros solo recibimos el resultado por webhook.
  */
-import { getStripe, precioDe, PrecioNoDisponible } from "@/lib/billing/stripe";
+import { getStripe, precioDe, PrecioNoDisponible, tienePrecioReferido } from "@/lib/billing/stripe";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { logger } from "@/lib/logger";
 import { esPlanEnVenta, TRIAL_DAYS, type PaidPlan, type Periodo } from "@/lib/plan";
 import { tiersV2Enabled } from "@/lib/flags";
+import { attributeReferralFromCookie } from "@/lib/referrals/service";
+import { referidoVigente } from "@/lib/referrals/aplicar";
 
 import { formatDayMonthLong } from "@/lib/format";
 /** Cliente de Stripe de este usuario; lo crea la primera vez y lo guarda. */
@@ -115,9 +117,11 @@ export async function crearCheckout(input: {
 
   try {
     const customer = await clienteDe(input.userId, input.email);
-    // Solo el precio del período elegido. Si no existe, se corta acá: cobrar el mensual a
-    // quien eligió el anual es peor que no abrir el pago.
-    const price = await precioDe(input.plan, periodo);
+    const referido = await conCodigoDeReferido(input.userId, input.plan);
+    // Solo el precio del período elegido (y de la variante con código si corresponde). Si no
+    // existe, se corta acá: cobrar el mensual a quien eligió el anual, o el de lista a quien
+    // vio el precio con código, es peor que no abrir el pago.
+    const price = await precioDe(input.plan, periodo, referido);
 
     const sesion = await stripe.checkout.sessions.create({
       mode: "subscription",
@@ -128,9 +132,19 @@ export async function crearCheckout(input: {
       payment_method_collection: "always",
       subscription_data: {
         ...(input.yaUsoPrueba ? {} : { trial_period_days: TRIAL_DAYS }),
-        metadata: { userId: input.userId, plan: input.plan, periodo },
+        metadata: {
+          userId: input.userId,
+          plan: input.plan,
+          periodo,
+          ...(referido ? { referido: "1" } : {}),
+        },
       },
-      metadata: { userId: input.userId, plan: input.plan, periodo },
+      metadata: {
+        userId: input.userId,
+        plan: input.plan,
+        periodo,
+        ...(referido ? { referido: "1" } : {}),
+      },
       // Sin `locale`, Stripe elige el idioma por el navegador y a buena parte de
       // Costa Rica le salía el checkout en inglés. `es-419` es el español de
       // Latinoamérica.
@@ -158,6 +172,19 @@ export async function crearCheckout(input: {
     logger.error("crearCheckout falló", { message: err instanceof Error ? err.message : "?" });
     return { ok: false, message: "No pudimos abrir el pago. Intentá de nuevo." };
   }
+}
+
+/**
+ * ¿Este checkout va con el precio con código de referido? Antes de elegir el precio se corre la
+ * atribución (la cookie `ca_ref` → fila en `referrals`): hasta ahora corría recién en
+ * /bienvenida, después de pagar, y el descuento no habría llegado nunca. Solo con los planes
+ * nuevos (la bandera) y un plan que tenga precio con código; y la variante se conserva en
+ * cualquier plan o período nuevo, porque sale de la cuenta, no de la suscripción anterior.
+ */
+async function conCodigoDeReferido(userId: string, plan: PaidPlan): Promise<boolean> {
+  if (!tiersV2Enabled() || !tienePrecioReferido(plan)) return false;
+  await attributeReferralFromCookie();
+  return referidoVigente(userId);
 }
 
 /** Lo que ve la persona cuando el período que eligió no tiene precio en Stripe. */
