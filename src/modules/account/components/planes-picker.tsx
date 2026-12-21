@@ -12,8 +12,9 @@
  */
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { tiersV2Enabled } from "@/lib/flags";
 import {
-  PAID_PLANS,
+  planesEnVenta,
   PLAN_LABEL,
   PLAN_PRICE_USD,
   PLAN_PROMISE,
@@ -58,7 +59,7 @@ export function PlanesPicker({ actual }: { actual: Plan }) {
   return (
     <div>
       <div className="planes-grid">
-        {PAID_PLANS.map((plan) => {
+        {planesEnVenta(tiersV2Enabled()).map((plan) => {
           const esActual = plan === actual;
           const baja = PLAN_RANK[plan] < PLAN_RANK[actual];
           const agente = AGENT_LEVEL[plan];

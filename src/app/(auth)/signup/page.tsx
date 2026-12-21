@@ -2,13 +2,14 @@ import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { GoogleButton } from "@/components/auth/google-button";
 import { SignupForm } from "@/components/auth/signup-form";
-import { PAID_PLANS, PLAN_LABEL, PLAN_PRICE_USD, TRIAL_DAYS, type PaidPlan } from "@/lib/plan";
+import { esPlanEnVenta, PLAN_LABEL, PLAN_PRICE_USD, TRIAL_DAYS, type PaidPlan } from "@/lib/plan";
+import { tiersV2Enabled } from "@/lib/flags";
 import { PieLegal } from "@/components/legal/pie-legal";
 
 export const metadata = { title: "Crear cuenta — CARTERA+" };
 
 function esPlanDePago(v: string | undefined): v is PaidPlan {
-  return typeof v === "string" && (PAID_PLANS as readonly string[]).includes(v);
+  return esPlanEnVenta(v, tiersV2Enabled());
 }
 
 /**

@@ -15,6 +15,10 @@ const SIGUIENTE: Record<Plan, Exclude<Plan, "ninguno"> | null> = {
   esencial: "pro",
   pro: "max",
   max: null,
+  ess: "progrupo",
+  essplus: "progrupo",
+  progrupo: null,
+  wealth: null,
 };
 
 export function UpgradePrompt({

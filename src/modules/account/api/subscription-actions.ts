@@ -15,13 +15,14 @@ import {
   programarBajada,
   cancelarBajada,
 } from "@/modules/account/services/subscription-service";
-import { PAID_PLANS, isDowngrade, type PaidPlan, type Plan } from "@/lib/plan";
+import { esPlanEnVenta, isDowngrade, type PaidPlan, type Plan } from "@/lib/plan";
+import { tiersV2Enabled } from "@/lib/flags";
 
 import { formatDateLong } from "@/lib/format";
 export type UrlResult = { ok: boolean; url?: string; message?: string };
 
 function esPlanDePago(v: string): v is PaidPlan {
-  return (PAID_PLANS as readonly string[]).includes(v);
+  return esPlanEnVenta(v, tiersV2Enabled());
 }
 
 /**

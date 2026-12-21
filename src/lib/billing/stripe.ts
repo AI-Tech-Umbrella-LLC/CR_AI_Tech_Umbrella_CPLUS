@@ -31,6 +31,10 @@ export const LOOKUP_KEY: Record<PaidPlan, Record<Periodo, string>> = {
   esencial: { mensual: "carteraplus_esencial_mensual", anual: "carteraplus_esencial_anual" },
   pro: { mensual: "carteraplus_pro_mensual", anual: "carteraplus_pro_anual" },
   max: { mensual: "carteraplus_max_mensual", anual: "carteraplus_max_anual" },
+  ess: { mensual: "carteraplus_ess_mensual", anual: "carteraplus_ess_anual" },
+  essplus: { mensual: "carteraplus_essplus_mensual", anual: "carteraplus_essplus_anual" },
+  progrupo: { mensual: "carteraplus_progrupo_mensual", anual: "carteraplus_progrupo_anual" },
+  wealth: { mensual: "carteraplus_wealth_mensual", anual: "carteraplus_wealth_anual" },
 };
 
 /**

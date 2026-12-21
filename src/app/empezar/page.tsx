@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { Empezar } from "@/components/marketing/v3/empezar";
 import { getUser } from "@/lib/auth/session";
-import { PAID_PLANS, esPeriodo, type PaidPlan, type Periodo } from "@/lib/plan";
+import { esPeriodo, esPlanEnVenta, type PaidPlan, type Periodo } from "@/lib/plan";
+import { tiersV2Enabled } from "@/lib/flags";
 import {
   fechaPrimerCobro,
   MENSAJE_PRECIO_NO_DISPONIBLE,
@@ -17,7 +18,7 @@ export const metadata = {
 };
 
 function esPlanDePago(v: string | undefined): v is PaidPlan {
-  return typeof v === "string" && (PAID_PLANS as readonly string[]).includes(v);
+  return esPlanEnVenta(v, tiersV2Enabled());
 }
 
 /**

@@ -38,3 +38,11 @@ export function mShellV2Enabled(): boolean {
 export function webV2Enabled(): boolean {
   return process.env.NEXT_PUBLIC_WEB_V2 === "1" && mShellV2Enabled();
 }
+
+/**
+ * Planes nuevos (Essential, Essential+, Pro): con la bandera encendida son los que se venden
+ * (`planesEnVenta` en @/lib/plan). Apagada, se venden los tres planes de hoy. Estricta a `"1"`.
+ */
+export function tiersV2Enabled(): boolean {
+  return process.env.NEXT_PUBLIC_TIERS_V2 === "1";
+}
