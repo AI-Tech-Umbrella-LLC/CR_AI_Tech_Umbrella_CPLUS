@@ -15,6 +15,11 @@ export type NavItem = {
   href: string;
   badge?: string;
   dot?: string;
+  /**
+   * Feature de plan que hace falta para abrir este destino (ver `PLAN_FEATURES` en @/lib/plan).
+   * Solo el dato: todavía nadie lo lee.
+   */
+  requiere?: "crecimiento";
 };
 
 export type NavGroup = { label: string; items: NavItem[] };
@@ -48,14 +53,27 @@ export const NAV: NavGroup[] = [
   {
     label: "Crecimiento",
     items: [
-      { id: "wealth", name: "Portafolio de inversiones", icon: "invest", href: "/patrimonio" },
+      {
+        id: "wealth",
+        name: "Portafolio de inversiones",
+        icon: "invest",
+        href: "/patrimonio",
+        requiere: "crecimiento",
+      },
       {
         id: "defense",
         name: "Defensa Patrimonial",
         icon: "defense",
         href: "/patrimonio/proteccion",
+        requiere: "crecimiento",
       },
-      { id: "rich-life", name: "Patrimonio", icon: "networth", href: "/mi-rich-life" },
+      {
+        id: "rich-life",
+        name: "Patrimonio",
+        icon: "networth",
+        href: "/mi-rich-life",
+        requiere: "crecimiento",
+      },
     ],
   },
   {
