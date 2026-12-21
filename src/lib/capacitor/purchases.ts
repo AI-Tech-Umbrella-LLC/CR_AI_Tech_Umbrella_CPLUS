@@ -20,11 +20,13 @@ import {
   agruparPorPlan,
   esCambioRechazado,
   esCompraCancelada,
+  paquetesDeLaOferta,
   pruebaGratis,
   type PlanConPeriodos,
   type PruebaGratis,
 } from "@/lib/billing/store-offerings";
-import { PLAN_RANK, type PaidPlan, type Periodo } from "@/lib/plan";
+import { PLAN_RANK, planesEnVenta, type PaidPlan, type Periodo } from "@/lib/plan";
+import { tiersV2Enabled } from "@/lib/flags";
 
 export type ResultadoCompra =
   { ok: true } | { ok: false; cancelled: true } | { ok: false; error: string };
@@ -179,14 +181,20 @@ async function elegibilidades(
 }
 
 /**
- * Los planes de la oferta actual con su paquete mensual y anual, ordenados Esencial+ → Pro+ →
- * Max+, cada paquete con su prueba gratis. [] si no hay.
+ * Los planes en venta con su paquete mensual y anual, en el orden de los planes, cada paquete
+ * con su prueba gratis. [] si no hay.
+ *
+ * Con la bandera de los planes nuevos, se piden de la oferta `tiers_v2` (la actual, si no
+ * existe); sin ella, de la actual, como siempre. Nunca se mezclan planes anteriores y nuevos,
+ * salvo `planActual`: el plan que la persona ya paga se muestra aunque ya no esté en venta.
  */
-export async function obtenerOfertas(): Promise<PlanConPeriodos<PaqueteOfertado>[]> {
+export async function obtenerOfertas(
+  planActual: PaidPlan | null = null,
+): Promise<PlanConPeriodos<PaqueteOfertado>[]> {
   const plugin = await pluginListo();
   if (!plugin) return [];
-  const { current } = await plugin.getOfferings();
-  const paquetes = current?.availablePackages ?? [];
+  const v2 = tiersV2Enabled();
+  const paquetes = paquetesDeLaOferta(await plugin.getOfferings(), v2, planActual);
   const plataforma = capacitorPlatform();
   const elegibles = await elegibilidades(
     plugin,
@@ -200,6 +208,7 @@ export async function obtenerOfertas(): Promise<PlanConPeriodos<PaqueteOfertado>
           ? null
           : pruebaGratis(p.product, plataforma, elegibles[p.product.identifier] ?? null),
     })),
+    { enVenta: planesEnVenta(v2), conservar: planActual },
   );
 }
 

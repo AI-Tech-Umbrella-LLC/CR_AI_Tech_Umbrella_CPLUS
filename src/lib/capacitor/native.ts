@@ -183,7 +183,11 @@ export type PurchasesPlugin = {
   getAppUserID(): Promise<{ appUserID: string }>;
   logIn(options: { appUserID: string }): Promise<{ customerInfo: PurchasesCustomerInfo }>;
   logOut(): Promise<{ customerInfo: PurchasesCustomerInfo }>;
-  getOfferings(): Promise<{ readonly current: PurchasesOffering | null }>;
+  getOfferings(): Promise<{
+    readonly current: PurchasesOffering | null;
+    /** Todas las ofertas del proyecto, por identificador (`default`, `tiers_v2`…). */
+    readonly all?: { readonly [identifier: string]: PurchasesOffering };
+  }>;
   purchasePackage(options: {
     aPackage: PurchasesPackage;
     /** Solo Google Play: de qué producto se cambia y cómo. */
