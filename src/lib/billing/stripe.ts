@@ -12,7 +12,15 @@ import "server-only";
  * maneja: la app corre sin cobro en vez de reventar.
  */
 import Stripe from "stripe";
-import { PAID_PLANS, PERIODOS, type PaidPlan, type Periodo, type Plan } from "@/lib/plan";
+import {
+  PAID_PLANS,
+  PERIODOS,
+  PLAN_PRICE_REFERIDO,
+  type PaidPlan,
+  type Periodo,
+  type Plan,
+  type PlanConReferido,
+} from "@/lib/plan";
 
 let cliente: Stripe | null = null;
 
@@ -38,16 +46,42 @@ export const LOOKUP_KEY: Record<PaidPlan, Record<Periodo, string>> = {
 };
 
 /**
- * Las seis keys → plan. Tienen que estar TODAS: el webhook resuelve el plan por acá, y un
+ * Precio con código de referido (solo planes nuevos, solo web): la misma key con `_ref` al
+ * final. El checkout con código lo abre M5; acá alcanza con que el webhook lo reconozca.
+ */
+export const SUFIJO_REFERIDO = "_ref";
+
+const PLANES_CON_REFERIDO = Object.keys(PLAN_PRICE_REFERIDO) as PlanConReferido[];
+
+export const LOOKUP_KEY_REFERIDO: Record<
+  PlanConReferido,
+  Record<Periodo, string>
+> = Object.fromEntries(
+  PLANES_CON_REFERIDO.map((p) => [
+    p,
+    Object.fromEntries(PERIODOS.map((per) => [per, LOOKUP_KEY[p][per] + SUFIJO_REFERIDO])),
+  ]),
+) as Record<PlanConReferido, Record<Periodo, string>>;
+
+/** Todas las keys que cobran algo, con su plan y período: lista y con código. */
+const TODAS_LAS_KEYS: readonly (readonly [string, PaidPlan, Periodo])[] = [
+  ...PAID_PLANS.flatMap((p) => PERIODOS.map((per) => [LOOKUP_KEY[p][per], p, per] as const)),
+  ...PLANES_CON_REFERIDO.flatMap((p) =>
+    PERIODOS.map((per) => [LOOKUP_KEY_REFERIDO[p][per], p, per] as const),
+  ),
+];
+
+/**
+ * Todas las keys → plan. Tienen que estar TODAS: el webhook resuelve el plan por acá, y un
  * precio que no reconoce deja la suscripción cobrando sin dar el plan.
  */
 const PLAN_POR_LOOKUP: Record<string, PaidPlan> = Object.fromEntries(
-  PAID_PLANS.flatMap((p) => PERIODOS.map((per) => [LOOKUP_KEY[p][per], p])),
-) as Record<string, PaidPlan>;
+  TODAS_LAS_KEYS.map(([key, plan]) => [key, plan]),
+);
 
 const PERIODO_POR_LOOKUP: Record<string, Periodo> = Object.fromEntries(
-  PAID_PLANS.flatMap((p) => PERIODOS.map((per) => [LOOKUP_KEY[p][per], per])),
-) as Record<string, Periodo>;
+  TODAS_LAS_KEYS.map(([key, , periodo]) => [key, periodo]),
+);
 
 /**
  * El precio de ese plan y período no existe (o no está activo) en la cuenta de Stripe. Quien

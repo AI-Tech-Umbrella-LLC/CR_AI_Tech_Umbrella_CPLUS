@@ -572,3 +572,88 @@ describe("webhook revenuecat · prueba gratis de Apple", () => {
     expect(sus.aplicarPlan).not.toHaveBeenCalled();
   });
 });
+
+describe("webhook revenuecat · planes nuevos (M2)", () => {
+  const productos: [string, "APP_STORE" | "PLAY_STORE", string][] = [
+    ["cartera_ess_mensual", "APP_STORE", "ess"],
+    ["cartera_ess_anual", "APP_STORE", "ess"],
+    ["cartera_essplus_mensual", "APP_STORE", "essplus"],
+    ["cartera_essplus_anual", "APP_STORE", "essplus"],
+    ["cartera_progrupo_mensual", "APP_STORE", "progrupo"],
+    ["cartera_progrupo_anual", "APP_STORE", "progrupo"],
+    ["cartera_wealth_mensual", "APP_STORE", "wealth"],
+    ["cartera_ess:mensual", "PLAY_STORE", "ess"],
+    ["cartera_ess:anual", "PLAY_STORE", "ess"],
+    ["cartera_essplus:mensual", "PLAY_STORE", "essplus"],
+    ["cartera_essplus:anual", "PLAY_STORE", "essplus"],
+    ["cartera_progrupo:mensual", "PLAY_STORE", "progrupo"],
+    ["cartera_progrupo:anual", "PLAY_STORE", "progrupo"],
+    ["cartera_wealth:mensual", "PLAY_STORE", "wealth"],
+  ];
+
+  it.each(productos)("INITIAL_PURCHASE %s (%s) → aplicarPlan('%s')", async (id, store, plan) => {
+    const r = await pedir(
+      evento("INITIAL_PURCHASE", { product_id: id, store, entitlement_ids: [plan] }),
+    );
+    expect(r.status).toBe(200);
+    expect(sus.aplicarPlan).toHaveBeenCalledWith(USER, plan);
+    expect(perfiles[0]).toMatchObject({ store_subscription_active: true, store_product_id: id });
+  });
+
+  it("sin entitlement en el evento, el plan sale igual del producto", async () => {
+    await pedir(evento("RENEWAL", { product_id: "cartera_essplus:anual", entitlement_ids: [] }));
+    expect(sus.aplicarPlan).toHaveBeenCalledWith(USER, "essplus");
+  });
+
+  it("un producto desconocido con forma de nuevo sigue ignorándose", async () => {
+    const r = await pedir(
+      evento("INITIAL_PURCHASE", { product_id: "cartera_essential:mensual", entitlement_ids: [] }),
+    );
+    expect(await r.json()).toMatchObject({ status: "ignored", motivo: "producto desconocido" });
+    expect(sus.aplicarPlan).not.toHaveBeenCalled();
+  });
+
+  it("quien paga Pro+ (anterior) y cambia a Essential+ (nuevo): bajada diferida", async () => {
+    const FIN = "2026-11-12T00:00:00.000Z";
+    perfiles = [
+      perfilBase({
+        plan: "pro",
+        store_subscription_active: true,
+        store_platform: "android",
+        store_product_id: "cartera_proplus_mensual:mensual",
+        store_period_end: FIN,
+      }),
+    ];
+    await pedir(
+      evento("PRODUCT_CHANGE", {
+        store: "PLAY_STORE",
+        product_id: "cartera_proplus_mensual:mensual",
+        new_product_id: "cartera_essplus:mensual",
+        expiration_at_ms: Date.parse(FIN),
+      }),
+    );
+    expect(sus.programarBajada).toHaveBeenCalledWith(USER, "essplus", FIN);
+    expect(sus.aplicarPlan).not.toHaveBeenCalled();
+  });
+
+  it("quien paga Max+ (anterior) y cambia al Pro nuevo: subida, entra ya", async () => {
+    perfiles = [
+      perfilBase({
+        plan: "max",
+        store_subscription_active: true,
+        store_platform: "android",
+        store_product_id: "cartera_maxplus_mensual:mensual",
+        store_period_end: "2026-11-12T00:00:00.000Z",
+      }),
+    ];
+    await pedir(
+      evento("PRODUCT_CHANGE", {
+        store: "PLAY_STORE",
+        product_id: "cartera_maxplus_mensual:mensual",
+        new_product_id: "cartera_progrupo:mensual",
+        expiration_at_ms: Date.parse("2026-11-12T00:00:00.000Z"),
+      }),
+    );
+    expect(sus.aplicarPlan).toHaveBeenCalledWith(USER, "progrupo");
+  });
+});

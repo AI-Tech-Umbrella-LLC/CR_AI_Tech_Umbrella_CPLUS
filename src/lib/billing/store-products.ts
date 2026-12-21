@@ -5,6 +5,13 @@
  * Play los manda con el base plan pegado («cartera_proplus_mensual:mensual»): el plan sale de
  * lo de antes de los dos puntos y el período del base plan (`:anual` es anual). Apple no tiene
  * base plans: el anual es otro producto (`cartera_proplus_anual`).
+ *
+ * Los planes nuevos (Essential, Essential+, Pro y Wealth) siguen otra convención en Play: el
+ * producto no lleva período (`cartera_ess`) y adentro están los base plans `mensual` y `anual`,
+ * así que llega como `cartera_ess:mensual` o `cartera_ess:anual`. En Apple son dos productos,
+ * `cartera_ess_mensual` y `cartera_ess_anual`. Wealth se vende en las tiendas solo mensual (las
+ * dos topan en 999,99 y el anual cuesta 1.999,99); su anual de Apple queda mapeado igual, por si
+ * algún día se crea.
  */
 import { isDowngrade, type PaidPlan, type Periodo } from "@/lib/plan";
 
@@ -20,13 +27,32 @@ export const PRODUCTOS_TIENDA: Record<string, ProductoTienda> = {
   cartera_esencial_anual: { plan: "esencial", periodo: "anual" },
   cartera_proplus_anual: { plan: "pro", periodo: "anual" },
   cartera_maxplus_anual: { plan: "max", periodo: "anual" },
+
+  // Planes nuevos · Play: sin período en el id; el período sale del base plan.
+  cartera_ess: { plan: "ess", periodo: "mensual" },
+  cartera_essplus: { plan: "essplus", periodo: "mensual" },
+  cartera_progrupo: { plan: "progrupo", periodo: "mensual" },
+  cartera_wealth: { plan: "wealth", periodo: "mensual" },
+  // Planes nuevos · Apple: un producto por período.
+  cartera_ess_mensual: { plan: "ess", periodo: "mensual" },
+  cartera_ess_anual: { plan: "ess", periodo: "anual" },
+  cartera_essplus_mensual: { plan: "essplus", periodo: "mensual" },
+  cartera_essplus_anual: { plan: "essplus", periodo: "anual" },
+  cartera_progrupo_mensual: { plan: "progrupo", periodo: "mensual" },
+  cartera_progrupo_anual: { plan: "progrupo", periodo: "anual" },
+  cartera_wealth_mensual: { plan: "wealth", periodo: "mensual" },
+  cartera_wealth_anual: { plan: "wealth", periodo: "anual" },
 };
 
-/** Entitlements de RevenueCat, por nombre. */
+/** Entitlements de RevenueCat, por nombre. En RevenueCat cada entitlement se llama como el plan. */
 export const ENTITLEMENT_TO_PLAN: Record<string, PaidPlan> = {
   esencial: "esencial",
   pro: "pro",
   max: "max",
+  ess: "ess",
+  essplus: "essplus",
+  progrupo: "progrupo",
+  wealth: "wealth",
 };
 
 /** Plan y período de un producto de tienda, o null si no es nuestro. */

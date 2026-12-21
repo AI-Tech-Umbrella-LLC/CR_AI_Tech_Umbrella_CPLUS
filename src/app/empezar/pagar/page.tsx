@@ -37,7 +37,9 @@ export default async function PagarPage({
   searchParams: Promise<{ plan?: string; periodo?: string }>;
 }) {
   const { plan, periodo } = await searchParams;
-  const elegido: PaidPlan = esPlanDePago(plan) ? plan : "pro";
+  // Pro se preselecciona cuando no hay plan elegido: el de hoy o el nuevo, según la bandera.
+  const porDefecto: PaidPlan = tiersV2Enabled() ? "progrupo" : "pro";
+  const elegido: PaidPlan = esPlanDePago(plan) ? plan : porDefecto;
   const cada: Periodo = esPeriodo(periodo) ? periodo : "mensual";
   const volver = `/empezar?plan=${elegido}&periodo=${cada}`;
 

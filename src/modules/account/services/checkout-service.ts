@@ -15,7 +15,8 @@ import "server-only";
 import { getStripe, precioDe, PrecioNoDisponible } from "@/lib/billing/stripe";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { logger } from "@/lib/logger";
-import { TRIAL_DAYS, type PaidPlan, type Periodo } from "@/lib/plan";
+import { esPlanEnVenta, TRIAL_DAYS, type PaidPlan, type Periodo } from "@/lib/plan";
+import { tiersV2Enabled } from "@/lib/flags";
 
 import { formatDayMonthLong } from "@/lib/format";
 /** Cliente de Stripe de este usuario; lo crea la primera vez y lo guarda. */
@@ -83,6 +84,13 @@ export async function crearCheckout(input: {
 }> {
   const stripe = getStripe();
   if (!stripe) return { ok: false, message: "El cobro todavía no está habilitado." };
+
+  // Solo se cobra lo que hoy está a la venta (planes de hoy o nuevos, según la bandera). Las
+  // pantallas ya filtran; esta es la última puerta antes de abrir un pago.
+  if (!esPlanEnVenta(input.plan, tiersV2Enabled())) {
+    logger.warn("crearCheckout: plan fuera de venta", { plan: input.plan });
+    return { ok: false, message: "Ese plan no está a la venta." };
+  }
 
   const origen = input.origen ?? "suscripcion";
   const periodo: Periodo = input.periodo ?? "mensual";
