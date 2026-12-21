@@ -11,12 +11,11 @@ import { describe, it, expect } from "vitest";
 import {
   agruparPorPlan,
   paquetesDeLaOferta,
-  resumenDelPlan,
-  tarjetaOfrecida,
   tarjetasDelPeriodo,
   OFERTA_TIERS_V2,
   type OfertasDeTienda,
 } from "@/lib/billing/store-offerings";
+import { resumenDelPlan, tarjetaOfrecida } from "@/lib/billing/paywall-planes";
 import { planesEnVenta } from "@/lib/plan";
 
 type Paq = { identifier: string; product: { identifier: string; price: number } };
