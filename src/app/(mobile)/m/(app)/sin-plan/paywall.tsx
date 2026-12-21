@@ -15,12 +15,11 @@ import {
 } from "@/lib/capacitor/purchases";
 import {
   frasePrueba,
-  resumenDelPlan,
-  tarjetaOfrecida,
   tarjetasDelPeriodo,
   type PlanConPeriodos,
   type Tarjeta,
 } from "@/lib/billing/store-offerings";
+import { resumenDelPlan, tarjetaOfrecida } from "@/lib/billing/paywall-planes";
 import { OFERTA_AL_PAGAR, ofertaPara } from "@/lib/planes/oferta-al-pagar";
 import { PLAN_BENEFITS, PLAN_LABEL, type PaidPlan, type Periodo } from "@/lib/plan";
 import { formatDateLong } from "@/lib/format";
