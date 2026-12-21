@@ -5,7 +5,7 @@
 > Los entregables están en orden; los marcados _(propuesta)_ esperan confirmación de Memo.
 > La guía técnica (arquitectura, comandos, reglas de marca) está en `CLAUDE.md`; este archivo no la repite.
 
-## Estado (15-dic-2026)
+## Estado (21-dic-2026)
 
 - Repositorio en la organización **AI-Tech-Umbrella-LLC** desde el 9-dic (#1055). Apple aprobó la app iOS el 14-dic.
 - Build 2 de las tiendas en `main`: números de versión (#1082), RevenueCat 14.2.0 en el shell (#1081; la 15.x exige
@@ -15,7 +15,14 @@
 - **Despliegues en Vercel:** la cuenta support es la dueña del equipo; un commit con autor memogrg (rol Viewer) no se
   publica. Desde el 15-dic los PR se mezclan con **rebase** y las ramas se actualizan a nombre de Claude, no con el botón
   de GitHub. Producción desplegó bien #1083 y #1081 así.
-- **PR abiertos:** ninguno. #1084 devolvió el override de css-select 7 que #1081 quitó (alerta media de `css-what`).
+- **Nuevos tiers (plan de David, 21-dic):** Essential, Essential+, Pro y Wealth (`ess`, `essplus`, `progrupo`, `wealth`)
+  detrás de `NEXT_PUBLIC_TIERS_V2`, **apagada en producción**. En `main`: P0 (#1100, contrato de planes), M2 (#1101, cobro
+  por Stripe y tiendas), M4 (#1102, paywall de la app con la oferta `tiers_v2`) y M5 (#1103, precio con código de referido
+  en mensual y anual). Stripe, App Store, Play (en borrador) y RevenueCat ya tienen los productos nuevos.
+  La migración `20261221000003_my_referrals.sql` está en `main` **sin aplicar** hasta que David la apruebe.
+- **Altas y pagos cerrados desde el 21-dic** hasta el lanzamiento de los tiers: precios viejos archivados en Stripe, altas
+  nuevas apagadas en Supabase y una regla del firewall de Vercel que redirige `/empezar` y `/signup` a `/`.
+- **PR abiertos:** ninguno.
 - **Interfaz nueva de `/m` en producción:** la app de la tienda abre `/m` de producción, así que la interfaz que ve quien
   la descarga la decide el build de Vercel. Desde el 15-dic el build de producción enciende `NEXT_PUBLIC_M_SHELL_V2`
   solo, salvo que Vercel la fije (un `0` la apaga). La web de escritorio (`NEXT_PUBLIC_WEB_V2`) sigue apagada.
@@ -88,3 +95,8 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   producción y quedaron registradas. Aprobó David como cofundador; desde hoy Memo o David aprueban mezclas y
   migraciones. Diff visual: aprobadas las 10 capturas de /configuracion y /m/perfil. Sigue: contraste del
   interruptor apagado en web/tema claro (PR aparte).
+- 21-dic-2026 · Nuevos tiers: cerradas altas y pagos (Stripe, Supabase y firewall de Vercel). Mezclados con rebase y CI en
+  verde #1100 (P0, de David), #1101 (M2), #1102 (M4) y #1103 (M5); producción desplegada y verificada después de cada uno.
+  Productos nuevos creados en Stripe, App Store, Play (borrador) y RevenueCat. Sigue: D1–D7 de David, M1 y M3, aplicar
+  `my_referrals()` con el sí de David y las pruebas a mano (lista en el documento del plan; todavía no se hizo ninguna).
+  Bloqueo: confirmar si el portal de Stripe permite cambiar de plan, porque haría perder el precio con código.
