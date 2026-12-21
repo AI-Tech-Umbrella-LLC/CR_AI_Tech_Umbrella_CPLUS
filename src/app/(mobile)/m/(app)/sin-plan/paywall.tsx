@@ -15,15 +15,18 @@ import {
 } from "@/lib/capacitor/purchases";
 import {
   frasePrueba,
+  resumenDelPlan,
+  tarjetaOfrecida,
   tarjetasDelPeriodo,
   type PlanConPeriodos,
   type Tarjeta,
 } from "@/lib/billing/store-offerings";
+import { OFERTA_AL_PAGAR, ofertaPara } from "@/lib/planes/oferta-al-pagar";
 import { PLAN_BENEFITS, PLAN_LABEL, type PaidPlan, type Periodo } from "@/lib/plan";
 import { formatDateLong } from "@/lib/format";
 import { registrarCambioDiferido } from "@/modules/account/api/cambio-diferido-actions";
 import { MContentCard } from "../../components/content-kit";
-import { Segmented } from "../../components/form-kit";
+import { BottomSheet, Segmented } from "../../components/form-kit";
 
 /**
  * Paywall nativo de /m/sin-plan: compra dentro de la app (App Store / Google Play) vía
@@ -51,6 +54,13 @@ import { Segmented } from "../../components/form-kit";
  * cuenta (`registrarCambioDiferido`, porque RevenueCat no avisa un DEFERRED de Play), se avisa
  * la fecha y se vuelve a Configuración. Una suscripción de Play no se cambia desde un iPhone ni al revés: con
  * otra plataforma los botones quedan deshabilitados.
+ *
+ * Planes nuevos (bandera `NEXT_PUBLIC_TIERS_V2`): las ofertas salen de `tiers_v2` y solo se
+ * muestran los planes en venta; el plan que la persona ya paga aparece igual, aunque sea uno
+ * anterior. Cada tarjeta de un plan nuevo dice cuántas cuentas, consultas y escaneos incluye.
+ * En el alta, al tocar Essential se ofrece Essential+, y al tocar Essential+ se ofrece Pro, en
+ * una hoja con dos botones (igual que la web, D7): una sola oferta por compra, con el precio de
+ * la tienda y nunca el precio con código de la web.
  */
 
 type Fase =
@@ -109,7 +119,13 @@ export function Paywall({
   const [comprando, setComprando] = useState<string | null>(null);
   const [restaurando, setRestaurando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  // La oferta al pagar abierta: la tarjeta que se tocó y la que se ofrece en su lugar.
+  const [oferta, setOferta] = useState<{
+    elegida: Tarjeta<PaqueteOfertado>;
+    ofrecida: Tarjeta<PaqueteOfertado>;
+  } | null>(null);
   const vivo = useRef(true);
+  const planPagado = enCambio ? actual.plan : null;
 
   useEffect(() => {
     vivo.current = true;
@@ -118,7 +134,7 @@ export function Paywall({
     setFase("cargando");
     void (async () => {
       await configurarCompras(userId);
-      const lista = await obtenerOfertas().catch(() => []);
+      const lista = await obtenerOfertas(planPagado).catch(() => []);
       if (!vivo.current) return;
       setOfertas(lista);
       setFase(lista.length > 0 ? "lista" : "sin-ofertas");
@@ -126,7 +142,7 @@ export function Paywall({
     return () => {
       vivo.current = false;
     };
-  }, [userId, enCambio, plataformaTienda]);
+  }, [userId, enCambio, plataformaTienda, planPagado]);
 
   /** Espera a que el webhook escriba el plan: cualquiera pago, o `objetivo` si es un cambio. */
   const esperarPlan = useCallback(
@@ -148,6 +164,21 @@ export function Paywall({
     },
     [router],
   );
+
+  /** Tocar un plan: en el alta, si hay oferta para ese plan, primero se muestra la oferta. */
+  const elegir = (o: Tarjeta<PaqueteOfertado>) => {
+    if (!enCambio) {
+      const ofrecida = tarjetaOfrecida(o.plan, tarjetasDelPeriodo(ofertas, periodo));
+      if (ofrecida) return setOferta({ elegida: o, ofrecida });
+    }
+    void suscribirme(o);
+  };
+
+  /** Desde la hoja de la oferta: compra la tarjeta que se eligió ahí, sin otra oferta. */
+  const decidirOferta = (o: Tarjeta<PaqueteOfertado>) => {
+    setOferta(null);
+    void suscribirme(o);
+  };
 
   const suscribirme = async (o: Tarjeta<PaqueteOfertado>) => {
     setComprando(o.paquete.identifier);
@@ -280,6 +311,7 @@ export function Paywall({
           {tarjetas.map((o) => {
             const esActual = enCambio && o.plan === actual.plan && periodo === actual.periodo;
             const prueba = pruebaDe(o);
+            const resumen = resumenDelPlan(o.plan);
             return (
               <MContentCard key={o.paquete.identifier} style={{ marginBottom: 12 }}>
                 <div style={{ fontWeight: 700, fontSize: 17 }}>{PLAN_LABEL[o.plan]}</div>
@@ -296,6 +328,11 @@ export function Paywall({
                     {frasePrueba(prueba, o.paquete.product.priceString, POR[periodo])}
                   </div>
                 ) : null}
+                {resumen.length > 0 ? (
+                  <div className="muted" style={{ marginTop: 4, fontSize: 13 }}>
+                    {resumen.join(" · ")}
+                  </div>
+                ) : null}
                 {o.ahorro !== null ? (
                   <div
                     style={{ marginTop: 4, fontSize: 13, fontWeight: 600, color: "var(--success)" }}
@@ -306,16 +343,19 @@ export function Paywall({
                 <ul
                   style={{ margin: "10px 0 0", paddingLeft: 18, fontSize: 13.5, lineHeight: 1.5 }}
                 >
-                  {PLAN_BENEFITS[o.plan].slice(0, 3).map((b) => (
-                    <li key={b}>{b}</li>
-                  ))}
+                  {PLAN_BENEFITS[o.plan]
+                    .filter((b) => !resumen.includes(b))
+                    .slice(0, 3)
+                    .map((b) => (
+                      <li key={b}>{b}</li>
+                    ))}
                 </ul>
                 <button
                   type="button"
                   className="m-btn m-btn-block m-btn-primary"
                   style={{ marginTop: 12 }}
                   disabled={ocupado || esActual || !mismaPlataforma}
-                  onClick={() => void suscribirme(o)}
+                  onClick={() => elegir(o)}
                 >
                   {comprando === o.paquete.identifier
                     ? "Abriendo la tienda…"
@@ -332,6 +372,17 @@ export function Paywall({
           })}
         </>
       )}
+
+      {oferta ? (
+        <HojaDeOferta
+          elegida={oferta.elegida}
+          ofrecida={oferta.ofrecida}
+          por={POR[periodo]}
+          conPrueba={modo === "alta"}
+          onElegir={decidirOferta}
+          onCerrar={() => setOferta(null)}
+        />
+      ) : null}
 
       {aviso ? (
         <p role="alert" style={{ margin: "0 0 12px", fontSize: 13.5, color: "var(--danger)" }}>
@@ -358,5 +409,70 @@ export function Paywall({
         <Link href="/privacidad">Política de privacidad</Link>
       </p>
     </div>
+  );
+}
+
+/**
+ * La oferta al pagar dentro de la app: el plan de arriba con sus beneficios y dos botones, uno
+ * por cada plan. Los precios son los de la tienda (`priceString`); nunca el precio con código de
+ * la web. Cerrar la hoja no compra nada.
+ */
+function HojaDeOferta({
+  elegida,
+  ofrecida,
+  por,
+  conPrueba,
+  onElegir,
+  onCerrar,
+}: {
+  elegida: Tarjeta<PaqueteOfertado>;
+  ofrecida: Tarjeta<PaqueteOfertado>;
+  por: string;
+  conPrueba: boolean;
+  onElegir: (o: Tarjeta<PaqueteOfertado>) => void;
+  onCerrar: () => void;
+}) {
+  const plan = ofertaPara(elegida.plan);
+  if (!plan) return null;
+  const textos = OFERTA_AL_PAGAR[plan];
+  const prueba = conPrueba ? ofrecida.paquete.prueba : null;
+  return (
+    <BottomSheet open onClose={onCerrar} title={textos.titulo}>
+      <p style={{ margin: "0 0 10px", fontSize: 14, lineHeight: 1.5 }}>{textos.bajada}</p>
+      <ul style={{ margin: "0 0 12px", paddingLeft: 18, fontSize: 13.5, lineHeight: 1.5 }}>
+        {textos.beneficios.map((b) => (
+          <li key={b}>{b}</li>
+        ))}
+      </ul>
+      <div style={{ marginBottom: 4 }}>
+        <span style={{ fontWeight: 700, fontSize: 18 }}>
+          {ofrecida.paquete.product.priceString}
+        </span>{" "}
+        <span className="muted" style={{ fontSize: 13 }}>
+          {por}
+        </span>
+      </div>
+      {prueba ? (
+        <div className="muted" style={{ fontSize: 13 }}>
+          {frasePrueba(prueba, ofrecida.paquete.product.priceString, por)}
+        </div>
+      ) : null}
+      <button
+        type="button"
+        className="m-btn m-btn-block m-btn-primary"
+        style={{ marginTop: 14 }}
+        onClick={() => onElegir(ofrecida)}
+      >
+        Elegir {PLAN_LABEL[ofrecida.plan]}
+      </button>
+      <button
+        type="button"
+        className="m-btn m-btn-block m-btn-ghost"
+        style={{ marginTop: 8 }}
+        onClick={() => onElegir(elegida)}
+      >
+        Seguir con {PLAN_LABEL[elegida.plan]} · {elegida.paquete.product.priceString} {por}
+      </button>
+    </BottomSheet>
   );
 }
