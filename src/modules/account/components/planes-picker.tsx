@@ -13,6 +13,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { tiersV2Enabled } from "@/lib/flags";
+import { notaSinCrecimiento, planDestacado } from "@/lib/planes/vitrina";
 import {
   planesEnVenta,
   PLAN_LABEL,
@@ -28,6 +29,8 @@ import { elegirPlanAction } from "@/modules/account/api/subscription-actions";
 
 export function PlanesPicker({ actual }: { actual: Plan }) {
   const router = useRouter();
+  const v2 = tiersV2Enabled();
+  const destacado = planDestacado(v2);
   const [pendiente, empezar] = useTransition();
   const [nota, setNota] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,13 +62,16 @@ export function PlanesPicker({ actual }: { actual: Plan }) {
   return (
     <div>
       <div className="planes-grid">
-        {planesEnVenta(tiersV2Enabled()).map((plan) => {
+        {planesEnVenta(v2).map((plan) => {
           const esActual = plan === actual;
           const baja = PLAN_RANK[plan] < PLAN_RANK[actual];
           const agente = AGENT_LEVEL[plan];
+          const sinCrecimiento = notaSinCrecimiento(plan);
           return (
             <div key={plan} className={`card card-pad plan-card${esActual ? " es-actual" : ""}`}>
-              {plan === "pro" ? <span className="plan-badge">LA EXPERIENCIA COMPLETA</span> : null}
+              {plan === destacado ? (
+                <span className="plan-badge">{v2 ? "RECOMENDADO" : "LA EXPERIENCIA COMPLETA"}</span>
+              ) : null}
 
               <h3 style={{ margin: "0 0 4px" }}>{PLAN_LABEL[plan]}</h3>
               <p className="muted" style={{ fontSize: 13.5, margin: "0 0 14px" }}>
@@ -104,10 +110,11 @@ export function PlanesPicker({ actual }: { actual: Plan }) {
                   <li key={b}>{b}</li>
                 ))}
               </ul>
+              {sinCrecimiento ? <p className="plan-nota">{sinCrecimiento}</p> : null}
 
               <button
                 type="button"
-                className={`btn ${plan === "pro" ? "btn-primary" : "btn-ghost"}`}
+                className={`btn ${plan === destacado ? "btn-primary" : "btn-ghost"}`}
                 disabled={esActual || pendiente}
                 onClick={() => elegir(plan)}
                 style={{ marginTop: "auto" }}

@@ -2414,6 +2414,12 @@
   color: var(--ink);
   font-weight: 600;
 }
+/* Lo que el plan NO trae: va fuera de la lista para que no lleve la marca verde. */
+.lp .lp-plan .lp-sin-crecimiento {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mut);
+}
 /* La frase antes del botón: lo que se recuerda de cada plan. */
 .lp .lp-plan .remata {
   margin-top: auto;

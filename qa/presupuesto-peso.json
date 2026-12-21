@@ -111,7 +111,8 @@
       "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 525,7 kB + 3 % (antes 519 kB)."
     },
     "/m/ingresos": {
-      "kb": 332
+      "kb": 343,
+      "porque": "Textos definitivos de los planes Essential, Essential+ y Pro en src/lib/plan.ts, que esta ruta ya cargaba. Medido 332,2 kB + 3 % (antes 332 kB)."
     },
     "/m/inversiones": {
       "kb": 564,

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { LegalShell } from "@/components/marketing/v3/legal-shell";
+import { tiersV2Enabled } from "@/lib/flags";
 import { CORREO_PRIVACIDAD } from "@/lib/legal/version";
+import { PLAN_LABEL, PLAN_SEATS, planesEnVenta } from "@/lib/plan";
 
 export const metadata = {
   title: "Términos y condiciones — CARTERA+",
@@ -17,6 +19,7 @@ export const metadata = {
  * App Store y Google Play, y lo demás se describe de forma neutral.
  */
 export default function TerminosPage() {
+  const v2 = tiersV2Enabled();
   return (
     <LegalShell titulo="Términos y condiciones">
       <p>
@@ -46,11 +49,15 @@ export default function TerminosPage() {
       </ul>
 
       <h2>3. Planes, pago y renovación</h2>
-      <p>
-        <strong>3.1 Planes.</strong> CARTERA+ ofrece los planes Esencial+, Pro+ y Max+, con pago
-        mensual o anual. Antes de confirmar la compra te mostramos el precio, la moneda y lo que
-        incluye cada plan; ese es el precio que rige para tu suscripción.
-      </p>
+      {v2 ? (
+        <PlanesVigentes />
+      ) : (
+        <p>
+          <strong>3.1 Planes.</strong> CARTERA+ ofrece los planes Esencial+, Pro+ y Max+, con pago
+          mensual o anual. Antes de confirmar la compra te mostramos el precio, la moneda y lo que
+          incluye cada plan; ese es el precio que rige para tu suscripción.
+        </p>
+      )}
       <p>
         <strong>3.2 Dónde se paga.</strong> El cobro lo hace la tienda o pasarela del canal donde
         contratás: en la app para iPhone, Apple con tu cuenta de App Store; en la app para Android,
@@ -188,5 +195,27 @@ export default function TerminosPage() {
         <a href={`mailto:${CORREO_PRIVACIDAD}`}>{CORREO_PRIVACIDAD}</a>
       </p>
     </LegalShell>
+  );
+}
+
+/** La 3.1 con los planes nuevos: nombres y cuentas salen de `plan.ts`. */
+function PlanesVigentes() {
+  return (
+    <>
+      <p>
+        <strong>3.1 Planes.</strong> CARTERA+ ofrece estos planes, con pago mensual o anual:
+      </p>
+      <ul>
+        {planesEnVenta(true).map((p) => (
+          <li key={p}>
+            <strong>{PLAN_LABEL[p]}:</strong> hasta {PLAN_SEATS[p]} cuentas en el mismo hogar.
+          </li>
+        ))}
+      </ul>
+      <p>
+        Antes de confirmar la compra te mostramos el precio, la moneda y lo que incluye cada plan;
+        ese es el precio que rige para tu suscripción.
+      </p>
+    </>
   );
 }

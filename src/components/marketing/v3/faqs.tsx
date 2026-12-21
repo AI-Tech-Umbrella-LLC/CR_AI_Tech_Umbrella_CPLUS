@@ -1,9 +1,18 @@
 import "./faqs.css";
 import Link from "next/link";
+import { tiersV2Enabled } from "@/lib/flags";
+import { hrefEmpezar } from "@/lib/planes/vitrina";
 import { FaqsMotion } from "./faqs-motion";
+import {
+  AlCambiarDePlan,
+  ConsultasPorPlan,
+  DiferenciaEntrePlanes,
+  PreguntaCompartirPlan,
+  RegistroPorPlan,
+} from "./faqs-planes";
 
 /**
- * Las preguntas frecuentes: 69 en 12 temas.
+ * Las preguntas frecuentes: 69 en 12 temas (70 con los planes nuevos).
  *
  * Están fuera de la landing a propósito. En la landing, seis preguntas eran un
  * trámite antes del precio; una landing no aguanta sesenta sin dejar de vender,
@@ -80,7 +89,7 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                 <a href="/login" className="lp-btn lp-btn-ghost">
                   Iniciar sesión
                 </a>
-                <a href="/empezar?plan=pro" className="lp-btn btn-green">
+                <a href={hrefEmpezar(tiersV2Enabled())} className="lp-btn btn-green">
                   Probá 14 días
                 </a>
               </>
@@ -283,10 +292,7 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                         automática de los avisos de tu banco donde esté disponible.
                       </li>
                     </ul>
-                    <p>
-                      El registro manual y por chat están en los tres planes. La foto del recibo y
-                      la lectura automática del correo entran desde <strong>Pro+</strong>.
-                    </p>
+                    <RegistroPorPlan />
                   </div>
                 </details>
 
@@ -1074,17 +1080,7 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                 <details className="qa">
                   <summary>¿Cuántas veces puedo preguntarle al mes?</summary>
                   <div className="lp-r">
-                    <p>
-                      Alrededor de <strong>100 consultas al mes en Esencial</strong>, unas{" "}
-                      <strong>250 en Pro</strong> y unas <strong>500 en Max</strong>. Son cifras
-                      aproximadas a propósito: una pregunta corta consume menos que una que obliga a
-                      revisar todo tu patrimonio, así que el número real se mueve según lo que
-                      preguntés.
-                    </p>
-                    <p>
-                      Para dimensionarlo: en Esencial son unas tres consultas por día, todos los
-                      días del mes. No es un plan pensado para que estés midiendo cuánto te queda.
-                    </p>
+                    <ConsultasPorPlan />
                   </div>
                 </details>
 
@@ -1173,27 +1169,7 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                 <details className="qa">
                   <summary>¿Cuál es la diferencia real entre los planes?</summary>
                   <div className="lp-r">
-                    <p>
-                      La profundidad del acompañamiento. Las herramientas financieras están en los
-                      tres; lo que cambia es cuánto podés usar a{" "}
-                      <span className="cw">
-                        My Agent C<i>+</i>
-                      </span>{" "}
-                      y cuánta memoria tiene de tu historia:
-                    </p>
-                    <ul>
-                      <li>
-                        <strong>Esencial+</strong> — uso esencial, memoria básica. Para ordenarte.
-                      </li>
-                      <li>
-                        <strong>Pro+</strong> — mayor uso, memoria ampliada, inversiones y hogar.
-                        Para decidir con acompañamiento.
-                      </li>
-                      <li>
-                        <strong>Max+</strong> — máxima capacidad y memoria completa de tu historia
-                        financiera.
-                      </li>
-                    </ul>
+                    <DiferenciaEntrePlanes />
                   </div>
                 </details>
 
@@ -1227,15 +1203,11 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                       <strong>Al bajar</strong>, seguís con todo lo de tu plan actual hasta que
                       venza el mes que ya pagaste — y ahí entra el nuevo.
                     </p>
-                    <p>
-                      Tu información nunca se pierde al cambiar de plan. Lo que cambia es qué podés
-                      hacer con ella. La única excepción es el hogar compartido: es parte de{" "}
-                      <strong>Max+</strong>, así que al bajar a otro plan el hogar se deshace. Vos
-                      conservás tu cuenta y tus datos; las otras personas también conservan los
-                      suyos, pero pasan a tener su propia suscripción.
-                    </p>
+                    <AlCambiarDePlan />
                   </div>
                 </details>
+
+                <PreguntaCompartirPlan />
 
                 <details className="qa">
                   <summary>¿Los precios están en dólares o en colones?</summary>
@@ -1343,7 +1315,7 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
               Ir a mi panel
             </a>
           ) : (
-            <a className="lp-btn btn-green btn-lg" href="/empezar?plan=pro">
+            <a className="lp-btn btn-green btn-lg" href={hrefEmpezar(tiersV2Enabled())}>
               Probar{" "}
               <span className="cw cw-inv">
                 CARTERA<i>+</i>

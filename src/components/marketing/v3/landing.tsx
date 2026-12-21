@@ -1,5 +1,8 @@
 import "./landing.css";
+import { tiersV2Enabled } from "@/lib/flags";
+import { hrefEmpezar } from "@/lib/planes/vitrina";
 import { LandingMotion } from "./landing-motion";
+import { PlanesLanding } from "./landing-planes";
 
 /**
  * La landing de CARTERA+.
@@ -16,6 +19,8 @@ import { LandingMotion } from "./landing-motion";
  * destino → prueba → confianza → precio → objeciones → cierre.
  */
 export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
+  const v2 = tiersV2Enabled();
+  const empezar = hrefEmpezar(v2);
   return (
     <div className="lp">
       {/* Isotipo CARTERA+ como símbolo reutilizable. Es EXACTAMENTE el de
@@ -83,7 +88,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
                 <a href="/login" className="lp-btn lp-btn-ghost">
                   Iniciar sesión
                 </a>
-                <a href="/empezar?plan=pro" className="lp-btn btn-green">
+                <a href={empezar} className="lp-btn btn-green">
                   Probá 14 días
                 </a>
               </>
@@ -138,7 +143,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
               conecta tus movimientos, decisiones y objetivos financieros para decirte no solo dónde
               estás, sino qué hacer después.
             </p>
-            <a className="lp-btn btn-green btn-lg" href="/empezar?plan=pro">
+            <a className="lp-btn btn-green btn-lg" href={empezar}>
               Quiero estar un paso adelante
             </a>
             <p className="fine">14 días de prueba · Diseñado para Costa Rica</p>
@@ -360,7 +365,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
             </p>
 
             <div className="paso-cta reveal">
-              <a className="lp-btn lp-btn-ghost" href="/empezar?plan=pro">
+              <a className="lp-btn lp-btn-ghost" href={empezar}>
                 Probalo con tus propios números
               </a>
               <p className="fine">14 días · No se cobra hasta el día 15</p>
@@ -711,7 +716,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
             </p>
 
             <div className="paso-cta reveal">
-              <a className="lp-btn lp-btn-ghost" href="/empezar?plan=pro">
+              <a className="lp-btn lp-btn-ghost" href={empezar}>
                 Empezar mi camino
               </a>
               <p className="fine">14 días · No se cobra hasta el día 15</p>
@@ -928,7 +933,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
             </p>
 
             <div className="paso-cta reveal">
-              <a className="lp-btn lp-btn-ghost" href="/empezar?plan=pro">
+              <a className="lp-btn lp-btn-ghost" href={empezar}>
                 Ver qué pasa con mis números
               </a>
               <p className="fine">14 días · No se cobra hasta el día 15</p>
@@ -1059,7 +1064,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
               Entendé dónde estás. Sabé qué sigue. Construí hacia donde querés llegar.
             </p>
             <div className="acto reveal">
-              <a className="lp-btn btn-green btn-lg" href="/empezar?plan=pro">
+              <a className="lp-btn btn-green btn-lg" href={empezar}>
                 Empezar con{" "}
                 <span className="cw cw-inv">
                   CARTERA<i>+</i>
@@ -1105,159 +1110,21 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
                 <em>haga por vos.</em>
               </h2>
               <p className="lead">
-                Todos los planes te ayudan a entender y organizar tus finanzas. Lo que cambia es la
-                profundidad con la que{" "}
+                Todos los planes te ayudan a entender y organizar tus finanzas. Lo que cambia es{" "}
+                {v2
+                  ? "cuántas personas entran en tu hogar, cuánto te acompaña"
+                  : "la profundidad con la que"}{" "}
                 <span className="cw">
                   My Agent C<i>+</i>
                 </span>{" "}
-                puede conocerte, recordar tu historia y acompañar tus decisiones.
+                {v2
+                  ? "y si suman Crecimiento: tus inversiones, tu protección y tu patrimonio."
+                  : "puede conocerte, recordar tu historia y acompañar tus decisiones."}
               </p>
               <p className="fine">14 días de prueba · Sin permanencia · Cancelás cuando querás</p>
             </div>
 
-            <div className="planes">
-              {/* ── ESENCIAL+ · la puerta de entrada ── */}
-              <div className="lp-plan reveal">
-                <p className="nom">
-                  Esencial<i>+</i>
-                </p>
-                <p className="promesa">Para tomar el control.</p>
-                <p className="precio">
-                  <span className="lp-n">$16.99</span>
-                  <span className="lp-m">/ mes</span>
-                </p>
-                <div className="lp-agente-nivel">
-                  <p className="et">
-                    <span className="cw">
-                      My Agent C<i>+</i>
-                    </span>
-                  </p>
-                  <p className="lv">
-                    <b>Esencial</b>
-                    <span className="lp-medidor3">
-                      <i className="lp-on"></i>
-                      <i></i>
-                      <i></i>
-                    </span>
-                  </p>
-                  <small>Unas 100 consultas al mes · Memoria básica</small>
-                </div>
-                <ul>
-                  <li>Ingresos, gastos y sobres por categoría</li>
-                  <li>Presupuesto y flujo mensual</li>
-                  <li>Deudas y estrategias de pago</li>
-                  <li>Fondo de emergencia y metas</li>
-                  <li>Patrimonio y su evolución en el tiempo</li>
-                  <li>Colones y dólares</li>
-                </ul>
-                <p className="remata">
-                  Todo lo que necesitás para dejar de manejar tu dinero a ciegas.
-                </p>
-                <a
-                  className="lp-btn lp-btn-ghost"
-                  href="/empezar?plan=esencial"
-                  style={{ height: "48px" }}
-                >
-                  Empezar con Esencial+
-                </a>
-              </div>
-
-              {/* ── PRO+ · la que se quiere vender ──
-                 Toda la landing habla de My Agent: acá es donde la persona realmente
-                 experimenta el producto que se le acaba de vender. */}
-              <div className="lp-plan hot reveal">
-                <span className="badge">La experiencia completa</span>
-                <p className="nom">
-                  Pro<i>+</i>
-                </p>
-                <p className="promesa">Tu asesor financiero para el día a día.</p>
-                <p className="precio">
-                  <span className="lp-n">$33.99</span>
-                  <span className="lp-m">/ mes</span>
-                </p>
-                <div className="lp-agente-nivel">
-                  <p className="et">
-                    <span className="cw">
-                      My Agent C<i>+</i>
-                    </span>
-                  </p>
-                  <p className="lv">
-                    <b>Avanzado</b>
-                    <span className="lp-medidor3">
-                      <i className="lp-on"></i>
-                      <i className="lp-on"></i>
-                      <i></i>
-                    </span>
-                  </p>
-                  <small>Unas 250 consultas al mes · Memoria ampliada</small>
-                </div>
-                <ul>
-                  <li>
-                    <strong>Todo lo de Esencial+</strong>
-                  </li>
-                  <li>Memoria ampliada de conversaciones, decisiones y objetivos</li>
-                  <li>Registro por chat, foto del recibo y las fuentes disponibles</li>
-                  <li>Inversiones y análisis de portafolio</li>
-                  <li>Comparación de escenarios y proyecciones</li>
-                  <li>Finanzas compartidas del hogar</li>
-                </ul>
-                <p className="remata">
-                  Para quien no solo quiere ver sus números. Quiere saber qué hacer con ellos.
-                </p>
-                <a className="lp-btn btn-green" href="/empezar?plan=pro" style={{ height: "48px" }}>
-                  Probar Pro+ por 14 días
-                </a>
-              </div>
-
-              {/* ── MAX+ · continuidad, profundidad y memoria ── */}
-              <div className="lp-plan reveal">
-                <p className="nom">
-                  Max<i>+</i>
-                </p>
-                <p className="promesa">Toda tu historia. Toda la capacidad.</p>
-                <p className="precio">
-                  <span className="lp-n">$46.99</span>
-                  <span className="lp-m">/ mes</span>
-                </p>
-                <p className="delta13">Solo $13 más que Pro+</p>
-                <div className="lp-agente-nivel">
-                  <p className="et">
-                    <span className="cw">
-                      My Agent C<i>+</i>
-                    </span>
-                  </p>
-                  <p className="lv">
-                    <b>Completo</b>
-                    <span className="lp-medidor3">
-                      <i className="lp-on"></i>
-                      <i className="lp-on"></i>
-                      <i className="lp-on"></i>
-                    </span>
-                  </p>
-                  <small>Unas 500 consultas al mes · Memoria completa</small>
-                </div>
-                <ul>
-                  <li>
-                    <strong>Todo lo de Pro+</strong>
-                  </li>
-                  <li>Memoria completa de tu historia financiera</li>
-                  <li>Análisis financiero de máxima profundidad</li>
-                  <li>Inversiones y patrimonio con análisis avanzado</li>
-                  <li>Escenarios y proyecciones más completos</li>
-                  <li>Contexto integral del hogar</li>
-                </ul>
-                <p className="remata">
-                  Tu asesor no recuerda una conversación. Recuerda tu camino.
-                </p>
-                <a
-                  className="lp-btn lp-btn-ghost"
-                  href="/empezar?plan=max"
-                  style={{ height: "48px" }}
-                >
-                  Quiero Max+
-                </a>
-              </div>
-            </div>
+            <PlanesLanding />
 
             <p className="fine reveal" style={{ marginTop: "26px", textAlign: "center" }}>
               Precios de referencia en dólares. Impuestos según tu país.
@@ -1283,7 +1150,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
                 </span>{" "}
                 te ayudará a entender qué sigue.
               </p>
-              <a className="lp-btn btn-green btn-lg" href="/empezar?plan=pro">
+              <a className="lp-btn btn-green btn-lg" href={empezar}>
                 Probar{" "}
                 <span className="cw cw-inv">
                   CARTERA<i>+</i>
@@ -1368,10 +1235,7 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
       </footer>
 
       <div className="cta-fijo">
-        <a
-          className="lp-btn btn-green btn-lg"
-          href={conSesion ? "/dashboard" : "/empezar?plan=pro"}
-        >
+        <a className="lp-btn btn-green btn-lg" href={conSesion ? "/dashboard" : empezar}>
           <span className="disco">
             <svg className="cm">
               <use href="#iso" />

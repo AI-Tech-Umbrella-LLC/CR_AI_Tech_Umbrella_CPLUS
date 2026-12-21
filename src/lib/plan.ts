@@ -339,7 +339,6 @@ export const AGENT_LEVEL: Record<PaidPlan, { nivel: string; detalle: string; tra
   esencial: { nivel: "Esencial", detalle: "Unas 100 consultas al mes · Memoria básica", tramos: 1 },
   pro: { nivel: "Avanzado", detalle: "Unas 250 consultas al mes · Memoria ampliada", tramos: 2 },
   max: { nivel: "Completo", detalle: "Unas 500 consultas al mes · Memoria completa", tramos: 3 },
-  // TODO(D4): textos provisionales de los planes nuevos; los definitivos van en otro PR.
   ess: { nivel: "Esencial", detalle: "Unas 90 consultas al mes · Memoria básica", tramos: 1 },
   essplus: { nivel: "Esencial", detalle: "Unas 120 consultas al mes · Memoria básica", tramos: 1 },
   progrupo: {
@@ -347,6 +346,7 @@ export const AGENT_LEVEL: Record<PaidPlan, { nivel: string; detalle: string; tra
     detalle: "Unas 300 consultas al mes · Memoria ampliada",
     tramos: 2,
   },
+  // TODO: wealth todavía no se vende; su texto es provisional.
   wealth: { nivel: "Completo", detalle: "Unas 600 consultas al mes · Memoria completa", tramos: 3 },
 };
 
@@ -355,10 +355,10 @@ export const PLAN_PROMISE: Record<PaidPlan, string> = {
   esencial: "Para tomar el control.",
   pro: "Tu asesor financiero para el día a día.",
   max: "Toda tu historia. Toda la capacidad.",
-  // TODO(D4): textos provisionales de los planes nuevos; los definitivos van en otro PR.
-  ess: "Para tomar el control, en pareja.",
-  essplus: "Para tomar el control, en familia.",
-  progrupo: "Para hacer crecer el patrimonio del grupo.",
+  ess: "Para tomar el control, solo o en pareja.",
+  essplus: "Para que todo el hogar tome el control.",
+  progrupo: "Para hacer crecer lo que construiste.",
+  // TODO: wealth todavía no se vende; su texto es provisional.
   wealth: "Acompañamiento patrimonial completo.",
 };
 
@@ -382,14 +382,25 @@ export const PLAN_BENEFITS: Record<PaidPlan, string[]> = {
     "Acompañamiento patrimonial personalizado",
     "Acceso anticipado al marketplace curado",
   ],
-  // TODO(D4): textos provisionales de los planes nuevos; los definitivos van en otro PR.
-  ess: ["My Agent C+ esencial", "Registro por chat, foto del recibo y correo", "Hasta 2 cuentas"],
-  essplus: ["Todo lo de Essential", "Hasta 6 cuentas"],
+  ess: [
+    "Hasta 2 cuentas en el mismo hogar",
+    "Hasta 150 escaneos de recibos al mes para todo el hogar",
+    "Registro por chat, a mano o con los avisos de tu banco por correo",
+    "Presupuesto, sobres, metas y salida de deudas",
+  ],
+  essplus: [
+    "Todo lo de Essential",
+    "Hasta 6 cuentas en el mismo hogar",
+    "Hasta 250 escaneos de recibos al mes para todo el hogar",
+  ],
   progrupo: [
     "Todo lo de Essential+",
-    "Crecimiento: simulador avanzado y revisión de inversiones y seguros",
-    "Hasta 6 cuentas",
+    "Crecimiento: tus inversiones, tu protección y tu patrimonio",
+    "Hasta 6 cuentas en el mismo hogar",
+    "Hasta 400 escaneos de recibos al mes para todo el hogar",
+    "Simulador avanzado y revisión de inversiones y seguros",
   ],
+  // TODO: wealth todavía no se vende; su texto es provisional.
   wealth: [
     "Todo lo de Pro",
     "Acompañamiento patrimonial personalizado",
