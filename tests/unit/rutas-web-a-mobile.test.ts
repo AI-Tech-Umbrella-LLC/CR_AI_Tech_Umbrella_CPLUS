@@ -30,6 +30,11 @@ describe("aRutaMobile", () => {
     expect(aRutaMobile("/patrimonio?new=holding")).toBe("/m/inversiones?new=holding");
   });
 
+  it("el asistente y las acciones tienen pantalla propia, y conservan la consulta", () => {
+    expect(aRutaMobile("/asistente?consulta=hola")).toBe("/m/asesor?consulta=hola");
+    expect(aRutaMobile("/mis-acciones?tab=progreso")).toBe("/m/mis-acciones?tab=progreso");
+  });
+
   it("conserva el hash, y el hash junto al query", () => {
     expect(aRutaMobile("/gastos#sobres")).toBe("/m/gastos#sobres");
     expect(aRutaMobile("/gastos?mes=9#sobres")).toBe("/m/gastos?mes=9#sobres");
