@@ -33,7 +33,9 @@ import { formatDecimal } from "@/lib/format";
 import { mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { CuentaV2 } from "../../components/v2/cuenta-v2";
+import { PlanYFacturacion } from "../../components/ver-planes-navegador";
 import { getCuentaV2 } from "../../lib/cuenta-datos";
+import { quienPaga } from "../../lib/quien-paga";
 
 /**
  * /m/perfil — identidad + ajustes agrupados (plan, moneda, hogar, cuenta).
@@ -58,9 +60,10 @@ export default async function MobilePerfil({
   // borrar la cuenta), queda detrás de «Más opciones de la cuenta».
   const { administrar } = await searchParams;
   if (mShellV2Enabled() && !administrar) {
+    const [datos, paga] = await Promise.all([getCuentaV2(), quienPaga()]);
     return (
       <div className="m-scroll">
-        <CuentaV2 datos={await getCuentaV2()} />
+        <CuentaV2 datos={datos} pagaPorLaWeb={paga?.tipo === "web"} />
         <HomeAddLauncher />
       </div>
     );
@@ -133,6 +136,9 @@ export default async function MobilePerfil({
       origen = "ninguna";
     }
   }
+
+  // En un navegador, quien no paga en la tienda ni hereda el plan llega a su plan desde acá.
+  const paga = await quienPaga();
 
   const initials = (acc.name || acc.email || "CA").slice(0, 2).toUpperCase();
   const usePct = acc.tokenLimit > 0 ? Math.min(1, acc.tokensUsed / acc.tokenLimit) : 0;
@@ -252,6 +258,9 @@ export default async function MobilePerfil({
           origen={origen}
           plataformaTienda={acc.heredadoDe ? null : plataformaTienda}
         />
+
+        {/* El plan de la web: solo en un navegador, nunca en la app nativa. */}
+        {paga?.tipo === "web" ? <PlanYFacturacion /> : null}
 
         {/* Invitar: el mismo ReferralCard de la web con skin="mobile" — ahí está el
             share nativo y la descarga del QR para compartirlo. */}

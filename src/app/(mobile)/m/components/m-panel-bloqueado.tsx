@@ -5,6 +5,7 @@ import { BLOQUEO_CRECIMIENTO, type PanelCrecimiento } from "@/lib/planes/bloqueo
 import { quienPaga, TEXTO_PLAN_ACTIVO } from "../lib/quien-paga";
 import { MChip, MContentCard, MDataRow } from "./content-kit";
 import { MobileHeader } from "./mobile-header";
+import { VerPlanesNavegador } from "./ver-planes-navegador";
 import { VerPlanesTienda } from "./ver-planes-tienda";
 import { VistasNavV2 } from "./v2/vistas-nav-v2";
 import { vistasDe } from "./v2/vistas-v2";
@@ -14,7 +15,8 @@ import { vistasDe } from "./v2/vistas-v2";
  * ANTES de cargar datos. Los textos son los de `bloqueo-crecimiento.ts`, tal cual.
  *
  * Dentro de la app no se manda a comprar fuera de la tienda ni se nombra dónde se paga (Apple
- * 3.1.1): el botón sale solo para quien paga en la tienda (ver `quienPaga`).
+ * 3.1.1): ahí el botón sale solo para quien paga en la tienda. En un navegador, quien no paga en
+ * la tienda ni hereda el plan ve «Ver planes» hacia la web (ver `quienPaga`).
  */
 export async function MPanelBloqueado({ panel }: { panel: PanelCrecimiento }) {
   const { nombre, para, beneficios } = BLOQUEO_CRECIMIENTO[panel];
@@ -50,6 +52,8 @@ export async function MPanelBloqueado({ panel }: { panel: PanelCrecimiento }) {
         ))}
         {paga?.tipo === "tienda" ? (
           <VerPlanesTienda plataforma={paga.plataforma} textoSinCompra={TEXTO_PLAN_ACTIVO} />
+        ) : paga?.tipo === "web" ? (
+          <VerPlanesNavegador textoEnLaApp={TEXTO_PLAN_ACTIVO} />
         ) : paga ? (
           <p className="muted" style={{ margin: "16px 0 0", fontSize: 13 }}>
             {paga.texto}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import type { CuentaDatos } from "../../lib/cuenta-datos";
+import { PlanYFacturacionV2 } from "../ver-planes-navegador";
 import { DatosDeCuentaV2, PreferenciasDeCuentaV2, SeguridadDeCuentaV2 } from "./cuenta-ajustes-v2";
 import { PantallaV2 } from "./pantalla-v2";
 
@@ -11,7 +12,14 @@ const UN_RENGLON = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "
  * Cuenta de `/m` v2: el mockup `Cuenta.dc.html`, con su marcado y sus clases. De servidor: lo
  * que se toca (las elecciones y los interruptores) son los tres bloques de `cuenta-ajustes-v2`.
  */
-export function CuentaV2({ datos }: { datos: CuentaDatos }) {
+export function CuentaV2({
+  datos,
+  pagaPorLaWeb,
+}: {
+  datos: CuentaDatos;
+  /** No paga en la tienda ni hereda el plan: en un navegador ve «Plan y facturación». */
+  pagaPorLaWeb: boolean;
+}) {
   const { vm } = datos;
   return (
     <PantallaV2
@@ -53,6 +61,8 @@ export function CuentaV2({ datos }: { datos: CuentaDatos }) {
         </div>
         <span className={`mk-chip mk-${vm.chip.tono}`}>{vm.chip.texto}</span>
       </div>
+
+      {pagaPorLaWeb ? <PlanYFacturacionV2 /> : null}
 
       <h2 className="mk-ey" style={{ margin: "4px 0 0" }}>
         Preferencias
