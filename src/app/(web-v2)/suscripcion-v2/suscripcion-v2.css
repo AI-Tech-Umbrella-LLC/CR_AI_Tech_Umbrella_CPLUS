@@ -1,0 +1,122 @@
+/* `/suscripcion` en la web v2: solo lo que las piezas del mockup (`mk-`) no traen. La importa esta
+   ruta y ninguna otra; todo cuelga de `.m-shell`. */
+
+.m-shell .sus2-intro {
+  max-width: 46em;
+}
+
+/* Las tarjetas miran su propio ancho, no el de la ventana: la barra lateral se come una parte
+   distinta según el tamaño. Tres columnas solo cuando cada una se lee bien. */
+.m-shell .sus2-planes {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.m-shell .sus2-grilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+@container (min-width: 860px) {
+  .m-shell .sus2-grilla {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.m-shell .sus2-plan[data-destacado] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.m-shell .sus2-plan[data-actual] {
+  outline: 2px solid var(--line);
+  outline-offset: -2px;
+}
+.m-shell .sus2-precio {
+  font:
+    700 30px/1 var(--font-sora),
+    Sora,
+    sans-serif;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.m-shell .sus2-agente {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--s2);
+}
+.m-shell .sus2-medidor {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.m-shell .sus2-medidor i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.m-shell .sus2-medidor i[data-on] {
+  background: var(--accent);
+}
+
+.m-shell .sus2-beneficios {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+.m-shell .sus2-beneficios li {
+  position: relative;
+  padding-left: 16px;
+}
+.m-shell .sus2-beneficios li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.m-shell .sus2-elegido {
+  flex-flow: row wrap;
+  align-items: center;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.m-shell .sus2-elegido > .mk-col {
+  flex-basis: 240px;
+}
+.m-shell .sus2-elegido > .mk-btn {
+  flex: 1 0 200px;
+  max-width: 320px;
+  padding: 0 20px;
+}
+@media (max-width: 599px) {
+  .m-shell .sus2-elegido > .mk-btn {
+    max-width: none;
+  }
+}
+.m-shell .sus2-facturacion {
+  align-self: flex-start;
+}
+.m-shell :is(.sus2-planes, .sus2-elegido) .mk-btn:disabled,
+.m-shell .sus2-facturacion:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+/* El botón secundario del mockup es del color de la tarjeta (va sobre el fondo de la pantalla):
+   adentro de una tarjeta no se vería como botón. */
+.m-shell .sus2-plan .mk-btn.mk-sec {
+  background: var(--s3);
+  box-shadow: none;
+}
