@@ -24,6 +24,9 @@ export const RUTA_WEB_A_MOBILE: Record<string, string> = {
   "/mi-perfil-financiero": "/m/mi-perfil-financiero",
   "/dashboard": "/m",
   "/configuracion": "/m/perfil",
+  // Sin el shell v2 no hay Asesor: `/m/asesor` manda solo a `/m/asistente`, con la consulta.
+  "/asistente": "/m/asesor",
+  "/mis-acciones": "/m/mis-acciones",
 };
 
 /**

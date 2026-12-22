@@ -34,6 +34,15 @@ describe("web v2: las rutas de la web anterior llevan a su pantalla de /m", () =
     expect(destinoWebV2("/patrimonio")).toBe("/m/inversiones");
   });
 
+  it("el Asistente lleva al Asesor y Mis acciones a la suya, con lo que traían en la consulta", () => {
+    expect(destinoWebV2("/asistente")).toBe("/m/asesor");
+    expect(destinoWebV2("/asistente", "?consulta=%C2%BFpago%20m%C3%A1s%3F")).toBe(
+      "/m/asesor?consulta=%C2%BFpago%20m%C3%A1s%3F",
+    );
+    expect(destinoWebV2("/mis-acciones")).toBe("/m/mis-acciones");
+    expect(destinoWebV2("/mis-acciones", "?tab=progreso")).toBe("/m/mis-acciones?tab=progreso");
+  });
+
   it("lo que no tiene pantalla en /m no se toca: cobrar, suscribirse, lo público", () => {
     for (const r of [
       "/",
