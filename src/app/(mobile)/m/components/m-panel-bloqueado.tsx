@@ -1,13 +1,16 @@
+import Link from "next/link";
+
 import { Icon } from "@/components/ui/icon";
-import { mShellV2Enabled, navV2Enabled } from "@/lib/flags";
+import { mShellV2Enabled } from "@/lib/flags";
 import { BLOQUEO_CRECIMIENTO, type PanelCrecimiento } from "@/lib/planes/bloqueo-crecimiento";
 
+import { inicialDeLaCuenta } from "../lib/inicial-v2";
 import { quienPaga, TEXTO_PLAN_ACTIVO } from "../lib/quien-paga";
 import { MChip, MContentCard, MDataRow } from "./content-kit";
 import { MobileHeader } from "./mobile-header";
 import { VerPlanesNavegador } from "./ver-planes-navegador";
 import { VerPlanesTienda } from "./ver-planes-tienda";
-import { VistasNavV2 } from "./v2/vistas-nav-v2";
+import { PantallaV2 } from "./v2/pantalla-v2";
 import { vistasDe } from "./v2/vistas-v2";
 
 /**
@@ -65,12 +68,11 @@ export async function MPanelBloqueado({ panel }: { panel: PanelCrecimiento }) {
 }
 
 /**
- * La pantalla bloqueada: el encabezado de siempre, el panel y, si la página lo pide, lo que queda
- * abierto debajo (los fondos, en Protección). En el shell v2 lleva también las vistas de
- * Patrimonio: sin ellas, quien toca «Patrimonio» en la barra no llegaría a Indicadores, que está
- * abierto. Con `navV2` esas pestañas ya las pone el encabezado.
+ * La pantalla bloqueada: el encabezado, el panel y, si la página lo pide, lo que queda abierto
+ * debajo (los fondos, en Protección). En el shell v2 es una pantalla más de Patrimonio, con su
+ * marco y sus vistas.
  */
-export function MPantallaBloqueada({
+export async function MPantallaBloqueada({
   panel,
   vista,
   titulo,
@@ -79,9 +81,31 @@ export function MPantallaBloqueada({
   panel: PanelCrecimiento;
   /** La pestaña del núcleo Patrimonio que se está viendo. */
   vista: "resumen" | "inversiones" | "proteccion" | "libertad";
+  /** El título del encabezado de siempre; en el shell v2 es el del núcleo. */
   titulo: string;
   children?: React.ReactNode;
 }) {
+  if (mShellV2Enabled()) {
+    return (
+      <div className="m-scroll">
+        <PantallaV2
+          ojo="Crecimiento"
+          titulo="Patrimonio"
+          etiquetaVistas="Vistas de Patrimonio"
+          vistas={vistasDe("patrimonio", vista)}
+          derecha={
+            <Link className="mk-ib mk-av" href="/m/perfil" aria-label="Cuenta y configuración">
+              {await inicialDeLaCuenta()}
+            </Link>
+          }
+        >
+          <MPanelBloqueado panel={panel} />
+          {children}
+        </PantallaV2>
+      </div>
+    );
+  }
+
   return (
     <div className="m-scroll">
       <div className="m-pad">
@@ -92,11 +116,6 @@ export function MPantallaBloqueada({
           backHref="/m"
           backLabel="Volver a Inicio"
         />
-        {mShellV2Enabled() && !navV2Enabled() ? (
-          <div style={{ marginBottom: 16 }}>
-            <VistasNavV2 vistas={vistasDe("patrimonio", vista)} etiqueta="Vistas de Patrimonio" />
-          </div>
-        ) : null}
         <MPanelBloqueado panel={panel} />
         {children}
       </div>

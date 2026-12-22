@@ -44,6 +44,7 @@ describe("textos del bloqueo de Crecimiento", () => {
     expect(Object.keys(BLOQUEO_CRECIMIENTO).sort()).toEqual([
       "defensa",
       "inversiones",
+      "libertad",
       "patrimonio",
     ]);
     for (const b of Object.values(BLOQUEO_CRECIMIENTO)) {

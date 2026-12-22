@@ -76,17 +76,31 @@ vi.mock("@/app/(mobile)/m/components/v2/patrimonio-proteccion-v2", () => ({
 vi.mock("@/app/(mobile)/m/lib/patrimonio-proteccion-datos", () => ({
   getPatrimonioProteccionV2: espias.getPatrimonioProteccionV2,
 }));
+vi.mock("@/modules/financial-base", () => ({ getPrimaryCurrency: async () => "CRC" }));
+vi.mock("@/modules/wealth/services/lifestyle-service", () => ({
+  getDesiredMonthlyLifestyle: async () => null,
+}));
+vi.mock("@/app/(mobile)/m/(app)/libertad/define-lifestyle-sheet", () => ({
+  DefineLifestyleSheet: nada,
+}));
+vi.mock("@/app/(mobile)/m/components/v2/patrimonio-libertad-v2", () => ({
+  PatrimonioLibertadV2: nada,
+}));
+vi.mock("@/app/(mobile)/m/lib/patrimonio-libertad-datos", () => ({
+  getPatrimonioLibertadV2: async () => null,
+}));
 vi.mock("@/app/(mobile)/m/lib/inicial-v2", () => ({ inicialDeLaCuenta: async () => "A" }));
 
+import MobileLibertad from "@/app/(mobile)/m/(app)/libertad/page";
 import MobileProteccion from "@/app/(mobile)/m/(app)/proteccion/page";
 import { CrecimientoBloqueadoProvider } from "@/app/(mobile)/m/components/crecimiento-context";
-import { MPanelBloqueado } from "@/app/(mobile)/m/components/m-panel-bloqueado";
+import { MPanelBloqueado, MPantallaBloqueada } from "@/app/(mobile)/m/components/m-panel-bloqueado";
 import { NucleoTabsMovil } from "@/app/(mobile)/m/components/nucleo-tabs-movil";
 import { VistasNavV2 } from "@/app/(mobile)/m/components/v2/vistas-nav-v2";
 import { vistasDe } from "@/app/(mobile)/m/components/v2/vistas-v2";
 import { gruposDrawerV2, requiereCrecimiento } from "@/app/(mobile)/m/lib/nav-v2-movil";
 import { quienPaga } from "@/app/(mobile)/m/lib/quien-paga";
-import { BLOQUEO_CRECIMIENTO } from "@/lib/planes/bloqueo-crecimiento";
+import { BLOQUEO_CRECIMIENTO, type PanelCrecimiento } from "@/lib/planes/bloqueo-crecimiento";
 
 const FONDO = {
   current: 100,
@@ -116,17 +130,20 @@ beforeEach(() => {
 });
 
 /** Resuelve los componentes de servidor async, que `renderToStaticMarkup` no espera. */
-async function panel(cual: "inversiones" | "defensa" | "patrimonio") {
+async function panel(cual: PanelCrecimiento) {
   return renderToStaticMarkup(await MPanelBloqueado({ panel: cual }));
 }
 
-/** La página de Protección con el panel async ya resuelto a su marcado. */
-async function proteccion(administrar?: string) {
+/** Una pantalla con sus componentes async ya resueltos a su marcado. */
+async function resuelta(el: React.ReactNode) {
   const { renderToReadableStream } = await import("react-dom/server.edge");
-  const el = await MobileProteccion({ searchParams: Promise.resolve({ administrar }) });
   const flujo = await renderToReadableStream(el);
   await flujo.allReady;
   return new Response(flujo).text();
+}
+
+async function proteccion(administrar?: string) {
+  return resuelta(await MobileProteccion({ searchParams: Promise.resolve({ administrar }) }));
 }
 
 describe("/m/proteccion sin Crecimiento", () => {
@@ -160,12 +177,58 @@ describe("/m/proteccion sin Crecimiento", () => {
   });
 });
 
-describe("MPanelBloqueado", () => {
-  it.each(["inversiones", "defensa", "patrimonio"] as const)("%s: textos tal cual", async (p) => {
-    const html = await panel(p);
-    const { nombre, para, beneficios } = BLOQUEO_CRECIMIENTO[p];
-    for (const t of [nombre, para, ...beneficios]) expect(html).toContain(t);
+describe("el encabezado de la pantalla bloqueada", () => {
+  const PANTALLAS = [
+    ["inversiones", "inversiones"],
+    ["defensa", "proteccion"],
+    ["patrimonio", "resumen"],
+    ["libertad", "libertad"],
+  ] as const;
+  const pantalla = (panel: PanelCrecimiento, vista: (typeof PANTALLAS)[number][1]) =>
+    resuelta(
+      <CrecimientoBloqueadoProvider value>
+        <MPantallaBloqueada panel={panel} vista={vista} titulo="El de siempre" />
+      </CrecimientoBloqueadoProvider>,
+    );
+
+  it.each(PANTALLAS)("shell v2, %s: el marco y las vistas de Patrimonio", async (p, vista) => {
+    estado.shellV2 = true;
+    const html = await pantalla(p, vista);
+    expect(html).toContain("data-pantalla-v2");
+    expect(html).toContain('<h1 class="mk-h1">Patrimonio</h1>');
+    expect(html).toContain('aria-label="Cuenta y configuración"');
+    expect(html).not.toContain("<header>");
+    expect(html).not.toContain("El de siempre");
+    const activa = vistasDe("patrimonio", vista).find((v) => v.activa)!;
+    expect(html).toMatch(new RegExp(`aria-current="page"[^>]*>${activa.etiqueta}<`));
+    expect(html.split("no incluido en tu plan").length - 1).toBe(4);
   });
+
+  it.each(PANTALLAS)("shell anterior, %s: el encabezado de siempre", async (p, vista) => {
+    const html = await pantalla(p, vista);
+    expect(html).toContain("<header>El de siempre</header>");
+    expect(html).not.toContain("data-pantalla-v2");
+    expect(html).not.toContain("Vistas de Patrimonio");
+  });
+});
+
+it.each([false, true])("/m/libertad bloqueada (shell v2 %s): su propio texto", async (shell) => {
+  estado.shellV2 = shell;
+  const html = await resuelta(await MobileLibertad({ searchParams: Promise.resolve({}) }));
+  expect(html).toContain('data-panel-bloqueado="libertad"');
+  expect(html).toContain(BLOQUEO_CRECIMIENTO.libertad.para);
+  expect(html).not.toContain(BLOQUEO_CRECIMIENTO.patrimonio.para);
+});
+
+describe("MPanelBloqueado", () => {
+  it.each(["inversiones", "defensa", "patrimonio", "libertad"] as const)(
+    "%s: textos tal cual",
+    async (p) => {
+      const html = await panel(p);
+      const { nombre, para, beneficios } = BLOQUEO_CRECIMIENTO[p];
+      for (const t of [nombre, para, ...beneficios]) expect(html).toContain(t);
+    },
+  );
 
   it("paga por Stripe: solo el texto, sin enlace y sin nombrar dónde se paga", async () => {
     estado.perfil = { stripe_subscription_id: "sub_1" };
