@@ -308,7 +308,7 @@ describe("la pantalla y su cableado", () => {
   it("con el shell v2 la pantalla es la del mockup, y la de siempre queda detrás de su puerta", () => {
     const pagina = leer("src/app/(mobile)/m/(app)/perfil/page.tsx");
     expect(pagina).toMatch(
-      /if \(mShellV2Enabled\(\) && !administrar\) \{\s+return \(\s+<div className="m-scroll">\s+<CuentaV2 datos=\{await getCuentaV2\(\)\} \/>\s+<HomeAddLauncher \/>/,
+      /if \(mShellV2Enabled\(\) && !administrar\) \{\s+const \[datos, paga\] = await Promise\.all\(\[getCuentaV2\(\), quienPaga\(\)\]\);\s+return \(\s+<div className="m-scroll">\s+<CuentaV2 datos=\{datos\} pagaPorLaWeb=\{paga\?\.tipo === "web"\} \/>\s+<HomeAddLauncher \/>/,
     );
     // La carga de la pantalla de siempre no corre para la del mockup.
     expect(pagina.indexOf("mShellV2Enabled() && !administrar")).toBeLessThan(

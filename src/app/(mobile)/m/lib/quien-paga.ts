@@ -11,13 +11,19 @@ export const TEXTO_PLAN_ACTIVO = "Tu plan está activo";
 /**
  * Qué ofrece el panel bloqueado según quién paga, con la regla de `/m/perfil`:
  *  - `tienda`: paga en App Store o Google Play con su propio plan → puede ver los planes acá;
- *  - `info`: paga por otro lado o hereda el plan del hogar → solo se informa, sin compra.
+ *  - `web`: paga por la web o todavía no paga → en un navegador puede ir a su plan; dentro de la
+ *    app solo se informa (lo decide el cliente, ver `ver-planes-navegador.tsx`);
+ *  - `info`: hereda el plan del hogar (quien no es titular no lo cambia), o paga en una tienda que
+ *    no se reconoce → solo se informa, en los dos lados.
  *
  * `null` si no se pudo saber: el panel sale sin botón, que es lo seguro (Apple 3.1.1 y no abrir
  * un segundo cobro).
  */
 export type QuienPaga =
-  { tipo: "tienda"; plataforma: "ios" | "android" } | { tipo: "info"; texto: string } | null;
+  | { tipo: "tienda"; plataforma: "ios" | "android" }
+  | { tipo: "web" }
+  | { tipo: "info"; texto: string }
+  | null;
 
 export async function quienPaga(): Promise<QuienPaga> {
   if (!isSupabaseConfigured()) return null;
@@ -33,14 +39,11 @@ export async function quienPaga(): Promise<QuienPaga> {
       .eq("id", user.id)
       .maybeSingle();
     if (!data) return null;
+    if (origenDeSuscripcion({ ...data, plan: acc.plan }) !== "store") return { tipo: "web" };
     const plataforma = data.store_platform;
-    if (
-      origenDeSuscripcion({ ...data, plan: acc.plan }) === "store" &&
-      (plataforma === "ios" || plataforma === "android")
-    ) {
-      return { tipo: "tienda", plataforma };
-    }
-    return { tipo: "info", texto: TEXTO_PLAN_ACTIVO };
+    return plataforma === "ios" || plataforma === "android"
+      ? { tipo: "tienda", plataforma }
+      : { tipo: "info", texto: TEXTO_PLAN_ACTIVO };
   } catch {
     return null;
   }

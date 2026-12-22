@@ -1,0 +1,225 @@
+/**
+ * «Ver planes» y «Plan y facturación»: el camino al plan de la web desde `/m`. En un navegador
+ * aparece; dentro de la app nunca (Apple 3.1.1), y el HTML del servidor no lo lleva en ningún caso.
+ */
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const estado = vi.hoisted(() => ({
+  shellV2: false,
+  /** Dónde corre: `null` es el servidor (los efectos no corren). */
+  cliente: null as "web" | "ios" | "android" | null,
+  /** Los efectos que ya corrieron en este render: con `[]`, cada uno corre una sola vez. */
+  efectos: new Set<string>(),
+  plan: "ess",
+  heredadoDe: null as { titular: string | null } | null,
+  perfil: {} as Record<string, unknown>,
+}));
+const nada = vi.hoisted(() => () => null);
+
+// Sin jsdom: «montar» es correr el efecto durante el render; React repite el render con el estado
+// nuevo, que es lo que se vería después de montar.
+vi.mock("react", async (original) => {
+  const real = await original<typeof import("react")>();
+  const useEffect: typeof real.useEffect = (efecto, deps) => {
+    if (estado.cliente === null) return real.useEffect(efecto, deps);
+    const clave = efecto.toString();
+    if (estado.efectos.has(clave)) return;
+    estado.efectos.add(clave);
+    efecto();
+  };
+  return { ...real, useEffect };
+});
+vi.mock("@/lib/capacitor/native", async (original) => ({
+  ...(await original<typeof import("@/lib/capacitor/native")>()),
+  isCapacitor: () => estado.cliente === "ios" || estado.cliente === "android",
+  capacitorPlatform: () => estado.cliente ?? "web",
+}));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/m/perfil",
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ refresh: () => {} }),
+}));
+vi.mock("@/lib/flags", async (original) => ({
+  ...(await original<typeof import("@/lib/flags")>()),
+  mShellV2Enabled: () => estado.shellV2,
+}));
+vi.mock("@/lib/auth/session", () => ({
+  isSupabaseConfigured: () => true,
+  getUser: async () => ({ id: "u1" }),
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createSupabaseServerClient: async () => {
+    const q = {
+      from: () => q,
+      select: () => q,
+      eq: () => q,
+      maybeSingle: async () => ({ data: { plan: estado.plan, ...estado.perfil } }),
+    };
+    return q;
+  },
+}));
+vi.mock("@/modules/account/services/account-service", () => ({
+  getAccountInfo: async () => ({
+    email: "ana@example.com",
+    name: "Ana",
+    plan: estado.heredadoDe ? "ninguno" : estado.plan,
+    planEfectivo: estado.plan,
+    heredadoDe: estado.heredadoDe,
+    tokensUsed: 0,
+    tokenLimit: 100,
+    currency: "USD",
+    notifications: { inApp: true, email: true },
+    configured: true,
+  }),
+  textoPlanHeredado: () => "Incluido en tu hogar",
+}));
+
+// El resto de la Cuenta, que acá no se mira.
+vi.mock("@/modules/account/services/subscription-detail", () => ({
+  getDetalleSuscripcion: async () => null,
+}));
+vi.mock("@/modules/account/services/ingest-address-service", () => ({
+  getOrCreateIngestAddress: async () => null,
+}));
+vi.mock("@/modules/account/services/wallet-service", () => ({
+  getWalletSettings: async () => null,
+}));
+vi.mock("@/modules/account/services/ingest-notices-service", () => ({
+  listMyIngestNotices: async () => [],
+  EMPTY_NOTICES: [],
+}));
+vi.mock("@/modules/personal-profile", () => ({ listHouseholdMembers: async () => null }));
+vi.mock("@/modules/assistant", () => ({ listMyMemoryAction: async () => [] }));
+vi.mock("@/lib/referrals/service", () => ({ getMyReferral: async () => null }));
+vi.mock("@/lib/time/user-time", () => ({ getUserTimezone: async () => null }));
+vi.mock("@/lib/email/send", () => ({ isEmailConfigured: () => false }));
+vi.mock("@/components/referrals/referral-card", () => ({ ReferralCard: nada }));
+vi.mock("@/components/memory/memory-panel", () => ({ MemoryPanel: nada }));
+vi.mock("@/app/(mobile)/m/(app)/perfil/configuracion-manager", () => ({
+  ConfiguracionManager: nada,
+}));
+vi.mock("@/app/(mobile)/m/(app)/perfil/build-identity", () => ({ BuildIdentity: nada }));
+vi.mock("@/app/(mobile)/m/components/mobile-header", () => ({ MobileHeader: nada }));
+vi.mock("@/app/(mobile)/m/components/home-add-launcher", () => ({ HomeAddLauncher: nada }));
+vi.mock("@/app/(mobile)/m/components/cerrar-sesion-form", () => ({ CerrarSesionForm: nada }));
+vi.mock("@/app/(mobile)/m/components/v2/cuenta-ajustes-v2", () => ({
+  DatosDeCuentaV2: nada,
+  PreferenciasDeCuentaV2: nada,
+  SeguridadDeCuentaV2: nada,
+}));
+
+import MobilePerfil from "@/app/(mobile)/m/(app)/perfil/page";
+import { MPanelBloqueado } from "@/app/(mobile)/m/components/m-panel-bloqueado";
+import { quienPaga } from "@/app/(mobile)/m/lib/quien-paga";
+
+type Cliente = typeof estado.cliente;
+
+function pintar(el: React.ReactNode, cliente: Cliente) {
+  estado.cliente = cliente;
+  estado.efectos.clear();
+  try {
+    return renderToStaticMarkup(el);
+  } finally {
+    estado.cliente = null;
+  }
+}
+const panel = async (cliente: Cliente) =>
+  pintar(await MPanelBloqueado({ panel: "inversiones" }), cliente);
+const cuenta = async (cliente: Cliente, administrar?: string) =>
+  pintar(await MobilePerfil({ searchParams: Promise.resolve({ administrar }) }), cliente);
+
+const STRIPE = { stripe_subscription_id: "sub_1" };
+const TIENDA = { store_subscription_active: true, store_platform: "ios" };
+const TIENDA_RARA = { store_subscription_active: true, store_platform: null };
+const HOGAR = { titular: null };
+
+/** Quién paga y si, en un navegador, tiene camino a su plan de la web. */
+const CUENTAS = [
+  ["paga por la web", STRIPE, null, true],
+  ["sin pago", {}, null, true],
+  ["hereda el plan", {}, HOGAR, false],
+  ["hereda el plan y además paga el suyo", STRIPE, HOGAR, false],
+  ["paga en la tienda", TIENDA, null, false],
+  ["paga en una tienda que no se reconoce", TIENDA_RARA, null, false],
+] as const;
+
+beforeEach(() => {
+  estado.shellV2 = false;
+  estado.plan = "ess";
+  estado.heredadoDe = null;
+  estado.perfil = {};
+});
+
+describe.each(CUENTAS)("%s", (_quien, perfil, heredadoDe, conCamino) => {
+  beforeEach(() => {
+    estado.perfil = perfil;
+    estado.heredadoDe = heredadoDe;
+  });
+
+  it("quienPaga() lo distingue", async () => {
+    expect((await quienPaga())?.tipo === "web").toBe(conCamino);
+  });
+
+  it.each([null, "ios", "android"] as const)(
+    "ni el servidor ni la app llevan el enlace (%s)",
+    async (cliente) => {
+      expect(await panel(cliente)).not.toContain("/suscripcion");
+      for (const shell of [false, true]) {
+        estado.shellV2 = shell;
+        for (const administrar of [undefined, "1"]) {
+          const html = await cuenta(cliente, administrar);
+          expect(html).toContain("Ana");
+          expect(html).not.toContain("/suscripcion");
+          expect(html).not.toContain("Plan y facturación");
+        }
+      }
+    },
+  );
+
+  it("en un navegador, el panel", async () => {
+    const html = await panel("web");
+    expect(html.includes('href="/suscripcion"')).toBe(conCamino);
+    expect(html.includes("Ver planes")).toBe(conCamino);
+    expect(html.includes("Tu plan está activo")).toBe(!conCamino && heredadoDe === null);
+    expect(html.includes("Incluido en tu hogar")).toBe(heredadoDe !== null);
+  });
+
+  it.each([
+    ["la de siempre", false, undefined],
+    ["v2", true, undefined],
+    ["v2, más opciones", true, "1"],
+  ] as const)("en un navegador, Cuenta %s", async (_cual, shell, administrar) => {
+    estado.shellV2 = shell;
+    const html = await cuenta("web", administrar);
+    expect(html.includes("data-cuenta-v2")).toBe(shell && !administrar);
+    expect(html.split('href="/suscripcion"').length - 1).toBe(conCamino ? 1 : 0);
+    expect(html.includes("Plan y facturación")).toBe(conCamino);
+  });
+});
+
+describe("dentro de la app", () => {
+  it.each([
+    ["paga por la web", STRIPE],
+    ["sin pago", {}],
+  ])("%s: queda «Tu plan está activo», sin enlaces", async (_quien, perfil) => {
+    estado.perfil = perfil;
+    const html = await panel("ios");
+    expect(html).toContain("Tu plan está activo");
+    expect(html).not.toContain("href=");
+  });
+
+  it("paga en la tienda: los planes, solo en un dispositivo de esa tienda", async () => {
+    estado.perfil = TIENDA;
+    expect(await panel("ios")).toContain('href="/m/perfil/plan"');
+    expect(await panel("android")).not.toContain("href=");
+    expect(await panel("web")).not.toContain("href=");
+  });
+});
+
+it("si no se pudo saber quién paga, no se ofrece nada en ningún lado", async () => {
+  estado.plan = "ninguno";
+  expect(await quienPaga()).toBeNull();
+  expect(await panel("web")).not.toContain("href=");
+  expect(await cuenta("web")).not.toContain("/suscripcion");
+});

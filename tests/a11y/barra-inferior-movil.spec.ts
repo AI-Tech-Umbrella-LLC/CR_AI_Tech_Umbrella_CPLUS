@@ -2116,8 +2116,10 @@ test("Cuenta v2 es el mockup: quién es, las preferencias, la seguridad y cerrar
   );
   await expect(tarjeta.locator(".mk-chip")).toHaveText(/^(Activo|No se renueva|Sin plan)$/);
 
-  // Las filas del mockup, en su orden.
+  // Las filas del mockup, en su orden. «Plan y facturación» va primero y solo en un navegador, para
+  // quien no paga en la tienda ni hereda el plan: la cuenta de la prueba.
   expect(await cuenta.locator(".mk-row .mk-t b").allTextContents()).toEqual([
+    "Plan y facturación",
     "Moneda principal",
     "Apariencia",
     "Reducir movimiento",
