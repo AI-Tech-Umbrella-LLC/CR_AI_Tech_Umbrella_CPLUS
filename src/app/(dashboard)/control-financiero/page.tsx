@@ -1,3 +1,4 @@
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
 import { isSupabaseConfigured } from "@/lib/auth/session";
 import {
   getControlSummary,
@@ -6,6 +7,10 @@ import {
 import { ControlDashboard } from "@/modules/control/components/control-dashboard";
 import { ControlActions } from "@/modules/control/components/control-actions";
 import { listCategoryTree, type CategoryNode } from "@/modules/financial-base";
+// Directo y no del barrel: `@/modules/wealth` arrastra los gráficos (~190 kB) a esta pantalla.
+import { DefenseFunds } from "@/modules/wealth/components/defense-funds";
+import { detectLongTermObligation } from "@/modules/wealth/engine/fund-sizing";
+import { getDefenseFundsReport } from "@/modules/wealth/services/fund-sizing-service";
 import type { ControlSummary } from "@/modules/control/services/control-service";
 
 /**
@@ -20,6 +25,13 @@ export default async function Page() {
   // Árbol de categorías para agrupar "Objetivos activos" por frasco (reusa la misma
   // lista resuelta con overrides del hogar que /gastos). Demo → sin tree (Generales).
   const tree: CategoryNode[] = configured ? await listCategoryTree("expense") : [];
+
+  // Sin Crecimiento, Defensa Patrimonial está bloqueada: los fondos de emergencia y de paz, que
+  // son de todos los planes, se ven y se ajustan acá. Best-effort, igual que en Protección.
+  const fondos =
+    configured && !(await tieneCrecimiento())
+      ? await getDefenseFundsReport().catch(() => null)
+      : null;
 
   return (
     <div className="grid">
@@ -55,6 +67,12 @@ export default async function Page() {
       ) : null}
 
       <ControlDashboard summary={summary} tree={tree} />
+
+      {fondos ? (
+        <section id="fondos" style={{ scrollMarginTop: 90 }}>
+          <DefenseFunds report={fondos} mortgageCase={detectLongTermObligation(summary.debts)} />
+        </section>
+      ) : null}
     </div>
   );
 }

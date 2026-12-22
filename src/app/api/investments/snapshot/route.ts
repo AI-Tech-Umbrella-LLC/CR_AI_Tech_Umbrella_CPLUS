@@ -17,7 +17,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getUser, isSupabaseConfigured } from "@/lib/auth/session";
 import { corsHeaders } from "@/lib/security/cors";
-import { assertPlanActivo } from "@/lib/auth/feature-gate";
+import { assertFeature, assertPlanActivo } from "@/lib/auth/feature-gate";
 import { toSafeResponse, AppError } from "@/lib/errors";
 
 export const runtime = "nodejs";
@@ -65,6 +65,7 @@ export async function POST(req: Request) {
     if (!user) throw new AppError("UNAUTHORIZED");
     // Sin plan activo, los proveedores de precios no se consultan (plan efectivo, B-2).
     await assertPlanActivo();
+    await assertFeature("crecimiento");
 
     // Importaciones dinámicas para no cargar toda la cadena en cold start.
     const { getPortfolioReport } = await import("@/modules/wealth/services/portfolio-service");

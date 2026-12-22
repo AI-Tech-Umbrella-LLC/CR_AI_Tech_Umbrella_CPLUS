@@ -5,7 +5,13 @@
  * vitest, lo que importa —los ítems, cuál va activa y qué parámetros conserva cada enlace—
  * se prueba aquí y el componente queda reducido a pintarlo.
  */
-import { nucleoDeRuta, pestanaDeRuta, type BadgeKey } from "@/lib/constants/nav-v2";
+import {
+  bloqueadaSegunPlan,
+  hrefSegunPlan,
+  nucleoDeRuta,
+  pestanaDeRuta,
+  type BadgeKey,
+} from "@/lib/constants/nav-v2";
 
 export type Badges = Partial<Record<BadgeKey, number>>;
 
@@ -16,6 +22,8 @@ export type ItemPestana = {
   activa: boolean;
   /** Contador ya resuelto; `null` si es 0 o no vino. */
   badge: number | null;
+  /** El plan de la cuenta no la incluye: lleva candado, pero el enlace funciona. */
+  bloqueada: boolean;
 };
 
 /**
@@ -29,10 +37,12 @@ export function conPeriodo(href: string, search: string | null): string {
   if (!search) return href;
   const period = new URLSearchParams(search).get("period");
   if (!period) return href;
-  const [ruta, query] = href.split("?");
+  // El ancla va al final: con el periodo detrás del `#`, el navegador no la encontraría.
+  const [sinAncla = "", ancla] = href.split("#");
+  const [ruta, query] = sinAncla.split("?");
   const params = new URLSearchParams(query ?? "");
   params.set("period", period);
-  return `${ruta}?${params.toString()}`;
+  return `${ruta}?${params.toString()}${ancla ? `#${ancla}` : ""}`;
 }
 
 /**
@@ -45,6 +55,7 @@ export function itemsDePestanas(
   pathname: string,
   search: string | null,
   badges: Badges = {},
+  conCrecimiento = true,
 ): ItemPestana[] {
   const nucleo = nucleoDeRuta(pathname, search);
   if (!nucleo) return [];
@@ -59,10 +70,11 @@ export function itemsDePestanas(
   return visibles.map((t) => ({
     id: t.id,
     name: t.name,
-    href: conPeriodo(t.href as string, search),
+    href: conPeriodo(hrefSegunPlan(t, conCrecimiento) as string, search),
     activa: activa?.id === t.id,
     // El contador del núcleo se muestra en SU pestaña, no repetido en todas: el de «Hoy»
     // cuenta acciones pendientes, que viven en la pestaña Acciones.
     badge: t.id === "acciones" && cuenta && cuenta > 0 ? cuenta : null,
+    bloqueada: bloqueadaSegunPlan(t, conCrecimiento),
   }));
 }

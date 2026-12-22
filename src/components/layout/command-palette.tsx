@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { CandadoPlan } from "@/components/layout/candado-plan";
 import { conPeriodo } from "@/components/layout/nucleo-tabs-items";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
@@ -22,7 +23,16 @@ import { cn } from "@/lib/utils";
  * que no hizo falta tocar: enfoca el primer elemento del cuerpo (este input) y al cerrarse
  * devuelve el foco a lo que estaba antes — el botón del topbar.
  */
-export function CommandPalette({ abierta, onCerrar }: { abierta: boolean; onCerrar: () => void }) {
+export function CommandPalette({
+  abierta,
+  onCerrar,
+  conCrecimiento = true,
+}: {
+  abierta: boolean;
+  onCerrar: () => void;
+  /** Si el plan incluye Crecimiento. Sin él, sus pantallas llevan candado. */
+  conCrecimiento?: boolean;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -33,7 +43,7 @@ export function CommandPalette({ abierta, onCerrar }: { abierta: boolean; onCerr
   const listaId = useId();
   const listaRef = useRef<HTMLUListElement>(null);
 
-  const items = useMemo(() => construirItems(), []);
+  const items = useMemo(() => construirItems(conCrecimiento), [conCrecimiento]);
   const resultados = useMemo(() => filtrar(items, consulta), [items, consulta]);
 
   // Al cambiar la consulta el índice vuelve al primero: mantenerlo apuntaría a un item que
@@ -156,6 +166,7 @@ export function CommandPalette({ abierta, onCerrar }: { abierta: boolean; onCerr
                       </span>
                     ) : null}
                     <span className="cp-etiqueta">{item.etiqueta}</span>
+                    {item.bloqueada ? <CandadoPlan /> : null}
                   </div>
                 </li>
               );

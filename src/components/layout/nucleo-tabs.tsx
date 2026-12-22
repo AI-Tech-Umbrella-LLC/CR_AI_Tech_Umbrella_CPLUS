@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import { CandadoPlan } from "@/components/layout/candado-plan";
 import { itemsDePestanas, type Badges } from "@/components/layout/nucleo-tabs-items";
 import { cn } from "@/lib/utils";
 
@@ -14,10 +15,17 @@ import { cn } from "@/lib/utils";
  * pantalla espere flechas para moverse entre paneles que no existen. Son enlaces, con
  * `aria-current="page"` en el activo — que es como se marca el destino actual.
  */
-export function NucleoTabs({ badges }: { badges?: Badges }) {
+export function NucleoTabs({
+  badges,
+  conCrecimiento = true,
+}: {
+  badges?: Badges;
+  /** Si el plan incluye Crecimiento. Sin él, sus pestañas llevan candado. */
+  conCrecimiento?: boolean;
+}) {
   const pathname = usePathname() ?? "/dashboard";
   const searchParams = useSearchParams();
-  const items = itemsDePestanas(pathname, searchParams?.toString() ?? null, badges);
+  const items = itemsDePestanas(pathname, searchParams?.toString() ?? null, badges, conCrecimiento);
 
   if (items.length === 0) return null;
 
@@ -31,6 +39,7 @@ export function NucleoTabs({ badges }: { badges?: Badges }) {
           className={cn("tb2-tab", t.activa && "tb2-tab-on")}
         >
           {t.name}
+          {t.bloqueada ? <CandadoPlan /> : null}
           {t.badge !== null ? (
             <span className="tb2-tab-badge" aria-label={`${t.badge} pendientes`}>
               {t.badge}

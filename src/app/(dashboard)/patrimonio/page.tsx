@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
 import { isSupabaseConfigured } from "@/lib/auth/session";
+import { PanelBloqueado } from "@/components/shared/panel-bloqueado";
 import { getWealthSummary, buildDemoWealthSummary } from "@/modules/wealth/services/wealth-service";
 import { getPortfolioReport } from "@/modules/wealth/services/portfolio-service";
 import { getSnapshotHistory } from "@/modules/wealth/services/snapshot-service";
@@ -113,6 +115,9 @@ function PortfolioSkeleton() {
 }
 
 export default async function Page() {
+  // Antes de cargar nada: una cuenta bloqueada no dispara consultas (ni de precios de mercado).
+  if (!(await tieneCrecimiento())) return <PanelBloqueado panel="inversiones" />;
+
   const configured = isSupabaseConfigured();
   const summary: WealthSummary = configured ? await getWealthSummary() : buildDemoWealthSummary();
   const pendingHoldings = configured ? await listPendingHoldings() : [];

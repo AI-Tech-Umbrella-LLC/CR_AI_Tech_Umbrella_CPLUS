@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
 import { isSupabaseConfigured } from "@/lib/auth/session";
+import { PanelBloqueado } from "@/components/shared/panel-bloqueado";
 import { getWealthSummary, buildDemoWealthSummary } from "@/modules/wealth/services/wealth-service";
 import { DefenseView } from "@/modules/wealth/components/defense-view";
 import { WealthActions, PagarPrimaButton } from "@/modules/wealth/components/wealth-actions";
@@ -13,6 +15,9 @@ import type { WealthSummary } from "@/modules/wealth/services/wealth-service";
  * coberturas y brechas de protección, con secuencia ética (diagnóstico antes que venta).
  */
 export default async function Page() {
+  // Antes de cargar nada: una cuenta bloqueada no dispara consultas (ni de precios de mercado).
+  if (!(await tieneCrecimiento())) return <PanelBloqueado panel="defensa" />;
+
   const configured = isSupabaseConfigured();
   const summary: WealthSummary = configured ? await getWealthSummary() : buildDemoWealthSummary();
 

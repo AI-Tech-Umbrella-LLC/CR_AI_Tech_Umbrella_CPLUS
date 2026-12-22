@@ -78,7 +78,6 @@ describe("itemsDeSidebar · qué pestañas se pintan", () => {
       "Resumen",
       "Inversiones",
       "Protección",
-      "Indicadores",
     ]);
   });
 
@@ -90,6 +89,17 @@ describe("itemsDeSidebar · qué pestañas se pintan", () => {
     );
     // …y nunca está activa, porque el pathname no lleva hash.
     expect(planes?.tabs.find((t) => t.name === "Fondos")?.activa).toBe(false);
+  });
+
+  it("sin Crecimiento: candado en Patrimonio, y Fondos lleva a Ahorro", () => {
+    const patrimonio = itemsDeSidebar("/patrimonio", null, {}, false)[3];
+    expect(patrimonio?.tabs.map((t) => t.bloqueada)).toEqual([true, true, true]);
+    const planes = itemsDeSidebar("/deudas", null, {}, false)[2];
+    expect(planes?.tabs.find((t) => t.id === "fondos")).toMatchObject({
+      href: "/control-financiero#fondos",
+      bloqueada: false,
+    });
+    expect(itemsDeSidebar("/patrimonio", null)[3]?.tabs.some((t) => t.bloqueada)).toBe(false);
   });
 
   it("toda pestaña pintada tiene href (el tipo lo permite null)", () => {

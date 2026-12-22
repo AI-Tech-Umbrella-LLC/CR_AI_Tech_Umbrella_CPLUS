@@ -118,14 +118,9 @@ test("las pestañas del núcleo navegan y marcan la activa", async ({ browser })
   // En la pantalla de siempre de Indicadores, que conserva las pestañas del núcleo.
   const { ctx, page } = await abrirMovil(browser, LA_DE_SIEMPRE);
 
-  const tabs = page.getByRole("navigation", { name: "Secciones de Patrimonio" });
+  const tabs = page.getByRole("navigation", { name: "Secciones de Hoy" });
   await expect(tabs).toBeVisible();
-  await expect(tabs.getByRole("link")).toHaveText([
-    "Resumen",
-    "Inversiones",
-    "Protección",
-    "Indicadores",
-  ]);
+  await expect(tabs.getByRole("link")).toHaveText(["Panel", "Acciones", "Progreso", "Indicadores"]);
   await expect(tabs.getByRole("link", { name: "Indicadores" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -137,15 +132,15 @@ test("las pestañas del núcleo navegan y marcan la activa", async ({ browser })
   // cliente — con la foto se leía el estado servido, no el final.
   await expect(page.locator('[role="tablist"]'), "no debería haber tablist").toHaveCount(0);
 
-  await tabs.getByRole("link", { name: "Protección" }).click();
-  await page.waitForURL(/\/m\/proteccion/, { timeout: 20_000 });
-  // El destino marca «Protección» y solo esa: con el shell v2 en las vistas del mockup; sin él,
+  await tabs.getByRole("link", { name: "Acciones" }).click();
+  await page.waitForURL(/\/m\/mis-acciones/, { timeout: 20_000 });
+  // El destino marca «Acciones» y solo esa: con el shell v2 en las vistas del mockup; sin él,
   // en las pestañas de siempre.
   const activa = page.locator(
-    'nav[aria-label="Vistas de Patrimonio"] a[aria-current="page"], nav[aria-label="Secciones de Patrimonio"] a[aria-current="page"]',
+    'nav[aria-label="Vistas de Hoy"] a[aria-current="page"], nav[aria-label="Secciones de Hoy"] a[aria-current="page"]',
   );
   await expect(activa).toHaveCount(1);
-  await expect(activa).toHaveText("Protección");
+  await expect(activa).toHaveText("Acciones");
 
   await ctx.close();
 });
@@ -154,7 +149,7 @@ test("el eyebrow sale del modelo, y Asesor no tiene barra", async ({ browser }) 
   // Donde el núcleo y la pantalla se llaman distinto, el eyebrow es el NÚCLEO y no la
   // cadena que pasaba la página.
   const a = await abrirMovil(browser, LA_DE_SIEMPRE);
-  await expect(a.page.locator(".m-topbar .ov").first()).toHaveText("Patrimonio");
+  await expect(a.page.locator(".m-topbar .ov").first()).toHaveText("Hoy");
   await a.ctx.close();
 
   // Y donde dirían lo mismo, no se pinta: «PATRIMONIO» sobre «Patrimonio» solo repite.

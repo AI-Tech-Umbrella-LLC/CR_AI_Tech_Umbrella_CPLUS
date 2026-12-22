@@ -121,7 +121,18 @@ describe("con sesión", () => {
     expect((await llamar()).status).toBe(200);
   });
 
-  it("con Esencial+ también: los precios son de cualquier plan pago", async () => {
+  it.each(CON_SESION)(
+    "%s con Essential o Essential+ (sin Crecimiento) → 403",
+    async (_n, llamar) => {
+      for (const plan of ["ess", "essplus"]) {
+        h.plan = plan;
+        expect((await llamar()).status, plan).toBe(403);
+      }
+      expect(h.precios).toBe(0);
+    },
+  );
+
+  it("con Esencial+ también: los precios son de todo plan con Crecimiento", async () => {
     h.plan = "esencial";
     expect((await precio(new Request(u("/api/market-price?symbol=AAPL&type=stock")))).status).toBe(
       200,

@@ -8,7 +8,7 @@ import { getUser } from "@/lib/auth/session";
 import { searchSymbols } from "@/lib/market-data";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { corsHeaders } from "@/lib/security/cors";
-import { assertPlanActivo } from "@/lib/auth/feature-gate";
+import { assertFeature, assertPlanActivo } from "@/lib/auth/feature-gate";
 import { toSafeResponse, AppError } from "@/lib/errors";
 
 export const runtime = "nodejs";
@@ -20,6 +20,7 @@ export async function GET(req: Request) {
     if (!user) throw new AppError("UNAUTHORIZED");
     // Sin plan activo, los proveedores de precios no se consultan (plan efectivo, B-2).
     await assertPlanActivo();
+    await assertFeature("crecimiento");
 
     const rl = await rateLimit(`market-search:user:${user.id}`, RATE_LIMITS.marketData);
     if (!rl.ok) throw new AppError("RATE_LIMITED");

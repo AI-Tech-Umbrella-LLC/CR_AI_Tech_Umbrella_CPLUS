@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV } from "@/lib/constants/nav";
+import { bloqueadaSegunPlan } from "@/lib/constants/nav-v2";
 import { Icon } from "@/components/ui/icon";
+import { CandadoPlan } from "@/components/layout/candado-plan";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { cn } from "@/lib/utils";
@@ -13,9 +15,17 @@ type SidebarProps = {
   onNavigate: () => void;
   user?: { name: string; sub: string; initials: string };
   navBadges?: Record<string, number>;
+  /** Si el plan incluye Crecimiento. Sin él, sus ítems llevan candado. */
+  conCrecimiento?: boolean;
 };
 
-export function Sidebar({ open, onNavigate, user, navBadges }: SidebarProps) {
+export function Sidebar({
+  open,
+  onNavigate,
+  user,
+  navBadges,
+  conCrecimiento = true,
+}: SidebarProps) {
   const pathname = usePathname();
   const activeId = activeNavId(pathname);
   const u = user ?? { name: "Invitado", sub: "Configura tu perfil", initials: "CA" };
@@ -49,6 +59,7 @@ export function Sidebar({ open, onNavigate, user, navBadges }: SidebarProps) {
                     <Icon name={it.icon} />
                   </span>
                   <span>{it.name}</span>
+                  {bloqueadaSegunPlan(it, conCrecimiento) ? <CandadoPlan /> : null}
                   {navBadges?.[it.id] ? (
                     <span className="nav-badge">{navBadges[it.id]}</span>
                   ) : it.badge ? (

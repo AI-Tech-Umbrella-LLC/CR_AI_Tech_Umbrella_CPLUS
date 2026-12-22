@@ -17,7 +17,7 @@ export type NavItem = {
   dot?: string;
   /**
    * Feature de plan que hace falta para abrir este destino (ver `PLAN_FEATURES` en @/lib/plan).
-   * Solo el dato: todavía nadie lo lee.
+   * Sin ella el ítem lleva un candado y sigue siendo clicable: el bloqueo real es del servidor.
    */
   requiere?: "crecimiento";
 };
@@ -32,6 +32,13 @@ export const NAV: NavGroup[] = [
       // Va justo después del panel: el panel dice cómo estás, y esto qué hacer al respecto.
       { id: "actions", name: "Mis acciones", icon: "check", href: "/mis-acciones" },
       { id: "assistant", name: "Asistente", icon: "spark", href: "/asistente" },
+      // Contexto macro, abierto para todos los planes: no es parte de Crecimiento.
+      {
+        id: "indicators",
+        name: "Indicadores",
+        icon: "flow",
+        href: "/patrimonio/indicadores",
+      },
     ],
   },
   {

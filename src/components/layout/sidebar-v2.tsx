@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { BrandMark } from "@/components/layout/brand-mark";
+import { CandadoPlan } from "@/components/layout/candado-plan";
 import { itemsDeSidebar, type Badges } from "@/components/layout/sidebar-v2-items";
 import { Icon } from "@/components/ui/icon";
 import { CONFIGURACION } from "@/lib/constants/nav-v2";
@@ -21,6 +22,8 @@ type SidebarV2Props = {
   onToggleCollapsed: () => void;
   badges?: Badges;
   journey?: Journey;
+  /** Si el plan incluye Crecimiento. Sin él, sus pestañas llevan candado. */
+  conCrecimiento?: boolean;
 };
 
 /** Cuenta y plan. Se toma del modelo, no de una ruta escrita a mano. */
@@ -46,10 +49,11 @@ export function SidebarV2({
   onToggleCollapsed,
   badges,
   journey,
+  conCrecimiento = true,
 }: SidebarV2Props) {
   const pathname = usePathname() ?? "/dashboard";
   const searchParams = useSearchParams();
-  const items = itemsDeSidebar(pathname, searchParams?.toString() ?? null, badges);
+  const items = itemsDeSidebar(pathname, searchParams?.toString() ?? null, badges, conCrecimiento);
   const u = user ?? { name: "Invitado", sub: "Configura tu perfil", initials: "CA" };
 
   return (
@@ -112,6 +116,7 @@ export function SidebarV2({
                     className={cn("sb2-item", "sb2-sub", t.activa && "sb2-active")}
                   >
                     <span className="sb2-label">{t.name}</span>
+                    {t.bloqueada ? <CandadoPlan /> : null}
                   </Link>
                 ))}
               </div>

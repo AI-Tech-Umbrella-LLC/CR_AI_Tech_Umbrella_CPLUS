@@ -9,6 +9,8 @@
  */
 import {
   NUCLEOS,
+  bloqueadaSegunPlan,
+  hrefSegunPlan,
   nucleoDeRuta,
   pestanaDeRuta,
   type BadgeKey,
@@ -27,19 +29,20 @@ export type ItemNucleo = {
    * pantalla web: una `futura` como Libertad tiene `hrefM` pero no `href`, y un enlace
    * sin destino no se pinta.
    */
-  tabs: Array<{ id: string; name: string; href: string; activa: boolean }>;
+  tabs: Array<{ id: string; name: string; href: string; activa: boolean; bloqueada: boolean }>;
 };
 
 /**
  * Los 5 ítems del sidebar para una ruta dada.
  *
  * `search` es la query de la URL (`?tab=progreso`), que hace falta para distinguir
- * Acciones de Progreso: comparten pathname.
+ * Acciones de Progreso: comparten pathname. `conCrecimiento` es si el plan incluye Crecimiento.
  */
 export function itemsDeSidebar(
   pathname: string,
   search: string | null,
   badges: Badges = {},
+  conCrecimiento = true,
 ): ItemNucleo[] {
   const nucleoActivo = nucleoDeRuta(pathname, search);
   const pestanaActiva = pestanaDeRuta(pathname, search)?.pestana ?? null;
@@ -57,8 +60,9 @@ export function itemsDeSidebar(
             .map((t) => ({
               id: t.id,
               name: t.name,
-              href: t.href as string,
+              href: hrefSegunPlan(t, conCrecimiento) as string,
               activa: pestanaActiva?.id === t.id,
+              bloqueada: bloqueadaSegunPlan(t, conCrecimiento),
             }))
         : [],
     };
