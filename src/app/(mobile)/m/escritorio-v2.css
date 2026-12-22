@@ -72,6 +72,7 @@
     color: var(--text);
   }
   .m-shell[data-web-v2] .ms2-barra .ms2-ico,
+  .m-shell[data-web-v2] .ms2-cuenta .ms2-ico,
   .m-shell[data-web-v2] .ms2-barra .ms2-cp {
     width: 19px;
     height: 19px;
