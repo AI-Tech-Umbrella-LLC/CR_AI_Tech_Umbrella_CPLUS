@@ -44,10 +44,11 @@ function destinoDe(plan: Plan): PaidPlan | null {
   return esPlanEnVenta(destino, true) ? destino : null;
 }
 
-/** Los tres paneles de Crecimiento, en una línea cada uno. */
-const BENEFICIOS_CRECIMIENTO = Object.values(BLOQUEO_CRECIMIENTO).map(
-  (b) => `${b.nombre}: ${b.para.charAt(0).toLowerCase()}${b.para.slice(1)}`,
-);
+/** Los tres paneles de Crecimiento de la web, en una línea cada uno (Libertad es solo de `/m`). */
+const BENEFICIOS_CRECIMIENTO = (["inversiones", "defensa", "patrimonio"] as const).map((panel) => {
+  const { nombre, para } = BLOQUEO_CRECIMIENTO[panel];
+  return `${nombre}: ${para.charAt(0).toLowerCase()}${para.slice(1)}`;
+});
 
 export function UpgradePrompt({
   plan = "ninguno",

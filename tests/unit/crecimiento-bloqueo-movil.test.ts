@@ -20,7 +20,7 @@ describe.each([
   ["inversiones", "inversiones"],
   ["proteccion", "defensa"],
   ["patrimonio", "patrimonio"],
-  ["libertad", "patrimonio"],
+  ["libertad", "libertad"],
 ])("/m/%s", (ruta, panel) => {
   it("llama a tieneCrecimiento() y, si no, muestra el panel bloqueado", () => {
     expect(cuerpo(ruta)).toMatch(/if \(!\(await tieneCrecimiento\(\)\)\) \{\s*return/);

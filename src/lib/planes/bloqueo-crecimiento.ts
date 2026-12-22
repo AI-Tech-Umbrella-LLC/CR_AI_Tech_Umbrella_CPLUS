@@ -5,7 +5,7 @@
  * Puro y client-safe: solo datos. Voz: voseo, en web y en móvil (CLAUDE.md: nunca sumar «tú»).
  */
 
-export type PanelCrecimiento = "inversiones" | "defensa" | "patrimonio";
+export type PanelCrecimiento = "inversiones" | "defensa" | "patrimonio" | "libertad";
 
 export type BloqueoCrecimiento = {
   /** El nombre del panel, como aparece en la navegación. */
@@ -41,6 +41,15 @@ export const BLOQUEO_CRECIMIENTO: Record<PanelCrecimiento, BloqueoCrecimiento> =
       "Tu patrimonio neto: lo que tenés menos lo que debés",
       "Cómo evoluciona mes a mes",
       "Tu Número de Libertad y cuánto te falta para alcanzarlo",
+    ],
+  },
+  libertad: {
+    nombre: "Libertad financiera",
+    para: "Mirá cuánto te falta para vivir de tu capital.",
+    beneficios: [
+      "Tu Número de Libertad y cuánto te falta para alcanzarlo",
+      "Los tres hitos: Seguridad, Independencia y Libertad",
+      "El estilo de vida que tu capital ya sostiene",
     ],
   },
 };

@@ -83,7 +83,7 @@ export default async function MobileLibertad({
 }) {
   // Antes de cargar datos: sin Crecimiento en el plan, la pantalla es el panel bloqueado.
   if (!(await tieneCrecimiento())) {
-    return <MPantallaBloqueada panel="patrimonio" vista="libertad" titulo="Tu escalera" />;
+    return <MPantallaBloqueada panel="libertad" vista="libertad" titulo="Tu escalera" />;
   }
 
   // Shell v2 (decisión 20): Patrimonio · Libertad ES el mockup `Patrimonio-Libertad.dc.html`. La
