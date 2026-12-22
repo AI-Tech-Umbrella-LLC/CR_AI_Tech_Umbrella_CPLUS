@@ -134,7 +134,8 @@
 .m-shell .ms2-barra .ms2-item:active {
   transform: scale(0.96);
 }
-.m-shell .ms2-barra .ms2-ico {
+.m-shell .ms2-barra .ms2-ico,
+.m-shell:has(.ms2-barra) .ms2-cuenta .ms2-ico {
   /* `.ic` del mockup: 22 px, solo trazo, 1,8 de grosor, puntas redondas. */
   width: 22px;
   height: 22px;

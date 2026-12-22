@@ -99,6 +99,11 @@ describe("web v2: el armazón de escritorio no toca el teléfono", () => {
     const barra = leer("src/app/(mobile)/m/components/barra-inferior-movil.tsx");
     expect(barra).toContain('className="ms2-marca"');
     expect(barra).toContain('href="/m/perfil" className="ms2-cuenta"');
+    // Va fuera de la barra: su ícono necesita su propio selector, o sale negro y a su tamaño libre.
+    expect(leer("src/app/(mobile)/m/shell-v2-movil.css")).toMatch(
+      /\.m-shell:has\(\.ms2-barra\) \.ms2-cuenta \.ms2-ico \{[^}]*width: 22px;[^}]*fill: none;\s+stroke: currentColor;/,
+    );
+    expect(css).toMatch(/\.ms2-cuenta \.ms2-ico,[^{]*\{\s+width: 19px;/);
     const movil = leer("src/app/(mobile)/m/shell-v2-movil.css");
     expect(movil).toMatch(
       /\.m-shell \.ms2-barra \.ms2-marca,\s+\.m-shell:has\(\.ms2-barra\) \.ms2-cuenta,\s+\.m-shell \.ms2-barra \.ms2-marca-iso \{\s+display: none;/,
