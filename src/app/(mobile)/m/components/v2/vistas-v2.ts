@@ -19,6 +19,7 @@ export function vistasDe(nucleoId: string, activaId: string): VistaV2[] {
             href: RUTA_SOLO_V2[`${nucleoId}:${t.id}`] ?? t.hrefM,
             etiqueta: ETIQUETA_DEL_MOCKUP[`${nucleoId}:${t.id}`] ?? t.name,
             activa: t.id === activaId,
+            ...(t.requiere === "crecimiento" ? { requiereCrecimiento: true as const } : {}),
           },
         ]
       : [],

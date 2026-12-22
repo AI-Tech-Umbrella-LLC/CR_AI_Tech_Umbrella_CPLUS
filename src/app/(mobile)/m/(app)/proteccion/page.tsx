@@ -17,6 +17,8 @@ import {
   type MTone,
 } from "../../components/content-kit";
 import { ProteccionManager } from "./proteccion-manager";
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
+import { MPantallaBloqueada } from "../../components/m-panel-bloqueado";
 
 import { formatMonthTinyYear } from "@/lib/format";
 import { mShellV2Enabled } from "@/lib/flags";
@@ -47,11 +49,42 @@ function fmtShort(iso: string | null | undefined): string {
 
 const RUTA = "/m/proteccion";
 
+/**
+ * Los fondos de defensa (F1/F2), best-effort: `null` si no se pudieron leer. Quedan abiertos en
+ * todos los planes, así que esto no puede depender de pólizas ni de cobertura.
+ */
+async function seccionFondos() {
+  const funds = await getDefenseFundsReport().catch(() => null);
+  const mortgageCase = await listDebts()
+    .then((debts) =>
+      detectLongTermObligation(
+        debts.map((d) => ({
+          classification: d.classification ?? null,
+          termMonths: d.termMonths ?? null,
+          debtType: d.debtType ?? null,
+          balance: Number(d.balance ?? 0),
+        })),
+      ),
+    )
+    .catch(() => false);
+  return funds ? <DefenseFundsMobile report={funds} mortgageCase={mortgageCase} /> : null;
+}
+
 export default async function MobileProteccion({
   searchParams,
 }: {
   searchParams: Promise<{ administrar?: string; nueva?: string }>;
 }) {
+  // Sin Crecimiento en el plan no se cargan pólizas ni cobertura. Los fondos sí se ven, debajo del
+  // bloqueo: acá llegan `/m/proteccion#fondos` y «Administrar fondos» de `/m/fondos`.
+  if (!(await tieneCrecimiento())) {
+    return (
+      <MPantallaBloqueada panel="defensa" vista="proteccion" titulo="Defensa Patrimonial">
+        {await seccionFondos()}
+      </MPantallaBloqueada>
+    );
+  }
+
   // Shell v2 (decisión 20): Patrimonio · Protección ES el mockup `Patrimonio-Proteccion.dc.html`.
   // La pantalla anterior queda detrás de «Administrar pólizas» y de «Agregar póliza», que la abre
   // con el formulario de alta ya desplegado.
@@ -75,20 +108,7 @@ export default async function MobileProteccion({
   const { protection: p, policies, currency } = summary;
   const st = statusOf(p.score);
 
-  // Fondos de defensa (F1/F2), best-effort.
-  const funds = await getDefenseFundsReport().catch(() => null);
-  const mortgageCase = await listDebts()
-    .then((debts) =>
-      detectLongTermObligation(
-        debts.map((d) => ({
-          classification: d.classification ?? null,
-          termMonths: d.termMonths ?? null,
-          debtType: d.debtType ?? null,
-          balance: Number(d.balance ?? 0),
-        })),
-      ),
-    )
-    .catch(() => false);
+  const fondos = await seccionFondos();
 
   // Prima mensual = anual / 12 (el engine da annualPremium, ya en la moneda de display).
   const monthlyPremium = p.annualPremium / 12;
@@ -127,7 +147,7 @@ export default async function MobileProteccion({
           style={{ marginBottom: 16 }}
         />
 
-        {funds ? <DefenseFundsMobile report={funds} mortgageCase={mortgageCase} /> : null}
+        {fondos}
 
         {/* Métricas. Brechas NO va aquí: tiene su propia sección abajo. */}
         <MSectionHeader title="Tu protección en números" />

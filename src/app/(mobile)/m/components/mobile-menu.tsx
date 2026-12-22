@@ -7,7 +7,9 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { navV2Enabled } from "@/lib/flags";
 
-import { gruposDrawerV2 } from "../lib/nav-v2-movil";
+import { gruposDrawerV2, requiereCrecimiento } from "../lib/nav-v2-movil";
+import { CandadoPlan } from "./candado-plan";
+import { useCrecimientoBloqueado } from "./crecimiento-context";
 import { MobileBell } from "./mobile-bell";
 import { MobilePortal } from "./mobile-portal";
 import { useEdgeSwipe } from "../lib/use-edge-swipe";
@@ -86,6 +88,7 @@ const MENU: MenuGroup[] = [
 
 export function MobileMenu() {
   const [open, setOpen] = useState(false);
+  const bloqueado = useCrecimientoBloqueado();
   // Bajo bandera, los grupos salen del modelo v2 (5 núcleos + Configuración) en vez de la
   // tabla de arriba, que replica el sidebar v1. Mismo markup y mismas clases: lo único que
   // cambia es de dónde salen los destinos, y que el encabezado del grupo lleva su icono.
@@ -179,6 +182,7 @@ export function MobileMenu() {
                           onClick={close}
                         >
                           {it.name}
+                          {bloqueado && requiereCrecimiento(it.href) ? <CandadoPlan /> : null}
                         </Link>
                       );
                     })}

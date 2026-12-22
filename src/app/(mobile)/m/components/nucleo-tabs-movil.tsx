@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
-import { eyebrowDeRuta, eyebrowRepiteTitulo, pestanasMovilDe } from "../lib/nav-v2-movil";
+import {
+  eyebrowDeRuta,
+  eyebrowRepiteTitulo,
+  pestanasMovilDe,
+  requiereCrecimiento,
+} from "../lib/nav-v2-movil";
+import { CandadoPlan } from "./candado-plan";
+import { useCrecimientoBloqueado } from "./crecimiento-context";
 
 /**
  * Pestañas del núcleo en `/m`, bajo la barra superior. Detrás de `navV2Enabled()`: quien
@@ -20,6 +27,7 @@ import { eyebrowDeRuta, eyebrowRepiteTitulo, pestanasMovilDe } from "../lib/nav-
 export function NucleoTabsMovil() {
   const pathname = usePathname() ?? "/m";
   const searchParams = useSearchParams();
+  const bloqueado = useCrecimientoBloqueado();
   const pestanas = pestanasMovilDe(pathname, searchParams?.toString() ?? null);
 
   // Menos de dos hermanas: `pestanasMovilDe` ya devuelve []. Una pestaña sola no es una
@@ -42,6 +50,7 @@ export function NucleoTabsMovil() {
           aria-current={p.activa ? "page" : undefined}
         >
           {p.name}
+          {bloqueado && requiereCrecimiento(p.hrefM) ? <CandadoPlan /> : null}
         </Link>
       ))}
     </nav>

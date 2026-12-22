@@ -17,7 +17,9 @@ import { WidgetSnapshotWriter } from "../components/widget-snapshot-writer";
 import { MobileRhythmNudge } from "../components/mobile-rhythm-nudge";
 import { PurchasesBootstrap } from "../components/purchases-bootstrap";
 import { BarraInferiorMovil } from "../components/barra-inferior-movil";
+import { CrecimientoBloqueadoProvider } from "../components/crecimiento-context";
 import { mShellV2Enabled } from "@/lib/flags";
+import { can, type Plan } from "@/lib/plan";
 
 /**
  * Layout de las pantallas AUTENTICADAS del móvil. Usa la sesión existente
@@ -44,6 +46,10 @@ export default async function MobileAppLayout({ children }: { children: React.Re
   const demoAllowed = process.env.MOBILE_DEMO_PREVIEW === "1";
   if (!user && !demoAllowed) redirect("/m/login");
 
+  // Candados de la navegación. Si el plan no se pudo leer, sin candados: el bloqueo lo hace cada
+  // página con `tieneCrecimiento()`.
+  let crecimientoBloqueado = false;
+
   // Muro de plan del móvil, SEGUNDA defensa: el que manda es el del middleware, que corre en cada
   // navegación (este layout no se re-renderiza al navegar entre sus páginas). Una consulta,
   // best-effort: si falla, NO se bloquea — un muro que se cae encerrando es peor que uno que
@@ -51,12 +57,13 @@ export default async function MobileAppLayout({ children }: { children: React.Re
   if (user) {
     // Plan EFECTIVO (propio o heredado del hogar), de la misma fuente que
     // /api/account/plan: si no, el paywall esperaría un plan que el muro ya ve.
-    let plan: string | null = null;
+    let plan: Plan | null = null;
     try {
       plan = await readEffectivePlan(await createSupabaseServerClient(), user.id);
     } catch {
       plan = null;
     }
+    crecimientoBloqueado = plan !== null && !can(plan, "crecimiento");
     // El redirect() va FUERA del try: lanza una excepción de control de Next, y adentro
     // el catch se la comería y la redirección no ocurriría nunca.
     const pathname = (await headers()).get("x-pathname");
@@ -87,36 +94,38 @@ export default async function MobileAppLayout({ children }: { children: React.Re
   return (
     <TimezoneProvider value={knownTz}>
       <CurrencyProvider value={currencies}>
-        {/* Fondo ambiental "Cristal Cálido": halos de marca detrás de todo el contenido.
+        <CrecimientoBloqueadoProvider value={crecimientoBloqueado}>
+          {/* Fondo ambiental "Cristal Cálido": halos de marca detrás de todo el contenido.
           Fijo, no interactivo (pointer-events:none) → no afecta scroll ni hit-testing. */}
-        <div className="m-ambient" aria-hidden />
-        {/* Candado local con biometría (solo app nativa): se monta primero para tapar
+          <div className="m-ambient" aria-hidden />
+          {/* Candado local con biometría (solo app nativa): se monta primero para tapar
           la UI lo antes posible al reanudar. No afecta a la web. */}
-        <AppLockOverlay />
-        {/* Escribe el snapshot del widget nativo en cada carga (solo app nativa; no-op en web). */}
-        <WidgetSnapshotWriter />
-        {/* RevenueCat con el UUID de la cuenta (solo app nativa): así el webhook sabe de
+          <AppLockOverlay />
+          {/* Escribe el snapshot del widget nativo en cada carga (solo app nativa; no-op en web). */}
+          <WidgetSnapshotWriter />
+          {/* RevenueCat con el UUID de la cuenta (solo app nativa): así el webhook sabe de
           quién es cada compra en la tienda. No-op en web. */}
-        {user ? <PurchasesBootstrap userId={user.id} /> : null}
-        {/* Captura silenciosa de la zona horaria del dispositivo (una vez, si no hay guardada). */}
-        <TimezoneSync savedTz={savedTz} />
-        {/* Ritmo del mes: ventana de configuración, cierre y recordatorio de registro.
+          {user ? <PurchasesBootstrap userId={user.id} /> : null}
+          {/* Captura silenciosa de la zona horaria del dispositivo (una vez, si no hay guardada). */}
+          <TimezoneSync savedTz={savedTz} />
+          {/* Ritmo del mes: ventana de configuración, cierre y recordatorio de registro.
           Un aviso a la vez, descartable, y se auto-oculta cuando no hay nada que decir. */}
-        <MobileRhythmNudge />
-        {/* Aceptación de Términos: solo para cuentas anteriores al registro, o cuando
+          <MobileRhythmNudge />
+          {/* Aceptación de Términos: solo para cuentas anteriores al registro, o cuando
               LEGAL_VERSION suba. Barra inferior, no modal: quien ya tiene sus datos adentro
               no puede quedar encerrado por un aviso legal. */}
-        {motivoTerminos ? <AceptarTerminosBanner motivo={motivoTerminos} /> : null}
-        {children}
-        {/* Shell v2 (pista M): los cinco núcleos, abajo. Detrás de su propia bandera, apagada
+          {motivoTerminos ? <AceptarTerminosBanner motivo={motivoTerminos} /> : null}
+          {children}
+          {/* Shell v2 (pista M): los cinco núcleos, abajo. Detrás de su propia bandera, apagada
             en producción. Va DESPUÉS del contenido: es `position: fixed`, y así el orden de
             tabulación llega primero a la pantalla y después a la navegación. `Suspense`
             porque lee los parámetros de la URL para marcar el núcleo activo. */}
-        {mShellV2Enabled() ? (
-          <Suspense fallback={null}>
-            <BarraInferiorMovil />
-          </Suspense>
-        ) : null}
+          {mShellV2Enabled() ? (
+            <Suspense fallback={null}>
+              <BarraInferiorMovil />
+            </Suspense>
+          ) : null}
+        </CrecimientoBloqueadoProvider>
       </CurrencyProvider>
     </TimezoneProvider>
   );

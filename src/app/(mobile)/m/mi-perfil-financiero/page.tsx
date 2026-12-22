@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
 import { getUser } from "@/lib/auth/session";
 import { getDraft, buildDiagnosis } from "@/modules/personal-profile";
 import type { ProfileDraft } from "@/modules/personal-profile/types";
 
+import { CrecimientoBloqueadoProvider } from "../components/crecimiento-context";
 import { MobileProfileWizard } from "../perfil-financiero/mobile-profile-wizard";
 import { MobileProfileResults } from "./mobile-profile-results";
 
@@ -41,5 +43,10 @@ export default async function MobileMiPerfilFinanciero() {
   }
 
   const diagnosis = buildDiagnosis(draft);
-  return <MobileProfileResults draft={draft} diagnosis={diagnosis} />;
+  // Esta pantalla lleva el menú ☰ pero cuelga fuera de `(app)`: los candados los pone ella.
+  return (
+    <CrecimientoBloqueadoProvider value={!(await tieneCrecimiento())}>
+      <MobileProfileResults draft={draft} diagnosis={diagnosis} />
+    </CrecimientoBloqueadoProvider>
+  );
 }

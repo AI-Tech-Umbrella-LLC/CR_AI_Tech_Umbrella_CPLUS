@@ -131,7 +131,14 @@ export function DefenseFundsMobile({
     `Por eso conviene tener ${peace.months} meses de reserva: para cubrir tus gastos esenciales y la cuota sin angustia. Es tu paz mental.`;
 
   return (
-    <div style={{ marginTop: 8 }}>
+    // `id`: destino de `/m/proteccion#fondos`. El margen de scroll deja libre la barra superior.
+    <div
+      id="fondos"
+      style={{
+        marginTop: 8,
+        scrollMarginTop: "calc(env(safe-area-inset-top, 0px) + 84px)",
+      }}
+    >
       <MSectionHeader title="Tus fondos de defensa" />
       <div className="muted" style={{ fontSize: 12.5, margin: "-4px 0 8px" }}>
         Primero el fondo de emergencia; luego el de paz. Te decimos cuánto apartar — tú decides.

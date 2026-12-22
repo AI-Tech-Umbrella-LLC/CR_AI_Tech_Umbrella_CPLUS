@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
 
+import { CandadoPlan } from "../candado-plan";
+import { useCrecimientoBloqueado } from "../crecimiento-context";
 import type { VistaV2 } from "./pantalla-v2";
 
 /** El margen de la pantalla (`sc`): las vistas llegan hasta él, como en el mockup. */
@@ -16,6 +18,7 @@ const MARGEN = 20;
  * alinearse: lo que queda a la izquierda se alcanza deslizando.
  */
 export function VistasNavV2({ vistas, etiqueta }: { vistas: VistaV2[]; etiqueta?: string }) {
+  const bloqueado = useCrecimientoBloqueado();
   const nav = useRef<HTMLElement>(null);
   const activa = vistas.find((v) => v.activa)?.href;
 
@@ -37,6 +40,7 @@ export function VistasNavV2({ vistas, etiqueta }: { vistas: VistaV2[]; etiqueta?
           aria-current={v.activa ? "page" : undefined}
         >
           {v.etiqueta}
+          {bloqueado && v.requiereCrecimiento ? <CandadoPlan /> : null}
         </Link>
       ))}
     </nav>
