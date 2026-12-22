@@ -16,6 +16,8 @@ import {
   mAmount,
 } from "../../components/content-kit";
 import { PatrimonioManager } from "./patrimonio-manager";
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
+import { MPantallaBloqueada } from "../../components/m-panel-bloqueado";
 import { mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { PatrimonioResumenV2 } from "../../components/v2/patrimonio-resumen-v2";
@@ -37,6 +39,11 @@ export default async function MobilePatrimonio({
 }: {
   searchParams: Promise<{ administrar?: string }>;
 }) {
+  // Antes de cargar datos: sin Crecimiento en el plan, la pantalla es el panel bloqueado.
+  if (!(await tieneCrecimiento())) {
+    return <MPantallaBloqueada panel="patrimonio" vista="resumen" titulo="Patrimonio" />;
+  }
+
   // Shell v2 (decisión 20): Patrimonio · Resumen ES el mockup `Patrimonio-Resumen.dc.html`. La
   // pantalla anterior queda detrás de «Administrar patrimonio»: ahí se anotan y se editan los
   // activos y los pasivos.

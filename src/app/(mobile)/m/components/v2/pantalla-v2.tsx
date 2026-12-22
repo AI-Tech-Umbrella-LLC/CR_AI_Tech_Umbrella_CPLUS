@@ -5,7 +5,13 @@ import "../../mockup-v2-vivo.css";
 
 import { VistasNavV2 } from "./vistas-nav-v2";
 
-export type VistaV2 = { href: string; etiqueta: string; activa?: boolean };
+export type VistaV2 = {
+  href: string;
+  etiqueta: string;
+  activa?: boolean;
+  /** Necesita Crecimiento en el plan: lleva candado para quien no lo tiene. */
+  requiereCrecimiento?: true;
+};
 
 /**
  * El marco de toda pantalla de `/m` v2, con el marcado EXACTO de los mockups aprobados

@@ -15,6 +15,8 @@ import {
   type MTone,
 } from "../../components/content-kit";
 import { DefineLifestyleSheet } from "./define-lifestyle-sheet";
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
+import { MPantallaBloqueada } from "../../components/m-panel-bloqueado";
 import { avisoPresupuesto } from "@/lib/budget/budget-period";
 import { mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
@@ -79,6 +81,11 @@ export default async function MobileLibertad({
 }: {
   searchParams: Promise<{ administrar?: string }>;
 }) {
+  // Antes de cargar datos: sin Crecimiento en el plan, la pantalla es el panel bloqueado.
+  if (!(await tieneCrecimiento())) {
+    return <MPantallaBloqueada panel="patrimonio" vista="libertad" titulo="Tu escalera" />;
+  }
+
   // Shell v2 (decisión 20): Patrimonio · Libertad ES el mockup `Patrimonio-Libertad.dc.html`. La
   // pantalla anterior —los tres hitos y definir el estilo de vida— queda detrás de «Hitos y
   // estilo de vida».

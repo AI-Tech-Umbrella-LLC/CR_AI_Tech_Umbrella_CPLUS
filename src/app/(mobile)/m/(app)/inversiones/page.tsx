@@ -15,6 +15,8 @@ import {
   mAmount,
 } from "../../components/content-kit";
 import { InversionesManager } from "./inversiones-manager";
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
+import { MPantallaBloqueada } from "../../components/m-panel-bloqueado";
 import { mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { PatrimonioInversionesV2 } from "../../components/v2/patrimonio-inversiones-v2";
@@ -36,6 +38,17 @@ export default async function MobileInversiones({
 }: {
   searchParams: Promise<{ administrar?: string }>;
 }) {
+  // Antes de cargar datos: sin Crecimiento en el plan, la pantalla es el panel bloqueado.
+  if (!(await tieneCrecimiento())) {
+    return (
+      <MPantallaBloqueada
+        panel="inversiones"
+        vista="inversiones"
+        titulo="Portafolio de inversiones"
+      />
+    );
+  }
+
   // Shell v2 (decisión 20): Patrimonio · Inversiones ES el mockup `Patrimonio-Inversiones.dc.html`.
   // La pantalla anterior queda detrás de «Administrar inversiones»: ahí se registran y se editan
   // las posiciones, las compras, las ventas, los dividendos y el aporte del mes.

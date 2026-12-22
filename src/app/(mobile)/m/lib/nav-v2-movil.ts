@@ -52,6 +52,15 @@ export function eyebrowRepiteTitulo(eyebrow: string | null, title?: string | nul
   return normalizarTexto(eyebrow) === normalizarTexto(title);
 }
 
+/**
+ * ¿Este destino móvil necesita Crecimiento en el plan? Lo dice el campo `requiere` del modelo.
+ *
+ * Se compara el href COMPLETO: `/m/proteccion#fondos` (Fondos, abierto) no es `/m/proteccion`.
+ */
+export function requiereCrecimiento(hrefM: string): boolean {
+  return NUCLEOS.some((n) => n.tabs.some((t) => t.hrefM === hrefM && t.requiere === "crecimiento"));
+}
+
 /** Quita query y hash. El `pathname` de Next ya viene limpio; esto cubre a quien no. */
 function soloRuta(ruta: string): string {
   return (ruta.split("#")[0] ?? "").split("?")[0] ?? "";
