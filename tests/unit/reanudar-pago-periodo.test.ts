@@ -1,5 +1,5 @@
 /** «Reanudar pago» de /empezar lleva el plan Y el período a /empezar/pagar. */
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 
 const redirect = vi.hoisted(() =>
   vi.fn((url: string) => {
@@ -24,6 +24,8 @@ async function destino(campos: Record<string, string>): Promise<string | undefin
   return redirect.mock.calls.at(-1)?.[0];
 }
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("reanudarPagoAction", () => {
   it("anual viaja como anual", async () => {
     expect(await destino({ plan: "max", periodo: "anual" })).toBe(
@@ -42,5 +44,21 @@ describe("reanudarPagoAction", () => {
     expect(await destino({ plan: "gratis", periodo: "anual" })).toBe(
       "/empezar/pagar?plan=pro&periodo=anual",
     );
+  });
+
+  it("bandera encendida: pasan los planes nuevos y lo demás cae al recomendado", async () => {
+    vi.stubEnv("NEXT_PUBLIC_TIERS_V2", "1");
+    for (const plan of ["ess", "essplus", "progrupo"]) {
+      expect(await destino({ plan, periodo: "anual" })).toBe(
+        `/empezar/pagar?plan=${plan}&periodo=anual`,
+      );
+    }
+    for (const plan of ["pro", "wealth", "gratis"]) {
+      expect(await destino({ plan })).toBe("/empezar/pagar?plan=essplus&periodo=mensual");
+    }
+  });
+
+  it("bandera apagada: un plan nuevo cae a Pro+", async () => {
+    expect(await destino({ plan: "essplus" })).toBe("/empezar/pagar?plan=pro&periodo=mensual");
   });
 });

@@ -1,5 +1,6 @@
 /** Validación Zod de los flujos de autenticación (mensajes en español). */
 import { z } from "zod";
+import { PAID_PLANS } from "@/lib/plan";
 
 export const emailSchema = z
   .string()
@@ -45,11 +46,12 @@ export const signUpSchema = z
  * Alta desde la web (/empezar): SOLO correo y contraseña. Nombre y confirmación
  * se piden adentro, después de pagar. Baymard: cada campo antes del pago es
  * abandono; la confirmación de contraseña sobra si el campo se puede mostrar.
+ * `plan` acepta cualquier plan de pago; que hoy esté a la venta lo valida empezarAction.
  */
 export const empezarSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
-  plan: z.enum(["esencial", "pro", "max"], { message: "Elegí un plan" }),
+  plan: z.enum(PAID_PLANS, { message: "Elegí un plan" }),
   periodo: z.enum(["mensual", "anual"], { message: "Elegí cada cuánto pagar" }),
   acepta_terminos: aceptaTerminosSchema,
 });

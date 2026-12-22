@@ -578,6 +578,112 @@
   display: inline;
 }
 
+/* ── /empezar/mejorar: el plan elegido y el de arriba, lado a lado ── */
+.lp .emp-oferta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.lp .emp-op {
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+  border-radius: 22px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+}
+.lp .emp-op-arriba {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-soft);
+}
+.lp .emp-op h2 {
+  margin-top: 10px;
+  font-family: Sora, system-ui, sans-serif;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+/* «Anual · ahorrás N %» es más largo que «Mensual»: que no se parta en el teléfono. */
+.lp .emp-op .emp-periodo {
+  grid-template-columns: 1fr auto;
+}
+.lp .emp-op-precio {
+  margin-top: 10px;
+  font-family: "Space Mono", monospace;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.lp .emp-op-precio small {
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--mut);
+}
+.lp .emp-op-dif {
+  margin-top: 4px;
+  font-size: 14.5px;
+  color: var(--green-deep);
+}
+.lp .emp-op-lista {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-block: 20px 26px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--mut);
+}
+.lp .emp-op-lista li {
+  position: relative;
+  padding-left: 18px;
+}
+.lp .emp-op-lista li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c9c9cf;
+}
+.lp .emp-op-arriba .emp-op-lista li::before {
+  background: var(--green);
+}
+.lp .emp-op-lista b {
+  font-weight: 600;
+  color: var(--ink);
+}
+/* Los dos botones, del mismo tamaño y a la misma altura. */
+.lp .emp-op-btn {
+  width: 100%;
+  height: auto;
+  min-height: 54px;
+  margin-top: auto;
+  padding: 10px 18px;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.lp .emp-op .lp-btn-ghost {
+  border: 1.5px solid #8e8e93;
+  box-shadow: none;
+}
+.lp .emp-op .lp-btn-ghost:hover {
+  border-color: var(--ink);
+}
+.lp .emp-op-btn:focus-visible {
+  outline: 2px solid var(--green-deep);
+  outline-offset: 3px;
+}
+.lp .emp-op-pie {
+  margin-top: 18px;
+  text-align: center;
+}
+
 .lp .emp-pie {
   margin-top: 56px;
 }
@@ -593,6 +699,12 @@
   .lp .emp-cols {
     grid-template-columns: 1fr;
     gap: 28px;
+  }
+  .lp .emp-oferta {
+    grid-template-columns: 1fr;
+  }
+  .lp .emp-op {
+    padding: 20px 18px;
   }
   .lp .emp-lado {
     order: -1;

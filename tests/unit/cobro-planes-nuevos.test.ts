@@ -6,7 +6,7 @@
  *  2. Cruces entre planes anteriores y nuevos: subir entra ya, bajar espera a la renovación.
  *  3. Stripe: todas las lookup_keys, de lista y con código (`_ref`), dan plan y período.
  *  4. Checkout: solo abre el pago de un plan que hoy está a la venta, y /empezar/pagar
- *     preselecciona el Pro que corresponde a la bandera.
+ *     preselecciona el plan recomendado según la bandera.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
@@ -215,7 +215,7 @@ describe("checkout · solo lo que está a la venta", () => {
 });
 
 describe("/empezar/pagar · plan por defecto", () => {
-  async function pagar(searchParams: { plan?: string; periodo?: string }) {
+  async function pagar(searchParams: { plan?: string; periodo?: string; oferta?: string }) {
     try {
       await PagarPage({ searchParams: Promise.resolve(searchParams) });
     } catch {
@@ -229,11 +229,11 @@ describe("/empezar/pagar · plan por defecto", () => {
     expect(list.mock.calls.flatMap(([p]) => p.lookup_keys)).toEqual(["carteraplus_pro_mensual"]);
   });
 
-  it("bandera encendida y sin plan (o con uno viejo): el Pro nuevo", async () => {
+  it("bandera encendida y sin plan (o con uno viejo): Essential+, el recomendado", async () => {
     vi.stubEnv("NEXT_PUBLIC_TIERS_V2", "1");
-    expect(await pagar({ plan: "max" })).toBe("https://pago");
+    expect(await pagar({ plan: "max", oferta: "vista" })).toBe("https://pago");
     expect(list.mock.calls.flatMap(([p]) => p.lookup_keys)).toEqual([
-      "carteraplus_progrupo_mensual",
+      "carteraplus_essplus_mensual",
     ]);
   });
 });
