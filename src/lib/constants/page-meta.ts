@@ -57,7 +57,7 @@ export const PAGE_META: Record<string, PageMeta> = {
     titleHTML: 'Defensa <span class="it">patrimonial</span>',
   },
   "/patrimonio/indicadores": {
-    crumb: "Crecimiento",
+    crumb: "Resumen",
     title: "Mercado e indicadores",
     titleHTML: 'Mercado e <span class="it">indicadores</span>',
   },

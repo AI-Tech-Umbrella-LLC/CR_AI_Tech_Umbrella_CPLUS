@@ -171,6 +171,19 @@ describe("pestanaDeRuta", () => {
     expect(pestanaDeRuta("/patrimonio/indicadores")?.pestana.id).toBe("indicadores");
   });
 
+  it("Indicadores es de Hoy, en web y en móvil: queda abierta para todos los planes", () => {
+    expect(nucleoDeRuta("/patrimonio/indicadores")?.id).toBe("hoy");
+    const hoy = NUCLEOS.find((n) => n.id === "hoy");
+    expect(hoy?.tabs.find((t) => t.id === "indicadores")).toMatchObject({
+      href: "/patrimonio/indicadores",
+      hrefM: "/m/indicadores",
+    });
+    expect(NUCLEOS.filter((n) => n.tabs.some((t) => t.id === "indicadores"))).toHaveLength(1);
+    // Y en la v1, en el grupo Resumen.
+    const grupo = NAV.find((g) => g.items.some((i) => i.href === "/patrimonio/indicadores"));
+    expect(grupo?.label).toBe("Resumen");
+  });
+
   it("una ruta fuera del modelo devuelve null", () => {
     expect(pestanaDeRuta("/dev/ui")).toBeNull();
     expect(nucleoDeRuta("/dev/ui")).toBeNull();

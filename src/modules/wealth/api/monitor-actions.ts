@@ -6,6 +6,7 @@
  * + persistencia). La caché por símbolo evita superar el rate-limit de Finnhub
  * (60/min) en cargas repetidas; el batch se limita a un máximo prudente.
  */
+import { exigirCrecimiento } from "@/lib/auth/crecimiento";
 import { getMarketPrice, getMarketSparkline } from "@/lib/market-data";
 import {
   listWatchlist,
@@ -33,6 +34,7 @@ const MAX_SYMBOLS = 30;
 export async function getMonitorQuotesAction(
   symbols: { symbol: string; kind: WatchKind }[],
 ): Promise<MonitorQuote[]> {
+  await exigirCrecimiento();
   // Dedup por símbolo+kind y cap para no abusar de los proveedores.
   const seen = new Set<string>();
   const list = symbols
@@ -65,6 +67,7 @@ export async function getMonitorQuotesAction(
 }
 
 export async function listWatchlistAction(): Promise<WatchItem[]> {
+  await exigirCrecimiento();
   return listWatchlist();
 }
 
@@ -72,6 +75,7 @@ export async function addWatchlistAction(
   symbol: string,
   kind: WatchKind,
 ): Promise<{ ok: boolean; message?: string }> {
+  await exigirCrecimiento();
   try {
     await addWatchlistSymbol(symbol, kind);
     return { ok: true };
@@ -81,6 +85,7 @@ export async function addWatchlistAction(
 }
 
 export async function removeWatchlistAction(id: string): Promise<{ ok: boolean }> {
+  await exigirCrecimiento();
   try {
     await removeWatchlistSymbol(id);
     return { ok: true };

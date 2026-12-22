@@ -91,6 +91,13 @@ describe("pestanasMovilDe", () => {
     expect(r.filter((p) => p.activa).map((p) => p.id)).toEqual(["deudas"]);
   });
 
+  it("Indicadores aparece bajo Hoy", () => {
+    expect(eyebrowDeRuta("/m/indicadores")).toBe("Hoy");
+    const r = pestanasMovilDe("/m/indicadores");
+    expect(r.map((p) => p.name)).toEqual(["Panel", "Acciones", "Progreso", "Indicadores"]);
+    expect(r.filter((p) => p.activa).map((p) => p.id)).toEqual(["indicadores"]);
+  });
+
   it("con menos de dos hermanas devuelve [] — una pestaña sola no es una barra", () => {
     // Asesor tiene una sola pantalla.
     expect(pestanasMovilDe("/m/asistente")).toEqual([]);

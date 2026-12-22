@@ -6,8 +6,8 @@ import { SerieDelDolarV2 } from "./serie-del-dolar-v2";
 import { vistasDe } from "./vistas-v2";
 
 /**
- * Patrimonio · Indicadores de `/m` v2: el mockup `Patrimonio-Indicadores.dc.html`, con su marcado
- * y sus clases. De servidor; lo único de cliente es el cambio de rango de la serie.
+ * Hoy · Indicadores de `/m` v2: el mockup `Patrimonio-Indicadores.dc.html`, con su marcado y sus
+ * clases. El mockup la dibuja en Patrimonio; pasó a Hoy porque queda abierta para todos los planes. De servidor; lo único de cliente es el cambio de rango de la serie.
  */
 export function PatrimonioIndicadoresV2({
   datos,
@@ -24,9 +24,9 @@ export function PatrimonioIndicadoresV2({
   return (
     <PantallaV2
       ojo={vm.ojo}
-      titulo="Patrimonio"
-      etiquetaVistas="Vistas de Patrimonio"
-      vistas={vistasDe("patrimonio", "indicadores")}
+      titulo="Hoy"
+      etiquetaVistas="Vistas de Hoy"
+      vistas={vistasDe("hoy", "indicadores")}
       derecha={
         <Link className="mk-ib mk-av" href="/m/perfil" aria-label="Cuenta y configuración">
           {inicial}

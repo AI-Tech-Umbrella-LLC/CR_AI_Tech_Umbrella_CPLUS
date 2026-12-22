@@ -37,9 +37,12 @@ export type Pestana = {
   nota?: string;
   /**
    * Feature de plan que hace falta para abrir esta pestaña (ver `PLAN_FEATURES` en @/lib/plan).
-   * Solo el dato: todavía nadie lo lee. Indicadores y Fondos no lo llevan: quedan abiertos.
+   * Sin ella la pestaña lleva un candado y sigue siendo clicable: el bloqueo real es del
+   * servidor. Indicadores y Fondos no lo llevan: quedan abiertos.
    */
   requiere?: "crecimiento";
+  /** Destino web cuando el plan no incluye Crecimiento, si es otro. Ver `hrefSegunPlan`. */
+  hrefSinCrecimiento?: string;
 };
 
 export type Nucleo = {
@@ -78,6 +81,13 @@ export const NUCLEOS: readonly Nucleo[] = [
         name: "Progreso",
         href: "/mis-acciones?tab=progreso",
         hrefM: "/m/mis-acciones?tab=progreso",
+        status: "existente",
+      },
+      {
+        id: "indicadores",
+        name: "Indicadores",
+        href: "/patrimonio/indicadores",
+        hrefM: "/m/indicadores",
         status: "existente",
       },
     ],
@@ -155,6 +165,8 @@ export const NUCLEOS: readonly Nucleo[] = [
         hrefM: "/m/proteccion#fondos",
         status: "existente",
         nota: "fondo de emergencia y de paz",
+        // Protección está bloqueada para esas cuentas: sus fondos se ven en Ahorro.
+        hrefSinCrecimiento: "/control-financiero#fondos",
       },
     ],
   },
@@ -198,13 +210,6 @@ export const NUCLEOS: readonly Nucleo[] = [
         status: "futura",
         nota: "en web vive dentro de /mi-rich-life; en móvil ya tiene pantalla propia",
         requiere: "crecimiento",
-      },
-      {
-        id: "indicadores",
-        name: "Indicadores",
-        href: "/patrimonio/indicadores",
-        hrefM: "/m/indicadores",
-        status: "existente",
       },
     ],
   },
@@ -267,6 +272,19 @@ function soloRuta(href: string): string {
 function tabDe(search?: string | null): string | null {
   if (!search) return null;
   return new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("tab");
+}
+
+/** El destino web de una pestaña para esta cuenta (ver `hrefSinCrecimiento`). */
+export function hrefSegunPlan(pestana: Pestana, conCrecimiento: boolean): string | null {
+  return conCrecimiento ? pestana.href : (pestana.hrefSinCrecimiento ?? pestana.href);
+}
+
+/** Si la pestaña lleva candado para esta cuenta. */
+export function bloqueadaSegunPlan(
+  item: { requiere?: "crecimiento" },
+  conCrecimiento: boolean,
+): boolean {
+  return item.requiere === "crecimiento" && !conCrecimiento;
 }
 
 type Par = { nucleo: Nucleo; pestana: Pestana };

@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { getUser, isSupabaseConfigured } from "@/lib/auth/session";
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
 import {
   getDisplayCurrency,
   getPrimaryCurrency,
@@ -73,6 +74,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Sin `.catch()` mudo: el helper ya degrada a false y lo LOGUEA.
   const motivoTerminos = user ? await motivoAceptacion(user.id) : null;
 
+  // Candados del menú: se resuelve una vez acá y baja al shell. Cada página de Crecimiento lo
+  // vuelve a comprobar por su cuenta (misma lectura, `getEffectivePlan` está en `cache()`).
+  const conCrecimiento = user ? await tieneCrecimiento() : true;
+
   // Mes por defecto del control de periodo (barra superior v2). Se resuelve en el SERVIDOR
   // porque depende de la zona del usuario: el navegador de alguien que viaja diría otro mes.
   // Best-effort — sin sesión el control no se monta y el valor no se usa.
@@ -90,6 +95,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       navBadges={navBadges}
       timezone={knownTz}
       defaultPeriod={defaultPeriod}
+      conCrecimiento={conCrecimiento}
     >
       <TimezoneSync savedTz={savedTz} />
       {/* Va en el layout, no en cada página: el ritmo del mes acompaña en toda la app.

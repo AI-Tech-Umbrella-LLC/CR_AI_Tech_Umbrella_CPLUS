@@ -137,6 +137,16 @@
   background: var(--danger-soft);
   color: var(--neg-texto);
 }
+/* Candado de un destino que el plan no incluye (sidebar, pestañas y paleta). */
+.nav-candado {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-muted);
+}
+.nav-candado svg {
+  width: 12px;
+  height: 12px;
+}
 .nav-dot {
   margin-left: auto;
   width: 7px;

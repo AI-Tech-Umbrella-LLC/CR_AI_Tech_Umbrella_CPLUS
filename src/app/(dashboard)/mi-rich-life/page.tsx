@@ -1,4 +1,6 @@
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
 import { isSupabaseConfigured } from "@/lib/auth/session";
+import { PanelBloqueado } from "@/components/shared/panel-bloqueado";
 import {
   getRichLifeSummary,
   buildDemoRichLifeSummary,
@@ -14,6 +16,9 @@ import type { RichLifeSummary } from "@/modules/rich-life/services/rich-life-ser
  * riqueza y la respuesta a ¿me estoy haciendo más rico, estable o más pobre?
  */
 export default async function Page() {
+  // Antes de cargar nada: una cuenta bloqueada no dispara consultas (ni de precios de mercado).
+  if (!(await tieneCrecimiento())) return <PanelBloqueado panel="patrimonio" />;
+
   const configured = isSupabaseConfigured();
   const summary: RichLifeSummary = configured
     ? await getRichLifeSummary()

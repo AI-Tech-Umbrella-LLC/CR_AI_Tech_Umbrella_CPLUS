@@ -30,6 +30,7 @@ export function TopbarV2({
   defaultPeriod,
   onAbrirPaleta,
   refBusqueda,
+  conCrecimiento,
 }: {
   onMenu: () => void;
   currency?: { display: string; primary: string };
@@ -37,6 +38,8 @@ export function TopbarV2({
   onAbrirPaleta?: () => void;
   /** El shell necesita ESTE botón para devolverle el foco al cerrar la paleta. */
   refBusqueda?: React.Ref<HTMLButtonElement>;
+  /** Si el plan incluye Crecimiento (candado de las pestañas). */
+  conCrecimiento?: boolean;
 }) {
   const pathname = usePathname() ?? "/dashboard";
   const searchParams = useSearchParams();
@@ -116,7 +119,7 @@ export function TopbarV2({
           navegación de segundo nivel y competir por el ancho con el buscador las dejaría
           sin sitio. `NucleoTabs` se auto-oculta fuera del modelo y cuando el núcleo tiene
           una sola pestaña. */}
-      <NucleoTabs />
+      <NucleoTabs conCrecimiento={conCrecimiento} />
     </div>
   );
 }

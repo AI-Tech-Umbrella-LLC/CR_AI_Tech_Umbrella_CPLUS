@@ -327,7 +327,7 @@ test("Hoy · Panel v2 es el mockup: una cifra grande, el veredicto, el ritmo y l
   // La cabecera del mockup: título, y las vistas del núcleo con «Panel» marcada.
   await expect(hoy.locator(".mk-h1")).toHaveText("Hoy");
   const vistas = hoy.locator('nav[aria-label="Vistas de Hoy"] a');
-  await expect(vistas).toHaveText(["Panel", "Acciones", "Progreso"]);
+  await expect(vistas).toHaveText(["Panel", "Acciones", "Progreso", "Indicadores"]);
   await expect(vistas.first()).toHaveAttribute("aria-current", "page");
 
   await expect(hoy.locator(".mk-big")).toHaveCount(1);
@@ -406,7 +406,7 @@ test("Hoy · Acciones v2 es el mockup: la lista ordenada, y cada acción abre su
   // La cabecera del mockup, con «Acciones» marcada.
   await expect(hoy.locator(".mk-h1")).toHaveText("Hoy");
   const vistas = hoy.locator('nav[aria-label="Vistas de Hoy"] a');
-  await expect(vistas).toHaveText(["Panel", "Acciones", "Progreso"]);
+  await expect(vistas).toHaveText(["Panel", "Acciones", "Progreso", "Indicadores"]);
   await expect(vistas.nth(1)).toHaveAttribute("aria-current", "page");
 
   const encabezado = hoy.locator("[data-hoy-acciones-v2]");
@@ -486,7 +486,7 @@ test("Hoy · Progreso v2 es el mockup: el ahorro, cómo cerró cada mes y los re
 
   await expect(hoy.locator(".mk-h1")).toHaveText("Hoy");
   const vistas = hoy.locator('nav[aria-label="Vistas de Hoy"] a');
-  await expect(vistas).toHaveText(["Panel", "Acciones", "Progreso"]);
+  await expect(vistas).toHaveText(["Panel", "Acciones", "Progreso", "Indicadores"]);
   await expect(vistas.nth(2)).toHaveAttribute("aria-current", "page");
 
   // El titular: un porcentaje entero, o una raya si todavía no cerró ningún mes. Nunca un «0 %»
@@ -1376,7 +1376,6 @@ test("Patrimonio · Resumen v2 es el mockup: el neto, cómo ha crecido y de qué
     "Inversiones",
     "Protección",
     "Libertad",
-    "Indicadores",
   ]);
   await expect(vistas.first()).toHaveAttribute("aria-current", "page");
   await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Patrimonio");
@@ -1482,7 +1481,6 @@ test("Patrimonio · Inversiones v2 es el mockup: el valor, frente a los aportes 
     "Inversiones",
     "Protección",
     "Libertad",
-    "Indicadores",
   ]);
   await expect(vistas.nth(1)).toHaveAttribute("aria-current", "page");
   await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Patrimonio");
@@ -1801,7 +1799,7 @@ test("Patrimonio · Libertad v2 es el mockup: el avance, el año de llegada, el 
   await ctx.close();
 });
 
-test("Patrimonio · Indicadores v2 es el mockup: el dólar, su serie, cuatro indicadores y qué significa para vos", async ({
+test("Hoy · Indicadores v2 es el mockup: el dólar, su serie, cuatro indicadores y qué significa para vos", async ({
   browser,
 }) => {
   const { ctx, page } = await abrir(browser, "/m/indicadores");
@@ -1814,12 +1812,12 @@ test("Patrimonio · Indicadores v2 es el mockup: el dólar, su serie, cuatro ind
   await expect(pat.locator(".mk-hd .mk-ey")).toHaveText(
     /^Fuente: BCCR · (actualizado (hoy|ayer)|dato del \d{1,2} [a-z]{3}|sin datos todavía)$/,
   );
-  await expect(pat.locator(".mk-h1")).toHaveText("Patrimonio");
-  const vistas = pat.locator('nav[aria-label="Vistas de Patrimonio"] a');
-  await expect(vistas.nth(4)).toHaveText("Indicadores");
-  await expect(vistas.nth(4)).toHaveAttribute("aria-current", "page");
-  await expect(vistas.nth(4)).toBeInViewport({ ratio: 1 });
-  await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Patrimonio");
+  await expect(pat.locator(".mk-h1")).toHaveText("Hoy");
+  const vistas = pat.locator('nav[aria-label="Vistas de Hoy"] a');
+  await expect(vistas.nth(3)).toHaveText("Indicadores");
+  await expect(vistas.nth(3)).toHaveAttribute("aria-current", "page");
+  await expect(vistas.nth(3)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(`${BARRA} a[aria-current="page"] .ms2-etq`)).toHaveText("Hoy");
 
   // El titular: el dólar de venta y lo que cambió, sin afirmar un «ayer» que no fue.
   await expect(pat.locator(".mk-hero .mk-lb")).toHaveText("Dólar · tipo de cambio de venta");

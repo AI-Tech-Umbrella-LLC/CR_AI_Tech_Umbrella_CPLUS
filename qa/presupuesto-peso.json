@@ -24,7 +24,8 @@
       "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 519,8 kB + 3 % (antes 515 kB)."
     },
     "/control-financiero": {
-      "kb": 320
+      "kb": 336,
+      "porque": "Los fondos de emergencia y de paz se ven en Ahorro para las cuentas sin Crecimiento (DefenseFunds). Medido 326 kB + 3 % (antes 320 kB)."
     },
     "/dashboard": {
       "kb": 544,

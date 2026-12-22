@@ -10,9 +10,9 @@ import { itemsDePestanas } from "@/components/layout/nucleo-tabs-items";
 import { parseSubtab } from "@/modules/wealth/components/portfolio-view";
 
 describe("itemsDePestanas · qué se pinta", () => {
-  it("/dashboard → Panel · Acciones · Progreso, con Panel activa", () => {
+  it("/dashboard → Panel · Acciones · Progreso · Indicadores, con Panel activa", () => {
     const items = itemsDePestanas("/dashboard", null);
-    expect(items.map((t) => t.name)).toEqual(["Panel", "Acciones", "Progreso"]);
+    expect(items.map((t) => t.name)).toEqual(["Panel", "Acciones", "Progreso", "Indicadores"]);
     expect(items.filter((t) => t.activa).map((t) => t.name)).toEqual(["Panel"]);
   });
 
@@ -55,7 +55,6 @@ describe("itemsDePestanas · qué se pinta", () => {
       "Resumen",
       "Inversiones",
       "Protección",
-      "Indicadores",
     ]);
   });
 
@@ -116,6 +115,42 @@ describe("itemsDePestanas · qué arrastra cada enlace", () => {
   });
 });
 
+describe("itemsDePestanas · plan sin Crecimiento", () => {
+  const sin = (ruta: string, q: string | null = null) => itemsDePestanas(ruta, q, {}, false);
+
+  it("Patrimonio sale entero, con candado y con sus enlaces de siempre", () => {
+    expect(sin("/patrimonio").map((t) => [t.name, t.href, t.bloqueada])).toEqual([
+      ["Resumen", "/mi-rich-life", true],
+      ["Inversiones", "/patrimonio", true],
+      ["Protección", "/patrimonio/proteccion", true],
+    ]);
+  });
+
+  it("Fondos lleva a Ahorro, sin candado; con Crecimiento, a Protección", () => {
+    const fondos = (items: ReturnType<typeof sin>) => items.find((t) => t.id === "fondos");
+    expect(fondos(sin("/deudas"))).toMatchObject({
+      href: "/control-financiero#fondos",
+      bloqueada: false,
+    });
+    expect(fondos(itemsDePestanas("/deudas", null))?.href).toBe("/patrimonio/proteccion#fondos");
+  });
+
+  it("el periodo va antes del ancla, o el navegador no la encuentra", () => {
+    expect(sin("/deudas", "period=2026-08").find((t) => t.id === "fondos")?.href).toBe(
+      "/control-financiero?period=2026-08#fondos",
+    );
+  });
+
+  it("con Crecimiento no hay ningún candado", () => {
+    for (const ruta of ["/dashboard", "/gastos", "/deudas", "/patrimonio"]) {
+      expect(
+        itemsDePestanas(ruta, null).some((t) => t.bloqueada),
+        ruta,
+      ).toBe(false);
+    }
+  });
+});
+
 describe("itemsDePestanas · contadores", () => {
   it("sin badges, ninguna pestaña muestra contador", () => {
     expect(itemsDePestanas("/dashboard", null).every((t) => t.badge === null)).toBe(true);
@@ -123,7 +158,7 @@ describe("itemsDePestanas · contadores", () => {
 
   it("el contador de «Hoy» va en la pestaña Acciones, no repetido en todas", () => {
     const items = itemsDePestanas("/dashboard", null, { acciones: 3 });
-    expect(items.map((t) => t.badge)).toEqual([null, 3, null]);
+    expect(items.map((t) => t.badge)).toEqual([null, 3, null, null]);
   });
 
   it("un 0 no pinta chip", () => {

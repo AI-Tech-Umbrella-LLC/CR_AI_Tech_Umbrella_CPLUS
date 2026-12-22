@@ -69,6 +69,7 @@ import {
   type CreateAlertInput,
 } from "@/modules/wealth/services/price-alerts-service";
 import type { AlertDirection } from "@/modules/wealth/engine/price-alerts";
+import { exigirCrecimiento } from "@/lib/auth/crecimiento";
 import { isSupabaseConfigured, getUser } from "@/lib/auth/session";
 import { setDesiredMonthlyLifestyle } from "@/modules/wealth/services/lifestyle-service";
 import {
@@ -97,6 +98,7 @@ export async function setDesiredLifestyleAction(
   amount: number | null,
   currency: string,
 ): Promise<ActionResult> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   let value: number | null = null;
   if (amount !== null) {
@@ -125,6 +127,7 @@ export async function setDesiredLifestyleAction(
 /**
  * Meses del fondo de paz (preferencia PERSONAL, acotada 3-6). Revalida Defensa (web + móvil)
  * para que el objetivo del fondo repinte con el nuevo N.
+ * ABIERTA a todos los planes, la única de este archivo: los fondos no son parte de Crecimiento.
  */
 export async function setPeaceMonthsAction(months: number): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
@@ -135,6 +138,8 @@ export async function setPeaceMonthsAction(months: number): Promise<ActionResult
     const { setPeaceMonths } = await import("@/modules/wealth/services/fund-sizing-service");
     await setPeaceMonths(months);
     revalidarRuta("/patrimonio/proteccion");
+    // Sin Crecimiento, los fondos se ajustan desde Ahorro.
+    revalidarRuta("/control-financiero");
     revalidarRuta("/m/proteccion");
     return { ok: true };
   } catch (err) {
@@ -144,6 +149,7 @@ export async function setPeaceMonthsAction(months: number): Promise<ActionResult
 }
 
 export async function addInvestmentAction(raw: unknown): Promise<ActionResult> {
+  await exigirCrecimiento();
   const parsed = investmentInputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
@@ -158,6 +164,7 @@ export async function addInvestmentAction(raw: unknown): Promise<ActionResult> {
 }
 
 export async function addPolicyAction(raw: unknown): Promise<ActionResult & { id?: string }> {
+  await exigirCrecimiento();
   const parsed = policyInputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
@@ -172,6 +179,7 @@ export async function addPolicyAction(raw: unknown): Promise<ActionResult & { id
 }
 
 export async function editInvestmentAction(id: string, raw: unknown): Promise<ActionResult> {
+  await exigirCrecimiento();
   const parsed = investmentInputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
@@ -186,6 +194,7 @@ export async function editInvestmentAction(id: string, raw: unknown): Promise<Ac
 }
 
 export async function editPolicyAction(id: string, raw: unknown): Promise<ActionResult> {
+  await exigirCrecimiento();
   const parsed = policyInputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
@@ -200,6 +209,7 @@ export async function editPolicyAction(id: string, raw: unknown): Promise<Action
 }
 
 export async function removeInvestmentAction(id: string): Promise<ActionResult> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return { ok: false };
   try {
     await deleteInvestment(id);
@@ -211,6 +221,7 @@ export async function removeInvestmentAction(id: string): Promise<ActionResult> 
 }
 
 export async function removePolicyAction(id: string): Promise<ActionResult> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return { ok: false };
   try {
     await deletePolicy(id);
@@ -224,6 +235,7 @@ export async function removePolicyAction(id: string): Promise<ActionResult> {
 /** Pago de la prima de un seguro existente (el "+" de Defensa). Reusa la infra de
  *  transacciones vinculadas; la moneda la valida el servicio contra la póliza. */
 export async function payPolicyPremiumAction(raw: unknown): Promise<ActionResult> {
+  await exigirCrecimiento();
   const parsed = policyPremiumInputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
@@ -245,6 +257,7 @@ export async function payPolicyPremiumAction(raw: unknown): Promise<ActionResult
 // ── Holdings ─────────────────────────────────────────────────────
 
 export async function addHoldingAction(raw: unknown): Promise<ActionResult> {
+  await exigirCrecimiento();
   const parsed = holdingInputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
@@ -259,6 +272,7 @@ export async function addHoldingAction(raw: unknown): Promise<ActionResult> {
 }
 
 export async function editHoldingAction(id: string, raw: unknown): Promise<ActionResult> {
+  await exigirCrecimiento();
   const parsed = holdingInputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
@@ -281,6 +295,7 @@ export async function setHoldingDcaAction(
   id: string,
   monthlyContribution: number,
 ): Promise<ActionResult> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   if (!Number.isFinite(monthlyContribution) || monthlyContribution < 0) {
     return { ok: false, message: "El aporte mensual no es válido." };
@@ -297,6 +312,7 @@ export async function setHoldingDcaAction(
 }
 
 export async function removeHoldingAction(id: string): Promise<ActionResult> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return { ok: false };
   try {
     await deleteHolding(id);
@@ -310,6 +326,7 @@ export async function removeHoldingAction(id: string): Promise<ActionResult> {
 /** Aporte/compra a una posición existente (el "+" contextual). Reusa la lógica de merge/valor
  *  de holdings-service; la moneda la valida el servicio contra el holding. */
 export async function contributeToHoldingAction(raw: unknown): Promise<ActionResult> {
+  await exigirCrecimiento();
   const parsed = holdingContributionSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
@@ -332,6 +349,7 @@ export async function contributeToHoldingAction(raw: unknown): Promise<ActionRes
 
 /** Venta/retiro parcial: ingreso vinculado + disminución de la posición (Fase 4). */
 export async function sellHoldingAction(raw: unknown): Promise<ActionResult> {
+  await exigirCrecimiento();
   const parsed = holdingSaleInputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
@@ -348,6 +366,7 @@ export async function sellHoldingAction(raw: unknown): Promise<ActionResult> {
 }
 
 export async function addDividendAction(raw: unknown): Promise<ActionResult> {
+  await exigirCrecimiento();
   const parsed = dividendInputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
@@ -365,6 +384,7 @@ export async function addDividendAction(raw: unknown): Promise<ActionResult> {
 }
 
 export async function removeDividendAction(id: string): Promise<ActionResult> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return { ok: false };
   try {
     await deleteDividend(id);
@@ -380,6 +400,7 @@ export async function removeDividendAction(id: string): Promise<ActionResult> {
 // ── Renta (activos de renta: alquiler / Airbnb / auto / negocio) ──
 
 export async function addRentalIncomeAction(raw: unknown): Promise<ActionResult> {
+  await exigirCrecimiento();
   const parsed = rentalPaymentInputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
@@ -397,6 +418,7 @@ export async function addRentalIncomeAction(raw: unknown): Promise<ActionResult>
 }
 
 export async function removeRentalPaymentAction(id: string): Promise<ActionResult> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return { ok: false };
   try {
     await deleteRentalPayment(id);
@@ -413,6 +435,7 @@ export async function removeRentalPaymentAction(id: string): Promise<ActionResul
 export async function listRentalPaymentsAction(
   holdingId: string,
 ): Promise<import("@/modules/wealth/types").RentalPayment[]> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return [];
   try {
     return await listRentalPayments(holdingId);
@@ -423,6 +446,7 @@ export async function listRentalPaymentsAction(
 
 /** País de residencia del usuario (para guía de DCA). */
 export async function getUserCountryAction(): Promise<string | null> {
+  await exigirCrecimiento();
   const user = await getUser();
   if (!user) return null;
   if (!isSupabaseConfigured()) return null;
@@ -445,6 +469,7 @@ export async function getHoldingHistoryAction(
   currentPrice: number | null,
   period: Period,
 ): Promise<HistoryPoint[]> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return [];
   try {
     return await getHoldingHistory(holding, currentPrice, period);
@@ -457,6 +482,7 @@ export async function getHoldingHistoryAction(
 export async function listDividendsAction(
   holdingId: string,
 ): Promise<import("@/modules/wealth/types").Dividend[]> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return [];
   try {
     return await listDividends(holdingId);
@@ -468,6 +494,7 @@ export async function listDividendsAction(
 export async function listHoldingPurchasesAction(
   holdingId: string,
 ): Promise<import("@/modules/wealth/services/holding-history-service").HoldingPurchase[]> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return [];
   try {
     return await listHoldingPurchases(holdingId);
@@ -477,6 +504,7 @@ export async function listHoldingPurchasesAction(
 }
 
 export async function listHoldingValuationsAction(holdingId: string): Promise<HoldingValuation[]> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return [];
   try {
     return await listHoldingValuations(holdingId);
@@ -490,6 +518,7 @@ export async function recordHoldingValuationAction(
   asOf: string,
   value: number,
 ): Promise<ActionResult> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   if (!(value > 0) || !asOf) return { ok: false, message: "Valor y fecha requeridos." };
   try {
@@ -509,6 +538,7 @@ export type LinkableDebt = { id: string; name: string; currentPayment: number; c
 
 /** Deudas del usuario para ligar a un inmueble de renta. Best-effort. */
 export async function listLinkableDebtsAction(): Promise<LinkableDebt[]> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return [];
   try {
     const debts = await listDebts();
@@ -527,6 +557,7 @@ export async function adjustContributionPriceAction(
   contributionId: string,
   newPrice: number,
 ): Promise<ActionResult> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   if (!(newPrice > 0)) return { ok: false, message: "El precio debe ser mayor a 0." };
   try {
@@ -544,6 +575,7 @@ export async function adjustContributionPriceAction(
 // ── Alertas de inversión (price · time_held · vesting) ──────────────────────
 
 export async function listInvestmentAlertsAction(holdingId?: string): Promise<InvestmentAlert[]> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return [];
   try {
     return await listInvestmentAlerts(holdingId);
@@ -555,6 +587,7 @@ export async function listInvestmentAlertsAction(holdingId?: string): Promise<In
 export async function createInvestmentAlertAction(
   input: CreateAlertInput,
 ): Promise<ActionResult & { id?: string }> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
     const res = await createInvestmentAlert(input);
@@ -578,6 +611,7 @@ export async function updateInvestmentAlertAction(
     active?: boolean;
   },
 ): Promise<ActionResult> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
     const res = await updateInvestmentAlert(id, patch);
@@ -592,6 +626,7 @@ export async function updateInvestmentAlertAction(
 }
 
 export async function deleteInvestmentAlertAction(id: string): Promise<ActionResult> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
     const res = await deleteInvestmentAlert(id);
@@ -607,6 +642,7 @@ export async function deleteInvestmentAlertAction(id: string): Promise<ActionRes
 
 /** Mes hasta el que las cuotas del plan están al día (o null si aún no hay aportes). */
 export async function getPlanPaidUntilAction(holdingId: string): Promise<PlanPeriod | null> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return null;
   try {
     return await getPlanPaidUntil(holdingId);
@@ -619,6 +655,7 @@ export async function advancePremiumsAction(
   holdingId: string,
   globalAmount: number,
 ): Promise<ActionResult & { advanced?: number }> {
+  await exigirCrecimiento();
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   if (!(globalAmount > 0)) return { ok: false, message: "Ingresá un monto válido." };
   try {
@@ -644,6 +681,7 @@ export async function getHoldingContribTargetsAction(): Promise<{
   rawHoldings: HoldingNativo[];
   currency: string;
 }> {
+  await exigirCrecimiento();
   const report = await getPortfolioReport();
   const holdings = [...report.analytics.holdingsWithPerformance].sort(
     (a, b) => b.currentValue - a.currentValue,
@@ -653,6 +691,7 @@ export async function getHoldingContribTargetsAction(): Promise<{
 
 /** Pólizas para el picker de "pagar una prima". */
 export async function getPolicyPremiumTargetsAction(): Promise<{ policies: InsurancePolicy[] }> {
+  await exigirCrecimiento();
   return { policies: await listPolicies() };
 }
 
@@ -661,6 +700,7 @@ export async function getPolicyPremiumTargetsAction(): Promise<{ policies: Insur
  * sí o un no y nada más; se guarda en el perfil personal.
  */
 export async function guardarDatoDeProteccionAction(raw: unknown): Promise<ActionResult> {
+  await exigirCrecimiento();
   const parsed = z.object({ dato: z.enum(DATOS_DE_PROTECCION), valor: z.boolean() }).safeParse(raw);
   if (!parsed.success) return { ok: false, message: "Respuesta inválida." };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };

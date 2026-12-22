@@ -32,7 +32,8 @@ describe("requiere: «crecimiento» en la navegación", () => {
   it("Indicadores y Fondos quedan abiertos", () => {
     const tab = (nucleo: string, id: string) =>
       NUCLEOS.find((n) => n.id === nucleo)?.tabs.find((t) => t.id === id);
-    expect(tab("patrimonio", "indicadores")?.requiere).toBeUndefined();
+    expect(tab("hoy", "indicadores")).toBeDefined();
+    expect(tab("hoy", "indicadores")?.requiere).toBeUndefined();
     expect(tab("planes", "fondos")?.requiere).toBeUndefined();
     expect(CONFIGURACION.some((p) => p.requiere)).toBe(false);
   });

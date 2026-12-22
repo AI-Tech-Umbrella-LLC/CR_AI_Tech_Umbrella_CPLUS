@@ -5,7 +5,13 @@
  * la navegación. Si mañana una pestaña cambia de ruta, la paleta la sigue sola — y el test
  * comprueba que ninguna ruta web del modelo se quede fuera.
  */
-import { CONFIGURACION, NUCLEOS, type Pestana } from "@/lib/constants/nav-v2";
+import {
+  CONFIGURACION,
+  NUCLEOS,
+  bloqueadaSegunPlan,
+  hrefSegunPlan,
+  type Pestana,
+} from "@/lib/constants/nav-v2";
 import type { IconName } from "@/components/ui/icon";
 
 export type ItemPaleta = {
@@ -16,6 +22,8 @@ export type ItemPaleta = {
   icono?: IconName;
   /** Sinónimos en español para el filtro: lo que la persona escribiría, no el nombre oficial. */
   palabras: string[];
+  /** El plan de la cuenta no la incluye: lleva candado, pero se puede abrir. */
+  bloqueada?: boolean;
 };
 
 /**
@@ -125,7 +133,7 @@ function navegables(tabs: readonly Pestana[]): Pestana[] {
  * Todos los items, en orden de definición: primero las acciones —lo que se quiere HACER— y
  * después la navegación por núcleo, en el mismo orden que el sidebar.
  */
-export function construirItems(): ItemPaleta[] {
+export function construirItems(conCrecimiento = true): ItemPaleta[] {
   const items: ItemPaleta[] = [...ACCIONES];
 
   for (const nucleo of NUCLEOS) {
@@ -134,9 +142,10 @@ export function construirItems(): ItemPaleta[] {
         id: `${nucleo.id}-${t.id}`,
         grupo: nucleo.name,
         etiqueta: t.name,
-        ruta: t.href as string,
+        ruta: hrefSegunPlan(t, conCrecimiento) as string,
         icono: nucleo.icon,
         palabras: SINONIMOS[t.id] ?? [],
+        bloqueada: bloqueadaSegunPlan(t, conCrecimiento),
       });
     }
   }

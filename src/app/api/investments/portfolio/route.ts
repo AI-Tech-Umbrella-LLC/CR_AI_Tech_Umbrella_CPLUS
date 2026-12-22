@@ -7,7 +7,7 @@ import { NextResponse } from "next/server";
 import { getUser, isSupabaseConfigured } from "@/lib/auth/session";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { corsHeaders } from "@/lib/security/cors";
-import { assertPlanActivo } from "@/lib/auth/feature-gate";
+import { assertFeature, assertPlanActivo } from "@/lib/auth/feature-gate";
 import { toSafeResponse, AppError } from "@/lib/errors";
 
 export const runtime = "nodejs";
@@ -19,6 +19,7 @@ export async function GET(req: Request) {
     if (!user || !isSupabaseConfigured()) throw new AppError("UNAUTHORIZED");
     // Sin plan activo, los proveedores de precios no se consultan (plan efectivo, B-2).
     await assertPlanActivo();
+    await assertFeature("crecimiento");
 
     const rl = await rateLimit(`portfolio:${user.id}`, RATE_LIMITS.default);
     if (!rl.ok) throw new AppError("RATE_LIMITED");

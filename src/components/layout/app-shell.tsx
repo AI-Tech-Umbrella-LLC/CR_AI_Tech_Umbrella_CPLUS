@@ -28,6 +28,8 @@ type AppShellProps = {
   timezone?: string | null;
   /** Mes del USUARIO ("YYYY-MM"), resuelto en el servidor. Sin `?period=` manda este. */
   defaultPeriod?: string;
+  /** Si el plan efectivo incluye Crecimiento. Solo pinta candados: el bloqueo es del servidor. */
+  conCrecimiento?: boolean;
 };
 
 /** Cascarón principal de la app: sidebar + topbar + contenido + coach + nav móvil. */
@@ -38,6 +40,7 @@ export function AppShell({
   navBadges,
   timezone,
   defaultPeriod,
+  conCrecimiento = true,
 }: AppShellProps) {
   const [drawer, setDrawer] = useState(false);
   const close = () => setDrawer(false);
@@ -90,9 +93,16 @@ export function AppShell({
                 user={user}
                 collapsed={collapsed}
                 onToggleCollapsed={toggleCollapsed}
+                conCrecimiento={conCrecimiento}
               />
             ) : (
-              <Sidebar open={drawer} onNavigate={close} user={user} navBadges={navBadges} />
+              <Sidebar
+                open={drawer}
+                onNavigate={close}
+                user={user}
+                navBadges={navBadges}
+                conCrecimiento={conCrecimiento}
+              />
             )}
             <main className="main">
               {navV2 ? (
@@ -102,6 +112,7 @@ export function AppShell({
                   defaultPeriod={defaultPeriod}
                   onAbrirPaleta={paleta.abrir}
                   refBusqueda={botonBusqueda}
+                  conCrecimiento={conCrecimiento}
                 />
               ) : (
                 <Topbar onMenu={() => setDrawer(true)} currency={currency} />
@@ -115,7 +126,13 @@ export function AppShell({
             onClick={close}
             aria-hidden="true"
           />
-          {navV2 ? <CommandPalette abierta={paleta.abierta} onCerrar={paleta.cerrar} /> : null}
+          {navV2 ? (
+            <CommandPalette
+              abierta={paleta.abierta}
+              onCerrar={paleta.cerrar}
+              conCrecimiento={conCrecimiento}
+            />
+          ) : null}
           <BottomNav />
           <CoachPanel />
         </CurrencyProvider>

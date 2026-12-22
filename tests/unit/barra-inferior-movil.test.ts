@@ -45,7 +45,7 @@ describe("el núcleo activo lo decide la ruta", () => {
     ["/m/inversiones", "patrimonio"],
     ["/m/proteccion", "patrimonio"],
     ["/m/libertad", "patrimonio"],
-    ["/m/indicadores", "patrimonio"],
+    ["/m/indicadores", "hoy"],
   ])("%s → %s", (ruta, nucleo) => {
     expect(activo(ruta)).toBe(nucleo);
   });
