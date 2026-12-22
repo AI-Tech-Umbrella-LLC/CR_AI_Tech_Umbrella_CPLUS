@@ -23,6 +23,9 @@ import { rateLimit, RATE_LIMITS, clientIpFromHeaders } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 import { safeInternalPath } from "@/lib/security/safe-redirect";
 import { registrarAceptacionConServicio } from "@/lib/legal/aceptacion";
+import { tiersV2Enabled } from "@/lib/flags";
+import { esPlanEnVenta } from "@/lib/plan";
+import { planDestacado } from "@/lib/planes/vitrina";
 
 /** Mensaje genérico cuando se excede el rate limit (no revela detalles). */
 const TOO_MANY = "Demasiados intentos. Espera un momento e inténtalo de nuevo.";
@@ -291,6 +294,9 @@ export async function empezarAction(_prev: ActionState, formData: FormData): Pro
     return { ok: false, fieldErrors: zodToFieldErrors(parsed.error.issues), values };
   }
   const { email, password, plan, periodo } = parsed.data;
+  if (!esPlanEnVenta(plan, tiersV2Enabled())) {
+    return { ok: false, fieldErrors: { plan: "Elegí un plan" }, values };
+  }
 
   const ip = clientIpFromHeaders(await headers());
   const rl = await rateLimit(`signup:ip:${ip}`, RATE_LIMITS.auth);
@@ -355,8 +361,8 @@ export async function empezarAction(_prev: ActionState, formData: FormData): Pro
  * Con una acción, la redirección la ejecuta el router de Next, no el envío.
  */
 export async function reanudarPagoAction(formData: FormData): Promise<void> {
-  const plan = String(formData.get("plan") ?? "pro");
-  const seguro = ["esencial", "pro", "max"].includes(plan) ? plan : "pro";
+  const plan = formData.get("plan");
+  const seguro = esPlanEnVenta(plan, tiersV2Enabled()) ? plan : planDestacado(tiersV2Enabled());
   const periodo = formData.get("periodo") === "anual" ? "anual" : "mensual";
   redirect(`/empezar/pagar?plan=${seguro}&periodo=${periodo}`);
 }

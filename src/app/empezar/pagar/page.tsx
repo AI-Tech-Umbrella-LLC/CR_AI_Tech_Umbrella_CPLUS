@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth/session";
 import { getClientEnv } from "@/lib/env";
+import { hrefOferta, ofertaAntesDePagar } from "@/lib/planes/oferta-web";
+import { planDestacado } from "@/lib/planes/vitrina";
 import { esPeriodo, esPlanEnVenta, type PaidPlan, type Periodo } from "@/lib/plan";
 import { tiersV2Enabled } from "@/lib/flags";
 import { getEstadoSuscripcion } from "@/modules/account/services/subscription-service";
@@ -25,6 +27,8 @@ function esPlanDePago(v: string | undefined): v is PaidPlan {
  *    (docs.stripe.com/payments/checkout/limit-subscriptions);
  *  · con suscripción de tienda (App Store / Google Play) → al panel, aunque el plan
  *    todavía no se haya aplicado: esa cuenta paga en la app, no acá;
+ *  · sin plan y con un plan de arriba para ofrecer (Essential, Essential+) → a /empezar/mejorar,
+ *    una sola vez: sus dos botones vuelven acá con `oferta=vista`;
  *  · sin plan → checkout con `origen: "empezar"`, que vuelve a /bienvenida con
  *    el `session_id`.
  *
@@ -34,12 +38,11 @@ function esPlanDePago(v: string | undefined): v is PaidPlan {
 export default async function PagarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ plan?: string; periodo?: string }>;
+  searchParams: Promise<{ plan?: string; periodo?: string; oferta?: string }>;
 }) {
-  const { plan, periodo } = await searchParams;
-  // Pro se preselecciona cuando no hay plan elegido: el de hoy o el nuevo, según la bandera.
-  const porDefecto: PaidPlan = tiersV2Enabled() ? "progrupo" : "pro";
-  const elegido: PaidPlan = esPlanDePago(plan) ? plan : porDefecto;
+  const { plan, periodo, oferta } = await searchParams;
+  // Sin plan elegido, el recomendado: el mismo que preseleccionan las pantallas.
+  const elegido: PaidPlan = esPlanDePago(plan) ? plan : planDestacado(tiersV2Enabled());
   const cada: Periodo = esPeriodo(periodo) ? periodo : "mensual";
   const volver = `/empezar?plan=${elegido}&periodo=${cada}`;
 
@@ -48,6 +51,10 @@ export default async function PagarPage({
 
   const estado = await getEstadoSuscripcion(user.id);
   if (estado.plan !== "ninguno" || estado.origen === "store") redirect("/dashboard");
+
+  if (oferta !== "vista" && ofertaAntesDePagar(elegido, tiersV2Enabled())) {
+    redirect(hrefOferta(elegido, cada));
+  }
 
   const r = await crearCheckout({
     userId: user.id,
