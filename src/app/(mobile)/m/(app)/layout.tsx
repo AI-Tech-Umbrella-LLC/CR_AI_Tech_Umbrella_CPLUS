@@ -1,23 +1,10 @@
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getUser } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { readEffectivePlan } from "@/lib/auth/effective-plan";
 import { debeRedirigirSinPlan } from "../lib/plan-guard";
-import { AceptarTerminosBanner } from "@/components/legal/aceptar-terminos-banner";
-import { motivoAceptacion } from "@/lib/legal/aceptacion";
-import { getPrimaryCurrency, getDisplayCurrency } from "@/modules/financial-base";
-import { getUserTimezone, knownUserTz } from "@/lib/time/user-time";
-import { TimezoneSync } from "@/components/tz/timezone-sync";
-import { TimezoneProvider } from "@/components/tz/timezone-context";
-import { CurrencyProvider } from "@/components/layout/currency-context";
-import { AppLockOverlay } from "../components/app-lock-overlay";
-import { WidgetSnapshotWriter } from "../components/widget-snapshot-writer";
-import { MobileRhythmNudge } from "../components/mobile-rhythm-nudge";
-import { PurchasesBootstrap } from "../components/purchases-bootstrap";
-import { BarraInferiorMovil } from "../components/barra-inferior-movil";
-import { CrecimientoBloqueadoProvider } from "../components/crecimiento-context";
+import { ArmazonApp } from "../components/armazon-app";
 import { mShellV2Enabled } from "@/lib/flags";
 import { can, type Plan } from "@/lib/plan";
 
@@ -27,16 +14,8 @@ import { can, type Plan } from "@/lib/plan";
  * sesión, redirige a /m/login. /m/login queda fuera de este grupo (app), así
  * que no dispara la guarda (evita el bucle de redirección).
  *
- * Ya NO monta una tab bar. Las cuatro pestañas (Inicio · Portafolio · Patrimonio · Ajustes)
- * duplicaban cuatro de los trece destinos que el menú ☰ del header ya ofrece en TODAS las
- * pantallas, a cambio de 64px de alto fijos. Lo que queda abajo es el botón de crear, que
- * cada pantalla monta con <Fab> y significa "lo que se registra aquí".
- *
- * Monta CurrencyProvider (igual que el shell web), con las DOS monedas: la principal
- * —estable, la que se usa para CAPTURAR un importe libre— y la de visualización del topbar.
- * Antes no lo montaba, así que los formularios de alta sembraban su moneda de la de
- * visualización y `useCaptureCurrency()` caía al fallback "CRC". Con el provider aquí, cada
- * formulario lee la principal del contexto y deja de heredar la volátil.
+ * Acá viven las DEFENSAS (sesión y muro de plan). Lo que se ve alrededor de la pantalla —barra,
+ * monedas, zona horaria, avisos— lo monta `ArmazonApp`, que también usa `/suscripcion` en la web v2.
  */
 export default async function MobileAppLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
@@ -70,63 +49,13 @@ export default async function MobileAppLayout({ children }: { children: React.Re
     if (debeRedirigirSinPlan(plan, pathname)) redirect("/m/sin-plan");
   }
 
-  // Sin sesión (modo demo) no se consultan monedas del usuario: CRC/CRC de relleno. Con
-  // sesión, las dos reales; best-effort para no tumbar el layout si el fetch falla.
-  let currencies = { primary: "CRC", display: "CRC" };
-  let savedTz: string | null = null;
-  // Zona EFECTIVA (cookie → perfil) para las capturas del cliente; null = sin capturar aún.
-  let knownTz: string | null = null;
-  if (user) {
-    const [primary, display, tz, effectiveTz] = await Promise.all([
-      getPrimaryCurrency().catch(() => "CRC"),
-      getDisplayCurrency().catch(() => "CRC"),
-      getUserTimezone().catch(() => null),
-      knownUserTz().catch(() => null),
-    ]);
-    currencies = { primary, display };
-    savedTz = tz;
-    knownTz = effectiveTz;
-  }
-
-  // Sin `.catch()` mudo: el helper ya degrada a false y lo LOGUEA.
-  const motivoTerminos = user ? await motivoAceptacion(user.id) : null;
-
   return (
-    <TimezoneProvider value={knownTz}>
-      <CurrencyProvider value={currencies}>
-        <CrecimientoBloqueadoProvider value={crecimientoBloqueado}>
-          {/* Fondo ambiental "Cristal Cálido": halos de marca detrás de todo el contenido.
-          Fijo, no interactivo (pointer-events:none) → no afecta scroll ni hit-testing. */}
-          <div className="m-ambient" aria-hidden />
-          {/* Candado local con biometría (solo app nativa): se monta primero para tapar
-          la UI lo antes posible al reanudar. No afecta a la web. */}
-          <AppLockOverlay />
-          {/* Escribe el snapshot del widget nativo en cada carga (solo app nativa; no-op en web). */}
-          <WidgetSnapshotWriter />
-          {/* RevenueCat con el UUID de la cuenta (solo app nativa): así el webhook sabe de
-          quién es cada compra en la tienda. No-op en web. */}
-          {user ? <PurchasesBootstrap userId={user.id} /> : null}
-          {/* Captura silenciosa de la zona horaria del dispositivo (una vez, si no hay guardada). */}
-          <TimezoneSync savedTz={savedTz} />
-          {/* Ritmo del mes: ventana de configuración, cierre y recordatorio de registro.
-          Un aviso a la vez, descartable, y se auto-oculta cuando no hay nada que decir. */}
-          <MobileRhythmNudge />
-          {/* Aceptación de Términos: solo para cuentas anteriores al registro, o cuando
-              LEGAL_VERSION suba. Barra inferior, no modal: quien ya tiene sus datos adentro
-              no puede quedar encerrado por un aviso legal. */}
-          {motivoTerminos ? <AceptarTerminosBanner motivo={motivoTerminos} /> : null}
-          {children}
-          {/* Shell v2 (pista M): los cinco núcleos, abajo. Detrás de su propia bandera, apagada
-            en producción. Va DESPUÉS del contenido: es `position: fixed`, y así el orden de
-            tabulación llega primero a la pantalla y después a la navegación. `Suspense`
-            porque lee los parámetros de la URL para marcar el núcleo activo. */}
-          {mShellV2Enabled() ? (
-            <Suspense fallback={null}>
-              <BarraInferiorMovil />
-            </Suspense>
-          ) : null}
-        </CrecimientoBloqueadoProvider>
-      </CurrencyProvider>
-    </TimezoneProvider>
+    <ArmazonApp
+      user={user}
+      crecimientoBloqueado={crecimientoBloqueado}
+      conBarra={mShellV2Enabled()}
+    >
+      {children}
+    </ArmazonApp>
   );
 }
