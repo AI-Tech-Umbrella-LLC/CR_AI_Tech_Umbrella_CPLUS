@@ -1,0 +1,215 @@
+"use client";
+
+/**
+ * Lo que se toca en `/suscripcion` v2: elegir plan, continuar al pago y abrir la facturación.
+ * Mismas acciones y mismos textos que `PlanesPicker`, `ContinuarPago` y `FacturacionButton`; lo
+ * que cambia es el marcado. Reglas de texto: nunca «ilimitado» y nunca «tokens».
+ */
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+
+import { tiersV2Enabled } from "@/lib/flags";
+import {
+  AGENT_LEVEL,
+  PLAN_BENEFITS,
+  PLAN_LABEL,
+  PLAN_PRICE_USD,
+  PLAN_PROMISE,
+  PLAN_RANK,
+  planesEnVenta,
+  TRIAL_DAYS,
+  type PaidPlan,
+  type Plan,
+} from "@/lib/plan";
+import { notaSinCrecimiento, planDestacado } from "@/lib/planes/vitrina";
+import {
+  abrirFacturacionAction,
+  elegirPlanAction,
+} from "@/modules/account/api/subscription-actions";
+
+function Aviso({ error, children }: { error?: boolean; children: string | null }) {
+  return children ? (
+    <p className={`mk-sub ${error ? "mk-tn" : "mk-tp"}`} role={error ? "alert" : "status"}>
+      {children}
+    </p>
+  ) : null;
+}
+
+export function TarjetasDePlanV2({ actual }: { actual: Plan }) {
+  const router = useRouter();
+  const v2 = tiersV2Enabled();
+  const destacado = planDestacado(v2);
+  const [pendiente, empezar] = useTransition();
+  const [nota, setNota] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [eligiendo, setEligiendo] = useState<PaidPlan | null>(null);
+
+  const elegir = (plan: PaidPlan) => {
+    setNota(null);
+    setError(null);
+    setEligiendo(plan);
+    empezar(async () => {
+      const r = await elegirPlanAction(plan);
+      setEligiendo(null);
+      if (!r.ok) {
+        setError(r.message ?? "No pudimos completar el cambio.");
+        return;
+      }
+      // Subida o alta: Stripe. Bajada: no hay URL, solo el aviso de cuándo entra.
+      if (r.url) {
+        window.location.href = r.url;
+        return;
+      }
+      setNota(r.message ?? "Listo.");
+      // Para que la tarjeta de estado muestre el cambio recién programado.
+      router.refresh();
+    });
+  };
+
+  return (
+    <section className="sus2-planes" aria-label="Planes">
+      <div className="sus2-grilla">
+        {planesEnVenta(v2).map((plan) => {
+          const esActual = plan === actual;
+          const esDestacado = plan === destacado;
+          const agente = AGENT_LEVEL[plan];
+          const sinCrecimiento = notaSinCrecimiento(plan);
+          return (
+            <div
+              key={plan}
+              className="mk-card sus2-plan"
+              data-plan={plan}
+              data-actual={esActual ? "" : undefined}
+              data-destacado={esDestacado ? "" : undefined}
+            >
+              <div className="mk-r mk-sp">
+                <h2 className="mk-h3">{PLAN_LABEL[plan]}</h2>
+                {/* El plan que ya tiene pesa más que la recomendación. */}
+                {esActual ? (
+                  <span className="mk-chip mk-neu">Tu plan</span>
+                ) : esDestacado ? (
+                  <span className="mk-chip mk-pos">
+                    {v2 ? "Recomendado" : "La experiencia completa"}
+                  </span>
+                ) : null}
+              </div>
+              <p className="mk-sub">{PLAN_PROMISE[plan]}</p>
+              <p>
+                <span className="sus2-precio">${PLAN_PRICE_USD[plan].mensual}</span>
+                <span className="mk-sub"> / mes</span>
+              </p>
+              {plan === "max" ? (
+                <p className="mk-sub">
+                  {`Solo $${PLAN_PRICE_USD.max.mensual - PLAN_PRICE_USD.pro.mensual} más que ${PLAN_LABEL.pro}`}
+                </p>
+              ) : null}
+
+              <div className="sus2-agente">
+                <span className="mk-ey">My Agent C+</span>
+                <strong>{agente.nivel}</strong>
+                <span className="mk-sub">{agente.detalle}</span>
+                <div className="sus2-medidor" aria-hidden="true">
+                  {[1, 2, 3].map((t) => (
+                    <i key={t} data-on={t <= agente.tramos ? "" : undefined} />
+                  ))}
+                </div>
+              </div>
+
+              <ul className="sus2-beneficios">
+                {PLAN_BENEFITS[plan].map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+              {sinCrecimiento ? <p className="mk-sub">{sinCrecimiento}</p> : null}
+
+              <button
+                type="button"
+                className={`mk-btn mk-mt${esDestacado && !esActual ? "" : " mk-sec"}`}
+                disabled={esActual || pendiente}
+                onClick={() => elegir(plan)}
+              >
+                {esActual
+                  ? "Tu plan actual"
+                  : eligiendo === plan
+                    ? "Abriendo…"
+                    : PLAN_RANK[plan] < PLAN_RANK[actual]
+                      ? `Bajar a ${PLAN_LABEL[plan]}`
+                      : `Pasar a ${PLAN_LABEL[plan]}`}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      <Aviso>{nota}</Aviso>
+      <Aviso error>{error}</Aviso>
+      <p className="mk-sub">
+        Al subir de plan, el cambio entra de una y se cobra la diferencia. Al bajar, seguís con tu
+        plan actual hasta que venza el mes que ya pagaste — y ahí entra el nuevo.
+      </p>
+    </section>
+  );
+}
+
+/** «Continuar al pago»: quien ya eligió plan afuera llega con él puesto y un solo botón. */
+export function ContinuarPagoV2({ plan }: { plan: PaidPlan }) {
+  const [pendiente, empezar] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <section aria-label="Tu elección">
+      <div className="mk-card sus2-elegido">
+        <div className="mk-col mk-gr1">
+          <span className="mk-ey">Tu elección</span>
+          <h2 className="mk-h3">{PLAN_LABEL[plan]}</h2>
+          <p className="mk-sub">
+            ${PLAN_PRICE_USD[plan].mensual} al mes · {TRIAL_DAYS} días sin cobro · Cancelás cuando
+            querás
+          </p>
+          <Aviso error>{error}</Aviso>
+        </div>
+        <button
+          type="button"
+          className="mk-btn"
+          disabled={pendiente}
+          onClick={() =>
+            empezar(async () => {
+              setError(null);
+              const r = await elegirPlanAction(plan);
+              if (r.ok && r.url) window.location.href = r.url;
+              else setError(r.message ?? "No pudimos abrir el pago. Intentá de nuevo.");
+            })
+          }
+        >
+          {pendiente ? "Abriendo el pago…" : "Continuar al pago"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** Abre el portal de Stripe: tarjeta, facturas y cancelación. */
+export function FacturacionV2() {
+  const [pendiente, empezar] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="mk-pl sus2-facturacion"
+        disabled={pendiente}
+        onClick={() =>
+          empezar(async () => {
+            setError(null);
+            const r = await abrirFacturacionAction();
+            if (r.ok && r.url) window.location.href = r.url;
+            else setError(r.message ?? "No pudimos abrir la facturación.");
+          })
+        }
+      >
+        {pendiente ? "Abriendo…" : "Facturación y método de pago"}
+      </button>
+      <Aviso error>{error}</Aviso>
+    </>
+  );
+}

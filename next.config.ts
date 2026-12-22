@@ -3,6 +3,8 @@ import { withSentryConfig } from "@sentry/nextjs";
 import { buildSecurityHeaders } from "./src/lib/security/headers";
 import { CABECERA_BANDERAS, cabeceraBanderas } from "./src/lib/qa/banderas";
 import { banderasDeProduccion } from "./src/lib/banderas-de-produccion";
+import { webV2Enabled } from "./src/lib/flags";
+import { reescriturasWebV2 } from "./src/lib/routing/reescrituras-web-v2";
 
 // La interfaz nueva de /m encendida en el build de producción de Vercel (ver
 // `src/lib/banderas-de-produccion.ts`). Se aplica al entorno ANTES de todo lo demás: así la
@@ -31,6 +33,11 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["exceljs"],
   // typedRoutes se habilitará cuando el set de rutas se estabilice (las rutas de
   // navegación con anclas #seccion son strings dinámicos en F0).
+  // Con la web v2, `/suscripcion` se sirve desde su versión con el armazón nuevo. `beforeFiles`
+  // porque la página de siempre existe y, si no, ganaría ella. Apagada, la lista está vacía.
+  async rewrites() {
+    return { beforeFiles: reescriturasWebV2(webV2Enabled()), afterFiles: [], fallback: [] };
+  },
   async headers() {
     return [
       {
