@@ -1,0 +1,254 @@
+# Métricas de producto — cómo leer activación, retención y avisos
+
+Qué días usa la app cada persona, si vuelve, qué la activa y qué hace con los avisos del ritmo, y
+la consulta que contesta cada pregunta.
+
+Esto dice **cómo obtener el número**, no qué hacer con él. Los umbrales y la interpretación viven
+fuera del repo.
+
+## Dónde vive cada cosa
+
+| Fuente | Qué guarda |
+|---|---|
+| `product_events` | `dia_activo` (se abrió la app ese día), `aviso_mostrado` y `aviso_respondido` |
+| `transactions` | cada movimiento, con su `origin` y su `source` |
+| `budget_items` | el presupuesto; `source_kind = 'manual'` es el que la persona armó a mano |
+| `notification_log` | los avisos por correo enviados (`channel = 'email'`) y los silencios in-app |
+| `user_settings.timezone` | la zona de cada persona, para llevar `created_at` a su día |
+
+`product_events` **no guarda contenido**: ni montos, ni descripciones, ni comercios, ni nombres de
+sobres o metas. Solo el nombre del evento, el día en la zona de la persona (`local_day`) y un `props`
+con identificadores del catálogo (`superficie`, `aviso`, `respuesta`). Cada evento entra a lo sumo una
+vez por persona y día (por aviso, en los dos de avisos).
+
+En `aviso_respondido`, `respuesta` es `cta` (botón principal), `descartar` (botón secundario) o
+`cerrar` (la X). En `registro_diario`, `descartar` es **«Hoy no gasté»**: no es un rechazo del aviso.
+
+Las consultas van con el **service-role** (SQL Editor de Supabase). Un usuario autenticado solo ve
+sus propias filas.
+
+> La zona vive en `user_settings.timezone`, no en `profiles`. Si es null, las consultas asumen
+> `America/Costa_Rica`. (La app, sin cookie ni perfil, cae a UTC: los dos criterios difieren solo en
+> cuentas que nunca abrieron la app con sesión.)
+
+---
+
+## Antes de leer cualquier número: contá USUARIOS, no eventos
+
+Un evento por día por persona ya evita que una recarga infle la cuenta, pero con tráfico propio de
+pruebas los conteos siguen engañando: diez días tuyos se ven igual que diez personas un día cada una.
+Las consultas traen `usuarios` (personas distintas) — **ese es el número que importa**.
+
+Para excluir cuentas internas, todas las consultas empiezan con el mismo CTE, **vacío por defecto**:
+
+```sql
+with internos(user_id) as (
+  select null::uuid where false
+  -- union all select '<uuid>'::uuid
+)
+```
+
+El repo es público: los uuids se pegan en el SQL Editor, nunca en este archivo.
+
+### Límite conocido
+
+`dia_activo` se registra cuando se renderiza un layout autenticado (web o `/m`). Una sesión que se
+reanuda al día siguiente sin recargar y sin hacer nada no genera `dia_activo`; si registra un
+movimiento, ese día sí cuenta por `transactions`. Se cierra en H-02.
+
+---
+
+## Base: días activos por persona
+
+Un día es activo si hay **cualquier** evento de producto ese día, o un movimiento creado ese día que
+no sea automático (`origin <> 'recurring'`), con `created_at` llevado a la zona de la persona. Las
+consultas de abajo repiten estos tres CTE (`internos`, `personas`, `dias_activos`).
+
+```sql
+with internos(user_id) as (select null::uuid where false),
+personas as (
+  select u.id as user_id,
+         coalesce(s.timezone, 'America/Costa_Rica') as tz,
+         (u.created_at at time zone coalesce(s.timezone, 'America/Costa_Rica'))::date as dia_alta,
+         u.created_at
+  from auth.users u
+  left join public.user_settings s on s.user_id = u.id
+  where u.id not in (select user_id from internos)
+),
+dias_activos as (
+  select e.user_id, e.local_day as dia
+  from public.product_events e join personas p on p.user_id = e.user_id
+  union
+  select t.user_id, (t.created_at at time zone p.tz)::date
+  from public.transactions t join personas p on p.user_id = t.user_id
+  where coalesce(t.origin, 'manual') <> 'recurring'
+)
+select user_id, count(*) as dias_activos, min(dia) as primero, max(dia) as ultimo
+from dias_activos
+where dia > current_date - 30
+group by user_id
+order by dias_activos desc;
+```
+
+## 1 · Cohortes semanales: D1, D7, D30 y S1–S4
+
+Cohorte = semana de alta (`auth.users.created_at`, en la zona de la persona). `dN` = activo
+exactamente N días después del alta. `sK` = activo algún día de la semana K después del alta
+(S1 = días 1–7, S2 = 8–14, S3 = 15–21, S4 = 22–28). Cada columna trae sus `elegibles`: quienes ya
+vivieron ese día; una cohorte reciente todavía no puede tener D30.
+
+```sql
+with internos(user_id) as (select null::uuid where false),
+personas as ( /* igual que en la base */ ),
+dias_activos as ( /* igual que en la base */ ),
+marcas as (
+  select p.user_id, p.dia_alta,
+    bool_or(a.dia = p.dia_alta + 1)                          as d1,
+    bool_or(a.dia = p.dia_alta + 7)                          as d7,
+    bool_or(a.dia = p.dia_alta + 30)                         as d30,
+    bool_or(a.dia between p.dia_alta + 1  and p.dia_alta + 7)  as s1,
+    bool_or(a.dia between p.dia_alta + 8  and p.dia_alta + 14) as s2,
+    bool_or(a.dia between p.dia_alta + 15 and p.dia_alta + 21) as s3,
+    bool_or(a.dia between p.dia_alta + 22 and p.dia_alta + 28) as s4
+  from personas p left join dias_activos a on a.user_id = p.user_id
+  group by p.user_id, p.dia_alta
+)
+select date_trunc('week', dia_alta)::date as cohorte,
+  count(*)                                                    as usuarios,
+  count(*) filter (where d1)  as d1,  count(*) filter (where dia_alta + 1  <= current_date) as d1_elegibles,
+  count(*) filter (where d7)  as d7,  count(*) filter (where dia_alta + 7  <= current_date) as d7_elegibles,
+  count(*) filter (where d30) as d30, count(*) filter (where dia_alta + 30 <= current_date) as d30_elegibles,
+  count(*) filter (where s1)  as s1,  count(*) filter (where dia_alta + 7  <= current_date) as s1_elegibles,
+  count(*) filter (where s2)  as s2,  count(*) filter (where dia_alta + 14 <= current_date) as s2_elegibles,
+  count(*) filter (where s3)  as s3,  count(*) filter (where dia_alta + 21 <= current_date) as s3_elegibles,
+  count(*) filter (where s4)  as s4,  count(*) filter (where dia_alta + 28 <= current_date) as s4_elegibles
+from marcas
+group by 1
+order by 1 desc;
+```
+
+## 2 · Activación, con parámetros, cruzada con S4
+
+Una persona está **activada** si en las primeras `h` horas desde el alta registró al menos `n`
+movimientos no automáticos y, si `con_presupuesto`, al menos una línea de `budget_items` con
+`source_kind = 'manual'`. Punto de partida: 3 movimientos y presupuesto en 48 h. Se cambian los tres
+valores de `params` y se compara qué definición separa mejor a quienes siguen en S4.
+
+```sql
+with params as (select 3 as n, 48 as h, true as con_presupuesto),
+internos(user_id) as (select null::uuid where false),
+personas as ( /* igual que en la base */ ),
+dias_activos as ( /* igual que en la base */ ),
+activacion as (
+  select p.user_id, p.dia_alta,
+    (select count(*) from public.transactions t
+      where t.user_id = p.user_id
+        and coalesce(t.origin, 'manual') <> 'recurring'
+        and t.created_at <= p.created_at + make_interval(hours => (select h from params))
+    ) >= (select n from params)
+    and (not (select con_presupuesto from params) or exists (
+      select 1 from public.budget_items b
+      where b.user_id = p.user_id and b.source_kind = 'manual'
+        and b.created_at <= p.created_at + make_interval(hours => (select h from params))
+    )) as activada
+  from personas p
+  where p.dia_alta + 28 <= current_date            -- solo quienes ya pueden tener S4
+),
+s4 as (
+  select a.user_id, a.activada,
+    exists (select 1 from dias_activos d
+            where d.user_id = a.user_id
+              and d.dia between a.dia_alta + 22 and a.dia_alta + 28) as en_s4
+  from activacion a
+)
+select activada,
+  count(*)                                  as usuarios,
+  count(*) filter (where en_s4)             as en_s4,
+  round(100.0 * count(*) filter (where en_s4) / nullif(count(*), 0), 1) as pct_s4
+from s4
+group by activada
+order by activada desc;
+```
+
+## 3 · Registro: días con registro por semana, y de dónde viene
+
+Días distintos con al menos un movimiento no automático, por persona y semana:
+
+```sql
+with internos(user_id) as (select null::uuid where false),
+personas as ( /* igual que en la base */ ),
+dias as (
+  select t.user_id, (t.created_at at time zone p.tz)::date as dia
+  from public.transactions t join personas p on p.user_id = t.user_id
+  where coalesce(t.origin, 'manual') <> 'recurring'
+  group by 1, 2
+)
+select date_trunc('week', dia)::date as semana,
+  count(distinct user_id)                                      as usuarios,
+  count(*)                                                     as dias_con_registro,
+  round(count(*)::numeric / nullif(count(distinct user_id), 0), 2) as dias_por_usuario
+from dias
+group by 1
+order by 1 desc;
+```
+
+Reparto por `origin` (`manual`, `scanned`, `imported`, `recurring`, `ai_assisted`) y `source`
+(`manual`, `chat`, `receipt`, `recurring`):
+
+```sql
+with internos(user_id) as (select null::uuid where false),
+personas as ( /* igual que en la base */ )
+select date_trunc('week', (t.created_at at time zone p.tz)::date)::date as semana,
+  t.origin, t.source,
+  count(*)                  as movimientos,
+  count(distinct t.user_id) as usuarios
+from public.transactions t join personas p on p.user_id = t.user_id
+group by 1, 2, 3
+order by 1 desc, movimientos desc;
+```
+
+## 4 · Avisos: mostrados y qué se hizo con ellos
+
+Por tipo de aviso y semana. `sin_respuesta` = mostrados menos respondidos (lo ignoró o se fue sin
+tocarlo). Las filas ya son únicas por persona, aviso y día, así que contar filas es contar
+"persona-día".
+
+```sql
+with internos(user_id) as (select null::uuid where false),
+ev as (
+  select e.* from public.product_events e
+  where e.user_id not in (select user_id from internos)
+    and e.name in ('aviso_mostrado', 'aviso_respondido')
+),
+inapp as (
+  select date_trunc('week', local_day)::date as semana, props->>'aviso' as aviso,
+    count(*) filter (where name = 'aviso_mostrado')                                    as mostrados,
+    count(distinct user_id) filter (where name = 'aviso_mostrado')                     as usuarios,
+    count(*) filter (where name = 'aviso_respondido' and props->>'respuesta' = 'cta')       as cta,
+    count(*) filter (where name = 'aviso_respondido' and props->>'respuesta' = 'descartar') as descartar,
+    count(*) filter (where name = 'aviso_respondido' and props->>'respuesta' = 'cerrar')    as cerrar
+  from ev group by 1, 2
+),
+correos as (
+  select date_trunc('week', sent_on)::date as semana, kind as aviso,
+    count(*) as correos, count(distinct user_id) as usuarios_correo
+  from public.notification_log
+  where channel = 'email' and user_id not in (select user_id from internos)
+  group by 1, 2
+)
+select coalesce(i.semana, c.semana) as semana, coalesce(i.aviso, c.aviso) as aviso,
+  i.mostrados, i.usuarios, i.cta, i.descartar, i.cerrar,
+  i.mostrados - (i.cta + i.descartar + i.cerrar) as sin_respuesta,
+  c.correos, c.usuarios_correo
+from inapp i full join correos c on c.semana = i.semana and c.aviso = i.aviso
+order by 1 desc, 2;
+```
+
+Notas de lectura:
+
+- `aviso_mostrado` lo registra el servidor cuando entrega el estado del ritmo con un aviso elegible y
+  los avisos in-app encendidos, con la misma prioridad que usa la pantalla para elegir cuál pintar.
+- Un aviso mostrado a las 23:59 y respondido a las 00:01 cae en días distintos; en un conteo semanal
+  casi nunca importa.
+- `notification_log` con `channel = 'inApp'` **no** son avisos mostrados: son los silencios del día
+  (lo que escribe responder al aviso). Para in-app se lee `product_events`.
