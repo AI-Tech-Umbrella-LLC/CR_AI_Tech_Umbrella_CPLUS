@@ -96,6 +96,13 @@ export default function PrivacidadPage() {
         saldos y nombres.
       </p>
 
+      <h3>2.7 Uso de la app</h3>
+      <p>
+        Qué días abrís la app y cómo respondés a los avisos (por ejemplo, «Hoy no gasté»). No
+        incluye montos, descripciones ni nada de lo que escribís; no sale de nuestra base de datos y
+        no se usa para publicidad.
+      </p>
+
       <h2>3. Para qué usamos cada dato</h2>
       <div className="lg-tabla-wrap">
         <table className="lg-tabla">
@@ -128,6 +135,10 @@ export default function PrivacidadPage() {
             </tr>
             <tr>
               <td>Seguridad, prevención de abuso y límites de uso</td>
+              <td>Interés legítimo</td>
+            </tr>
+            <tr>
+              <td>Entender cómo se usa la app para mejorarla y no molestarte de más</td>
               <td>Interés legítimo</td>
             </tr>
             <tr>
@@ -297,6 +308,10 @@ export default function PrivacidadPage() {
             <tr>
               <td>Registros de auditoría</td>
               <td>Se eliminan al borrar la cuenta</td>
+            </tr>
+            <tr>
+              <td>Uso de la app</td>
+              <td>Se elimina al borrar la cuenta</td>
             </tr>
             <tr>
               <td>Eventos de seguridad</td>
