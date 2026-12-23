@@ -4,6 +4,7 @@ import type { PaidPlan, Periodo } from "@/lib/plan";
 import { EmpezarForm } from "./empezar-form";
 import { CabeceraEmpezar, PasosEmpezar } from "./empezar-marco";
 import { ReanudarPago, UsarOtraCuenta } from "./empezar-reanudar";
+import type { CodigoEnPantalla } from "@/lib/referrals/codigo-en-pantalla";
 
 /**
  * /empezar — paso 1 de 3 del flujo de adquisición: cuenta → pago seguro → listo.
@@ -28,6 +29,7 @@ export function Empezar({
   errorPago,
   errorPrecio,
   reanudar,
+  codigo = null,
 }: {
   plan: PaidPlan;
   periodo: Periodo;
@@ -36,6 +38,8 @@ export function Empezar({
   /** El período elegido no tiene precio en Stripe: qué decirle a la persona. */
   errorPrecio: string | null;
   reanudar: { email: string; yaUsoPrueba: boolean } | null;
+  /** El código de referido. Null con la bandera apagada: sin campo y sin precios con código. */
+  codigo?: CodigoEnPantalla | null;
 }) {
   return (
     <div className="lp emp">
@@ -80,6 +84,7 @@ export function Empezar({
               errorPago={errorPago}
               errorPrecio={errorPrecio}
               yaUsoPrueba={reanudar.yaUsoPrueba}
+              codigo={codigo}
             />
             <UsarOtraCuenta plan={plan} periodo={periodo} />
           </>
@@ -98,6 +103,7 @@ export function Empezar({
               fechaCobro={fechaCobro}
               errorPago={errorPago}
               errorPrecio={errorPrecio}
+              codigo={codigo}
             />
           </>
         )}

@@ -1,6 +1,8 @@
 import { reanudarPagoAction, signOutAction } from "@/lib/auth/actions";
 import type { PaidPlan, Periodo } from "@/lib/plan";
 import { PeriodoYPlanes } from "./empezar-planes";
+import { CampoCodigo } from "./empezar-codigo";
+import type { CodigoEnPantalla } from "@/lib/referrals/codigo-en-pantalla";
 
 /**
  * Modo «reanudar» de /empezar: la cuenta existe, falta pagar.
@@ -18,6 +20,7 @@ export function ReanudarPago({
   errorPago,
   errorPrecio,
   yaUsoPrueba,
+  codigo = null,
 }: {
   plan: PaidPlan;
   periodo: Periodo;
@@ -25,7 +28,9 @@ export function ReanudarPago({
   errorPago: boolean;
   errorPrecio: string | null;
   yaUsoPrueba: boolean;
+  codigo?: CodigoEnPantalla | null;
 }) {
+  const conCodigo = codigo?.conCodigo ?? false;
   return (
     <form action={reanudarPagoAction} className="emp-form">
       <div className="emp-cols">
@@ -54,7 +59,8 @@ export function ReanudarPago({
 
         <aside className="emp-lado">
           <p className="lp-rotulo">Tu plan</p>
-          <PeriodoYPlanes plan={plan} periodo={periodo} />
+          <PeriodoYPlanes plan={plan} periodo={periodo} conCodigo={conCodigo} />
+          {codigo ? <CampoCodigo aplicado={conCodigo} codigo={codigo.codigo} /> : null}
         </aside>
       </div>
       {/* «Usar otra cuenta» va en SU PROPIO <form> hermano (UsarOtraCuenta):

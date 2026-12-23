@@ -721,3 +721,79 @@
     font-size: 13.5px;
   }
 }
+
+/* ── Código de referido (D6) ───────────────────────────────────────────────
+   Solo con los planes nuevos. Clases con prefijo `emp-` (nunca un nombre de utilidad de
+   Tailwind) y lo que no debe heredarse, declarado. */
+.lp .emp-codigo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+.lp .emp-codigo-rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: Sora, system-ui, sans-serif;
+  font-weight: 500;
+  font-style: normal;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.lp .emp-codigo-rotulo small {
+  font-weight: 400;
+  color: var(--mut);
+}
+.lp .emp-codigo-fila {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+}
+.lp .emp-codigo-fila input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.lp .emp-codigo-fila input:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 4px var(--green-soft);
+}
+.lp .emp-codigo-fila input[aria-invalid="true"] {
+  border-color: #d0463c;
+}
+.lp .emp-codigo-btn {
+  height: 44px;
+  padding: 0 16px;
+  font-size: 14.5px;
+}
+.lp .emp-codigo-ok {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--green-soft);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.lp .emp-con-codigo {
+  margin-top: 8px;
+  color: var(--mut);
+}
+.lp .emp-lista {
+  margin-right: 6px;
+  font-size: 0.75em;
+  font-weight: 400;
+  text-decoration: line-through;
+  color: var(--mut);
+}
