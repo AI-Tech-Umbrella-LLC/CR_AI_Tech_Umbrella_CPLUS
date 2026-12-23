@@ -19,6 +19,7 @@ import { esPlanEnVenta, TRIAL_DAYS, type PaidPlan, type Periodo } from "@/lib/pl
 import { tiersV2Enabled } from "@/lib/flags";
 import { attributeReferralFromCookie } from "@/lib/referrals/service";
 import { referidoVigente } from "@/lib/referrals/aplicar";
+import { origenDeSuscripcion } from "@/lib/billing/subscription-source";
 
 import { formatDayMonthLong } from "@/lib/format";
 /** Cliente de Stripe de este usuario; lo crea la primera vez y lo guarda. */
@@ -92,6 +93,13 @@ export async function crearCheckout(input: {
   if (!esPlanEnVenta(input.plan, tiersV2Enabled())) {
     logger.warn("crearCheckout: plan fuera de venta", { plan: input.plan });
     return { ok: false, message: "Ese plan no está a la venta." };
+  }
+
+  // Un checkout abre una suscripción NUEVA. Si la cuenta ya paga por la web, otra suscripción
+  // sería un segundo cobro: el cambio de plan va por `cambiarPlanStripe`, nunca por acá.
+  if (await pagaPorLaWeb(input.userId)) {
+    logger.warn("crearCheckout: la cuenta ya tiene una suscripción web");
+    return { ok: false, message: MENSAJE_YA_SUSCRITO };
   }
 
   const origen = input.origen ?? "suscripcion";
@@ -181,10 +189,29 @@ export async function crearCheckout(input: {
  * nuevos (la bandera) y un plan que tenga precio con código; y la variante se conserva en
  * cualquier plan o período nuevo, porque sale de la cuenta, no de la suscripción anterior.
  */
-async function conCodigoDeReferido(userId: string, plan: PaidPlan): Promise<boolean> {
+export async function conCodigoDeReferido(userId: string, plan: PaidPlan): Promise<boolean> {
   if (!tiersV2Enabled() || !tienePrecioReferido(plan)) return false;
   await attributeReferralFromCookie();
   return referidoVigente(userId);
+}
+
+export const MENSAJE_YA_SUSCRITO =
+  "Ya tenés una suscripción activa. Cambiá de plan desde «Tu plan», sin pagar dos veces.";
+
+/** ¿La cuenta ya tiene una suscripción viva de Stripe? Lo dice nuestra fila, sin llamar a Stripe. */
+async function pagaPorLaWeb(userId: string): Promise<boolean> {
+  const { data } = await createServiceRoleClient()
+    .from("profiles")
+    .select("plan, stripe_subscription_id, store_subscription_active")
+    .eq("id", userId)
+    .maybeSingle();
+  return (
+    origenDeSuscripcion({
+      plan: data?.plan as string | undefined,
+      stripe_subscription_id: data?.stripe_subscription_id as string | null | undefined,
+      store_subscription_active: data?.store_subscription_active as boolean | undefined,
+    }) === "stripe"
+  );
 }
 
 /** Lo que ve la persona cuando el período que eligió no tiene precio en Stripe. */

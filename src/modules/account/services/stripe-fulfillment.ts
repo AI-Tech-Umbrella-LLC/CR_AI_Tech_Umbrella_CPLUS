@@ -56,6 +56,24 @@ async function usuarioDe(sub: Stripe.Subscription): Promise<string | null> {
   return (data?.id as string | undefined) ?? null;
 }
 
+/**
+ * ¿La bajada a `plan` ya estaba programada y le llegó la hora? Llegó si la fecha pasó o si el
+ * período que acaba de empezar arranca en (o después de) esa fecha. Exportada para probarla.
+ */
+export function bajadaVencida(
+  fila: { plan_pending?: unknown; plan_effective_at?: unknown } | null | undefined,
+  plan: Plan,
+  inicioPeriodo: number | null | undefined,
+  ahora: number = Date.now(),
+): boolean {
+  if (!fila || fila.plan_pending !== plan || typeof fila.plan_effective_at !== "string")
+    return false;
+  const cuando = Date.parse(fila.plan_effective_at);
+  if (!Number.isFinite(cuando)) return false;
+  // Un minuto de holgura: Stripe y nosotros redondeamos el corte a segundos distintos.
+  return cuando <= ahora || (inicioPeriodo != null && cuando <= inicioPeriodo * 1000 + 60_000);
+}
+
 export async function manejarSuscripcion(sub: Stripe.Subscription): Promise<void> {
   const userId = await usuarioDe(sub);
   if (!userId) {
@@ -84,7 +102,7 @@ export async function manejarSuscripcion(sub: Stripe.Subscription): Promise<void
 
   const { data: actual } = await db
     .from("profiles")
-    .select("plan, store_subscription_active")
+    .select("plan, plan_pending, plan_effective_at, store_subscription_active")
     .eq("id", userId)
     .maybeSingle();
   const anterior = ((actual?.plan as Plan | undefined) ?? "ninguno") as Plan;
@@ -124,6 +142,14 @@ export async function manejarSuscripcion(sub: Stripe.Subscription): Promise<void
 
   // Bajada de plan: se programa para el fin del período, no se aplica hoy.
   if (isDowngrade(anterior, plan) && finPeriodo) {
+    // Salvo en la renovación: si esta bajada ya estaba programada y su fecha llegó (o el período
+    // nuevo ya empezó), entra hoy. Sin esto, el evento de la renovación la reprogramaba para el
+    // FIN del período nuevo y la persona pagaba el precio bajo con el plan alto un mes más.
+    if (bajadaVencida(actual, plan, item?.current_period_start)) {
+      await aplicarPlan(userId, plan, { periodEnd: finPeriodo, trialEndsAt: finPrueba });
+      logger.info("webhook stripe: bajada aplicada al renovar", { plan });
+      return;
+    }
     await db
       .from("profiles")
       .update({ plan_pending: plan, plan_effective_at: finPeriodo })
