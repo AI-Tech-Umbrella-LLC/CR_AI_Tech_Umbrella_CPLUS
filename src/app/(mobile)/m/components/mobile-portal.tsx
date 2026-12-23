@@ -3,6 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { webV2Enabled } from "@/lib/flags";
+
 /**
  * Portal a document.body para overlays (menú, hojas, diálogos) del shell móvil.
  *
@@ -18,6 +20,10 @@ import { createPortal } from "react-dom";
  * NO copia el tema: `data-theme` vive en <html> y el shell lo hereda por CSS. Antes se
  * leía del shell raíz UNA vez al montar, así que al cambiar de tema el portal se quedaba
  * con el anterior — un menú abierto en claro sobre una app ya en oscuro.
+ *
+ * Lleva también `data-web-v2`, igual que el shell de `layout.tsx`: las reglas de escritorio
+ * (`escritorio-v2.css`) cuelgan de `.m-shell[data-web-v2]`, y sin el atributo no le llegarían a
+ * lo que va por portal (la hoja de form-kit, que en escritorio es un diálogo centrado).
  */
 export function MobilePortal({ children }: { children: ReactNode }) {
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -29,7 +35,12 @@ export function MobilePortal({ children }: { children: ReactNode }) {
   if (!host) return null; // SSR / primer render: nada hasta montar en cliente
 
   return createPortal(
-    <div className="m-shell" data-mobile style={{ display: "contents" }}>
+    <div
+      className="m-shell"
+      data-mobile
+      data-web-v2={webV2Enabled() ? "" : undefined}
+      style={{ display: "contents" }}
+    >
       {children}
     </div>,
     host,
