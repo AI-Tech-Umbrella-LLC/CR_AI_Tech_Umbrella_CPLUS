@@ -15,6 +15,7 @@ const db = vi.hoisted(() => ({
   propio: "ninguno" as string,
   efectivo: "ninguno" as string,
   stripe: null as string | null,
+  referral: null as { code: string; count: number } | null,
 }));
 
 const nada = vi.hoisted(() => () => null);
@@ -51,6 +52,8 @@ vi.mock("@/lib/supabase/server", () => ({
       };
       return q;
     },
+    // `my_referrals()` caída (o sin aplicar): el panel de referidos no puede tumbar la página.
+    rpc: async () => ({ data: null, error: { message: "my_referrals no responde" } }),
   }),
 }));
 vi.mock("@/lib/notifications/preferences", () => ({
@@ -86,7 +89,11 @@ vi.mock("@/modules/account/services/ingest-notices-service", () => ({
 vi.mock("@/components/referrals/referral-card", () => ({ ReferralCard: nada }));
 vi.mock("@/components/memory/memory-panel", () => ({ MemoryPanel: nada }));
 vi.mock("@/modules/assistant", () => ({ listMyMemoryAction: async () => [] }));
-vi.mock("@/lib/referrals/service", () => ({ getMyReferral: async () => null }));
+// El servicio REAL salvo la tarjeta: así `getMyReferralsList` corre contra la RPC falsa que falla.
+vi.mock("@/lib/referrals/service", async (importActual) => ({
+  ...(await importActual<typeof import("@/lib/referrals/service")>()),
+  getMyReferral: async () => db.referral,
+}));
 vi.mock("@/components/auth/sign-out-button", () => ({ SignOutButton: nada }));
 vi.mock("@/modules/personal-profile", () => ({
   HouseholdMembers: nada,
@@ -112,6 +119,7 @@ beforeEach(() => {
   db.propio = "ninguno";
   db.efectivo = "ninguno";
   db.stripe = null;
+  db.referral = null;
 });
 
 describe("/configuracion · sección del plan", () => {
@@ -158,5 +166,23 @@ describe("/m/perfil · plan", () => {
     expect(html).toContain("Plan Max+");
     expect(html).not.toContain("data-helptip");
     expect(html).toContain('data-origen="stripe"');
+  });
+});
+
+describe("panel «Mis referidos» con la RPC caída", () => {
+  it("/configuracion queda en pie, con la tarjeta y sin el panel", async () => {
+    db.referral = { code: "ABCD2345", count: 2 };
+    const html = renderToStaticMarkup(await ConfiguracionPage());
+    expect(html).toContain("Invitá a alguien");
+    expect(html).not.toContain("data-mis-referidos");
+  });
+
+  it("/m/perfil queda en pie, con el ancla de la tarjeta y sin el panel", async () => {
+    db.referral = { code: "ABCD2345", count: 2 };
+    const html = renderToStaticMarkup(
+      await MobilePerfil({ searchParams: Promise.resolve({ administrar: "1" }) }),
+    );
+    expect(html).toContain('id="invitar"');
+    expect(html).not.toContain("data-mis-referidos");
   });
 });

@@ -25,8 +25,9 @@ import {
 import { MSectionHeader, MContentCard, MDataRow, MProgress } from "../../components/content-kit";
 import { ConfiguracionManager } from "./configuracion-manager";
 import { BuildIdentity } from "./build-identity";
+import { MisReferidos } from "@/components/referrals/mis-referidos";
 import { ReferralCard } from "@/components/referrals/referral-card";
-import { getMyReferral } from "@/lib/referrals/service";
+import { getMyReferral, getMyReferralsList } from "@/lib/referrals/service";
 import { MemoryPanel } from "@/components/memory/memory-panel";
 import { listMyMemoryAction, type MemoryItem } from "@/modules/assistant";
 import { formatDecimal } from "@/lib/format";
@@ -76,6 +77,7 @@ export default async function MobilePerfil({
   const renovacion = detalle ? lineaDeRenovacion(detalle) : null;
   // Referidos (paridad con Ajustes web, mismo componente con la piel móvil).
   const referral = isSupabaseConfigured() ? await getMyReferral() : null;
+  const referidos = referral ? await getMyReferralsList() : [];
   // Memoria del asesor (paridad con Ajustes web, mismo componente con la piel móvil).
   let memoria: MemoryItem[] = [];
   if (isSupabaseConfigured()) {
@@ -266,9 +268,13 @@ export default async function MobilePerfil({
             share nativo y la descarga del QR para compartirlo. */}
         {referral ? (
           <>
-            <MSectionHeader title="Invita a alguien" />
+            {/* `#invitar`: el ancla de la fila «Invitar y referidos» de Cuenta v2. */}
+            <div id="invitar">
+              <MSectionHeader title="Invita a alguien" />
+            </div>
             <MContentCard style={{ marginBottom: 14 }}>
               <ReferralCard code={referral.code} count={referral.count} skin="mobile" />
+              <MisReferidos items={referidos} skin="mobile" />
             </MContentCard>
           </>
         ) : null}

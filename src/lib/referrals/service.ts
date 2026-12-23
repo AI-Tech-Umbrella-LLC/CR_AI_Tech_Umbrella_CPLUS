@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 
 import { getUser } from "@/lib/auth/session";
 import { logger } from "@/lib/logger";
+import { PLAN_LABEL, type Plan } from "@/lib/plan";
+import { resolveUserTz, ymdInTz } from "@/lib/time/user-time";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { isValidReferralCode, normalizeReferralCode } from "@/lib/referrals/code";
@@ -111,11 +113,14 @@ export async function getMyReferral(): Promise<MyReferral | null> {
     const [{ data: profile }, { count }] = await Promise.all([
       supabase.from("profiles").select("referral_code").eq("id", user.id).maybeSingle(),
       // RLS ya acota a los propios (`referrals_select_own`); el filtro explícito
-      // deja la intención escrita y no cuesta nada.
+      // deja la intención escrita y no cuesta nada. Los anulados no cuentan: es
+      // la misma regla que `my_referrals()`, así el contador y la lista de «Mis
+      // referidos» dicen el mismo número.
       supabase
         .from("referrals")
         .select("id", { count: "exact", head: true })
-        .eq("referrer_user_id", user.id),
+        .eq("referrer_user_id", user.id)
+        .neq("status", "anulado"),
     ]);
     const code = profile?.referral_code;
     if (!code) return null;
@@ -125,5 +130,59 @@ export async function getMyReferral(): Promise<MyReferral | null> {
       message: err instanceof Error ? err.message : "?",
     });
     return null;
+  }
+}
+
+/**
+ * Una persona que trajo el usuario, tal como la puede ver quien la invitó. Sin id y sin correo
+ * completo: la RPC `my_referrals()` ya los deja afuera en SQL.
+ */
+export type ReferidoFila = {
+  /** Primer nombre, o null si la cuenta no tiene nombre. */
+  firstName: string | null;
+  /** «d••••@dominio», o null si el correo no se puede enmascarar. */
+  emailMasked: string | null;
+  /** Día en que entró, "YYYY-MM-DD" en la zona del usuario que mira. */
+  referredOn: string;
+  plan: Plan;
+  /** Plan pago y referido vigente (lo decide la RPC). */
+  active: boolean;
+};
+
+const esPlan = (v: unknown): v is Plan => typeof v === "string" && v in PLAN_LABEL;
+
+/**
+ * La lista de referidos del usuario actual, con SU sesión (la RPC es SECURITY DEFINER y filtra
+ * por `auth.uid()`): nunca service-role, que no tiene `auth.uid()` y no devolvería nada, o
+ * peor, devolvería lo de otro si alguien cambiara la función.
+ *
+ * Best-effort como la tarjeta: si la RPC falla (o la migración todavía no está), lista vacía y
+ * el panel no se pinta.
+ */
+export async function getMyReferralsList(): Promise<ReferidoFila[]> {
+  const user = await getUser();
+  if (!user) return [];
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.rpc("my_referrals");
+    if (error) throw error;
+    if (!data?.length) return [];
+    const tz = await resolveUserTz();
+    return data.map((r) => {
+      const { year, month, day } = ymdInTz(tz, new Date(r.referred_at));
+      return {
+        firstName: r.first_name,
+        emailMasked: r.email_masked,
+        referredOn: `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+        // Un plan que la app no conoce se muestra como «Sin plan»: nunca el texto crudo.
+        plan: esPlan(r.plan) ? r.plan : "ninguno",
+        active: r.active === true,
+      };
+    });
+  } catch (err) {
+    logger.warn("lectura de la lista de referidos fallida", {
+      message: err instanceof Error ? err.message : "?",
+    });
+    return [];
   }
 }

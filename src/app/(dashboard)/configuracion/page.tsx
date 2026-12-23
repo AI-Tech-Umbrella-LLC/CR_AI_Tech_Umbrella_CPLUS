@@ -9,10 +9,11 @@ import { getDetalleSuscripcion } from "@/modules/account/services/subscription-d
 import { lineaDeRenovacion } from "@/lib/billing/subscription-detail-rules";
 import { DeleteAccountButton } from "@/modules/account/components/delete-account-button";
 import { ExportDataButton } from "@/modules/account/components/export-data-button";
+import { MisReferidos } from "@/components/referrals/mis-referidos";
 import { ReferralCard } from "@/components/referrals/referral-card";
 import { MemoryPanel } from "@/components/memory/memory-panel";
 import { listMyMemoryAction, type MemoryItem } from "@/modules/assistant";
-import { getMyReferral } from "@/lib/referrals/service";
+import { getMyReferral, getMyReferralsList } from "@/lib/referrals/service";
 import { getUserTimezone } from "@/lib/time/user-time";
 import { CurrencySelector } from "@/modules/account/components/currency-selector";
 import { TimezoneSelector } from "@/modules/account/components/timezone-selector";
@@ -117,6 +118,8 @@ export default async function Page() {
   // Referidos: best-effort. Si la lectura falla, la sección no se pinta y el
   // resto de Ajustes sigue funcionando.
   const referral = isSupabaseConfigured() ? await getMyReferral() : null;
+  // La lista de quienes invitó: también best-effort (vacía si falla) y solo con la tarjeta.
+  const referidos = referral ? await getMyReferralsList() : [];
 
   // Lo que el asesor recuerda de la vida del usuario. Best-effort: si la lectura falla la sección
   // no se pinta y el resto de Ajustes sigue funcionando.
@@ -161,6 +164,7 @@ export default async function Page() {
           desc="Tu código y tu QR. El QR solo lleva el código: nada de tus datos viaja en él."
         >
           <ReferralCard code={referral.code} count={referral.count} />
+          <MisReferidos items={referidos} />
         </SetRow>
       ) : null}
 

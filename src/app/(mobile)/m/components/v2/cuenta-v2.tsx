@@ -78,6 +78,19 @@ export function CuentaV2({
         <SeguridadDeCuentaV2 avisos={datos.avisos} />
       </div>
 
+      {/* La tarjeta de invitación y la lista de referidos viven en la pantalla de siempre: esta
+          fila las deja a un toque en vez de dos (Cuenta → Más opciones). */}
+      <div className="mk-card" style={{ padding: "0 16px" }}>
+        <Link className="mk-row" href="/m/perfil?administrar=1#invitar">
+          <div className="mk-t">
+            <b>Invitar y referidos</b>
+          </div>
+          <svg className="mk-ic mk-s mk-tm" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </Link>
+      </div>
+
       <div className="mk-card" style={{ padding: "0 16px" }}>
         <DatosDeCuentaV2 />
       </div>
