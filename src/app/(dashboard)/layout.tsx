@@ -11,6 +11,7 @@ import { TimezoneSync } from "@/components/tz/timezone-sync";
 import { RhythmNudge } from "@/components/layout/rhythm-nudge";
 import { AceptarTerminosBanner } from "@/components/legal/aceptar-terminos-banner";
 import { motivoAceptacion } from "@/lib/legal/aceptacion";
+import { programarDiaActivo } from "@/lib/product-events";
 
 /**
  * Layout del área autenticada. Obtiene el usuario (si Supabase está configurado)
@@ -87,6 +88,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
   } catch {
     // sin perfil aún: el control cae al mes de la URL o no se muestra
   }
+
+  // Métrica de hábito: este día cuenta como activo. La sesión y el muro de plan los garantiza el
+  // middleware antes de llegar acá; sin usuario no se registra nada. Después de responder.
+  if (user) await programarDiaActivo(user.id, "web");
 
   return (
     <AppShell
