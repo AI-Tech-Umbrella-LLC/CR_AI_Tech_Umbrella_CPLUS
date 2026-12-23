@@ -6,6 +6,11 @@ const h = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+const plan = vi.hoisted(() => ({ crecimiento: true }));
+vi.mock("@/lib/auth/crecimiento", () => ({
+  tieneCrecimiento: async () => plan.crecimiento,
+  exigirCrecimiento: async () => {},
+}));
 vi.mock("@/lib/auth/session", () => ({ isSupabaseConfigured: () => true }));
 vi.mock("@/modules/wealth", () => ({ createInvestmentAlert: (input: unknown) => h.createInvestmentAlert(input) }));
 // Otras deps que importa actions.ts (no se usan en este flujo): mocks livianos.
@@ -15,6 +20,7 @@ vi.mock("@/modules/assistant/services/transaction-service", () => ({ createTrans
 import { confirmPriceAlertAction } from "@/modules/assistant/api/actions";
 
 beforeEach(() => {
+  plan.crecimiento = true;
   h.createInvestmentAlert.mockClear();
   h.createInvestmentAlert.mockResolvedValue({ ok: true, id: "a1" });
 });
@@ -41,5 +47,13 @@ describe("confirmPriceAlertAction", () => {
     const res = await confirmPriceAlertAction({ symbol: "JUP", targetPrice: 1, assetType: "cripto", currency: "USD" });
     expect(res.ok).toBe(false);
     expect(res.message).toMatch(/precio distinto/i);
+  });
+
+  it("sin Crecimiento (Essential) → no crea, aunque la tarjeta venga de antes", async () => {
+    plan.crecimiento = false;
+    const res = await confirmPriceAlertAction({ symbol: "JUP", targetPrice: 1, assetType: "cripto", currency: "USD" });
+    expect(res.ok).toBe(false);
+    expect(res.message).toContain("plan Pro");
+    expect(h.createInvestmentAlert).not.toHaveBeenCalled();
   });
 });

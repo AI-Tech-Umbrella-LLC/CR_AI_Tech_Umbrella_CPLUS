@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
+import { PanelBloqueado } from "@/components/shared/panel-bloqueado";
 import {
   ControlWizard,
   CrecimientoWizard,
@@ -24,7 +26,7 @@ export default async function ConfigurarPage({ params }: { params: Promise<{ wiz
   const { wizard } = await params;
   if (!isSetupWizardId(wizard)) notFound();
 
-  const snapshot = await getSetupSnapshot();
+  const [snapshot, conCrecimiento] = await Promise.all([getSetupSnapshot(), tieneCrecimiento()]);
   const exitHref = "/dashboard";
 
   switch (wizard) {
@@ -33,8 +35,10 @@ export default async function ConfigurarPage({ params }: { params: Promise<{ wiz
     case "control":
       return <ControlWizard snapshot={snapshot} exitHref={exitHref} />;
     case "defensa":
-      return <DefensaWizard snapshot={snapshot} exitHref={exitHref} />;
+      return <DefensaWizard snapshot={snapshot} exitHref={exitHref} conSeguros={conCrecimiento} />;
     case "crecimiento":
+      // Abrir la dirección a mano sin Crecimiento muestra el bloqueo, no el formulario.
+      if (!conCrecimiento) return <PanelBloqueado panel="inversiones" />;
       return <CrecimientoWizard snapshot={snapshot} exitHref={exitHref} />;
   }
 }

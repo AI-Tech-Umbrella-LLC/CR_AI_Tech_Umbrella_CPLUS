@@ -140,10 +140,10 @@ export function controlSteps(s: SetupSnapshot): SetupStepStatus[] {
 }
 
 /** Pasos del asistente de DEFENSA (emergencia -> paz -> pólizas). */
-export function defensaSteps(s: SetupSnapshot): SetupStepStatus[] {
+export function defensaSteps(s: SetupSnapshot, conSeguros = true): SetupStepStatus[] {
   const em = s.emergency;
   const pz = s.peace;
-  return [
+  const pasos = [
     step(
       "emergencia",
       "Fondo de emergencia",
@@ -172,6 +172,8 @@ export function defensaSteps(s: SetupSnapshot): SetupStepStatus[] {
       true,
     ),
   ];
+  // Sin Crecimiento los seguros no son de su plan: el paso no se cuenta ni se ofrece.
+  return conSeguros ? pasos : pasos.filter((x) => x.id !== "polizas");
 }
 
 /** Pasos del asistente de CRECIMIENTO (inversiones -> DCA -> número de Libertad). */
@@ -214,7 +216,12 @@ export function crecimientoSteps(s: SetupSnapshot): SetupStepStatus[] {
 
 const META: Record<
   SetupWizardId,
-  { title: string; purpose: string; icon: string; steps: (s: SetupSnapshot) => SetupStepStatus[] }
+  {
+    title: string;
+    purpose: string;
+    icon: string;
+    steps: (s: SetupSnapshot, conCrecimiento: boolean) => SetupStepStatus[];
+  }
 > = {
   presupuesto: {
     title: "Presupuesto",
@@ -232,7 +239,7 @@ const META: Record<
     title: "Defensa",
     purpose: "Fondo de emergencia, fondo de paz y seguros.",
     icon: "defense",
-    steps: defensaSteps,
+    steps: (s, conCrecimiento) => defensaSteps(s, conCrecimiento),
   },
   crecimiento: {
     title: "Crecimiento",
@@ -261,14 +268,20 @@ function statusOf(steps: SetupStepStatus[]): SetupStatus {
 }
 
 /** Progreso de UN asistente, derivado del estado real. */
-export function deriveWizardProgress(id: SetupWizardId, s: SetupSnapshot): SetupWizardProgress {
+export function deriveWizardProgress(
+  id: SetupWizardId,
+  s: SetupSnapshot,
+  conCrecimiento = true,
+): SetupWizardProgress {
   const meta = META[id];
-  const steps = meta.steps(s);
+  const steps = meta.steps(s, conCrecimiento);
+  const purpose =
+    id === "defensa" && !conCrecimiento ? "Fondo de emergencia y fondo de paz." : meta.purpose;
   const firstOpen = steps.findIndex((x) => !x.done);
   return {
     id,
     title: meta.title,
-    purpose: meta.purpose,
+    purpose,
     href: `/configurar/${id}`,
     mobileHref: `/m/configurar/${id}`,
     icon: meta.icon,
@@ -280,9 +293,18 @@ export function deriveWizardProgress(id: SetupWizardId, s: SetupSnapshot): Setup
   };
 }
 
-/** Progreso de los cuatro, en orden de recorrido. */
-export function deriveSetupProgress(s: SetupSnapshot): SetupWizardProgress[] {
-  return SETUP_WIZARD_IDS.map((id) => deriveWizardProgress(id, s));
+/**
+ * Progreso de los asistentes, en orden de recorrido. Sin Crecimiento (Essential y Essential+), el
+ * de Crecimiento no aparece ni cuenta y Defensa no pide seguros: la configuración llega al 100 %
+ * con lo que el plan incluye.
+ */
+export function deriveSetupProgress(
+  s: SetupSnapshot,
+  conCrecimiento = true,
+): SetupWizardProgress[] {
+  return SETUP_WIZARD_IDS.filter((id) => conCrecimiento || id !== "crecimiento").map((id) =>
+    deriveWizardProgress(id, s, conCrecimiento),
+  );
 }
 
 /**

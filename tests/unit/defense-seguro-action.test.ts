@@ -13,6 +13,13 @@ const h = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+const plan = vi.hoisted(() => ({ crecimiento: true }));
+vi.mock("@/lib/auth/crecimiento", () => ({
+  tieneCrecimiento: async () => plan.crecimiento,
+  exigirCrecimiento: async () => {
+    if (!plan.crecimiento) throw Object.assign(new Error("FORBIDDEN"), { code: "FORBIDDEN" });
+  },
+}));
 vi.mock("@/lib/auth/session", () => ({ isSupabaseConfigured: () => true }));
 vi.mock("@/lib/logger", () => ({ logger: { error: () => {} } }));
 vi.mock("@/modules/control/services/control-service", () => ({
@@ -33,6 +40,7 @@ vi.mock("@/modules/control/services/goal-detail-service", () => ({ getGoalDetail
 import { addDefenseSeguroAction } from "@/modules/control/api/actions";
 
 beforeEach(() => {
+  plan.crecimiento = true;
   h.createPolicy.mockClear();
   h.deletePolicy.mockClear();
   h.createGoal.mockClear();
@@ -90,5 +98,21 @@ describe("addDefenseSeguroAction", () => {
     });
     expect(res.ok).toBe(false);
     expect(h.deletePolicy).toHaveBeenCalledWith("pol-1");
+  });
+
+  it("sin Crecimiento (Essential) → rechaza antes de crear nada", async () => {
+    plan.crecimiento = false;
+    await expect(
+      addDefenseSeguroAction({
+        policyType: "gastos_mayores",
+        currency: "USD",
+        name: "Seguro gastos mayores",
+        targetAmount: 4200,
+        monthlyContribution: 350,
+        recurrence: "mensual",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(h.createPolicy).not.toHaveBeenCalled();
+    expect(h.createGoal).not.toHaveBeenCalled();
   });
 });

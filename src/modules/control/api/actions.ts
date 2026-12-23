@@ -1,5 +1,6 @@
 "use server";
 
+import { exigirCrecimiento } from "@/lib/auth/crecimiento";
 import { revalidarRuta } from "@/lib/revalidation/rutas-espejo";
 import { z } from "zod";
 import { notFutureDate, NOT_FUTURE_MSG } from "@/lib/validation";
@@ -154,6 +155,9 @@ const defenseSeguroSchema = z.object({
  * Atómico: si falla la creación de la meta tras crear la póliza, se borra la póliza.
  */
 export async function addDefenseSeguroAction(raw: unknown): Promise<ActionResult> {
+  // Un seguro crea una póliza: eso es Defensa Patrimonial (Crecimiento). Fuera del try, como en
+  // las acciones de wealth: el rechazo no debe confundirse con un error al guardar.
+  await exigirCrecimiento();
   const parsed = defenseSeguroSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };

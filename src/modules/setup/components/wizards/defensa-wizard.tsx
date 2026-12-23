@@ -46,14 +46,17 @@ export function DefensaWizard({
   snapshot,
   skin = "web",
   exitHref,
+  conSeguros = true,
 }: {
   snapshot: SetupSnapshot;
   skin?: SetupSkin;
   exitHref: string;
+  /** Sin Crecimiento no hay paso de seguros: crearía pólizas, que son de Defensa Patrimonial. */
+  conSeguros?: boolean;
 }) {
   const status = defensaSteps(snapshot);
 
-  const steps: SetupStepDef[] = [
+  const todos: SetupStepDef[] = [
     {
       id: "emergencia",
       label: "Emergencia",
@@ -97,6 +100,7 @@ export function DefensaWizard({
       render: () => <PolizasStep snapshot={snapshot} />,
     },
   ];
+  const steps = conSeguros ? todos : todos.filter((x) => x.id !== "polizas");
 
   const startIndex = steps.findIndex((s) => !s.done);
 

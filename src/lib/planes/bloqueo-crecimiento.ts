@@ -53,3 +53,20 @@ export const BLOQUEO_CRECIMIENTO: Record<PanelCrecimiento, BloqueoCrecimiento> =
     ],
   },
 };
+
+/**
+ * Lo que se ve en las puertas a Crecimiento que quedan FUERA del panel (D5): el formulario de
+ * Ahorro cuando se elige un seguro, el «+» de `/m`, la configuración inicial. Una línea, sin
+ * nombrar dónde se paga (Apple 3.1.1); el enlace lleva al panel bloqueado, que ya sabe qué
+ * botón mostrar según quién paga.
+ */
+export const AVISO_PUERTA_CRECIMIENTO = {
+  seguro:
+    "Los seguros se registran en Defensa Patrimonial, que viene con el plan Pro. Los fondos de emergencia y de paz sí están en tu plan.",
+  inversion: "Los aportes a inversiones vienen con el plan Pro, junto con tu portafolio.",
+  prima: "El pago de primas de seguros viene con el plan Pro, junto con Defensa Patrimonial.",
+  configuracion:
+    "Inversiones, seguros y estilo de vida vienen con el plan Pro. Tu configuración está completa sin ellos.",
+  enlace: "Ver qué incluye",
+  etiquetaPro: "plan Pro",
+} as const;

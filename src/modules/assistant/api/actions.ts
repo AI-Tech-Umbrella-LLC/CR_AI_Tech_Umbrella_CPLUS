@@ -5,6 +5,8 @@
  * creación tras la confirmación explícita del usuario (desde el wizard, la
  * tarjeta de acción de IA o el receipt scanner). El endpoint de chat nunca crea.
  */
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
+import { RESPUESTA_SIN_CRECIMIENTO } from "@/lib/ai/crecimiento-chat";
 import { revalidarRuta } from "@/lib/revalidation/rutas-espejo";
 import {
   transactionInputSchema,
@@ -208,6 +210,8 @@ export async function confirmPriceAlertAction(raw: unknown): Promise<ConfirmResu
   if (!isSupabaseConfigured()) {
     return { ok: false, message: "Conecta Supabase para crear la alerta." };
   }
+  // Las alertas de precio son de Crecimiento: sin él no se crean, ni siquiera desde una tarjeta vieja.
+  if (!(await tieneCrecimiento())) return { ok: false, message: RESPUESTA_SIN_CRECIMIENTO };
   try {
     const res = await createInvestmentAlert({ kind: "price", ...parsed.data });
     if (!res.ok) return { ok: false, message: res.message ?? "No se pudo crear la alerta." };
@@ -338,6 +342,9 @@ export async function confirmSetDcaAction(raw: unknown): Promise<ConfirmResult> 
     return { ok: false, message: parsed.error.issues[0]?.message ?? "Datos inválidos." };
   }
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
+  // `setHoldingDcaAction` ya exige Crecimiento, pero dentro del try su rechazo saldría como un error
+  // genérico: acá se dice en una línea por qué no.
+  if (!(await tieneCrecimiento())) return { ok: false, message: RESPUESTA_SIN_CRECIMIENTO };
   try {
     const { setHoldingDcaAction } = await import("@/modules/wealth");
     const res = await setHoldingDcaAction(parsed.data.holdingId, parsed.data.monthlyContribution);

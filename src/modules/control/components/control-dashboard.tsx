@@ -18,10 +18,13 @@ const SEMAFORO: Record<Semaforo, { label: string; color: string }> = {
 export function ControlDashboard({
   summary,
   tree,
+  sinCrecimiento = false,
 }: {
   summary: ControlSummary;
   /** Árbol de categorías para agrupar los objetivos por frasco (reusa groupByJar). */
   tree: CategoryNode[];
+  /** El plan no incluye Crecimiento: los seguros del alta se ven con candado. */
+  sinCrecimiento?: boolean;
 }) {
   const { diagnosis: d, goals, currency } = summary;
   const sem = SEMAFORO[d.semaforo];
@@ -234,6 +237,7 @@ export function ControlDashboard({
               currency={currency}
               label="Agregar objetivo"
               deepLinkKey="goal"
+              sinCrecimiento={sinCrecimiento}
             />
           </div>
           {goals.length === 0 ? (

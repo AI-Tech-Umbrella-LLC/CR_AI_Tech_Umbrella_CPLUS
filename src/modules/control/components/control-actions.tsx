@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { useCaptureCurrency } from "@/components/layout/currency-context";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
+import { CandadoPlan } from "@/components/layout/candado-plan";
+import { AVISO_PUERTA_CRECIMIENTO } from "@/lib/planes/bloqueo-crecimiento";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { focusFirstError } from "@/lib/forms";
@@ -87,6 +89,7 @@ export function AddControlButton({
   indexRates,
   fxRates,
   deepLinkKey,
+  sinCrecimiento = false,
 }: {
   kind: Kind;
   currency: string;
@@ -95,6 +98,8 @@ export function AddControlButton({
   indexRates?: Record<string, number>;
   fxRates?: Record<string, number>;
   deepLinkKey?: string;
+  /** El plan no incluye Crecimiento: los seguros se ven, pero con candado. */
+  sinCrecimiento?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   useDeepLinkModal(deepLinkKey, () => setOpen(true));
@@ -111,6 +116,7 @@ export function AddControlButton({
           indexRates={indexRates}
           fxRates={fxRates}
           onClose={() => setOpen(false)}
+          sinCrecimiento={sinCrecimiento}
         />
       ) : null}
     </>
@@ -121,6 +127,7 @@ export function ControlActions({
   currency = "CRC",
   fxRates,
   goals = [],
+  sinCrecimiento = false,
 }: {
   currency?: string;
   /** Aceptado por compatibilidad con la página; las deudas viven en /deudas. */
@@ -129,12 +136,20 @@ export function ControlActions({
   fxRates?: Record<string, number>;
   /** Metas para el "+" contextual "Aportar a un ahorro" (#86). Vacío → solo crear. */
   goals?: Pick<SavingsGoal, "id" | "name">[];
+  /** El plan no incluye Crecimiento: los seguros se ven, pero con candado. */
+  sinCrecimiento?: boolean;
 }) {
   return (
     <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
       {/* Aportar PRIMERO (es lo que se hace cada mes), luego crear — como Deudas web y la fila. */}
       <AportarMetaButton goals={goals} />
-      <AddControlButton kind="goal" currency={currency} fxRates={fxRates} variant="btn-primary" />
+      <AddControlButton
+        kind="goal"
+        currency={currency}
+        fxRates={fxRates}
+        variant="btn-primary"
+        sinCrecimiento={sinCrecimiento}
+      />
     </div>
   );
 }
@@ -208,6 +223,7 @@ export function ControlDialog({
   indexRates,
   fxRates,
   onClose,
+  sinCrecimiento = false,
 }: {
   kind: Kind;
   currency: string;
@@ -217,6 +233,7 @@ export function ControlDialog({
   indexRates?: Record<string, number>;
   fxRates?: Record<string, number>;
   onClose: () => void;
+  sinCrecimiento?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -250,6 +267,7 @@ export function ControlDialog({
           onCancel={onClose}
           item={item as SavingsGoal | undefined}
           fxRates={fxRates}
+          sinCrecimiento={sinCrecimiento}
         />
       ) : (
         <DebtForm
@@ -298,12 +316,14 @@ function GoalForm({
   onCancel,
   item,
   fxRates,
+  sinCrecimiento = false,
 }: {
   currency: string;
   onDone: () => void;
   onCancel: () => void;
   item?: SavingsGoal;
   fxRates?: Record<string, number>;
+  sinCrecimiento?: boolean;
 }) {
   // Modo Defensa: si se activa, el ahorro se convierte en una protección. Los
   // dos FONDOS crean un savings_goal etiquetado (goal_type=defensa:*); los dos
@@ -321,6 +341,8 @@ function GoalForm({
     (item?.goalType ?? "").startsWith("defensa:") ? item!.goalType! : "defensa:fondo_emergencia",
   );
   const isSeguro = isDefense && defenseKind.startsWith("seguro:");
+  // Sin Crecimiento, un seguro se ve con su candado pero no abre el formulario: crearía una póliza.
+  const seguroBloqueado = isSeguro && sinCrecimiento;
 
   // La acción se elige al vuelo: en modo seguro creamos la meta de ahorro de la
   // prima (+ póliza si se ingresaron sus datos); si no, un goal normal.
@@ -378,6 +400,7 @@ function GoalForm({
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (seguroBloqueado) return;
     const form = e.currentTarget;
     const fd = new FormData(form);
     if (isSeguro) {
@@ -497,8 +520,16 @@ function GoalForm({
             >
               <option value="defensa:fondo_emergencia">Fondo de emergencia</option>
               <option value="defensa:fondo_paz">Fondo de paz</option>
-              <option value="seguro:gastos_mayores">Seguro de gastos mayores</option>
-              <option value="seguro:vida">Seguro de vida</option>
+              <option value="seguro:gastos_mayores">
+                {sinCrecimiento
+                  ? `Seguro de gastos mayores · ${AVISO_PUERTA_CRECIMIENTO.etiquetaPro}`
+                  : "Seguro de gastos mayores"}
+              </option>
+              <option value="seguro:vida">
+                {sinCrecimiento
+                  ? `Seguro de vida · ${AVISO_PUERTA_CRECIMIENTO.etiquetaPro}`
+                  : "Seguro de vida"}
+              </option>
             </select>
           </div>
         ) : null}
@@ -534,7 +565,12 @@ function GoalForm({
           ) : null}
         </div>
 
-        {isSeguro ? (
+        {seguroBloqueado ? (
+          <div className="auth-msg" role="note" data-puerta-crecimiento="seguro">
+            <CandadoPlan /> {AVISO_PUERTA_CRECIMIENTO.seguro}{" "}
+            <a href="/patrimonio/proteccion">{AVISO_PUERTA_CRECIMIENTO.enlace}</a>
+          </div>
+        ) : isSeguro ? (
           <>
             <p
               className="muted tip tip-wrap"
@@ -846,7 +882,7 @@ function GoalForm({
           />
         </div>
       </div>
-      <Foot pending={pending} onCancel={onCancel} />
+      <Foot pending={pending} onCancel={onCancel} disabled={seguroBloqueado} />
     </form>
   );
 }
@@ -1382,13 +1418,21 @@ function Money({
   );
 }
 
-function Foot({ pending, onCancel }: { pending: boolean; onCancel: () => void }) {
+function Foot({
+  pending,
+  onCancel,
+  disabled = false,
+}: {
+  pending: boolean;
+  onCancel: () => void;
+  disabled?: boolean;
+}) {
   return (
     <div className="modal-foot">
       <button type="button" className="btn btn-ghost" onClick={onCancel}>
         Cancelar
       </button>
-      <button type="submit" className="btn btn-primary" disabled={pending}>
+      <button type="submit" className="btn btn-primary" disabled={pending || disabled}>
         {pending ? "Guardando…" : "Guardar"}
       </button>
     </div>

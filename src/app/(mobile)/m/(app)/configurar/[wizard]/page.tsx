@@ -9,6 +9,8 @@ import {
   isSetupWizardId,
 } from "@/modules/setup";
 import { MobileHeader } from "../../../components/mobile-header";
+import { MPanelBloqueado } from "../../../components/m-panel-bloqueado";
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
 
 /**
  * /m/configurar/[wizard] — los MISMOS cuatro asistentes que la web.
@@ -34,7 +36,7 @@ export default async function MobileConfigurarPage({
   const { wizard } = await params;
   if (!isSetupWizardId(wizard)) notFound();
 
-  const snapshot = await getSetupSnapshot();
+  const [snapshot, conCrecimiento] = await Promise.all([getSetupSnapshot(), tieneCrecimiento()]);
   const exitHref = "/m";
 
   return (
@@ -52,9 +54,17 @@ export default async function MobileConfigurarPage({
         ) : wizard === "control" ? (
           <ControlWizard snapshot={snapshot} skin="mobile" exitHref={exitHref} />
         ) : wizard === "defensa" ? (
-          <DefensaWizard snapshot={snapshot} skin="mobile" exitHref={exitHref} />
-        ) : (
+          <DefensaWizard
+            snapshot={snapshot}
+            skin="mobile"
+            exitHref={exitHref}
+            conSeguros={conCrecimiento}
+          />
+        ) : conCrecimiento ? (
           <CrecimientoWizard snapshot={snapshot} skin="mobile" exitHref={exitHref} />
+        ) : (
+          // Abrir la dirección a mano sin Crecimiento muestra el bloqueo, no el formulario.
+          <MPanelBloqueado panel="inversiones" />
         )}
       </div>
     </div>

@@ -5,6 +5,7 @@ import "server-only";
  * el contexto financiero AUTORIZADO del usuario, y parsea acciones propuestas.
  * Las acciones nunca se ejecutan aquí; requieren confirmación del usuario.
  */
+import { herramientaDeCrecimiento, RESPUESTA_SIN_CRECIMIENTO } from "@/lib/ai/crecimiento-chat";
 import { getServerEnv } from "@/lib/env";
 import { now as simNow } from "@/lib/time/clock";
 import { StubProvider, type AIProvider, type ChatMessage } from "@/lib/ai/provider";
@@ -143,6 +144,8 @@ export type ToolContext = {
    * que no tiene cookie, inyecta su `AuthContext` acá para que el tool vea la serie real.
    */
   authCtx?: AuthContext;
+  /** El plan no incluye Crecimiento: las herramientas que leen inversiones o patrimonio se niegan. */
+  sinCrecimiento?: boolean;
 };
 
 /** Deuda cruda (de listDebts) con su moneda, antes de normalizar para la herramienta. */
@@ -259,6 +262,13 @@ const SURPLUS_TIMEOUT_MS = 6_000;
 export function buildToolExecutor(toolContext: ToolContext): AiToolExecutor {
   const meta = { currency: toolContext.currency, fxUnavailable: toolContext.fxUnavailable };
   const run: AiToolExecutor = async (name, args) => {
+    // Regla de servidor: sin Crecimiento, ni el modelo ni un prompt ingenioso sacan esos datos.
+    if (
+      toolContext.sinCrecimiento &&
+      herramientaDeCrecimiento(name, (args ?? {}) as Record<string, unknown>)
+    ) {
+      return { error: RESPUESTA_SIN_CRECIMIENTO };
+    }
     if (name === "simular_pago_deuda") {
       return simulateDebtPayoff(toolContext.debts, args, simNow(), meta);
     }
