@@ -4313,6 +4313,14 @@ body:has(.m-shell[data-theme="dark"]) {
 .m-shell .ref-feedback {
   text-align: center;
 }
+/* La lista «Mis referidos» va dentro de la misma tarjeta: filas sobre la superficie. */
+.m-shell .ref-item {
+  background: var(--surface);
+}
+/* El ancla de «Invitar y referidos» (Cuenta v2): que la cabecera no tape la sección. */
+.m-shell #invitar {
+  scroll-margin-top: 72px;
+}
 
 /* ── Memoria del asesor: piel móvil (mismo componente, skin="mobile") ─────── */
 .m-shell .mem-panel {

@@ -2126,6 +2126,7 @@ test("Cuenta v2 es el mockup: quién es, las preferencias, la seguridad y cerrar
     "Pedir Face ID al abrir",
     "Ocultar montos al abrir",
     "Avisos",
+    "Invitar y referidos",
     "Exportar o importar datos",
     "Cerrar sesión",
   ]);
