@@ -22,6 +22,7 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { rateLimit, RATE_LIMITS, clientIpFromHeaders } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 import { safeInternalPath } from "@/lib/security/safe-redirect";
+import { leerEnlaceCorreo } from "@/lib/auth/enlace-correo";
 import { registrarAceptacionConServicio } from "@/lib/legal/aceptacion";
 import { tiersV2Enabled } from "@/lib/flags";
 import { esPlanEnVenta } from "@/lib/plan";
@@ -204,6 +205,50 @@ export async function requestPasswordResetAction(
     message:
       "Si existe una cuenta con ese correo, te enviamos un enlace para restablecer tu contraseña.",
   };
+}
+
+/**
+ * Canjea el enlace del correo (`/auth/confirm`) por una sesión. Es un POST a propósito: abrir la
+ * página no gasta el enlace, solo lo gasta tocar «Continuar».
+ */
+export async function confirmarEnlaceAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const enlace = leerEnlaceCorreo({
+    type: formData.get("type"),
+    tokenHash: formData.get("token_hash"),
+    next: formData.get("next"),
+  });
+  // Sin parámetros, la página muestra «Este enlace no es válido».
+  if (!enlace) redirect("/auth/confirm", RedirectType.replace);
+
+  const ip = clientIpFromHeaders(await headers());
+  const rl = await rateLimit(`auth-confirm:ip:${ip}`, RATE_LIMITS.auth);
+  if (!rl.ok) {
+    return { ok: false, message: "Demasiados intentos. Esperá un momento e intentá de nuevo." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.verifyOtp({
+    type: enlace.type,
+    token_hash: enlace.tokenHash,
+  });
+  if (error) {
+    logger.warn("verifyOtp fallido", { code: error.code, status: error.status });
+    // Límite de Supabase, caída o red: el enlace puede seguir vivo, así que no se da por vencido.
+    const status = error.status ?? 0;
+    if (status === 429 || status < 400 || status >= 500) {
+      return {
+        ok: false,
+        message: "No pudimos verificar el enlace. Esperá un momento e intentá de nuevo.",
+      };
+    }
+    redirect("/auth/confirm?error=vencido", RedirectType.replace);
+  }
+
+  // `replace`: Atrás no debe volver a un enlace ya gastado.
+  redirect(enlace.next, RedirectType.replace);
 }
 
 export async function updatePasswordAction(
