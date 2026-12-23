@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { webV2Enabled } from "@/lib/flags";
 import { destinoWebV2, RUTA_WEB_A_MOBILE } from "@/lib/routing/ruta-web-a-movil";
+import { aRutaMobile } from "@/app/(mobile)/m/lib/rutas-web-a-mobile";
 
 const leer = (ruta: string) => readFileSync(ruta, "utf8");
 const css = leer("src/app/(mobile)/m/escritorio-v2.css");
@@ -41,6 +42,26 @@ describe("web v2: las rutas de la web anterior llevan a su pantalla de /m", () =
     );
     expect(destinoWebV2("/mis-acciones")).toBe("/m/mis-acciones");
     expect(destinoWebV2("/mis-acciones", "?tab=progreso")).toBe("/m/mis-acciones?tab=progreso");
+  });
+
+  it("/configurar y cada asistente van a su par en /m; el detalle de una deuda, a la lista", () => {
+    expect(destinoWebV2("/configurar")).toBe("/m/configurar");
+    expect(destinoWebV2("/configurar/")).toBe("/m/configurar");
+    expect(destinoWebV2("/configurar", "?desde=hub")).toBe("/m/configurar?desde=hub");
+    expect(destinoWebV2("/configurar/defensa")).toBe("/m/configurar/defensa");
+    expect(destinoWebV2("/configurar/control/", "?paso=2")).toBe("/m/configurar/control?paso=2");
+    expect(destinoWebV2("/deudas/abc-123")).toBe("/m/deudas");
+    expect(destinoWebV2("/deudas/abc-123/", "?pagar=1")).toBe("/m/deudas?pagar=1");
+    // Más hondo no hay pantalla que corresponda: no se toca.
+    expect(destinoWebV2("/configurar/defensa/extra")).toBeNull();
+    expect(destinoWebV2("/deudas/abc/editar")).toBeNull();
+  });
+
+  it("las acciones de la app (`aRutaMobile`) no cambian: siguen sin conocer esas rutas", () => {
+    expect(RUTA_WEB_A_MOBILE["/configurar"]).toBeUndefined();
+    expect(aRutaMobile("/configurar")).toBe("/m");
+    expect(aRutaMobile("/deudas/abc-123")).toBe("/m");
+    expect(aRutaMobile("/deudas?x=1")).toBe("/m/deudas?x=1");
   });
 
   it("lo que no tiene pantalla en /m no se toca: cobrar, suscribirse, lo público", () => {

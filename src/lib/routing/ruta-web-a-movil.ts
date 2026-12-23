@@ -36,6 +36,21 @@ export const RUTA_WEB_A_MOBILE: Record<string, string> = {
  */
 export function destinoWebV2(pathname: string, search = ""): string | null {
   const limpio = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  const destino = RUTA_WEB_A_MOBILE[limpio];
+  const destino = RUTA_WEB_A_MOBILE[limpio] ?? destinoConSegmento(limpio);
   return destino ? `${destino}${search}` : null;
+}
+
+/**
+ * Las rutas de la web anterior con un segmento variable. Van aparte de la tabla a propósito:
+ * `aRutaMobile` (las acciones de la app) también la lee, y sumar `/configurar` ahí le cambiaría
+ * su destino de hoy (`/m`).
+ *  · `/configurar` y cada asistente (`/configurar/<asistente>`) tienen su par en `/m/configurar`.
+ *  · `/deudas/<id>`: en `/m` no hay pantalla de detalle de una deuda; va a la lista.
+ */
+function destinoConSegmento(camino: string): string | null {
+  if (camino === "/configurar") return "/m/configurar";
+  const asistente = /^\/configurar\/([^/]+)$/.exec(camino);
+  if (asistente) return `/m/configurar/${asistente[1]}`;
+  if (/^\/deudas\/[^/]+$/.test(camino)) return "/m/deudas";
+  return null;
 }
