@@ -521,6 +521,21 @@ export type AiEventRow = {
 };
 
 /**
+ * Eventos de producto (días activos, respuesta a los avisos). Sin contenido: `name` sale del
+ * catálogo cerrado de `src/lib/product-events` y `props` solo lleva identificadores de ese catálogo.
+ * Escribe solo el backend (service-role); el dueño lee lo suyo.
+ */
+export type ProductEventRow = {
+  id: number;
+  user_id: string;
+  name: string;
+  props: Json;
+  local_day: string; // YYYY-MM-DD en la zona del usuario
+  once_key: string | null;
+  created_at: string;
+};
+
+/**
  * Rollup DIARIO del tablero de calidad del agente. Métrica del PRODUCTO (sin user_id): se escribe
  * y se lee solo con service-role. `guards`, `lat_por_carril` y `provider_errors` son mapas jsonb.
  */
@@ -1388,6 +1403,11 @@ export interface Database {
       ai_usage_ledger: UserTable<AiUsageLedgerRow>;
       // Eventos de IA (observabilidad). Escritura service-role; el usuario solo lee lo suyo.
       ai_events: UserTable<AiEventRow>;
+      product_events: TableShape<
+        ProductEventRow,
+        Partial<ProductEventRow> & { user_id: string; name: string; local_day: string },
+        Partial<ProductEventRow>
+      >;
       // Tablero de calidad del agente. Métricas del PRODUCTO: sin user_id y sin políticas RLS —
       // solo service-role (la ruta admin con CRON_SECRET) las alcanza.
       agent_metrics: TableShape<
