@@ -5,7 +5,7 @@
 > Los entregables están en orden; los marcados _(propuesta)_ esperan confirmación de Memo.
 > La guía técnica (arquitectura, comandos, reglas de marca) está en `CLAUDE.md`; este archivo no la repite.
 
-## Estado (22-dic-2026)
+## Estado (23-dic-2026)
 
 - Repositorio en la organización **AI-Tech-Umbrella-LLC** desde el 9-dic (#1055). Apple aprobó la app iOS el 14-dic.
 - Build 2 de las tiendas en `main`: números de versión (#1082), RevenueCat 14.2.0 en el shell (#1081; la 15.x exige
@@ -14,20 +14,27 @@
   «iOS TestFlight» (#1083) archiva, firma y sube el build cuando el entorno `app-store` tenga sus 4 secretos.
 - **Despliegues en Vercel:** la cuenta support es la dueña del equipo; un commit con autor memogrg (rol Viewer) no se
   publica. Desde el 15-dic los PR se mezclan con **rebase** y las ramas se actualizan a nombre de Claude, no con el botón
-  de GitHub. Producción desplegó bien #1083 y #1081 así.
+  de GitHub. Producción desplegó bien #1083 y #1081 así. El 23-dic se comprobó que «Update with rebase» hecho desde la
+  cuenta de David también se despliega (#1115 y #1116): el autor sigue siendo David y la cuenta de memogrg no aparece.
 - **Nuevos tiers (plan de David, 21-dic):** Essential, Essential+, Pro y Wealth (`ess`, `essplus`, `progrupo`, `wealth`)
   detrás de `NEXT_PUBLIC_TIERS_V2`, **apagada en producción**. El código del primer lanzamiento está completo en `main`:
   P0 (#1100), M2 (#1101), M4 (#1102), M5 (#1103), precios en la web (#1105), bloqueo de Crecimiento en el móvil (#1107),
   en la web y en el servidor (#1106), oferta antes de pagar (#1108), «Ver planes» en el navegador (#1109), `/suscripcion`
   con la interfaz nueva (#1110), cambio de plan sobre la suscripción que ya existe (#1111), campo de código de referido
-  (#1112) y puertas de entrada a Crecimiento (#1113). Stripe, App Store, Play (en borrador) y RevenueCat ya tienen los
-  productos nuevos. La migración `20261221000003_my_referrals.sql` se aplicó en producción el 22-dic, con la aprobación
-  de David, y quedó registrada.
-- **Lo que falta para lanzar los tiers:** probar a mano en el preview `vista/planes-nuevos` (tiene las tres banderas y usa
-  la base de producción), una compra completa en Stripe de prueba, revisión de Apple y activación de Play, y encender:
+  (#1112) y puertas de entrada a Crecimiento (#1113). El 23-dic se sumaron el panel «Mis referidos» con la fila «Invitar
+  y referidos» en Cuenta (#1115) y los ajustes de la web nueva en escritorio (#1116). Stripe, App Store, Play (en
+  borrador) y RevenueCat ya tienen los productos nuevos. Las migraciones `20261221000003_my_referrals.sql` y
+  `20261222000001_my_referrals_sin_anulados.sql` están aplicadas en producción y registradas, con la aprobación de David.
+- **Lo que falta para lanzar los tiers:** terminar las pruebas a mano en el preview `vista/planes-nuevos` (tiene las tres
+  banderas y usa la base de producción; ya se revisó con una cuenta Essential a ancho de escritorio, faltan el camino sin
+  plan, el ancho de teléfono y el Asesor), una compra completa en Stripe de prueba, revisión de Apple y activación de
+  Play, y encender:
   `NEXT_PUBLIC_TIERS_V2` y `NEXT_PUBLIC_WEB_V2` en Vercel, quitar la regla del firewall, reabrir las altas en Supabase y
   dejar `tiers_v2` como oferta actual en RevenueCat. `NEXT_PUBLIC_TIERS_V2` también cambia el paywall de la app: no se
-  enciende antes de que Apple apruebe las suscripciones nuevas. Segunda tanda: M1, M3, tope de escaneos y panel de referidos.
+  enciende antes de que Apple apruebe las suscripciones nuevas. Segunda tanda: M1, M3 y tope de escaneos.
+- **Restablecer contraseña (#1117, 23-dic):** el enlace del correo lleva a `/auth/confirm`, que canjea con `token_hash`
+  recién al tocar «Continuar»: funciona en cualquier navegador y un lector de correo que visita el enlace no lo gasta.
+  La plantilla «Reset password» de Supabase en producción ya usa ese enlace. Falta la prueba con un correo real.
 - **Altas y pagos cerrados desde el 21-dic** hasta el lanzamiento de los tiers: precios viejos archivados en Stripe, altas
   nuevas apagadas en Supabase y una regla del firewall de Vercel que redirige `/empezar` y `/signup` a `/`.
 - **PR abiertos:** #1095 (vista previa del sobre al registrar un gasto), sin decidir; queda para después del lanzamiento.
@@ -118,3 +125,13 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   Sigue: pruebas en el preview, compra completa en Stripe de
   prueba, tiendas y encender. Bloqueo: la revisión de Apple; las cuentas que paguen en el preview quedan con un cliente
   de Stripe de prueba en la base de producción y hay que limpiarlas antes de lanzar.
+- 23-dic-2026 · Mezclados con rebase y CI en verde #1114 (esta bitácora al 22-dic), #1116 (web nueva en escritorio: el
+  aviso diario y las hojas anteriores respetan la barra lateral; `/configurar` y `/deudas/<id>` llevan a la interfaz
+  nueva; el texto de `/configurar` cuenta los asistentes de la cuenta), #1115 (panel «Mis referidos», el contador ya no
+  cuenta anulados) y #1117 (enlace de restablecer contraseña con `token_hash` y botón «Continuar»). Diff visual: 0
+  capturas con diferencias en los tres. Aplicada y registrada la migración `20261222000001`. Plantilla «Reset password»
+  cambiada en el Supabase de producción después del despliegue. Revisado en el preview con una cuenta Essential: los
+  bloqueos, `/suscripcion`, las redirecciones y los ajustes de escritorio. Sigue: prueba real del correo de
+  restablecer, camino sin plan y ancho de teléfono en el preview, compra completa en Stripe de prueba, tiendas y
+  encender. Pendiente menor: «Administrar metas» conserva el aspecto anterior y la pestaña de la hoja de registrar
+  tapa «Cerrar sesión» en escritorio. Aviso de Dependabot #192 (`es-toolkit`, alta) abierto, sin PR automático todavía.
