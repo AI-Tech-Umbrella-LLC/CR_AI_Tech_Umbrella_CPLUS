@@ -1,4 +1,4 @@
-import { SetupHubFull, getSetupProgress, setupOverall } from "@/modules/setup";
+import { SetupHubFull, asistentesParaArmar, getSetupProgress, setupOverall } from "@/modules/setup";
 
 /**
  * /configurar — índice de los cuatro asistentes (web).
@@ -29,7 +29,7 @@ export default async function ConfigurarIndexPage() {
         <p className="greet-sub">
           {allReady
             ? "Todo está configurado. Entrá a cualquiera para ajustar lo que quieras."
-            : "Cuatro asistentes para armar tu sistema. Podés entrar y salir cuando quieras."}
+            : `${asistentesParaArmar(total)} Podés entrar y salir cuando quieras.`}
         </p>
       </div>
 

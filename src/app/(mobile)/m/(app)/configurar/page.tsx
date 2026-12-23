@@ -1,4 +1,4 @@
-import { SetupHubFull, getSetupProgress, setupOverall } from "@/modules/setup";
+import { SetupHubFull, asistentesParaArmar, getSetupProgress, setupOverall } from "@/modules/setup";
 import { MobileHeader } from "../../components/mobile-header";
 import { MSectionHeader } from "../../components/content-kit";
 
@@ -31,7 +31,7 @@ export default async function MobileConfigurarIndexPage() {
         <p className="muted" style={{ fontSize: 13.5, lineHeight: 1.5, marginBottom: 14 }}>
           {allReady
             ? "Todo está configurado. Entra a cualquiera para ajustar lo que quieras."
-            : "Cuatro asistentes para armar tu sistema. Puedes entrar y salir cuando quieras."}
+            : `${asistentesParaArmar(total)} Puedes entrar y salir cuando quieras.`}
         </p>
 
         {progress.length > 0 ? (

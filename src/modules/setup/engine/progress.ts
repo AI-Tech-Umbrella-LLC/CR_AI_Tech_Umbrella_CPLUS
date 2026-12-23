@@ -307,6 +307,22 @@ export function deriveSetupProgress(
   );
 }
 
+const ASISTENTES_EN_LETRAS: Record<number, string> = {
+  1: "Un asistente",
+  2: "Dos asistentes",
+  3: "Tres asistentes",
+  4: "Cuatro asistentes",
+};
+
+/**
+ * La frase de la pantalla de configuración, con el número de asistentes que la cuenta VE: sin
+ * Crecimiento son tres, no cuatro. Sin voz propia: la segunda frase («Podés» en la web, «Puedes»
+ * en /m) la pone cada pantalla.
+ */
+export function asistentesParaArmar(total: number): string {
+  return `${ASISTENTES_EN_LETRAS[total] ?? "Los asistentes"} para armar tu sistema.`;
+}
+
 /**
  * Resumen para el hub. `allReady` decide si la tarjeta se colapsa a un acceso
  * discreto — nunca desaparece: el asistente también sirve para MODIFICAR.
