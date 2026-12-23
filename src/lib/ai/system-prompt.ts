@@ -24,6 +24,11 @@ import type {
 export type ConcentracionSlice = { label: string; valor: number; pct: number };
 
 export type FinancialContext = {
+  /**
+   * El plan de la cuenta no incluye Crecimiento (inversiones, seguros, patrimonio). El contexto ya
+   * llega sin esos bloques; esto le dice al modelo que no los ofrezca ni los invente.
+   */
+  sinCrecimiento?: boolean;
   name?: string;
   currency: string;
   /**
@@ -341,6 +346,14 @@ export function buildSystemPrompt(ctx: FinancialContext): string {
     `Cada monto de tu contexto viene con SU moneda escrita al lado. Usá esa moneda, tal cual. NUNCA conviertas un monto a otra moneda, NUNCA cambies su código ni agregues equivalencias "(~…)". Si tenés que sumar montos de monedas distintas, NO inventes un total: dá el subtotal de cada moneda por separado. Cuando el contexto ya trae un total convertido, viene marcado como convertido — podés usarlo diciendo que es una conversión.`,
   ];
   if (ctx.name) facts.push(`El usuario se llama ${ctx.name}.`);
+  if (ctx.sinCrecimiento)
+    facts.push(
+      `PLAN SIN CRECIMIENTO: el plan de esta cuenta NO incluye inversiones, seguros, patrimonio ni ` +
+        `libertad financiera. No tenés esos datos y NO propongas acciones sobre ellos (aportes a ` +
+        `inversiones, alertas de precio, pólizas). Si te preguntan por eso, respondé en UNA línea ` +
+        `que viene con el plan Pro y seguí con lo que sí podés: presupuesto, gastos, metas, deudas y ` +
+        `fondos de emergencia y de paz.`,
+    );
   if (ctx.householdShared)
     facts.push(
       `Las finanzas son de un HOGAR COMPARTIDO: los ingresos, gastos, metas, deudas y patrimonio ` +

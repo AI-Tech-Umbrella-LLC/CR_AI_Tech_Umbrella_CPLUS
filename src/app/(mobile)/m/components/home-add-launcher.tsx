@@ -26,6 +26,7 @@ import type { HoldingPerformance, HoldingNativo, InsurancePolicy } from "@/modul
 import { mShellV2Enabled } from "@/lib/flags";
 
 import { Fab, BottomSheet } from "./form-kit";
+import { useCrecimientoBloqueado } from "./crecimiento-context";
 import { BotonRegistrarV2 } from "./v2/boton-registrar-v2";
 
 /**
@@ -123,6 +124,9 @@ function SalidaOpt({
  */
 export function HomeAddLauncher() {
   const router = useRouter();
+  // Sin Crecimiento no se ofrecen el aporte a una inversión ni la prima de una póliza, y el
+  // lanzador no pide sus datos: esas acciones ya rechazan en el servidor (#1106).
+  const sinCrecimiento = useCrecimientoBloqueado();
   // Una sola hoja de registro (salidas + entrada): sin chooser intermedio → todo a 2 toques.
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -227,6 +231,7 @@ export function HomeAddLauncher() {
   };
 
   const abrirInversion = async () => {
+    if (sinCrecimiento) return;
     setMenuOpen(false);
     setInvData(null);
     setContribHolding(null);
@@ -245,6 +250,7 @@ export function HomeAddLauncher() {
   };
 
   const abrirPrima = async () => {
+    if (sinCrecimiento) return;
     setMenuOpen(false);
     setPolData(null);
     setPayingPolicy(null);
@@ -308,12 +314,20 @@ export function HomeAddLauncher() {
             onSelect={abrirDeuda}
           />
           <SalidaOpt label="Aporte a un ahorro" desc="Suma a una meta" onSelect={abrirMeta} />
-          <SalidaOpt
-            label="Invertir / aportar"
-            desc="Aporta a una inversión"
-            onSelect={abrirInversion}
-          />
-          <SalidaOpt label="Pagar una prima" desc="De una póliza de seguro" onSelect={abrirPrima} />
+          {sinCrecimiento ? null : (
+            <>
+              <SalidaOpt
+                label="Invertir / aportar"
+                desc="Aporta a una inversión"
+                onSelect={abrirInversion}
+              />
+              <SalidaOpt
+                label="Pagar una prima"
+                desc="De una póliza de seguro"
+                onSelect={abrirPrima}
+              />
+            </>
+          )}
           <div style={sectionLabel}>Entrada</div>
           <SalidaOpt
             label="Registrar lo recibido"

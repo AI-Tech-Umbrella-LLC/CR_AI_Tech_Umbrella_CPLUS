@@ -39,6 +39,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
+// Estas pruebas cubren la cuenta CON Crecimiento; sin él, ver crecimiento-puertas.test.ts.
+vi.mock("@/lib/auth/crecimiento", () => ({
+  tieneCrecimiento: async () => true,
+  exigirCrecimiento: async () => {},
+}));
 vi.mock("@/lib/auth/session", () => ({
   isSupabaseConfigured: () => true,
   getUser: async () => ({ id: "u1" }),

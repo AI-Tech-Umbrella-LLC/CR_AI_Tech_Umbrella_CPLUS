@@ -28,10 +28,8 @@ export default async function Page() {
 
   // Sin Crecimiento, Defensa Patrimonial está bloqueada: los fondos de emergencia y de paz, que
   // son de todos los planes, se ven y se ajustan acá. Best-effort, igual que en Protección.
-  const fondos =
-    configured && !(await tieneCrecimiento())
-      ? await getDefenseFundsReport().catch(() => null)
-      : null;
+  const sinCrecimiento = configured && !(await tieneCrecimiento());
+  const fondos = sinCrecimiento ? await getDefenseFundsReport().catch(() => null) : null;
 
   return (
     <div className="grid">
@@ -56,6 +54,7 @@ export default async function Page() {
           indexRates={summary.indexRates}
           fxRates={summary.fxRates}
           goals={summary.goals}
+          sinCrecimiento={sinCrecimiento}
         />
       </div>
 
@@ -66,7 +65,7 @@ export default async function Page() {
         </div>
       ) : null}
 
-      <ControlDashboard summary={summary} tree={tree} />
+      <ControlDashboard summary={summary} tree={tree} sinCrecimiento={sinCrecimiento} />
 
       {fondos ? (
         <section id="fondos" style={{ scrollMarginTop: 90 }}>

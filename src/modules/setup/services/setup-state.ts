@@ -1,5 +1,6 @@
 import "server-only";
 
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
 import { cache } from "react";
 
 import {
@@ -221,5 +222,6 @@ export const getSetupSnapshot = cache(_getSetupSnapshot);
 
 /** Progreso de los cuatro asistentes, derivado del estado real. */
 export async function getSetupProgress(): Promise<SetupWizardProgress[]> {
-  return deriveSetupProgress(await getSetupSnapshot());
+  const [snapshot, conCrecimiento] = await Promise.all([getSetupSnapshot(), tieneCrecimiento()]);
+  return deriveSetupProgress(snapshot, conCrecimiento);
 }

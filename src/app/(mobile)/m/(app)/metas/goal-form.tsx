@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { AVISO_PUERTA_CRECIMIENTO } from "@/lib/planes/bloqueo-crecimiento";
+import { useCrecimientoBloqueado } from "../../components/crecimiento-context";
+import { AvisoPuertaCrecimiento } from "../../components/aviso-puerta-crecimiento";
 import { useCaptureCurrency } from "@/components/layout/currency-context";
 
 import {
@@ -76,6 +79,13 @@ const DEFENSE_OPTS: Opt[] = [
   { value: "seguro:gastos_mayores", label: "Seguro de gastos mayores" },
   { value: "seguro:vida", label: "Seguro de vida" },
 ];
+
+/** Las mismas cuatro, con los seguros marcados: el plan no los incluye. */
+const DEFENSE_OPTS_SIN_CRECIMIENTO: Opt[] = DEFENSE_OPTS.map((o) =>
+  o.value.startsWith("seguro:")
+    ? { ...o, label: `${o.label} · ${AVISO_PUERTA_CRECIMIENTO.etiquetaPro}` }
+    : o,
+);
 
 const FREQ_OPTS: Opt[] = [
   { value: "mensual", label: "Mensual" },
@@ -160,6 +170,9 @@ export function GoalForm({
   const isDefense = mode === "defensa";
   const isSobre = mode === "sobre";
   const isSeguro = isDefense && defenseKind.startsWith("seguro:");
+  // Sin Crecimiento, los seguros se ven con su candado pero no abren el formulario: crearían una
+  // póliza, y eso es Defensa Patrimonial. Los fondos de emergencia y de paz siguen abiertos.
+  const sinCrecimiento = useCrecimientoBloqueado();
 
   // El toggle (Normal/Defensa + selector de protección) va en ambas ramas.
   const toggle = (
@@ -177,7 +190,7 @@ export function GoalForm({
           label="Protección"
           value={defenseKind}
           onChange={setDefenseKind}
-          options={DEFENSE_OPTS}
+          options={sinCrecimiento ? DEFENSE_OPTS_SIN_CRECIMIENTO : DEFENSE_OPTS}
           sheetTitle="Protección"
         />
       ) : null}
@@ -186,6 +199,15 @@ export function GoalForm({
 
   // ── Modo seguro: crea la META DE AHORRO de la prima (+ póliza si se cargan
   // sus datos, opcionales). Vinculadas por policy_id. ──
+  if (isSeguro && sinCrecimiento) {
+    return (
+      <div data-puerta="seguro">
+        {toggle}
+        <AvisoPuertaCrecimiento texto={AVISO_PUERTA_CRECIMIENTO.seguro} href="/m/proteccion" />
+      </div>
+    );
+  }
+
   if (isSeguro) {
     const isVida = defenseKind === "seguro:vida";
     const seguroValues = {

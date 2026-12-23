@@ -14,7 +14,14 @@ import {
 } from "@/lib/ai/orchestrator";
 import { basadoEn } from "@/lib/ai/basado-en";
 import { matchIntent } from "@/lib/ai/router";
-import { buildFinancialContext } from "@/lib/ai/context-engine";
+import { buildFinancialContext, FULL_CONTEXT_SCOPE } from "@/lib/ai/context-engine";
+import {
+  accionDeCrecimiento,
+  intentDeCrecimiento,
+  RESPUESTA_SIN_CRECIMIENTO,
+  scopeSinCrecimiento,
+} from "@/lib/ai/crecimiento-chat";
+import { tieneCrecimiento } from "@/lib/auth/crecimiento";
 import { scopeForIntent, type ToolNeed } from "@/lib/ai/lazy-context";
 import { getCurrentDebtBalances, listGoals } from "@/modules/control";
 import { getDisplayCurrency } from "@/modules/financial-base";
@@ -157,6 +164,12 @@ export async function POST(req: Request) {
 
     if (user) await assertTokenBudget(user.id);
 
+    // Sin Crecimiento (Essential y Essential+), el asesor no da ni toca inversiones, seguros ni
+    // patrimonio: ni en los carriles deterministas, ni en el contexto, ni en las herramientas, ni en
+    // las acciones. Ver `crecimiento-chat.ts`. Si el plan no se puede leer, se asume que lo tiene:
+    // las acciones del servidor igual lo exigen.
+    const sinCrecimiento = user ? !(await tieneCrecimiento().catch(() => true)) : false;
+
     const userMessage = parsed.data.message;
     // Latencia del TURNO, medida donde la siente el usuario (después de validar, antes de rutear).
     // Es lo que alimenta el p50/p95 por carril del tablero: medirla dentro del orquestador dejaría
@@ -253,13 +266,28 @@ export async function POST(req: Request) {
         concilioGano: matched?.intent === "conciliar_estado",
       });
     }
+    if (matched && sinCrecimiento && intentDeCrecimiento(matched.intent, matched.params)) {
+      result = {
+        reply: RESPUESTA_SIN_CRECIMIENTO,
+        action: null,
+        tokensIn: 0,
+        tokensOut: 0,
+        lane: "template",
+        provider: "deterministic",
+      } as Awaited<ReturnType<typeof financeChatWithTools>>;
+      matched = null;
+    }
     if (matched) {
       const scope = scopeForIntent(matched.intent, matched.params);
       const liteCtx =
         scope.context === null
           ? { currency: await getDisplayCurrency().catch(() => "CRC") }
-          : await buildFinancialContext(scope.context);
+          : await buildFinancialContext(
+              sinCrecimiento ? scopeSinCrecimiento(scope.context) : scope.context,
+            );
+      if (sinCrecimiento) Object.assign(liteCtx, { sinCrecimiento: true });
       const liteTool = await buildToolContext(scope.tool, user?.id);
+      if (liteTool && sinCrecimiento) liteTool.sinCrecimiento = true;
       if (liteTool) {
         // Turno único: los intents deterministas resuelven con el mensaje actual (no necesitan historial).
         const det = await resolveDeterministic(
@@ -274,7 +302,10 @@ export async function POST(req: Request) {
 
     if (!result) {
       // Fallback: sin patrón (o el determinista escaló). AHÍ sí se arma el contexto COMPLETO + tools.
-      const ctx = await buildFinancialContext();
+      const ctx = sinCrecimiento
+        ? await buildFinancialContext(scopeSinCrecimiento(FULL_CONTEXT_SCOPE))
+        : await buildFinancialContext();
+      if (sinCrecimiento) ctx.sinCrecimiento = true;
       // Memoria persistente (fuente de verdad): el chat RETENIDO del usuario (chat_messages). El
       // `history` del cliente se acepta por compat en el schema, pero NO se usa.
       //
@@ -318,6 +349,7 @@ export async function POST(req: Request) {
       const toolContext = user
         ? await buildToolContext({ debts: true, goals: true, numbers: true }, user.id)
         : undefined;
+      if (toolContext && sinCrecimiento) toolContext.sinCrecimiento = true;
       result = await financeChatWithTools(messages, ctx, toolContext);
       señalPrioritaria = ctx.señalPrioritaria; // para el hilo de coaching (abajo)
     }
@@ -353,6 +385,16 @@ export async function POST(req: Request) {
         }
       } catch {
         // deja la acción sin sobre sugerido; la card ofrece el selector igual
+      }
+    }
+
+    // Sin Crecimiento no hay tarjeta de aporte a una inversión ni de alerta de precio, venga del
+    // carril determinista o del modelo: se cae la tarjeta y se dice en una línea por qué.
+    if (sinCrecimiento && result.action && accionDeCrecimiento(result.action.type)) {
+      logger.info("assistant.chat.accion_sin_crecimiento", { tipo: result.action.type });
+      result.action = null;
+      if (!result.reply.includes(RESPUESTA_SIN_CRECIMIENTO)) {
+        result.reply = `${result.reply}\n\n${RESPUESTA_SIN_CRECIMIENTO}`.trim();
       }
     }
 
