@@ -184,3 +184,47 @@ describe("web v2: Acceso en escritorio, como el prototipo", () => {
     expect(css).toMatch(/> \.mk-col:first-child \.mk-cp \{\s+display: none;/);
   });
 });
+
+describe("web v2: el aviso diario y las hojas anteriores respetan la barra lateral", () => {
+  // El bloque principal de escritorio: el primer `@media (min-width: 900px) {` hasta su cierre.
+  const inicio = css.indexOf("@media (min-width: 900px) {");
+  const fin = css.indexOf("\n}\n", inicio);
+  const escritorio = css.slice(inicio, fin);
+
+  it("el aviso baja al pie, dentro de la columna de contenido, nunca bajo la barra", () => {
+    expect(escritorio).toMatch(
+      /\.m-shell\[data-web-v2\] \.m-rhythm-nudge \{\s+left: calc\(var\(--esc-lateral\) \+ max\(40px,/,
+    );
+    expect(escritorio).toMatch(
+      /\.m-rhythm-nudge \{[^}]*max-width: 560px;[^}]*margin-inline: auto;/,
+    );
+    // La pantalla le sigue reservando su alto.
+    expect(leer("src/app/(mobile)/m/mockup-v2-vivo.css")).toMatch(
+      /body \.m-shell:has\(\.m-rhythm-nudge\) \.mk-sc \{\s+padding-bottom: calc\(132px \+ var\(--m-aviso-ritmo/,
+    );
+  });
+
+  it("la hoja anterior es un diálogo de 560 px centrado en el contenido, como las nuevas", () => {
+    expect(escritorio).toMatch(
+      /\.m-shell\[data-web-v2\] \.m-sheet-overlay \{[^}]*padding: 24px 24px 24px calc\(var\(--esc-lateral\) \+ 24px\);/,
+    );
+    expect(escritorio).toMatch(
+      /\.m-shell\[data-web-v2\] \.m-sheet-overlay \.m-sheet-panel \{\s+width: 560px;[^}]*border-radius: 24px;/,
+    );
+  });
+
+  it("el portal lleva la bandera, o las reglas de escritorio no le llegan a la hoja", () => {
+    const portal = leer("src/app/(mobile)/m/components/mobile-portal.tsx");
+    expect(portal).toContain('data-web-v2={webV2Enabled() ? "" : undefined}');
+    expect(leer("src/app/(mobile)/m/components/form-kit/bottom-sheet.tsx")).toContain(
+      "<MobilePortal>",
+    );
+  });
+
+  it("«¿Qué registrás?»: el título y la descripción de cada opción van uno debajo del otro", () => {
+    const lanzador = leer("src/app/(mobile)/m/components/home-add-launcher.tsx");
+    expect(lanzador).toMatch(
+      /<span>\s+<span className="m-opt-t">\{label\}<\/span>\s+<span className="m-opt-d">\{desc\}<\/span>\s+<\/span>/,
+    );
+  });
+});

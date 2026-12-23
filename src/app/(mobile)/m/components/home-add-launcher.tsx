@@ -110,8 +110,12 @@ function SalidaOpt({
 }) {
   return (
     <button type="button" className="m-opt" onClick={onSelect}>
-      <span className="m-opt-t">{label}</span>
-      <span className="m-opt-d">{desc}</span>
+      {/* Un envoltorio, como las demás `.m-opt` con descripción: `.m-opt` es flex en fila, y sin él
+          el título y la descripción salían pegados en una sola línea. */}
+      <span>
+        <span className="m-opt-t">{label}</span>
+        <span className="m-opt-d">{desc}</span>
+      </span>
     </button>
   );
 }
