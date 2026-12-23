@@ -43,6 +43,8 @@ export type EstadoSuscripcion = {
   enPrueba: boolean;
   /** Por dónde paga: la web (Stripe), la app (tienda) o ninguno. */
   origen: OrigenSuscripcion;
+  /** La suscripción de Stripe guardada, si hay. Solo dice algo cuando `origen` es "stripe". */
+  stripeSubscriptionId?: string | null;
   /** Datos de la tienda, solo si `origen` es "store". */
   tienda: { plataforma: "ios" | "android" | null; finDePeriodo: string | null } | null;
 };
@@ -71,6 +73,7 @@ export async function getEstadoSuscripcion(userId: string): Promise<EstadoSuscri
     finDePrueba,
     enPrueba: finDePrueba != null && new Date(finDePrueba) > new Date(),
     origen,
+    stripeSubscriptionId: (data?.stripe_subscription_id as string | null | undefined) ?? null,
     tienda:
       origen === "store"
         ? {
