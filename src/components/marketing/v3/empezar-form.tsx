@@ -7,6 +7,8 @@ import { tiersV2Enabled } from "@/lib/flags";
 import { planDestacado } from "@/lib/planes/vitrina";
 import { CasillaTerminos } from "@/components/legal/casilla-terminos";
 import { PeriodoYPlanes, PrecioPrimerCobro } from "./empezar-planes";
+import { CampoCodigo } from "./empezar-codigo";
+import type { CodigoEnPantalla } from "@/lib/referrals/codigo-en-pantalla";
 
 const inicial: ActionState = { ok: false };
 
@@ -26,13 +28,16 @@ export function EmpezarForm({
   fechaCobro,
   errorPago,
   errorPrecio,
+  codigo = null,
 }: {
   plan: PaidPlan;
   periodo: Periodo;
   fechaCobro: string;
   errorPago: boolean;
   errorPrecio: string | null;
+  codigo?: CodigoEnPantalla | null;
 }) {
+  const conCodigo = codigo?.conCodigo ?? false;
   const [state, action, pending] = useActionState(empezarAction, inicial);
   // Tras un error, lo escrito vuelve (React reinicia el form al terminar la acción).
   const emailPrevio = state.values?.email ?? "";
@@ -113,7 +118,8 @@ export function EmpezarForm({
         {/* ── Columna 2: el plan y la línea de tiempo ─────────────────────── */}
         <aside className="emp-lado">
           <p className="lp-rotulo">Tu plan</p>
-          <PeriodoYPlanes plan={planMarcado} periodo={periodoMarcado} />
+          <PeriodoYPlanes plan={planMarcado} periodo={periodoMarcado} conCodigo={conCodigo} />
+          {codigo ? <CampoCodigo aplicado={conCodigo} codigo={codigo.codigo} /> : null}
 
           <p className="lp-rotulo emp-rotulo-2">Qué pasa con tu tarjeta</p>
           <ol className="emp-linea">
@@ -130,7 +136,8 @@ export function EmpezarForm({
             <li>
               <b>{fechaCobro}</b>
               <span>
-                Primer cobro: <PrecioPrimerCobro />. Si cancelás antes, no pagás nada.
+                Primer cobro: <PrecioPrimerCobro conCodigo={conCodigo} />. Si cancelás antes, no
+                pagás nada.
               </span>
             </li>
           </ol>

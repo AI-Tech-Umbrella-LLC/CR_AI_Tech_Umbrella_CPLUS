@@ -45,7 +45,8 @@
       "kb": 215
     },
     "/empezar": {
-      "kb": 222
+      "kb": 240,
+      "porque": "D6: campo «Código de referido» con su ayuda (HelpTip, que trae @floating-ui) y la acción que guarda el código. Medido 232,1 kB + 3 % (antes 222 kB)."
     },
     "/empezar/pagar": {
       "kb": 215

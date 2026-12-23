@@ -9,6 +9,7 @@ import {
   MENSAJE_PRECIO_NO_DISPONIBLE,
 } from "@/modules/account/services/checkout-service";
 import { getEstadoSuscripcion } from "@/modules/account/services/subscription-service";
+import { codigoEnPantalla } from "@/lib/referrals/codigo-en-pantalla";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,10 @@ function esPlanDePago(v: string | undefined): v is PaidPlan {
  * `?periodo=` marca mensual o anual (mensual si no viene). `?error=pago` lo pone
  * /empezar/pagar cuando Stripe no devolvió checkout, y `?error=precio` cuando el período
  * elegido no tiene precio en Stripe.
+ *
+ * Con los planes nuevos, el formulario suma el campo «Código de referido» y, si hay un código que
+ * vale (o la cuenta ya tiene un referido vigente), los precios son los del código: los mismos que
+ * después cobra el checkout.
  */
 export default async function EmpezarPage({
   searchParams,
@@ -58,6 +63,9 @@ export default async function EmpezarPage({
     reanudar = { email: user.email ?? "tu cuenta", yaUsoPrueba: estado.finDePrueba != null };
   }
 
+  // Con la bandera apagada no hay código: /empezar queda igual que antes.
+  const codigo = await codigoEnPantalla(user?.id ?? null);
+
   return (
     <Empezar
       plan={elegido}
@@ -66,6 +74,7 @@ export default async function EmpezarPage({
       errorPago={errorPago}
       errorPrecio={errorPrecio}
       reanudar={reanudar}
+      codigo={tiersV2Enabled() ? codigo : null}
     />
   );
 }

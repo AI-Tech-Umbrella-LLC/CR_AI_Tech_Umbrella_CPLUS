@@ -20,7 +20,16 @@ const POR: Record<Periodo, string> = { mensual: "/mes", anual: "/año" };
  * del período marcado (`emp-por-mensual` / `emp-por-anual`). Con los planes nuevos, cada
  * tarjeta suma lo que incluye y, en el anual, cuánto se ahorra.
  */
-export function PeriodoYPlanes({ plan, periodo }: { plan: PaidPlan; periodo: Periodo }) {
+export function PeriodoYPlanes({
+  plan,
+  periodo,
+  conCodigo = false,
+}: {
+  plan: PaidPlan;
+  periodo: Periodo;
+  /** Precios con código de referido (solo con la bandera; lo decide el servidor). */
+  conCodigo?: boolean;
+}) {
   const v2 = tiersV2Enabled();
   return (
     <>
@@ -41,11 +50,12 @@ export function PeriodoYPlanes({ plan, periodo }: { plan: PaidPlan; periodo: Per
               <span className="emp-plan-precio">
                 {PERIODOS.map((per) => (
                   <span key={per} className={`emp-por-${per}`}>
-                    ${precioPara(p, per, false)}
+                    {conCodigo ? <s className="emp-lista">${precioPara(p, per, false)}</s> : null}$
+                    {precioPara(p, per, conCodigo)}
                     <small>{POR[per]}</small>
                   </span>
                 ))}
-                {v2 ? <AhorroAnual plan={p} /> : null}
+                {v2 ? <AhorroAnual plan={p} conCodigo={conCodigo} /> : null}
               </span>
               <span className="emp-plan-promesa">{PLAN_PROMISE[p]}</span>
               {v2 ? (
@@ -58,13 +68,14 @@ export function PeriodoYPlanes({ plan, periodo }: { plan: PaidPlan; periodo: Per
           </label>
         ))}
       </div>
+      {conCodigo ? <p className="fine emp-con-codigo">Precios con tu código de referido.</p> : null}
     </>
   );
 }
 
 /** El ahorro de pagar el año. Solo se ve con el anual marcado (`emp-por-anual`). */
-function AhorroAnual({ plan }: { plan: PaidPlan }) {
-  const pct = ahorroDelPlan(plan);
+function AhorroAnual({ plan, conCodigo }: { plan: PaidPlan; conCodigo: boolean }) {
+  const pct = ahorroDelPlan(plan, conCodigo);
   if (pct === null) return null;
   return (
     <span className="emp-por-anual">
@@ -74,14 +85,14 @@ function AhorroAnual({ plan }: { plan: PaidPlan }) {
 }
 
 /** El monto del primer cobro: el del plan y el período marcados, también por `:has()`. */
-export function PrecioPrimerCobro() {
+export function PrecioPrimerCobro({ conCodigo = false }: { conCodigo?: boolean }) {
   return (
     <>
       {planesEnVenta(tiersV2Enabled()).map((p) => (
         <strong key={p} className={`emp-precio-${p}`}>
           {PERIODOS.map((per) => (
             <span key={per} className={`emp-por-${per}`}>
-              ${precioPara(p, per, false)}
+              ${precioPara(p, per, conCodigo)}
               {per === "anual" ? " por el año" : null}
             </span>
           ))}
