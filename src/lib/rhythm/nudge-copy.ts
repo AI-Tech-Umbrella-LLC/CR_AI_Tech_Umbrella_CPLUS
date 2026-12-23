@@ -121,5 +121,43 @@ export function elegirNudge(disponibles: {
   cierre?: NudgeCopy | null;
   diario?: NudgeCopy | null;
 }): NudgeCopy | null {
-  return disponibles.ventana ?? disponibles.cierre ?? disponibles.diario ?? null;
+  const kind = avisoElegido({
+    ventana: Boolean(disponibles.ventana),
+    cierre: Boolean(disponibles.cierre),
+    diario: Boolean(disponibles.diario),
+  });
+  if (kind === "ventana_presupuesto") return disponibles.ventana ?? null;
+  if (kind === "cierre_mes") return disponibles.cierre ?? null;
+  if (kind === "registro_diario") return disponibles.diario ?? null;
+  return null;
+}
+
+/** Qué avisos tienen algo que decir, según el estado del ritmo que devuelve el servidor. */
+export type AvisosDisponibles = { ventana: boolean; cierre: boolean; diario: boolean };
+
+/**
+ * Traduce el estado del ritmo a qué avisos están disponibles. `cierre` es null fuera de los días
+ * de cierre y `[]` cuando no falta nada: en los dos casos no hay aviso (ver RhythmState).
+ */
+export function avisosDisponibles(s: {
+  nudgeVentana: boolean;
+  nudgeDiario: boolean;
+  cierre: readonly unknown[] | null;
+}): AvisosDisponibles {
+  return {
+    ventana: s.nudgeVentana,
+    cierre: Boolean(s.cierre && s.cierre.length > 0),
+    diario: s.nudgeDiario,
+  };
+}
+
+/**
+ * EL orden de prioridad (ver `elegirNudge`), sin copy: lo usan el cliente para mostrar y el
+ * servidor para registrar qué se mostró. Un solo lugar, para que no puedan diferir.
+ */
+export function avisoElegido(d: AvisosDisponibles): NudgeKind | null {
+  if (d.ventana) return "ventana_presupuesto";
+  if (d.cierre) return "cierre_mes";
+  if (d.diario) return "registro_diario";
+  return null;
 }

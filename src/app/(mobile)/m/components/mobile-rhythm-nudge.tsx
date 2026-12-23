@@ -24,6 +24,7 @@ import {
   copyCierre,
   copyRegistroDiario,
   elegirNudge,
+  avisosDisponibles,
   type NudgeCopy,
 } from "@/lib/rhythm/nudge-copy";
 import { useAltoEnVariable } from "../lib/alto-en-variable";
@@ -44,8 +45,10 @@ function elegir(snap: RhythmSnapshot): NudgeCopy | null {
   const s = snap.state;
   if (!s) return null;
   const mes = nombreMes(s.period.month);
+  // La disponibilidad sale del helper compartido: el servidor registra con él qué aviso se mostró.
+  const d = avisosDisponibles(s);
   return elegirNudge({
-    ventana: s.nudgeVentana
+    ventana: d.ventana
       ? copyVentana({
           voz: "tu",
           mes,
@@ -53,11 +56,10 @@ function elegir(snap: RhythmSnapshot): NudgeCopy | null {
           sobresConPresupuesto: s.sobresConPresupuesto,
         })
       : null,
-    cierre:
-      s.cierre && s.cierre.length > 0
-        ? copyCierre({ voz: "tu", mes, pendientes: s.cierre.map((p) => p.texto) })
-        : null,
-    diario: s.nudgeDiario ? copyRegistroDiario("tu") : null,
+    cierre: d.cierre
+      ? copyCierre({ voz: "tu", mes, pendientes: (s.cierre ?? []).map((p) => p.texto) })
+      : null,
+    diario: d.diario ? copyRegistroDiario("tu") : null,
   });
 }
 
@@ -86,25 +88,29 @@ export function MobileRhythmNudge() {
 
   if (!nudge) return null;
 
-  const silenciar = (kind: string) => {
+  const silenciar = (kind: string, respuesta: "cta" | "descartar" | "cerrar") => {
     startTransition(async () => {
       try {
-        await dismissRhythmNudgeAction(kind);
+        await dismissRhythmNudgeAction(kind, respuesta);
       } catch {
         // Si falla, reaparece en la próxima carga. Es un recordatorio, no un dato.
       }
     });
   };
 
-  const cerrar = () => {
+  // La X y el botón secundario hacen lo mismo en pantalla, pero son respuestas distintas: la
+  // métrica de avisos separa «lo cerró» de «lo descartó» (en el diario, «Hoy no gasté»).
+  const salir = (respuesta: "cerrar" | "descartar") => {
     const kind = nudge.kind;
     setNudge(null); // optimista: la X tiene que sentirse inmediata
-    silenciar(kind);
+    silenciar(kind, respuesta);
   };
+  const cerrar = () => salir("cerrar");
+  const descartar = () => salir("descartar");
 
   const ir = () => {
     const href = CTA_HREF[nudge.kind];
-    silenciar(nudge.kind); // tocar el CTA también lo silencia: ya cumplió su función
+    silenciar(nudge.kind, "cta"); // tocar el CTA también lo silencia: ya cumplió su función
     setNudge(null);
     if (href) router.push(href);
   };
@@ -136,7 +142,7 @@ export function MobileRhythmNudge() {
           type="button"
           className="m-btn m-btn-secondary"
           style={{ flex: 1 }}
-          onClick={cerrar}
+          onClick={descartar}
         >
           {nudge.descartar}
         </button>

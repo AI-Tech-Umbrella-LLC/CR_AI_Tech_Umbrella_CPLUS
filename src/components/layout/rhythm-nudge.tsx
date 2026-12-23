@@ -23,6 +23,7 @@ import {
   copyCierre,
   copyRegistroDiario,
   elegirNudge,
+  avisosDisponibles,
   type NudgeCopy,
 } from "@/lib/rhythm/nudge-copy";
 import {
@@ -43,8 +44,10 @@ function elegir(snap: RhythmSnapshot): NudgeCopy | null {
   const s = snap.state;
   if (!s) return null;
   const mes = nombreMes(s.period.month);
+  // La disponibilidad sale del helper compartido: el servidor registra con él qué aviso se mostró.
+  const d = avisosDisponibles(s);
   return elegirNudge({
-    ventana: s.nudgeVentana
+    ventana: d.ventana
       ? copyVentana({
           voz: "vos",
           mes,
@@ -54,11 +57,10 @@ function elegir(snap: RhythmSnapshot): NudgeCopy | null {
       : null,
     // `cierre` es null fuera de los días de cierre y `[]` cuando no falta nada: en los
     // dos casos no hay aviso, pero por razones distintas (ver RhythmState).
-    cierre:
-      s.cierre && s.cierre.length > 0
-        ? copyCierre({ voz: "vos", mes, pendientes: s.cierre.map((p) => p.texto) })
-        : null,
-    diario: s.nudgeDiario ? copyRegistroDiario("vos") : null,
+    cierre: d.cierre
+      ? copyCierre({ voz: "vos", mes, pendientes: (s.cierre ?? []).map((p) => p.texto) })
+      : null,
+    diario: d.diario ? copyRegistroDiario("vos") : null,
   });
 }
 
@@ -83,20 +85,24 @@ export function RhythmNudge() {
 
   if (!nudge) return null;
 
-  const cerrar = () => {
+  // La X y el botón secundario hacen lo mismo en pantalla, pero son respuestas distintas: la
+  // métrica de avisos separa «lo cerró» de «lo descartó» (en el diario, «Hoy no gasté»).
+  const salir = (respuesta: "cerrar" | "descartar") => {
     setSaliendo(true);
     // Optimista y con la animación de salida: la escritura que lo silencia por el resto
     // del día puede tardar, pero la X tiene que sentirse inmediata.
     window.setTimeout(() => setNudge(null), 160);
-    void dismissRhythmNudgeAction(nudge.kind).catch(() => {
+    void dismissRhythmNudgeAction(nudge.kind, respuesta).catch(() => {
       // Si falla, vuelve a aparecer en la próxima carga. Aceptable: es un recordatorio.
     });
   };
+  const cerrar = () => salir("cerrar");
+  const descartar = () => salir("descartar");
 
   const ir = () => {
     const href = CTA_HREF[nudge.kind];
     // Tocar el CTA también lo silencia: ya cumplió su función, insistir sería absurdo.
-    void dismissRhythmNudgeAction(nudge.kind).catch(() => {});
+    void dismissRhythmNudgeAction(nudge.kind, "cta").catch(() => {});
     setNudge(null);
     if (href) router.push(href);
   };
@@ -127,7 +133,7 @@ export function RhythmNudge() {
         </button>
       </div>
       <div className="rhythm-nudge-foot">
-        <button type="button" className="btn btn-ghost" onClick={cerrar}>
+        <button type="button" className="btn btn-ghost" onClick={descartar}>
           {nudge.descartar}
         </button>
         <button type="button" className="btn btn-primary" onClick={ir}>

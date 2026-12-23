@@ -33,7 +33,18 @@ export async function getRhythmStateAction(): Promise<RhythmSnapshot> {
     if (!prefs.inApp) return { state: null, inApp: false };
 
     const { getRhythmState } = await import("@/lib/rhythm/rhythm-service");
-    return { state: await getRhythmState(), inApp: true };
+    const state = await getRhythmState();
+
+    // Métrica: qué aviso le tocó ver. Sale de la MISMA prioridad que usa el cliente para elegir
+    // (`avisoElegido`), así que lo registrado es lo que se pintó. Con in-app apagado ya se volvió
+    // arriba: no se mostró nada, no se registra nada. Best-effort y después de responder.
+    const { avisoElegido, avisosDisponibles } = await import("@/lib/rhythm/nudge-copy");
+    const aviso = avisoElegido(avisosDisponibles(state));
+    if (aviso) {
+      const { programarEventoDeSesion } = await import("@/lib/product-events");
+      programarEventoDeSesion({ kind: "aviso_mostrado", aviso });
+    }
+    return { state, inApp: true };
   } catch (err) {
     logger.warn("getRhythmStateAction fallido", {
       message: err instanceof Error ? err.message : "?",
@@ -42,15 +53,34 @@ export async function getRhythmStateAction(): Promise<RhythmSnapshot> {
   }
 }
 
-/** Silencia un aviso in-app por el resto del día (la X del pop-up). */
-export async function dismissRhythmNudgeAction(kind: string): Promise<{ ok: boolean }> {
+/**
+ * Silencia un aviso in-app por el resto del día y registra CÓMO respondió la persona: el botón
+ * principal (`cta`), el secundario (`descartar`; en el diario es «Hoy no gasté») o la X (`cerrar`).
+ *
+ * `respuesta` es opcional y va por lista blanca: si falta o no es válida, cuenta como `cerrar`,
+ * así un cliente con el bundle viejo (que la manda sin respuesta) sigue funcionando.
+ */
+export async function dismissRhythmNudgeAction(
+  kind: string,
+  respuesta?: string,
+): Promise<{ ok: boolean }> {
   try {
     // Lista blanca: `kind` viene del cliente y termina en una fila de notification_log.
     if (kind !== "ventana_presupuesto" && kind !== "cierre_mes" && kind !== "registro_diario") {
       return { ok: false };
     }
+    const r = respuesta === "cta" || respuesta === "descartar" ? respuesta : "cerrar";
+
+    // El silencio NO depende de la métrica: va primero y se espera; el evento va después y
+    // aparte, para que un fallo al registrarlo no deje el aviso volviendo a aparecer.
     const { silenciarNudgeHoy } = await import("@/lib/rhythm/rhythm-service");
     await silenciarNudgeHoy(kind);
+    try {
+      const { programarEventoDeSesion } = await import("@/lib/product-events");
+      programarEventoDeSesion({ kind: "aviso_respondido", aviso: kind, respuesta: r });
+    } catch {
+      // Best-effort: el aviso ya quedó silenciado.
+    }
     return { ok: true };
   } catch {
     return { ok: false };

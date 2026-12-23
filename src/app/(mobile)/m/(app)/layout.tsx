@@ -7,6 +7,7 @@ import { debeRedirigirSinPlan } from "../lib/plan-guard";
 import { ArmazonApp } from "../components/armazon-app";
 import { mShellV2Enabled } from "@/lib/flags";
 import { can, type Plan } from "@/lib/plan";
+import { programarDiaActivo } from "@/lib/product-events";
 
 /**
  * Layout de las pantallas AUTENTICADAS del móvil. Usa la sesión existente
@@ -47,6 +48,10 @@ export default async function MobileAppLayout({ children }: { children: React.Re
     // el catch se la comería y la redirección no ocurriría nunca.
     const pathname = (await headers()).get("x-pathname");
     if (debeRedirigirSinPlan(plan, pathname)) redirect("/m/sin-plan");
+
+    // Métrica de hábito: este día cuenta como activo. Después de las dos guardas (quien termina
+    // en /m/sin-plan no cuenta) y nunca en modo demo (sin `user`). Después de responder.
+    await programarDiaActivo(user.id, "m");
   }
 
   return (
