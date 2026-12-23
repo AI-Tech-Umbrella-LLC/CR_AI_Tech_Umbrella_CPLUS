@@ -11,6 +11,7 @@ export {
   deriveSetupProgress,
   deriveWizardProgress,
   setupOverall,
+  asistentesParaArmar,
   isSetupWizardId,
   presupuestoSteps,
   controlSteps,

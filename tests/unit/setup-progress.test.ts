@@ -8,9 +8,12 @@
  * pero el de `setup-usa-actions-existentes` fallaría al detectar la escritura
  * propia, y este archivo documenta por qué no hace falta ese flag.
  */
+import { readFileSync } from "node:fs";
+
 import { describe, it, expect } from "vitest";
 
 import {
+  asistentesParaArmar,
   controlSteps,
   crecimientoSteps,
   defensaSteps,
@@ -267,5 +270,28 @@ describe("hub", () => {
   it("la guarda de la ruta solo acepta los cuatro ids", () => {
     expect(isSetupWizardId("presupuesto")).toBe(true);
     expect(isSetupWizardId("patrimonio")).toBe(false);
+  });
+});
+
+describe("el texto de /configurar cuenta los asistentes que ve la cuenta", () => {
+  it("con Crecimiento, cuatro; sin Crecimiento, tres", () => {
+    const con = setupOverall(deriveSetupProgress(VACIO, true));
+    const sin = setupOverall(deriveSetupProgress(VACIO, false));
+    expect(asistentesParaArmar(con.total)).toBe("Cuatro asistentes para armar tu sistema.");
+    expect(asistentesParaArmar(sin.total)).toBe("Tres asistentes para armar tu sistema.");
+  });
+
+  it("un número sin palabra no inventa una cifra", () => {
+    expect(asistentesParaArmar(0)).toBe("Los asistentes para armar tu sistema.");
+  });
+
+  it("las dos pantallas lo usan y cada una conserva su voz", () => {
+    const web = readFileSync("src/app/(dashboard)/configurar/page.tsx", "utf8");
+    const movil = readFileSync("src/app/(mobile)/m/(app)/configurar/page.tsx", "utf8");
+    expect(web).toContain("`${asistentesParaArmar(total)} Podés entrar y salir cuando quieras.`");
+    expect(movil).toContain(
+      "`${asistentesParaArmar(total)} Puedes entrar y salir cuando quieras.`",
+    );
+    for (const f of [web, movil]) expect(f).not.toContain("Cuatro asistentes");
   });
 });
