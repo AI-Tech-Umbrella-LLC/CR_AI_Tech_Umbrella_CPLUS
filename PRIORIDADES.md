@@ -5,7 +5,7 @@
 > Los entregables están en orden; los marcados _(propuesta)_ esperan confirmación de Memo.
 > La guía técnica (arquitectura, comandos, reglas de marca) está en `CLAUDE.md`; este archivo no la repite.
 
-## Estado (21-dic-2026)
+## Estado (22-dic-2026)
 
 - Repositorio en la organización **AI-Tech-Umbrella-LLC** desde el 9-dic (#1055). Apple aprobó la app iOS el 14-dic.
 - Build 2 de las tiendas en `main`: números de versión (#1082), RevenueCat 14.2.0 en el shell (#1081; la 15.x exige
@@ -16,16 +16,25 @@
   publica. Desde el 15-dic los PR se mezclan con **rebase** y las ramas se actualizan a nombre de Claude, no con el botón
   de GitHub. Producción desplegó bien #1083 y #1081 así.
 - **Nuevos tiers (plan de David, 21-dic):** Essential, Essential+, Pro y Wealth (`ess`, `essplus`, `progrupo`, `wealth`)
-  detrás de `NEXT_PUBLIC_TIERS_V2`, **apagada en producción**. En `main`: P0 (#1100, contrato de planes), M2 (#1101, cobro
-  por Stripe y tiendas), M4 (#1102, paywall de la app con la oferta `tiers_v2`) y M5 (#1103, precio con código de referido
-  en mensual y anual). Stripe, App Store, Play (en borrador) y RevenueCat ya tienen los productos nuevos.
-  La migración `20261221000003_my_referrals.sql` está en `main` **sin aplicar** hasta que David la apruebe.
+  detrás de `NEXT_PUBLIC_TIERS_V2`, **apagada en producción**. El código del primer lanzamiento está completo en `main`:
+  P0 (#1100), M2 (#1101), M4 (#1102), M5 (#1103), precios en la web (#1105), bloqueo de Crecimiento en el móvil (#1107),
+  en la web y en el servidor (#1106), oferta antes de pagar (#1108), «Ver planes» en el navegador (#1109), `/suscripcion`
+  con la interfaz nueva (#1110), cambio de plan sobre la suscripción que ya existe (#1111), campo de código de referido
+  (#1112) y puertas de entrada a Crecimiento (#1113). Stripe, App Store, Play (en borrador) y RevenueCat ya tienen los
+  productos nuevos. La migración `20261221000003_my_referrals.sql` se aplicó en producción el 22-dic, con la aprobación
+  de David, y quedó registrada.
+- **Lo que falta para lanzar los tiers:** probar a mano en el preview `vista/planes-nuevos` (tiene las tres banderas y usa
+  la base de producción), una compra completa en Stripe de prueba, revisión de Apple y activación de Play, y encender:
+  `NEXT_PUBLIC_TIERS_V2` y `NEXT_PUBLIC_WEB_V2` en Vercel, quitar la regla del firewall, reabrir las altas en Supabase y
+  dejar `tiers_v2` como oferta actual en RevenueCat. `NEXT_PUBLIC_TIERS_V2` también cambia el paywall de la app: no se
+  enciende antes de que Apple apruebe las suscripciones nuevas. Segunda tanda: M1, M3, tope de escaneos y panel de referidos.
 - **Altas y pagos cerrados desde el 21-dic** hasta el lanzamiento de los tiers: precios viejos archivados en Stripe, altas
   nuevas apagadas en Supabase y una regla del firewall de Vercel que redirige `/empezar` y `/signup` a `/`.
-- **PR abiertos:** ninguno.
+- **PR abiertos:** #1095 (vista previa del sobre al registrar un gasto), sin decidir; queda para después del lanzamiento.
 - **Interfaz nueva de `/m` en producción:** la app de la tienda abre `/m` de producción, así que la interfaz que ve quien
   la descarga la decide el build de Vercel. Desde el 15-dic el build de producción enciende `NEXT_PUBLIC_M_SHELL_V2`
-  solo, salvo que Vercel la fije (un `0` la apaga). La web de escritorio (`NEXT_PUBLIC_WEB_V2`) sigue apagada.
+  solo, salvo que Vercel la fije (un `0` la apaga). La web de escritorio (`NEXT_PUBLIC_WEB_V2`) sigue apagada; David
+  decidió el 22-dic que la web se lanza con ella, junto con los tiers.
 - **Pendiente fuera del código:** entorno `app-store` con sus 4 secretos, acuerdos, impuestos y banca en App Store Connect,
   prueba en un iPhone real con compra y reembolso, AAB del build 2 (David), plantillas de #1060 en el Supabase de producción
   y borrar las claves legadas de Supabase y Gemini.
@@ -100,3 +109,12 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   Productos nuevos creados en Stripe, App Store, Play (borrador) y RevenueCat. Sigue: D1–D7 de David, M1 y M3, aplicar
   `my_referrals()` con el sí de David y las pruebas a mano (lista en el documento del plan; todavía no se hizo ninguna).
   Bloqueo: confirmar si el portal de Stripe permite cambiar de plan, porque haría perder el precio con código.
+- 22-dic-2026 · Nuevos tiers, carril de David: mezclados con rebase y CI en verde #1105, #1107, #1108, #1106, #1109 y
+  #1110, y desde la sesión de Memo #1111, #1112 y #1113; producción desplegada después de cada uno. David decidió que la
+  web se lanza con la interfaz nueva (`NEXT_PUBLIC_WEB_V2`) y aprobó él mismo las capturas de #1106 y #1109. Preview
+  `vista/planes-nuevos` con las tres banderas para las pruebas a mano. Lecciones del diff visual: una corrida cancelada de
+  `main` deja sin base a todos los PR (se relanza), `light/390/m_patrimonio.png` tiene 1 píxel inestable y un PR que
+  agrega una ruta a `scripts/qa/routes.json` no puede pasar. David aprobó y aplicó `my_referrals()` en producción.
+  Sigue: pruebas en el preview, compra completa en Stripe de
+  prueba, tiendas y encender. Bloqueo: la revisión de Apple; las cuentas que paguen en el preview quedan con un cliente
+  de Stripe de prueba en la base de producción y hay que limpiarlas antes de lanzar.
