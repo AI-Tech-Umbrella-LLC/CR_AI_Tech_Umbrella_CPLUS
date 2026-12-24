@@ -249,3 +249,14 @@ describe("web v2: el aviso diario y las hojas anteriores respetan la barra later
     );
   });
 });
+
+describe("web v2: las pantallas anteriores en escritorio", () => {
+  it("van en una columna centrada de 820 px, con su barra de arriba al ancho de la columna", () => {
+    expect(css).toMatch(
+      /\.m-shell\[data-web-v2\] \.m-scroll > \.m-pad \{\s+max-width: 820px;\s+margin: 0 auto;/,
+    );
+    expect(css).toMatch(
+      /\.m-shell\[data-web-v2\] \.m-scroll > \.m-pad > \.m-topbar \{\s+margin-left: -40px;\s+margin-right: -40px;/,
+    );
+  });
+});
