@@ -54,3 +54,33 @@ function destinoConSegmento(camino: string): string | null {
   if (/^\/deudas\/[^/]+$/.test(camino)) return "/m/deudas";
   return null;
 }
+
+/**
+ * Las pantallas de entrada de la web anterior y su par en `/m`. `/signup` no está a propósito:
+ * es la puerta de las invitaciones (`/signup?next=…`) y de la regla del firewall de las altas.
+ * `/reset-password/nueva` tampoco: abre con una sesión de recuperación y ya no es «sin sesión».
+ */
+const ENTRADA_WEB_A_MOBILE: Record<string, string> = {
+  "/login": "/m/login",
+  "/reset-password": "/m/reset-password",
+};
+
+/**
+ * Con la web v2 encendida y SIN sesión, a dónde lleva una pantalla de entrada de la web anterior;
+ * `null` si no es una. Conserva la consulta (`/login?next=/invitacion/aceptar` sigue llevando a
+ * la invitación después de entrar).
+ */
+export function entradaWebV2(pathname: string, search = ""): string | null {
+  const limpio = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const destino = ENTRADA_WEB_A_MOBILE[limpio];
+  return destino ? `${destino}${search}` : null;
+}
+
+/**
+ * Con la web v2 encendida, el acceso para quien pide una pantalla con sesión sin tenerla: el
+ * Acceso de `/m`, con `next` apuntando ya a la pantalla nueva (`/gastos` → `next=/m/gastos`).
+ */
+export function accesoWebV2(pathname: string, search = ""): string {
+  const destino = destinoWebV2(pathname, search) ?? `${pathname}${search}`;
+  return `/m/login?next=${encodeURIComponent(destino)}`;
+}

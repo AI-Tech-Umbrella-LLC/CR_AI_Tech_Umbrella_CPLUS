@@ -54,9 +54,12 @@ function GoogleFace() {
  */
 export function MobileGoogleButton({
   className = "m-oauth",
+  next,
 }: {
   /** La piel del botón: la de siempre, o la del mockup (`mk-btn mk-sec`) en Acceso v2. */
   className?: string;
+  /** A dónde vuelve el flujo web después de Google; sin él, el de siempre. La app nativa va a `/m`. */
+  next?: string;
 } = {}) {
   const [native, setNative] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -171,6 +174,7 @@ export function MobileGoogleButton({
 
   return (
     <form action={signInWithGoogleAction}>
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       <button type="submit" className={className}>
         <GoogleFace />
       </button>

@@ -21,9 +21,9 @@ describe("Acceso v2", () => {
       "CARTERA<i>+</i>",
       "Sabé cuánto podés gastar hoy sin descuidar lo que viene.",
       '<MobileAppleButton className="mk-btn mk-ink" />',
-      '<MobileGoogleButton className="mk-btn mk-sec" />',
+      '<MobileGoogleButton className="mk-btn mk-sec" next={next} />',
       "o con tu correo",
-      "<AccesoConCorreoV2 />",
+      "<AccesoConCorreoV2 next={next} />",
       '<PieLegal voz="vos" className="mk-note mk-c" />',
     ].map((t) => pantalla.indexOf(t));
     expect(orden.every((i) => i > 0)).toBe(true);
@@ -49,7 +49,8 @@ describe("Acceso v2", () => {
 
   it("entra con la acción de siempre y vuelve a /m; el correo no se borra tras un error", () => {
     expect(correo).toContain("useActionState(signInAction, INICIAL)");
-    expect(correo).toContain('<input type="hidden" name="next" value="/m" />');
+    expect(correo).toContain('<input type="hidden" name="next" value={next} />');
+    expect(correo).toContain('export function AccesoConCorreoV2({ next = "/m" }');
     expect(correo).toContain('<label className="mk-fld">\n        Correo electrónico');
     expect(correo).toContain('placeholder="nombre@correo.com"');
     expect(correo).toContain('autoComplete="current-password"');
@@ -73,7 +74,9 @@ describe("Acceso v2", () => {
 
   it("con el shell v2 la entrada es el mockup; con la bandera apagada, la de siempre", () => {
     const pagina = leer("src/app/(mobile)/m/login/page.tsx");
-    expect(pagina).toContain("if (mShellV2Enabled()) return <AccesoV2 />;");
+    expect(pagina).toContain(
+      "if (mShellV2Enabled()) return <AccesoV2 next={destinoDelAcceso(next)} />;",
+    );
     expect(pagina).toContain("Bienvenido de vuelta");
   });
 

@@ -84,7 +84,9 @@ describe("web v2: las rutas de la web anterior llevan a su pantalla de /m", () =
     expect(mw).toMatch(
       /if \(user && webV2Enabled\(\)\) \{\s+const destino = destinoWebV2\(pathname, request\.nextUrl\.search\);/,
     );
-    expect(mw.indexOf("webV2Enabled()")).toBeGreaterThan(mw.indexOf('plan === "ninguno"'));
+    expect(mw.indexOf("if (user && webV2Enabled())")).toBeGreaterThan(
+      mw.indexOf('plan === "ninguno"'),
+    );
     // Una sola tabla: la de las acciones la importa.
     expect(leer("src/app/(mobile)/m/lib/rutas-web-a-mobile.ts")).toContain(
       'import { RUTA_WEB_A_MOBILE } from "@/lib/routing/ruta-web-a-movil";',
