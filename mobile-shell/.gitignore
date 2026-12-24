@@ -23,3 +23,7 @@ android/app/build/
 android/capacitor-cordova-android-plugins/build/
 android/local.properties
 android/.idea/
+
+# Firebase (push en Android): trae una clave de API de Google y el repo es público.
+# Cada quien lo baja de la consola de Firebase y lo deja acá; no se versiona.
+android/app/google-services.json
