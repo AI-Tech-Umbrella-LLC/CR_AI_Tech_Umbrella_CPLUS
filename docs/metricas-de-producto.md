@@ -52,9 +52,20 @@ El repo es público: los uuids se pegan en el SQL Editor, nunca en este archivo.
 
 ### Límite conocido
 
-`dia_activo` se registra cuando se renderiza un layout autenticado (web o `/m`). Una sesión que se
-reanuda al día siguiente sin recargar y sin hacer nada no genera `dia_activo`; si registra un
-movimiento, ese día sí cuenta por `transactions`. Se cierra en H-02.
+`dia_activo` se registra en dos momentos:
+
+- **Al abrir:** cuando se renderiza un layout autenticado (web o `/m`).
+- **Al volver:** cuando la pestaña o la app regresa después de estar oculta **al menos 60 segundos**
+  sin recargar. El aviso del ritmo vuelve a consultar el estado y esa consulta registra el día, con
+  la superficie desde la que volvió. Cuenta aunque la persona tenga apagados los avisos in-app.
+
+Al volver hace falta sesión, y no cuenta si el plan efectivo es `ninguno` (si el plan no se puede
+leer, cuenta). Sigue siendo uno por persona y día, así que volver varias veces el mismo día no infla
+nada.
+
+**Lo que sigue sin contar:** una pestaña que queda **visible** de un día al otro sin que nadie la
+toque. Ahí no hay ni carga ni regreso que registrar. Si en ese día registra un movimiento, el día
+cuenta igual por `transactions`.
 
 ---
 
