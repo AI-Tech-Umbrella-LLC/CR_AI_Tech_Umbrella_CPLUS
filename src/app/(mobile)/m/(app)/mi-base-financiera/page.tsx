@@ -75,6 +75,11 @@ export default async function MobileMiBase({
           fmt={(n) => formatMoney(n, moneda, 0)}
           hrefRecurrentes={recurrentes?.hrefM ?? null}
           hrefAdministrar={`${RUTA}?administrar=1`}
+          liquidez={{
+            saldo: view.liquidity.balance,
+            moneda: view.liquidity.currency,
+            conSaldoInicial: view.liquidity.hasOpening,
+          }}
         />
         <HomeAddLauncher />
       </div>

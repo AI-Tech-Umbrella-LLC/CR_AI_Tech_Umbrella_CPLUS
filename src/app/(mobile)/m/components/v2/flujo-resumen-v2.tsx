@@ -1,3 +1,5 @@
+import type { Liquidez } from "../../lib/ajuste-de-liquidez";
+import { AjustarLiquidezV2 } from "./ajustar-liquidez-v2";
 import Link from "next/link";
 
 import type { FlujoResumenV2 as FlujoResumenVM, SelectorDeMes } from "../../lib/flujo-resumen-v2";
@@ -19,6 +21,7 @@ export function FlujoResumenV2({
   fmt,
   hrefRecurrentes,
   hrefAdministrar,
+  liquidez,
 }: {
   vm: FlujoResumenVM;
   selector: SelectorDeMes;
@@ -26,8 +29,10 @@ export function FlujoResumenV2({
   fmt: (n: number) => string;
   /** La pantalla de Recurrentes, si ya existe: a ella lleva «Ver los N». */
   hrefRecurrentes: string | null;
-  /** Dónde se ve el presupuesto contra lo real y se ajusta la liquidez (la pantalla anterior). */
+  /** Dónde se ve el presupuesto contra lo real, línea por línea (la pantalla anterior). */
   hrefAdministrar: string;
+  /** El saldo de la liquidez, para fijarlo o ajustarlo desde su hoja. */
+  liquidez?: Liquidez;
 }) {
   return (
     <PantallaV2
@@ -171,10 +176,11 @@ export function FlujoResumenV2({
       ) : null}
 
       {/* Lo que el mockup no dibuja y la app ya hacía: el presupuesto contra lo real, línea por
-          línea, y el ajuste de la liquidez. Queda a un toque, como píldora del mismo mockup. */}
-      <div className="mk-r" style={{ justifyContent: "center" }}>
+          línea, y el ajuste de la liquidez (en su hoja). Como píldoras del mismo mockup. */}
+      <div className="mk-r" style={{ justifyContent: "center", flexWrap: "wrap" }}>
+        {liquidez ? <AjustarLiquidezV2 liquidez={liquidez} /> : null}
         <Link className="mk-pl" href={hrefAdministrar}>
-          Presupuesto y liquidez
+          {liquidez ? "Presupuesto" : "Presupuesto y liquidez"}
         </Link>
       </div>
     </PantallaV2>
