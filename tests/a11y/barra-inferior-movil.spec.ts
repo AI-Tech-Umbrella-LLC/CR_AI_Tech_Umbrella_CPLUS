@@ -1792,8 +1792,8 @@ test("Patrimonio · Libertad v2 es el mockup: el avance, el año de llegada, el 
     .analyze();
   expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
 
-  // Los tres hitos y el estilo de vida siguen a un toque: la pantalla anterior.
-  await pat.getByRole("link", { name: "Hitos y estilo de vida" }).click();
+  // Los tres hitos siguen a un toque, en la pantalla anterior (el estilo de vida, en su hoja).
+  await pat.getByRole("link", { name: "Los tres hitos" }).click();
   await page.waitForURL(/\/m\/libertad\?administrar=1$/, { timeout: 20_000 });
   await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
   await ctx.close();
