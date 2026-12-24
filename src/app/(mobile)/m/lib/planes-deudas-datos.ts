@@ -12,6 +12,7 @@ import { formatDecimal, formatMoney } from "@/lib/format";
 import { userToday } from "@/lib/time/user-time";
 // Rutas directas y NO el barrel de control: re-exporta componentes con gráficos.
 import {
+  cuotaPrecargada,
   orderDebts,
   recommendMethod,
   simulateStrategy,
@@ -20,9 +21,15 @@ import {
 import { getDebtsOverview } from "@/modules/control/services/debts-service";
 import { getIndexRates } from "@/modules/control/services/index-rates";
 
+import type { DeudaPagable } from "./pago-de-deuda";
 import { planesDeudasV2, soloLosMinimos, type PlanesDeudasV2 } from "./planes-deudas-v2";
 
-export type PlanesDeudasDatos = { vm: PlanesDeudasV2 };
+export type PlanesDeudasDatos = {
+  vm: PlanesDeudasV2;
+  hoyISO?: string;
+  /** Cada deuda en su moneda propia, para anotarle un pago en su hoja. */
+  pagables?: Record<string, DeudaPagable>;
+};
 
 export async function getPlanesDeudasV2(): Promise<PlanesDeudasDatos> {
   const [resumen, hoyISO] = await Promise.all([
@@ -51,6 +58,15 @@ export async function getPlanesDeudasV2(): Promise<PlanesDeudasDatos> {
   const plan = simulateStrategy(orden, metodo, 0);
 
   return {
+    hoyISO,
+    // De las filas guardadas (`raw`), no de las del resumen: esas traen los montos convertidos a
+    // la moneda de visualización, y precargar de ahí con la etiqueta de la deuda es el P0 del #437.
+    pagables: Object.fromEntries(
+      resumen.raw.map((d): [string, DeudaPagable] => [
+        d.id,
+        { id: d.id, nombre: d.name, moneda: d.currency, cuota: cuotaPrecargada(d).amount },
+      ]),
+    ),
     vm: planesDeudasV2(
       {
         hoyISO,
