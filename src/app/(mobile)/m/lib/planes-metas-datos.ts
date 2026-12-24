@@ -17,12 +17,15 @@ import { getControlSummary } from "@/modules/control/services/control-service";
 import { getDisplayCurrency } from "@/modules/financial-base/services/base-service";
 
 import { esUnFondo } from "./fondo-o-meta";
+import type { MetaGestionable } from "./gestion-de-meta";
 import { planesMetasV2, type PlanesMetasV2 } from "./planes-metas-v2";
 
 export type PlanesMetasDatos = {
   vm: PlanesMetasV2;
   moneda: string;
   hoyISO: string;
+  /** Cada meta tal como está guardada, para aportarle, retirarle o corregirla en su hoja. */
+  gestionables?: Record<string, MetaGestionable>;
 };
 
 export async function getPlanesMetasV2(
@@ -48,6 +51,29 @@ export async function getPlanesMetasV2(
   return {
     moneda,
     hoyISO,
+    gestionables: Object.fromEntries(
+      metas.map((g): [string, MetaGestionable] => [
+        g.id,
+        {
+          id: g.id,
+          name: g.name,
+          goalType: g.goalType ?? null,
+          kind: g.kind,
+          targetAmount: g.targetAmount,
+          currentAmount: g.currentAmount,
+          monthlyContribution: g.monthlyContribution,
+          currency: g.currency,
+          targetDate: g.targetDate ?? null,
+          priority: g.priority ?? null,
+          recurrence: g.recurrence,
+          periodAmount: g.periodAmount ?? null,
+          defaultCategoryId: g.defaultCategoryId ?? null,
+          policyId: g.policyId ?? null,
+          isEssential: g.isEssential,
+          storedIn: g.storedIn ?? null,
+        },
+      ]),
+    ),
     vm: planesMetasV2(
       {
         hoyISO,
