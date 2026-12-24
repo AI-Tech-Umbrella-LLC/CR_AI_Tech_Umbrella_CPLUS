@@ -96,3 +96,17 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+// El build de tienda exige google-services.json. Sin él, el bloque de arriba compila igual,
+// pero el AAB se cae al registrar el teléfono para push. El archivo no se versiona (trae una
+// clave de API; ver .gitignore), así que el debug compila sin él: el CI no lo tiene.
+gradle.taskGraph.whenReady { graph ->
+    def releaseTasks = ['assembleRelease', 'bundleRelease']
+    def pideRelease = graph.allTasks.any { it.project == project && releaseTasks.contains(it.name) }
+    if (pideRelease && !file('google-services.json').exists()) {
+        throw new GradleException(
+                "Falta android/app/google-services.json: el build de release (AAB/APK de tienda) " +
+                "no puede salir sin él, porque push no funcionaría. Bajalo de la consola de Firebase " +
+                "(app Android com.compoundascend.cartera) y dejalo en android/app/. No se versiona.")
+    }
+}
