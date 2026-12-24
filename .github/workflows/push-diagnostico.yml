@@ -1,0 +1,57 @@
+# ¿Sirven las llaves de push que están en Vercel?
+#
+# Llama a /api/push/diagnostico, que prueba FCM y APNs con un dispositivo inventado: no le envía nada
+# a nadie. Falla si alguno de los dos no dio "ok".
+#
+# SOLO a mano ("Run workflow"): se corre después de cargar o rotar una llave. Sin schedule a propósito.
+#
+# Las llaves existen solo en Production: contra un preview da "sin_config" y falla, y es lo correcto.
+#
+# CONFIG: el secret CRON_SECRET (el mismo que usan los otros crons). Guía: docs/push.md
+
+name: push-diagnostico
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "URL base a probar (sin barra final). Vacío = producción."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Diagnóstico de las llaves de push desde Vercel
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          BASE_URL: ${{ github.event.inputs.base_url || 'https://carteraplus.aitechumbrella.com' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "::error::Falta el secret CRON_SECRET (Settings → Secrets)."
+            exit 1
+          fi
+          code=$(curl -sS -o /tmp/push.json -w "%{http_code}" --max-time 60 \
+            -H "X-Cron-Secret: ${CRON_SECRET}" \
+            "${BASE_URL}/api/push/diagnostico")
+          echo "HTTP ${code}"
+          if [ "${code}" != "200" ]; then
+            cat /tmp/push.json || true
+            echo "::error::El diagnóstico respondió ${code} (esperaba 200)."
+            exit 1
+          fi
+          jq . /tmp/push.json
+          falla=0
+          for p in fcm apns; do
+            prueba=$(jq -r ".${p}.prueba" /tmp/push.json)
+            if [ "${prueba}" != "ok" ]; then
+              echo "::error::${p}: ${prueba}"
+              falla=1
+            fi
+          done
+          exit "${falla}"
