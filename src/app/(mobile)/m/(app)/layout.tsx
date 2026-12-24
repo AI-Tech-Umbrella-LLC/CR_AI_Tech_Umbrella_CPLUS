@@ -49,9 +49,11 @@ export default async function MobileAppLayout({ children }: { children: React.Re
     const pathname = (await headers()).get("x-pathname");
     if (debeRedirigirSinPlan(plan, pathname)) redirect("/m/sin-plan");
 
-    // Métrica de hábito: este día cuenta como activo. Después de las dos guardas (quien termina
-    // en /m/sin-plan no cuenta) y nunca en modo demo (sin `user`). Después de responder.
-    await programarDiaActivo(user.id, "m");
+    // Métrica de hábito: este día cuenta como activo. Sin plan («ninguno») no cuenta: el muro deja
+    // pasar a /m/sin-plan y /m/perfil, que cuelgan de este mismo layout, y abrirlas no es usar la
+    // app. Con el plan ilegible (null) sí cuenta, igual que al volver (`getRhythmStateAction`).
+    // Nunca en modo demo (sin `user`). Después de responder.
+    if (plan !== "ninguno") await programarDiaActivo(user.id, "m");
   }
 
   return (
