@@ -18,10 +18,22 @@ import { listDebts } from "@/modules/control/services/control-service";
 import { leerDatosDeProteccion } from "@/modules/wealth/services/proteccion-perfil-service";
 import { getWealthSummary } from "@/modules/wealth/services/wealth-service";
 
-import { patrimonioProteccionV2, type PatrimonioProteccionV2 } from "./patrimonio-proteccion-v2";
+import { nombreDePoliza } from "./etiqueta-de-poliza";
+import {
+  patrimonioProteccionV2,
+  riesgoDelTipo,
+  type PatrimonioProteccionV2,
+  type RiesgoId,
+} from "./patrimonio-proteccion-v2";
+import type { PolizaPagable } from "./prima-de-poliza";
 import { getPlanesFondosV2 } from "./planes-fondos-datos";
 
-export type PatrimonioProteccionDatos = { vm: PatrimonioProteccionV2 };
+export type PatrimonioProteccionDatos = {
+  vm: PatrimonioProteccionV2;
+  hoyISO?: string;
+  /** Las pólizas de cada riesgo, en su moneda, para anotar el pago de una prima desde su ficha. */
+  pagables?: Partial<Record<RiesgoId, PolizaPagable[]>>;
+};
 
 export async function getPatrimonioProteccionV2(): Promise<PatrimonioProteccionDatos> {
   const [resumen, fondos, hoyISO, dijo, deudas] = await Promise.all([
@@ -35,7 +47,21 @@ export async function getPatrimonioProteccionV2(): Promise<PatrimonioProteccionD
   const moneda = resumen.currency;
   const p = resumen.protection;
 
+  const pagables: Partial<Record<RiesgoId, PolizaPagable[]>> = {};
+  for (const pol of resumen.policies) {
+    const riesgo = riesgoDelTipo(pol.policyType);
+    if (!riesgo) continue;
+    (pagables[riesgo] ??= []).push({
+      id: pol.id,
+      nombre: nombreDePoliza(pol.policyType, pol.provider),
+      moneda: pol.currency,
+      prima: pol.premium ?? 0,
+    });
+  }
+
   return {
+    hoyISO,
+    pagables,
     vm: patrimonioProteccionV2(
       {
         hoyISO,

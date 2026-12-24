@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import type { PatrimonioProteccionDatos } from "../../lib/patrimonio-proteccion-datos";
 import type { FichaDeRiesgo, RiesgoId } from "../../lib/patrimonio-proteccion-v2";
+import { FichaConPolizasV2 } from "./ficha-con-polizas-v2";
 import { AgregarPolizaV2 } from "./agregar-poliza-v2";
 import { IconoV2, PantallaV2 } from "./pantalla-v2";
 import { PreguntaDeProteccionV2 } from "./pregunta-de-proteccion-v2";
@@ -113,6 +114,18 @@ export function PatrimonioProteccionV2({
             >
               {contenido}
             </PreguntaDeProteccionV2>
+          ) : datos.pagables?.[f.id]?.length && datos.hoyISO ? (
+            // Con pólizas que la cubren, la ficha se toca y abre su hoja para anotar una prima.
+            <FichaConPolizasV2
+              key={f.id}
+              nombre={f.nombre}
+              estilo={estilo}
+              estado={f.estado}
+              polizas={datos.pagables[f.id]!}
+              hoyISO={datos.hoyISO}
+            >
+              {contenido}
+            </FichaConPolizasV2>
           ) : (
             <div className="mk-k" style={estilo} key={f.id} data-riesgo={f.estado}>
               {contenido}
@@ -138,8 +151,8 @@ export function PatrimonioProteccionV2({
         <IconoV2 className="mk-tm" d="M9 6l6 6-6 6" />
       </Link>
 
-      {/* Lo que el mockup no dibuja y la app ya hacía: editar y borrar una póliza, y anotar el
-          pago de una prima. Queda a un toque, como píldora del mismo mockup. */}
+      {/* Lo que el mockup no dibuja y la app ya hacía: editar y borrar una póliza. Queda a un
+          toque, como píldora del mismo mockup (la prima se anota tocando la ficha del riesgo). */}
       <div className="mk-r" style={{ justifyContent: "center" }}>
         <Link className="mk-pl" href={hrefAdministrar}>
           Administrar pólizas
