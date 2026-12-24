@@ -17,7 +17,7 @@ import { AccesoConCorreoV2 } from "./acceso-con-correo-v2";
  * donde existe—, Google, y correo con contraseña. El enlace por correo y «Entrar con Face ID» del
  * mockup entran cuando existan; mientras, no se dibujan botones que no hacen nada.
  */
-export function AccesoV2() {
+export function AccesoV2({ next = "/m" }: { next?: string } = {}) {
   return (
     <div className="mk-ph mk-app" data-acceso-v2>
       <div className="mk-sc" style={{ gap: 0 }}>
@@ -41,13 +41,13 @@ export function AccesoV2() {
         </div>
         <div className="mk-col" style={{ gap: 10 }}>
           <MobileAppleButton className="mk-btn mk-ink" />
-          <MobileGoogleButton className="mk-btn mk-sec" />
+          <MobileGoogleButton className="mk-btn mk-sec" next={next} />
           <div className="mk-r" style={{ gap: 12, margin: "6px 0" }}>
             <span style={{ flex: 1, height: 1, background: "var(--line)" }} />
             <span className="mk-mono">o con tu correo</span>
             <span style={{ flex: 1, height: 1, background: "var(--line)" }} />
           </div>
-          <AccesoConCorreoV2 />
+          <AccesoConCorreoV2 next={next} />
           {/* Lo que el mockup no dibuja y la app necesita: recuperar la contraseña y crear una
               cuenta. Como enlaces del mismo mockup. */}
           <div className="mk-r" style={{ justifyContent: "center", gap: 18, marginTop: 4 }}>
