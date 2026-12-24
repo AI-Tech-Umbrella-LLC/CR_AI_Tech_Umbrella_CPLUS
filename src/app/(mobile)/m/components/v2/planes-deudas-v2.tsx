@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import type { PlanesDeudasDatos } from "../../lib/planes-deudas-datos";
+import { DeudaV2 } from "./deuda-v2";
 import { AyudaV2 } from "./ayuda-v2";
 import { IconoV2, PantallaV2 } from "./pantalla-v2";
 import { vistasDe } from "./vistas-v2";
@@ -23,7 +24,7 @@ export function PlanesDeudasV2({
   /** Donde se registran y se editan las deudas, y se les anota un pago. */
   hrefAdministrar: string;
 }) {
-  const { vm } = datos;
+  const { vm, pagables, hoyISO } = datos;
   const tono = vm.veredicto.tono;
   const g = vm.grafico;
   return (
@@ -96,27 +97,32 @@ export function PlanesDeudasV2({
 
       {vm.deudas.length > 0 ? (
         <div className="mk-card" style={{ gap: 14 }} data-deudas>
-          {vm.deudas.map((d) => (
-            <div className="mk-col" style={{ gap: 8 }} key={d.id} data-deuda={d.id}>
-              <div className="mk-r mk-sp">
-                <b>{d.nombre}</b>
-                <span className="mk-num">{d.saldo}</span>
-              </div>
-              {d.pagado !== null ? (
-                <div
-                  className="mk-bar"
-                  role="img"
-                  aria-label={`${d.pagado} % pagado de ${d.nombre}`}
-                >
-                  <i style={{ width: `${d.pagado}%`, background: d.color }} />
+          {vm.deudas.map((d) =>
+            pagables?.[d.id] && hoyISO ? (
+              // Con la deuda guardada a mano, el renglón se toca y abre su hoja de pago.
+              <DeudaV2 key={d.id} fila={d} deuda={pagables[d.id]!} hoyISO={hoyISO} />
+            ) : (
+              <div className="mk-col" style={{ gap: 8 }} key={d.id} data-deuda={d.id}>
+                <div className="mk-r mk-sp">
+                  <b>{d.nombre}</b>
+                  <span className="mk-num">{d.saldo}</span>
                 </div>
-              ) : null}
-              <div className="mk-r mk-sp mk-note">
-                <span className={d.primera ? "mk-chip mk-neg" : "mk-chip mk-neu"}>{d.orden}</span>
-                <span>{d.detalle}</span>
+                {d.pagado !== null ? (
+                  <div
+                    className="mk-bar"
+                    role="img"
+                    aria-label={`${d.pagado} % pagado de ${d.nombre}`}
+                  >
+                    <i style={{ width: `${d.pagado}%`, background: d.color }} />
+                  </div>
+                ) : null}
+                <div className="mk-r mk-sp mk-note">
+                  <span className={d.primera ? "mk-chip mk-neg" : "mk-chip mk-neu"}>{d.orden}</span>
+                  <span>{d.detalle}</span>
+                </div>
               </div>
-            </div>
-          ))}
+            ),
+          )}
         </div>
       ) : null}
 
@@ -127,8 +133,9 @@ export function PlanesDeudasV2({
         </div>
       ) : null}
 
-      {/* Lo que el mockup no dibuja y la app ya hacía: registrar y editar una deuda, anotarle un
-          pago, la calculadora. Queda a un toque, como píldora del mismo mockup. */}
+      {/* Lo que el mockup no dibuja y la app ya hacía: registrar, editar o borrar una deuda, sus
+          pagos anteriores, la calculadora. Queda a un toque, como píldora del mismo mockup
+          (anotarle un pago está en la hoja de cada deuda). */}
       <div className="mk-r" style={{ justifyContent: "center" }}>
         <Link className="mk-pl" href={hrefAdministrar}>
           Administrar deudas
