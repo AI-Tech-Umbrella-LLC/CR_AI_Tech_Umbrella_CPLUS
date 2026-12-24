@@ -78,6 +78,11 @@ const RIESGOS = [
 
 export type RiesgoId = (typeof RIESGOS)[number]["id"];
 
+/** A qué riesgo del mockup cubre un tipo de póliza; `null` si no es de ninguno de los cinco. */
+export function riesgoDelTipo(tipo: string): RiesgoId | null {
+  return RIESGOS.find((r) => (r.tipos as readonly string[]).includes(tipo))?.id ?? null;
+}
+
 /** El tipo de salud que la app considera esencial: sin él, la salud está cubierta a medias. */
 const SALUD_ESENCIAL = "gastos_mayores";
 const EN_PALABRAS = ["Ningún", "Un", "Dos", "Tres", "Cuatro", "Cinco"] as const;

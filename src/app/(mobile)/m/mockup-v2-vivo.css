@@ -799,7 +799,7 @@ html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-am {
 
 /* Una tarjeta del mockup que se toca para abrir su hoja (una meta): es un botón, así que se le
    quita lo que un botón trae de fábrica y conserva la piel de la tarjeta. */
-.m-shell .mk-card.mkv-tocable {
+.m-shell :is(.mk-card, .mk-k).mkv-tocable {
   width: 100%;
   border: 0;
   font: inherit;
@@ -808,7 +808,7 @@ html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-am {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.m-shell .mk-card.mkv-tocable:active {
+.m-shell :is(.mk-card, .mk-k).mkv-tocable:active {
   transform: scale(0.985);
 }
 

@@ -38,20 +38,11 @@ import { useCaptureCurrency } from "@/components/layout/currency-context";
 
 import { olvidarPolizaPendiente, verPolizaPendiente } from "../../components/v2/poliza-pendiente";
 import { PolicyForm, type PolicyValues } from "./policy-form";
+import { POLICY_LABEL } from "../../lib/etiqueta-de-poliza";
 
-const POLICY_LABEL: Record<string, string> = {
-  medico: "Protección médica",
-  gastos_mayores: "Gastos médicos mayores",
-  gastos_menores: "Gastos médicos menores",
-  vida: "Protección de vida",
-  incapacidad: "Protección por incapacidad",
-  hogar: "Protección del hogar",
-  vehiculo: "Vehículo",
-  patrimonial: "Patrimonial",
-  empresarial: "Empresarial",
-  familiar: "Familiar",
-  otro: "Otra cobertura",
-};
+// La etiqueta de cada tipo de póliza vive en `lib/etiqueta-de-poliza.ts`: la usa también la
+// hoja de la prima de Protección v2.
+
 const FREQ_SUFFIX: Record<string, string> = {
   mensual: "mes",
   trimestral: "trim",
