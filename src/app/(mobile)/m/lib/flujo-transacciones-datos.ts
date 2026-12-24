@@ -37,8 +37,10 @@ export type FlujoTransaccionesDatos = {
   sobres: SobreAsignable[];
   /** Movimientos que llegaron solos (por correo) y esperan que alguien los confirme. */
   porRevisar: number;
-  /** La pantalla anterior, en el mismo mes: editar, dividir, cuentas, reglas, importar. */
+  /** La pantalla anterior, en el mismo mes: dividir, cuentas, reglas, importar. */
   hrefAdministrar: string;
+  /** Las cuentas, para mover un movimiento de una a otra en su hoja. */
+  cuentas: { id: string; nombre: string }[];
 };
 
 export async function getFlujoTransaccionesV2(
@@ -72,6 +74,7 @@ export async function getFlujoTransaccionesV2(
     selector: selectorDeMes(mes, enCurso, ruta),
     porRevisar: propuestas.length,
     hrefAdministrar: `${ruta}?administrar=1${esEnCurso ? "" : `&period=${mes}`}`,
+    cuentas: vista.accounts.map((a) => ({ id: a.id, nombre: a.name })),
     sobres: selectableSobresByFrasco(vista.categories).map((s) => ({
       id: s.id,
       nombre: s.sobre,
@@ -98,6 +101,8 @@ export async function getFlujoTransaccionesV2(
           moneda: t.currency || moneda,
           enMonedaPrincipal: convertCurrency(t.amount, t.currency || moneda, moneda, vista.rates),
           vinculo: t.linkedKind ?? "none",
+          cuentaId: t.accountId,
+          origen: t.origin,
         })),
       },
       (n, deQue) => formatMoney(n, deQue, 0),

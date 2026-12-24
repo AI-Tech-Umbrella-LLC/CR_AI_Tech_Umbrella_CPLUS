@@ -12,7 +12,7 @@ import { vistasDe } from "./vistas-v2";
  * en `ListaDeMovimientosV2`, de cliente.
  */
 export function FlujoTransaccionesV2({ datos }: { datos: FlujoTransaccionesDatos }) {
-  const { vm, selector, moneda, sobres, porRevisar, hrefAdministrar } = datos;
+  const { vm, selector, moneda, sobres, porRevisar, hrefAdministrar, cuentas } = datos;
   return (
     <PantallaV2
       ojo={vm.ojo}
@@ -28,10 +28,11 @@ export function FlujoTransaccionesV2({ datos }: { datos: FlujoTransaccionesDatos
         vacio={vm.vacio}
         moneda={moneda}
         sobres={sobres}
+        cuentas={cuentas}
       />
 
-      {/* Lo que el mockup no dibuja y la app ya hacía: confirmar lo que llegó por correo, editar y
-          dividir un movimiento, las cuentas, las reglas, importar. Queda a un toque, como píldoras
+      {/* Lo que el mockup no dibuja y la app ya hacía: confirmar lo que llegó por correo, dividir un
+          movimiento, las cuentas, las reglas, importar (corregirlo está en su hoja). Queda a un toque, como píldoras
           del mismo mockup. */}
       <div className="mk-r" data-administrar style={{ justifyContent: "center", flexWrap: "wrap" }}>
         {porRevisar > 0 ? (

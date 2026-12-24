@@ -253,6 +253,10 @@ body .m-shell:has(.m-rhythm-nudge) .mk-sc {
 .m-shell .mk-btn.mkv-borrar {
   background: var(--c5);
 }
+/* Lo que borra, dicho en rojo dentro de una hoja (la píldora «Borrar» de la hoja del movimiento). */
+.m-shell .mk-pl.mkv-peligro {
+  color: var(--c5);
+}
 /* El botón que confirma el borrado lleva el rojo y el blanco de «Borrar» del renglón, también en
    oscuro (ahí el botón del mockup escribe en oscuro, que sobre el rojo no llega a leerse). */
 .m-shell .mk-ph .mk-btn.mkv-borrar:not(.mk-sec):not(.mk-ink) {
