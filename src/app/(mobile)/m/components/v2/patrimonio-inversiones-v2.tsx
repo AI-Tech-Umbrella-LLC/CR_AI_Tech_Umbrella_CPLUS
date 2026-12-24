@@ -4,6 +4,7 @@ import type { PatrimonioInversionesDatos } from "../../lib/patrimonio-inversione
 import { POSICIONES_A_LA_VISTA } from "../../lib/patrimonio-inversiones-v2";
 import { CifraGrandeV2, IconoV2, PantallaV2 } from "./pantalla-v2";
 import { PosicionRenglonV2 } from "./posicion-v2";
+import { PosicionTocableV2 } from "./posicion-tocable-v2";
 import { VerLasPosicionesV2 } from "./ver-las-posiciones-v2";
 import { vistasDe } from "./vistas-v2";
 import { GraficoExplorableV2 } from "./grafico-explorable-v2";
@@ -32,7 +33,7 @@ export function PatrimonioInversionesV2({
   /** Donde se registran y se editan las posiciones, las compras, las ventas y los aportes. */
   hrefAdministrar: string;
 }) {
-  const { vm } = datos;
+  const { vm, aportables, hoyISO } = datos;
   const f = vm.frenteAAportes;
   const q = vm.enQueEsta;
   return (
@@ -108,9 +109,19 @@ export function PatrimonioInversionesV2({
             </div>
           ) : null}
           <div className="mk-rows">
-            {q.posiciones.slice(0, POSICIONES_A_LA_VISTA).map((p) => (
-              <PosicionRenglonV2 posicion={p} key={p.id} />
-            ))}
+            {q.posiciones.slice(0, POSICIONES_A_LA_VISTA).map((p) =>
+              aportables?.[p.id] && hoyISO ? (
+                // Con la posición guardada a mano, el renglón se toca y abre su hoja de aporte.
+                <PosicionTocableV2
+                  posicion={p}
+                  aportable={aportables[p.id]!}
+                  hoyISO={hoyISO}
+                  key={p.id}
+                />
+              ) : (
+                <PosicionRenglonV2 posicion={p} key={p.id} />
+              ),
+            )}
           </div>
         </div>
       ) : null}
@@ -123,8 +134,8 @@ export function PatrimonioInversionesV2({
       ) : null}
 
       {/* Lo que el mockup no dibuja y la app ya hacía: registrar y editar una posición, anotarle
-          una compra, una venta, un dividendo o el aporte del mes. Queda a un toque, como píldora
-          del mismo mockup. */}
+          una venta, un dividendo o una alerta. Queda a un toque, como píldora del mismo mockup
+          (aportarle está en el renglón de cada posición). */}
       <div className="mk-r" style={{ justifyContent: "center" }}>
         <Link className="mk-pl" href={hrefAdministrar}>
           Administrar inversiones
