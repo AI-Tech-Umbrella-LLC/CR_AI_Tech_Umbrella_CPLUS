@@ -176,6 +176,7 @@ const PERMITIDOS: Record<string, string> = {
   "src/app/(mobile)/m/components/home-add-launcher.tsx": "opciones ocultas sin el plan (D5)",
   "src/app/(mobile)/m/components/v2/ficha-con-polizas-v2.tsx": "solo la monta /m/proteccion",
   "src/app/(mobile)/m/components/v2/posicion-tocable-v2.tsx": "solo la monta /m/inversiones",
+  "src/app/(mobile)/m/components/v2/estilo-de-vida-v2.tsx": "solo la monta /m/libertad (bloqueado)",
   "src/app/(mobile)/m/components/v2/pregunta-de-proteccion-v2.tsx": "solo la monta /m/proteccion",
   "src/app/(mobile)/m/lib/aporte-a-posicion.ts": "solo la nombra: arma la carga de la hoja",
   "src/app/(mobile)/m/lib/prima-de-poliza.ts": "solo la nombra: arma la carga de la hoja",

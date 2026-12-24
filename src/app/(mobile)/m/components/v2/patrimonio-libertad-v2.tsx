@@ -1,7 +1,9 @@
 import Link from "next/link";
 
 import type { PatrimonioLibertadDatos } from "../../lib/patrimonio-libertad-datos";
+import type { EstiloDeVida } from "../../lib/estilo-de-vida";
 import { ElCaminoV2 } from "./el-camino-v2";
+import { EstiloDeVidaV2 } from "./estilo-de-vida-v2";
 import { PantallaV2 } from "./pantalla-v2";
 import { vistasDe } from "./vistas-v2";
 
@@ -13,12 +15,15 @@ export function PatrimonioLibertadV2({
   datos,
   inicial,
   hrefAdministrar,
+  estilo,
 }: {
   datos: PatrimonioLibertadDatos;
   /** La inicial de la persona, para el botón de cuenta. */
   inicial: string;
-  /** Donde están los tres hitos y se define el estilo de vida que fija el objetivo. */
+  /** Donde están los tres hitos (la pantalla anterior). */
   hrefAdministrar: string;
+  /** El estilo de vida deseado, para definirlo o editarlo desde su hoja. */
+  estilo?: EstiloDeVida;
 }) {
   const { vm } = datos;
   return (
@@ -42,12 +47,13 @@ export function PatrimonioLibertadV2({
         </div>
       ) : null}
 
-      {/* Lo que el mockup no dibuja y la app ya hacía: los tres hitos (seguridad, independencia y
-          libertad) y definir el estilo de vida que fija el objetivo. Queda a un toque, como
-          píldora del mismo mockup. */}
-      <div className="mk-r" style={{ justifyContent: "center" }}>
+      {/* Lo que el mockup no dibuja y la app ya hacía: definir el estilo de vida que fija el
+          objetivo (en su hoja) y los tres hitos (seguridad, independencia y libertad). Como
+          píldoras del mismo mockup. */}
+      <div className="mk-r" style={{ justifyContent: "center", flexWrap: "wrap" }}>
+        {estilo ? <EstiloDeVidaV2 estilo={estilo} /> : null}
         <Link className="mk-pl" href={hrefAdministrar}>
-          Hitos y estilo de vida
+          {estilo ? "Los tres hitos" : "Hitos y estilo de vida"}
         </Link>
       </div>
     </PantallaV2>

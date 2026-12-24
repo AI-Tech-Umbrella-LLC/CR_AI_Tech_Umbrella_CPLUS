@@ -91,13 +91,19 @@ export default async function MobileLibertad({
   // estilo de vida».
   const { administrar } = await searchParams;
   if (mShellV2Enabled() && !administrar) {
-    const [datos, inicial] = await Promise.all([getPatrimonioLibertadV2(), inicialDeLaCuenta()]);
+    const [datos, inicial, monedaPrincipal, actual] = await Promise.all([
+      getPatrimonioLibertadV2(),
+      inicialDeLaCuenta(),
+      getPrimaryCurrency().catch(() => "CRC"),
+      getDesiredMonthlyLifestyle().catch(() => null),
+    ]);
     return (
       <div className="m-scroll">
         <PatrimonioLibertadV2
           datos={datos}
           inicial={inicial}
           hrefAdministrar={`${RUTA}?administrar=1`}
+          estilo={{ actual, monedaPrincipal }}
         />
         <HomeAddLauncher />
       </div>
