@@ -1,9 +1,42 @@
-# Avisos push — la base
+# Avisos push
 
 Android sale por **FCM** (HTTP v1) e iOS directo a **APNs** (HTTP/2, ambiente de producción). Sin
 dependencias: `node:crypto`, `node:http2` y `fetch`.
 
-**Hoy no se envía ningún push.** Está la base; nadie la llama todavía (ver «Qué falta»).
+Los tres crons del ritmo (ventana, cierre y recordatorio diario) mandan push a quien tiene un teléfono
+registrado y correo al resto. **La app todavía no registra teléfonos** (ver «Qué falta»): mientras la
+tabla esté vacía, todo sale por correo, igual que siempre.
+
+## Por dónde sale cada aviso
+
+Las reglas son puras y viven en `src/lib/rhythm/engine.ts` (`vigenciaDePush`, `elegirCanal`,
+`trasElPush`). Las aplica `enviarAviso`, en `src/lib/rhythm/cron-service.ts`, después del freno por
+inactividad.
+
+Sale por **push** si se cumple todo esto; si algo falla, por **correo** (si lo tiene encendido):
+
+- hay llaves de FCM o de APNs;
+- la persona tiene al menos un teléfono en `push_devices`;
+- no apagó el push en sus preferencias;
+- hoy no se le mandó otro push;
+- en su zona son entre las 7:00 y las 20:59.
+
+**Silencio de 21:00 a 7:00.** Cada push vence a las 21:00 de la persona: un teléfono apagado no lo
+recibe de madrugada. El plazo se calcula por hora, así que uno que sale a las 19:40 puede entregarse
+hasta las 21:40.
+
+**Un push por día.** Es por persona, no por aviso: el segundo aviso del día va por correo. Si se repite
+el mismo cron, el aviso que ya se atendió por push no vuelve a salir por ningún canal.
+
+**Caída a correo.** Si ningún teléfono lo recibió, el aviso sale por correo en la misma corrida. Quedan
+dos filas en `notification_log`, una por canal: la de `push` dice que se intentó, no que llegó.
+
+**La voz.** El push habla de «vos», igual que el correo y con los mismos textos de
+`src/lib/rhythm/nudge-copy.ts`. Al tocarlo abre la ruta de `RUTA_MOVIL`.
+
+> Deuda aparte: el aviso in-app del móvil (`mobile-rhythm-nudge.tsx`) todavía habla de «tú».
+
+Cada corrida de `/api/rhythm/<job>` devuelve `porPush`: cuántos de los `sent` salieron por push.
 
 ## Qué hay
 
@@ -13,7 +46,7 @@ dependencias: `node:crypto`, `node:http2` y `fetch`.
 | `src/lib/push/mensaje.ts` | El mensaje único para los dos proveedores y la firma de los JWT |
 | `src/lib/push/config.ts` | Lee y decodifica las llaves; `null` si falta algo o no sirve |
 | `src/lib/push/fcm.ts`, `apns.ts` | Un emisor por proveedor. Nunca lanzan: devuelven una clasificación |
-| `src/lib/push/devices.ts` | Registrar, olvidar, listar y borrar. Tope de 10 por persona: al pasarlo se borra el de `last_seen_at` más viejo |
+| `src/lib/push/devices.ts` | Registrar, olvidar, listar y borrar; y quiénes tienen teléfono, en una consulta por corrida (hasta 1000 filas, el corte de PostgREST). Tope de 10 por persona: al pasarlo se borra el de `last_seen_at` más viejo |
 | `src/lib/push/actions.ts` | `registrarDispositivoAction` y `olvidarDispositivoAction`, para la app |
 | `src/lib/push/index.ts` | `enviarPushAPersona(userId, mensaje)`: envía a todos sus teléfonos y borra los muertos |
 | `src/lib/push/diagnostico.ts` | Prueba las llaves sin enviarle nada a nadie |
@@ -69,7 +102,8 @@ armado fuera el mensaje. Eso se comprueba con un envío a un teléfono de verdad
 
 ## Qué falta
 
-- **Aplicar la migración** `20261224000001_push_devices.sql` en producción.
-- **Elegir canal**: los crons del ritmo todavía no usan esto; siguen mandando solo correo.
 - **La app**: el plugin nativo, el canal de Android con id `ritmo` y abrir la `ruta` al tocar el aviso.
-- **El permiso**: pedirlo, registrar el teléfono y olvidarlo al cerrar sesión.
+- **El permiso**: pedirlo, registrar el teléfono y olvidarlo al cerrar sesión. Con eso se enciende el
+  interruptor de push de Configuración, que sigue en «Próximamente».
+- **«Push abierto»**: lo registra la app al tocar el aviso. Hoy solo se mide el envío (`push_enviado`,
+  ver `docs/metricas-de-producto.md`).

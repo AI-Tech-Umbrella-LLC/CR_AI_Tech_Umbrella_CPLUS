@@ -10,16 +10,19 @@ fuera del repo.
 
 | Fuente | Qué guarda |
 |---|---|
-| `product_events` | `dia_activo` (se abrió la app ese día), `aviso_mostrado` y `aviso_respondido` |
+| `product_events` | `dia_activo` (se abrió la app ese día), `aviso_mostrado`, `aviso_respondido` y `push_enviado` |
 | `transactions` | cada movimiento, con su `origin` y su `source` |
 | `budget_items` | el presupuesto; `source_kind = 'manual'` es el que la persona armó a mano |
-| `notification_log` | los avisos por correo enviados (`channel = 'email'`) y los silencios in-app |
+| `notification_log` | los avisos por correo (`channel = 'email'`), los intentos de push (`channel = 'push'`) y los silencios in-app |
 | `user_settings.timezone` | la zona de cada persona, para llevar `created_at` a su día |
 
 `product_events` **no guarda contenido**: ni montos, ni descripciones, ni comercios, ni nombres de
 sobres o metas. Solo el nombre del evento, el día en la zona de la persona (`local_day`) y un `props`
 con identificadores del catálogo (`superficie`, `aviso`, `respuesta`). Cada evento entra a lo sumo una
-vez por persona y día (por aviso, en los dos de avisos).
+vez por persona y día (por aviso, en los de avisos).
+
+`push_enviado` es el único que **no** es actividad de la persona: lo escribe el cron cuando el proveedor
+aceptó el aviso para al menos un teléfono. Por eso no cuenta como día activo ni como señal de vida.
 
 En `aviso_respondido`, `respuesta` es `cta` (botón principal), `descartar` (botón secundario) o
 `cerrar` (la X). En `registro_diario`, `descartar` es **«Hoy no gasté»**: no es un rechazo del aviso.
@@ -77,9 +80,9 @@ cuenta igual por `transactions`.
 
 ## Base: días activos por persona
 
-Un día es activo si hay **cualquier** evento de producto ese día, o un movimiento creado ese día que
-no sea automático (`origin <> 'recurring'`), con `created_at` llevado a la zona de la persona. Las
-consultas de abajo repiten estos tres CTE (`internos`, `personas`, `dias_activos`).
+Un día es activo si hay un evento de producto ese día (cualquiera menos `push_enviado`), o un movimiento
+creado ese día que no sea automático (`origin <> 'recurring'`), con `created_at` llevado a la zona de la
+persona. Las consultas de abajo repiten estos tres CTE (`internos`, `personas`, `dias_activos`).
 
 ```sql
 with internos(user_id) as (select null::uuid where false),
@@ -95,6 +98,7 @@ personas as (
 dias_activos as (
   select e.user_id, e.local_day as dia
   from public.product_events e join personas p on p.user_id = e.user_id
+  where e.name <> 'push_enviado'
   union
   select t.user_id, (t.created_at at time zone p.tz)::date
   from public.transactions t join personas p on p.user_id = t.user_id
@@ -270,24 +274,56 @@ Notas de lectura:
 - `notification_log` con `channel = 'inApp'` **no** son avisos mostrados: son los silencios del día
   (lo que escribe responder al aviso). Para in-app se lee `product_events`.
 
-### Freno por inactividad de los correos del ritmo
+### Avisos por canal y por día
 
-Los tres correos del ritmo (ventana de configuración, cierre de mes y recordatorio diario de las
-19:00) no se le mandan a quien no usa la app. La regla vive en `src/lib/rhythm/engine.ts`
+Los crons del ritmo mandan push a quien tiene un teléfono registrado y correo al resto (la regla está en
+`docs/push.md`). `reclamados` son las filas de `notification_log`, que se escriben **antes** de enviar.
+Para el push, `entregados` sale de `push_enviado`: la diferencia son los que ningún teléfono recibió, y
+que cayeron a correo si la persona lo tiene encendido. Del correo no se registra la entrega (`null`).
+
+```sql
+with internos(user_id) as (select null::uuid where false),
+log as (
+  select sent_on as dia, channel as canal, kind as aviso,
+    count(*) as reclamados, count(distinct user_id) as usuarios
+  from public.notification_log
+  where channel in ('email', 'push') and user_id not in (select user_id from internos)
+    and sent_on >= current_date - 30
+  group by 1, 2, 3
+),
+push as (
+  select local_day as dia, props->>'aviso' as aviso, count(*) as entregados
+  from public.product_events
+  where name = 'push_enviado' and user_id not in (select user_id from internos)
+  group by 1, 2
+)
+select l.dia, l.canal, l.aviso, l.reclamados, l.usuarios,
+  case when l.canal = 'push' then coalesce(p.entregados, 0) end as entregados
+from log l left join push p on p.dia = l.dia and p.aviso = l.aviso
+order by 1 desc, 2, 3;
+```
+
+Quien recibió un push fallido y después el correo aparece en los dos canales el mismo día: no se suman
+las filas para contar personas. «Push abierto» todavía no se mide.
+
+### Freno por inactividad de los avisos del ritmo
+
+Los tres avisos del ritmo (ventana de configuración, cierre de mes y recordatorio diario de las
+19:00) no se le mandan, ni por correo ni por push, a quien no usa la app. La regla vive en `src/lib/rhythm/engine.ts`
 (`senalDeVida` y `avisoFrenado`), y los crons de `src/lib/rhythm/cron-service.ts` la aplican.
 
 - **Señal de vida:** el último día activo de la persona, en su zona. Es el más reciente entre su
-  último `product_events.local_day`, el día de su último movimiento con `origin <> 'recurring'`
+  último `product_events.local_day` (sin contar `push_enviado`), el día de su último movimiento con `origin <> 'recurring'`
   (`created_at` llevado a su zona) y el día de alta de la cuenta.
 - **Dos topes:** el recordatorio diario se manda si `hoy − señal de vida ≤ 3` días
   (`FRENO_DIARIO_DIAS`). La ventana y el cierre, si es `≤ 30` días (`FRENO_MENSUAL_DIAS`).
 - **Vuelve solo:** en cuanto la persona abre la app, vuelve a ella o registra algo, la señal de
-  vida es de hoy y los correos vuelven a salir. No hay nada que reactivar a mano.
+  vida es de hoy y los avisos vuelven a salir. No hay nada que reactivar a mano.
 - **Si la señal de vida no se puede leer, no se envía.**
-- Un correo frenado no reclama el candado: no deja fila en `notification_log`. Cada corrida de
+- Un aviso frenado no reclama el candado: no deja fila en `notification_log`. Cada corrida de
   `/api/rhythm/<job>` devuelve `frenados`, cuántos quedaron frenados (sin ids).
 - `frenados` cuenta a cuántas personas frenó la regla en esa corrida, incluidas las que de todos modos
-  no iban a recibir el correo (sin correo o con los correos apagados) y las frenadas porque no se pudo
+  no iban a recibir el aviso (sin correo o con los correos apagados) y las frenadas porque no se pudo
   leer la señal de vida. No es «correos que dejaron de salir».
 - No cambia nada dentro de la app: el aviso in-app sigue con sus reglas de siempre.
 
