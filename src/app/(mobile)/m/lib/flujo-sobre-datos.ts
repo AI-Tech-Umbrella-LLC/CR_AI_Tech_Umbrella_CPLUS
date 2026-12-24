@@ -18,6 +18,7 @@ import {
   gastosDeLaVentana,
 } from "@/modules/financial-base/services/gasto-analitica-service";
 
+import type { AjusteDelSobre, SobreAjustable } from "./ajuste-de-sobre";
 import { COMERCIOS_DEL_SOBRE, flujoSobreV2, type FlujoSobreV2 } from "./flujo-sobre-v2";
 
 type Vista = NonNullable<Awaited<ReturnType<typeof loadBaseView>>>;
@@ -32,12 +33,16 @@ function nombreDeCategoria(vista: Vista, id: string): string | null {
   return null;
 }
 
-/** `null` si el sobre no existe (un enlace viejo, una categoría borrada). */
+/**
+ * `null` si el sobre no existe (un enlace viejo, una categoría borrada). `ajuste` es lo que la hoja
+ * necesita para cambiarle el límite o mover plata desde otro sobre: los sobres de gasto del mes en
+ * su moneda propia; `null` si la categoría no es un sobre de gasto (no tiene límite que tocar).
+ */
 export async function getFlujoSobreV2(
   id: string,
   vista: Vista,
   fmt: (n: number) => string,
-): Promise<FlujoSobreV2 | null> {
+): Promise<(FlujoSobreV2 & { ajuste: AjusteDelSobre | null }) | null> {
   const hoyISO = await userToday();
   const mes = hoyISO.slice(0, 7);
   const [frascos, ventana] = await Promise.all([
@@ -50,9 +55,15 @@ export async function getFlujoSobreV2(
     gastosDeLaVentana(),
   ]);
 
-  const sobre = frascos
-    .flatMap((f) => (f.kind === "normal" ? f.envelopes : []))
-    .find((s) => s.id === id);
+  const sobres = frascos.flatMap((f) => (f.kind === "normal" ? f.envelopes : []));
+  const sobre = sobres.find((s) => s.id === id);
+  const ajustable = (s: (typeof sobres)[number]): SobreAjustable => ({
+    id: s.id,
+    nombre: s.name,
+    presupuesto: s.nativeBudget,
+    gastado: s.nativeSpent,
+    moneda: s.currency,
+  });
   const delSobre = ventana.gastos.filter((g) => g.categoriaId === id);
   const delMes = delSobre.filter((g) => g.fecha.slice(0, 7) === mes);
   const nombre = sobre?.name ?? nombreDeCategoria(vista, id);
@@ -67,7 +78,7 @@ export async function getFlujoSobreV2(
     { limite: COMERCIOS_DEL_SOBRE },
   );
 
-  return flujoSobreV2(
+  const vm = flujoSobreV2(
     {
       nombre,
       presupuesto: sobre?.budget ?? 0,
@@ -88,4 +99,14 @@ export async function getFlujoSobreV2(
     },
     fmt,
   );
+  return {
+    ...vm,
+    ajuste: sobre
+      ? {
+          sobre: ajustable(sobre),
+          otros: sobres.filter((s) => s.id !== id).map(ajustable),
+          periodo: { mes: vista.period.month, anio: vista.period.year },
+        }
+      : null,
+  };
 }

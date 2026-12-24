@@ -3,7 +3,9 @@ import Link from "next/link";
 import "../../mockup-v2.css";
 import "../../mockup-v2-vivo.css";
 
+import type { AjusteDelSobre } from "../../lib/ajuste-de-sobre";
 import { LIENZO_DEL_SOBRE, type FlujoSobreV2 as FlujoSobreVM } from "../../lib/flujo-sobre-v2";
+import { AjustarSobreV2 } from "./ajustar-sobre-v2";
 import { CifraGrandeV2, IconoV2 } from "./pantalla-v2";
 import { GraficoExplorableV2 } from "./grafico-explorable-v2";
 
@@ -24,13 +26,16 @@ export function FlujoSobreV2({
   hrefVolver,
   hrefBalancear,
   hrefMovimientos,
+  ajuste = null,
 }: {
   vm: FlujoSobreVM;
   fmt: (n: number) => string;
   hrefVolver: string;
-  /** Dónde se le cambia el presupuesto al sobre o se mueve plata desde otro. */
+  /** La pantalla anterior, para lo que no es un sobre de gasto (sin `ajuste`). */
   hrefBalancear: string;
   hrefMovimientos: string;
+  /** Con esto, «Ajustar» / «Balancear» abre su hoja acá: cambiar el límite o mover desde otro. */
+  ajuste?: AjusteDelSobre | null;
 }) {
   const { ancho, alto, base } = LIENZO_DEL_SOBRE;
   const g = vm.grafico;
@@ -48,9 +53,13 @@ export function FlujoSobreV2({
             </Link>
             <span className="mk-ey">Flujo · Gastos</span>
           </div>
-          <Link className={vm.pasado ? "mk-pl mk-go" : "mk-pl"} href={hrefBalancear}>
-            {vm.pasado ? "Balancear" : "Ajustar"}
-          </Link>
+          {ajuste ? (
+            <AjustarSobreV2 ajuste={ajuste} pasado={vm.pasado} />
+          ) : (
+            <Link className={vm.pasado ? "mk-pl mk-go" : "mk-pl"} href={hrefBalancear}>
+              {vm.pasado ? "Balancear" : "Ajustar"}
+            </Link>
+          )}
         </div>
 
         <div className="mk-hero">
