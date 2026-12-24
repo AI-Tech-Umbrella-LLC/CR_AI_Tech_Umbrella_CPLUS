@@ -229,9 +229,11 @@ decisión del dueño del proyecto.
 
 ## iOS
 
-Build 2: `MARKETING_VERSION` 1.0 y `CURRENT_PROJECT_VERSION` 2 en el `project.pbxproj`. App Store
-Connect rechaza un número de build repetido dentro de la misma versión, así que cada subida a
-TestFlight sube `CURRENT_PROJECT_VERSION`.
+Build 2: `MARKETING_VERSION` 1.0.1 y `CURRENT_PROJECT_VERSION` 2 en el `project.pbxproj`. La 1.0
+ya está aprobada y Apple no recibe más builds de una versión aprobada, ni siquiera para
+TestFlight: después de cada aprobación hay que subir `MARKETING_VERSION`. Dentro de una misma
+versión, App Store Connect rechaza un número de build repetido, así que cada subida a TestFlight
+sube `CURRENT_PROJECT_VERSION`.
 
 Requiere **Xcode completo** (no solo Command Line Tools) y **CocoaPods** (ya instalado: 1.16.2).
 El proyecto Xcode ya está creado en `ios/`, pero el `pod install` quedó **pendiente** porque
