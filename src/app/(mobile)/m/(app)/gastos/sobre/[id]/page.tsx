@@ -36,6 +36,7 @@ export default async function MobileSobre({ params }: { params: Promise<{ id: st
         hrefVolver={GASTOS}
         hrefBalancear={`${GASTOS}?administrar=1`}
         hrefMovimientos="/m/transacciones"
+        ajuste={vm.ajuste}
       />
       <HomeAddLauncher />
     </div>
