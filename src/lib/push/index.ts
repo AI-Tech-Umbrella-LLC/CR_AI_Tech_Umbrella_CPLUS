@@ -2,8 +2,8 @@ import "server-only";
 
 /**
  * AVISOS PUSH: entregarle un mensaje a una persona en todos sus teléfonos. Android por FCM, iOS
- * directo a APNs. Todavía no lo llama nadie: los avisos del ritmo siguen saliendo solo por correo
- * (ver docs/push.md).
+ * directo a APNs. Lo llaman los crons del ritmo para quien tiene un teléfono registrado (ver
+ * docs/push.md).
  *
  * BEST-EFFORT: nunca lanza. Quien llama decide con la cuenta de entregados si usa otro canal.
  */

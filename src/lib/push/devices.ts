@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * Los teléfonos de cada persona (`push_devices`). Service-role: la tabla no tiene políticas RLS, así
- * que TODA consulta filtra por `userId` explícito, y quien llama ya verificó la sesión.
+ * que toda consulta sobre una persona filtra por `userId` explícito, y quien llama ya la verificó.
  *
  * Estas funciones SÍ lanzan si la base falla; las que no lanzan son las de afuera (`actions.ts` e
  * `index.ts`). El mensaje del error nunca lleva el token.
@@ -67,6 +67,22 @@ export async function listarDispositivos(userId: string): Promise<Dispositivo[]>
     .eq("user_id", userId);
   siFallo("listar", error);
   return data ?? [];
+}
+
+/**
+ * Quiénes tienen al menos un teléfono, en UNA consulta y sin repetir. Para las corridas que recorren
+ * a todo el mundo: es la única función de acá que no filtra por persona, y devuelve solo ids.
+ *
+ * PostgREST corta en 1000 filas. Con más teléfonos que eso quedan afuera los que hace más tiempo no
+ * aparecen; esas personas reciben el correo, como siempre.
+ */
+export async function personasConDispositivo(): Promise<Set<string>> {
+  const { data, error } = await createServiceRoleClient()
+    .from("push_devices")
+    .select("user_id")
+    .order("last_seen_at", { ascending: false });
+  siFallo("personas", error);
+  return new Set((data ?? []).map((d) => d.user_id));
 }
 
 export async function borrarDispositivos(ids: number[]): Promise<void> {

@@ -32,33 +32,57 @@ import "server-only";
  *
  * - «Ya registró hoy»: el recordatorio diario no va a quien ya anotó algo hoy
  *   (`tocaRecordatorioDiario`).
- * - «No da señales hace N días»: ninguno de los tres correos va a quien no abrió la app ni
+ * - «No da señales hace N días»: ninguno de los tres avisos va a quien no abrió la app ni
  *   registró nada en `FRENO_DIARIO_DIAS` (diario) o `FRENO_MENSUAL_DIAS` (ventana y cierre)
  *   días (`avisoFrenado`, engine.ts). Vuelve solo cuando la persona regresa.
  *
- * El freno va después de los chequeos baratos y ANTES de `puedeEnviarEmail` y de
- * `reclamarEnvio`: un correo frenado no reclama el candado, así que no escribe nada en
- * `notification_log`. Cada corrida devuelve cuántos quedaron frenados (`frenados`).
+ * El freno va después de los chequeos baratos y ANTES de `enviarAviso`: un aviso frenado no
+ * reclama el candado, así que no escribe nada en `notification_log`. Cada corrida devuelve
+ * cuántos quedaron frenados (`frenados`).
+ *
+ * ── POR DÓNDE SALE ──────────────────────────────────────────────────────────
+ * `enviarAviso` elige el canal para los tres crons: push si la persona tiene un teléfono
+ * registrado, correo si no (`elegirCanal`, engine.ts). Sin teléfono, todo es como cuando solo
+ * había correo: las mismas consultas, las mismas filas y el mismo texto.
  */
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getNotificationPrefs } from "@/lib/notifications/preferences";
 import { logger } from "@/lib/logger";
+import { enviarPushAPersona } from "@/lib/push";
+import { configApns, configFcm } from "@/lib/push/config";
+import { personasConDispositivo } from "@/lib/push/devices";
 import { hourInTz, isValidTimeZone, todayISOInTz } from "@/lib/time/user-time-core";
 import { monthPeriod } from "@/modules/financial-base/engine/period";
 import {
   avisoFrenado,
   diaDe,
+  elegirCanal,
   enDiasDeCierre,
   estadoVentana,
+  nombreMes,
   pendientesDeCierre,
   periodoDe,
   senalDeVida,
   tocaRecordatorioDiario,
+  trasElPush,
+  vigenciaDePush,
   FRENO_DIARIO_DIAS,
   FRENO_MENSUAL_DIAS,
   RECORDATORIO_HORA,
 } from "@/lib/rhythm/engine";
-import { reclamarEnvio } from "@/lib/rhythm/notification-log";
+import {
+  avisosReclamadosHoy,
+  reclamarEnvio,
+  type RhythmNotificationKind,
+} from "@/lib/rhythm/notification-log";
+import {
+  copyCierre,
+  copyRegistroDiario,
+  copyVentana,
+  RUTA_MOVIL,
+  type NudgeCopy,
+  type Voz,
+} from "@/lib/rhythm/nudge-copy";
 import type { AuthContext } from "@/lib/auth/auth-context";
 
 type Admin = ReturnType<typeof createServiceRoleClient>;
@@ -110,19 +134,25 @@ export async function listCronUsers(admin: Admin): Promise<CronUser[]> {
 }
 
 /**
- * Resultado uniforme de los tres crons. `frenados` es la parte de `skipped` que no recibió el
- * correo por inactividad: un número, sin ids ni correos.
+ * Resultado uniforme de los tres crons, solo números. `porPush` es la parte de `sent` que salió por
+ * push; `frenados`, la parte de `skipped` que no recibió el aviso por inactividad.
  */
-export type CronOutcome = { candidates: number; sent: number; skipped: number; frenados: number };
+export type CronOutcome = {
+  candidates: number;
+  sent: number;
+  porPush: number;
+  skipped: number;
+  frenados: number;
+};
 
-/** Lo que devuelve cada usuario: si se le mandó, o `"frenado"` si lo frenó la inactividad. */
-type Envio = boolean | "frenado";
+/** Lo que devuelve cada usuario: por dónde se le mandó, `"frenado"` por inactividad, o false. */
+type Envio = "push" | "email" | "frenado" | false;
 
 /**
  * Recorre usuarios y envía, best-effort. Un usuario que falla no puede dejar sin aviso a
  * los demás — es el mismo criterio de `runForUsersBestEffort`.
  *
- * `enviar` devuelve true si mandó algo. El orden es siempre el mismo: filtrar por datos →
+ * `enviar` devuelve el canal si mandó algo. El orden es siempre el mismo: filtrar por datos →
  * reclamar el candado → enviar. Reclamar ANTES de enviar (ver notification-log.ts).
  */
 async function recorrer(
@@ -131,13 +161,16 @@ async function recorrer(
   admin: Admin,
 ): Promise<CronOutcome> {
   let sent = 0;
+  let porPush = 0;
   let skipped = 0;
   let frenados = 0;
   for (const u of users) {
     try {
       const r = await enviar(u, admin);
-      if (r === true) sent += 1;
-      else {
+      if (r === "push" || r === "email") {
+        sent += 1;
+        if (r === "push") porPush += 1;
+      } else {
         skipped += 1;
         if (r === "frenado") frenados += 1;
       }
@@ -149,7 +182,7 @@ async function recorrer(
       });
     }
   }
-  return { candidates: users.length, sent, skipped, frenados };
+  return { candidates: users.length, sent, porPush, skipped, frenados };
 }
 
 /**
@@ -191,7 +224,7 @@ async function leerSenalDeVida(admin: Admin, u: CronUser): Promise<string | null
 }
 
 /**
- * ¿El correo queda frenado por inactividad? Si la señal de vida no se puede leer, SÍ: ante la
+ * ¿El aviso queda frenado por inactividad? Si la señal de vida no se puede leer, SÍ: ante la
  * duda, callar (mismo criterio que `reclamarEnvio`). El log no lleva ids.
  */
 async function frenadoPorInactividad(
@@ -208,20 +241,6 @@ async function frenadoPorInactividad(
     });
     return true;
   }
-}
-
-/**
- * ¿Se le puede escribir por correo? Tres condiciones, en orden de costo.
- *
- * `prefs.push` se consulta aunque hoy NO exista emisor de push: el canal está declarado
- * en NOTIFICATION_CHANNELS y el día que se implemente no habrá que volver a repartir
- * chequeos por los crons. Hoy es intencionalmente un no-op documentado, no un olvido.
- */
-async function puedeEnviarEmail(u: CronUser, admin: Admin): Promise<boolean> {
-  if (!u.email) return false;
-  const ctx: AuthContext = { db: admin, userId: u.userId };
-  const prefs = await getNotificationPrefs(u.userId, ctx);
-  return prefs.email;
 }
 
 /** household_id activo, para etiquetar la fila de notification_log. */
@@ -284,12 +303,133 @@ async function enviarCorreoRitmo(args: {
   return res.ok;
 }
 
+// ── Elegir canal y enviar (común a los tres) ────────────────────────────────
+
+/** Si se puede mandar push en esta corrida, y a quiénes. */
+type CanalPush = { pushListo: boolean; personas: ReadonlySet<string> };
+
+async function leerCanalPush(): Promise<CanalPush> {
+  const pushListo = configFcm() !== null || configApns() !== null;
+  if (!pushListo) return { pushListo, personas: new Set() };
+  try {
+    return { pushListo, personas: await personasConDispositivo() };
+  } catch (err) {
+    // Un problema del push no puede dejar a nadie sin su correo.
+    logger.warn("cron de ritmo: no se pudo leer quién tiene push", {
+      message: err instanceof Error ? err.message : "?",
+    });
+    return { pushListo, personas: new Set() };
+  }
+}
+
+/** UNA lectura por corrida, y recién cuando la primera persona llega a la etapa de envío. */
+function canalPushDeLaCorrida(): () => Promise<CanalPush> {
+  let lectura: Promise<CanalPush> | undefined;
+  return () => (lectura ??= leerCanalPush());
+}
+
+/** Lo que cambia entre un cron y otro a la hora de enviar. */
+export type AvisoDelRitmo = {
+  kind: RhythmNotificationKind;
+  /** El día de la persona, en SU zona. */
+  hoy: string;
+  /** Adónde lleva el botón del correo. El push usa `RUTA_MOVIL`. */
+  rutaWeb: string;
+  /**
+   * Corre con el canal ya elegido y antes de reclamar el candado: `null` si no hay nada que decir.
+   * Lo que devuelve arma el texto y corre después de reclamar, una vez por canal intentado.
+   */
+  preparar: () => Promise<((voz: Voz) => Promise<NudgeCopy>) | null>;
+};
+
+/**
+ * Manda UN aviso a UNA persona por el canal que le toca. Es la cola de los tres crons: las reglas
+ * viven en engine.ts (`elegirCanal`, `trasElPush`) y acá solo se aplican.
+ *
+ * Las preferencias se leen una sola vez y sirven para los dos canales. En los dos, el candado se
+ * reclama ANTES de enviar. Los dos hablan de «vos».
+ */
+export async function enviarAviso(
+  u: CronUser,
+  admin: Admin,
+  canalPush: () => Promise<CanalPush>,
+  aviso: AvisoDelRitmo,
+): Promise<Envio> {
+  const { kind, hoy } = aviso;
+  const { pushListo, personas } = await canalPush();
+  const tieneDispositivo = personas.has(u.userId);
+  if (!tieneDispositivo && !u.email) return false;
+
+  const ctx: AuthContext = { db: admin, userId: u.userId };
+  const prefs = await getNotificationPrefs(u.userId, ctx);
+
+  const pushDeHoy =
+    pushListo && tieneDispositivo
+      ? await avisosReclamadosHoy({ channel: "push", sentOn: hoy, ctx })
+      : [];
+  // ESTE aviso ya se atendió hoy por push: es el cron corriendo otra vez. Es el mismo «nada» de
+  // `trasElPush`; sin esto, `elegirCanal` lo mandaría de nuevo por correo.
+  if (pushDeHoy.includes(kind)) return false;
+
+  const horaLocal = hourInTz(u.tz);
+  const canal = elegirCanal({
+    pushListo,
+    tieneDispositivo,
+    prefPush: prefs.push,
+    yaHuboPushHoy: pushDeHoy.length > 0,
+    horaLocal,
+    prefEmail: prefs.email,
+    tieneCorreo: Boolean(u.email),
+  });
+  if (!canal) return false;
+
+  const redactar = await aviso.preparar();
+  if (!redactar) return false;
+
+  if (canal === "push") {
+    const reclamado = await reclamarEnvio({ kind, channel: "push", sentOn: hoy, ctx });
+    let entregados = 0;
+    if (reclamado) {
+      const copy = await redactar("vos");
+      const resumen = await enviarPushAPersona(u.userId, {
+        tipo: kind,
+        titulo: copy.titulo,
+        cuerpo: copy.cuerpo,
+        ruta: RUTA_MOVIL[kind],
+        venceEnSegundos: vigenciaDePush(horaLocal) ?? 0,
+      });
+      entregados = resumen.entregados;
+    }
+    const sigue = trasElPush({ reclamado, entregados });
+    if (sigue === "nada") return false;
+    if (sigue === "listo") return "push";
+  }
+
+  // Se llega con el canal en correo, o porque ningún teléfono recibió el push.
+  if (!u.email || !prefs.email) return false;
+  // 23505 → alguien ya reclamó hoy → no mandar.
+  if (!(await reclamarEnvio({ kind, channel: "email", sentOn: hoy, ctx }))) return false;
+
+  const copy = await redactar("vos");
+  const enviado = await enviarCorreoRitmo({
+    userId: u.userId,
+    to: u.email,
+    subject: copy.titulo,
+    titulo: copy.titulo,
+    cuerpo: copy.cuerpo,
+    ctaLabel: copy.cta,
+    ctaPath: aviso.rutaWeb,
+  });
+  return enviado ? "email" : false;
+}
+
 // ── 1. Ventana de configuración (días 1-5) ──────────────────────────────────
 
 /** Cron diario: "Ajustá tus sobres de {mes}" mientras la ventana esté abierta. */
 export async function runVentanaCron(): Promise<CronOutcome> {
   const admin = createServiceRoleClient();
   const users = await listCronUsers(admin);
+  const canalPush = canalPushDeLaCorrida();
 
   return recorrer(
     users,
@@ -328,46 +468,29 @@ export async function runVentanaCron(): Promise<CronOutcome> {
       const ventana = estadoVentana({ dia: diaDe(hoy), closedAt: config?.closed_at ?? null });
       if (!ventana.abierta) return false;
       if (await frenadoPorInactividad(admin, u, hoy, FRENO_MENSUAL_DIAS)) return "frenado";
-      if (!(await puedeEnviarEmail(u, admin))) return false;
 
-      // El candado ANTES del envío. 23505 → alguien ya reclamó hoy → no mandar.
-      const ctx: AuthContext = { db: admin, userId: u.userId };
-      const reclamado = await reclamarEnvio({
+      return enviarAviso(u, admin, canalPush, {
         kind: "ventana_presupuesto",
-        channel: "email",
-        sentOn: hoy,
-        ctx,
-      });
-      if (!reclamado) return false;
-
-      const { copyVentana } = await import("@/lib/rhythm/nudge-copy");
-      const { nombreMes } = await import("@/lib/rhythm/engine");
-      // Cuántos sobres ya tienen monto: cambia el tono del mensaje. Consulta de conteo,
-      // no los totales convertidos — acá no hace falta la cifra, solo si hay o no.
-      const { count } = await admin
-        .from("budget_items")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", u.userId)
-        .eq("type", "expense")
-        .eq("period_year", period.year)
-        .eq("period_month", period.month)
-        .gt("amount", 0);
-
-      const copy = copyVentana({
-        voz: "vos",
-        mes: nombreMes(month),
-        diasRestantes: ventana.diasRestantes,
-        sobresConPresupuesto: count ?? 0,
-      });
-
-      return enviarCorreoRitmo({
-        userId: u.userId,
-        to: u.email!,
-        subject: copy.titulo,
-        titulo: copy.titulo,
-        cuerpo: copy.cuerpo,
-        ctaLabel: copy.cta,
-        ctaPath: "/gastos",
+        hoy,
+        rutaWeb: "/gastos",
+        preparar: async () => async (voz) => {
+          // Cuántos sobres ya tienen monto: cambia el tono del mensaje. Consulta de conteo,
+          // no los totales convertidos — acá no hace falta la cifra, solo si hay o no.
+          const { count } = await admin
+            .from("budget_items")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", u.userId)
+            .eq("type", "expense")
+            .eq("period_year", period.year)
+            .eq("period_month", period.month)
+            .gt("amount", 0);
+          return copyVentana({
+            voz,
+            mes: nombreMes(month),
+            diasRestantes: ventana.diasRestantes,
+            sobresConPresupuesto: count ?? 0,
+          });
+        },
       });
     },
     admin,
@@ -380,6 +503,7 @@ export async function runVentanaCron(): Promise<CronOutcome> {
 export async function runCierreCron(): Promise<CronOutcome> {
   const admin = createServiceRoleClient();
   const users = await listCronUsers(admin);
+  const canalPush = canalPushDeLaCorrida();
 
   return recorrer(
     users,
@@ -388,39 +512,19 @@ export async function runCierreCron(): Promise<CronOutcome> {
       const { year, month } = periodoDe(hoy);
       if (!enDiasDeCierre({ dia: diaDe(hoy), year, month })) return false;
       if (await frenadoPorInactividad(admin, u, hoy, FRENO_MENSUAL_DIAS)) return "frenado";
-      if (!(await puedeEnviarEmail(u, admin))) return false;
 
-      const conteos = await conteosCierreCron(admin, u.userId, monthPeriod(year, month));
-      const pendientes = pendientesDeCierre(conteos);
-      // Sin pendientes no se escribe. Un correo que dice "todo en orden" entrena a
-      // ignorar los correos.
-      if (pendientes.length === 0) return false;
-
-      const ctx: AuthContext = { db: admin, userId: u.userId };
-      const reclamado = await reclamarEnvio({
+      return enviarAviso(u, admin, canalPush, {
         kind: "cierre_mes",
-        channel: "email",
-        sentOn: hoy,
-        ctx,
-      });
-      if (!reclamado) return false;
-
-      const { copyCierre } = await import("@/lib/rhythm/nudge-copy");
-      const { nombreMes } = await import("@/lib/rhythm/engine");
-      const copy = copyCierre({
-        voz: "vos",
-        mes: nombreMes(month),
-        pendientes: pendientes.map((p) => p.texto),
-      });
-
-      return enviarCorreoRitmo({
-        userId: u.userId,
-        to: u.email!,
-        subject: copy.titulo,
-        titulo: copy.titulo,
-        cuerpo: copy.cuerpo,
-        ctaLabel: copy.cta,
-        ctaPath: "/transacciones",
+        hoy,
+        rutaWeb: "/transacciones",
+        preparar: async () => {
+          const conteos = await conteosCierreCron(admin, u.userId, monthPeriod(year, month));
+          const pendientes = pendientesDeCierre(conteos).map((p) => p.texto);
+          // Sin pendientes no se escribe. Un aviso que dice "todo en orden" entrena a
+          // ignorar los avisos.
+          if (pendientes.length === 0) return null;
+          return async (voz) => copyCierre({ voz, mes: nombreMes(month), pendientes });
+        },
       });
     },
     admin,
@@ -510,6 +614,7 @@ async function conteosCierreCron(
 export async function runRecordatorioDiarioCron(): Promise<CronOutcome> {
   const admin = createServiceRoleClient();
   const users = await listCronUsers(admin);
+  const canalPush = canalPushDeLaCorrida();
 
   return recorrer(
     users,
@@ -525,13 +630,12 @@ export async function runRecordatorioDiarioCron(): Promise<CronOutcome> {
         .eq("user_id", u.userId)
         .eq("occurred_on", hoy);
 
-      const ctx: AuthContext = { db: admin, userId: u.userId };
       // La decisión vive en el engine puro (y está testeada ahí), no acá.
       if (
         !tocaRecordatorioDiario({
           horaLocal: hora,
           movimientosHoy: count ?? 0,
-          yaNotificadoHoy: false, // el candado real es `reclamarEnvio`, abajo
+          yaNotificadoHoy: false, // el candado real es `reclamarEnvio`, en `enviarAviso`
         })
       ) {
         return false;
@@ -539,26 +643,12 @@ export async function runRecordatorioDiarioCron(): Promise<CronOutcome> {
       // Solo llega acá quien tiene las 19:00 y no registró nada hoy: las lecturas de la señal
       // de vida no corren para el resto.
       if (await frenadoPorInactividad(admin, u, hoy, FRENO_DIARIO_DIAS)) return "frenado";
-      if (!(await puedeEnviarEmail(u, admin))) return false;
 
-      const reclamado = await reclamarEnvio({
+      return enviarAviso(u, admin, canalPush, {
         kind: "registro_diario",
-        channel: "email",
-        sentOn: hoy,
-        ctx,
-      });
-      if (!reclamado) return false;
-
-      const { copyRegistroDiario } = await import("@/lib/rhythm/nudge-copy");
-      const copy = copyRegistroDiario("vos");
-      return enviarCorreoRitmo({
-        userId: u.userId,
-        to: u.email!,
-        subject: copy.titulo,
-        titulo: copy.titulo,
-        cuerpo: copy.cuerpo,
-        ctaLabel: copy.cta,
-        ctaPath: "/transacciones",
+        hoy,
+        rutaWeb: "/transacciones",
+        preparar: async () => async (voz) => copyRegistroDiario(voz),
       });
     },
     admin,
