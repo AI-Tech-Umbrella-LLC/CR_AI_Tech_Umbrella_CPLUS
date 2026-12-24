@@ -268,3 +268,38 @@ Notas de lectura:
   casi nunca importa.
 - `notification_log` con `channel = 'inApp'` **no** son avisos mostrados: son los silencios del día
   (lo que escribe responder al aviso). Para in-app se lee `product_events`.
+
+### Freno por inactividad de los correos del ritmo
+
+Los tres correos del ritmo (ventana de configuración, cierre de mes y recordatorio diario de las
+19:00) no se le mandan a quien no usa la app. La regla vive en `src/lib/rhythm/engine.ts`
+(`senalDeVida` y `avisoFrenado`), y los crons de `src/lib/rhythm/cron-service.ts` la aplican.
+
+- **Señal de vida:** el último día activo de la persona, en su zona. Es el más reciente entre su
+  último `product_events.local_day`, el día de su último movimiento con `origin <> 'recurring'`
+  (`created_at` llevado a su zona) y el día de alta de la cuenta.
+- **Dos topes:** el recordatorio diario se manda si `hoy − señal de vida ≤ 3` días
+  (`FRENO_DIARIO_DIAS`). La ventana y el cierre, si es `≤ 30` días (`FRENO_MENSUAL_DIAS`).
+- **Vuelve solo:** en cuanto la persona abre la app, vuelve a ella o registra algo, la señal de
+  vida es de hoy y los correos vuelven a salir. No hay nada que reactivar a mano.
+- **Si la señal de vida no se puede leer, no se envía.**
+- Un correo frenado no reclama el candado: no deja fila en `notification_log`. Cada corrida de
+  `/api/rhythm/<job>` devuelve `frenados`, cuántos quedaron frenados (sin ids).
+- `frenados` cuenta a cuántas personas frenó la regla en esa corrida, incluidas las que de todos modos
+  no iban a recibir el correo (sin correo o con los correos apagados) y las frenadas porque no se pudo
+  leer la señal de vida. No es «correos que dejaron de salir».
+- No cambia nada dentro de la app: el aviso in-app sigue con sus reglas de siempre.
+
+Para comprobarlo, correos por día y por tipo (deberían bajar hasta acercarse a las personas con
+señales de vida):
+
+```sql
+with internos(user_id) as (select null::uuid where false)
+select sent_on as dia, kind as aviso,
+  count(*) as correos, count(distinct user_id) as usuarios
+from public.notification_log
+where channel = 'email' and user_id not in (select user_id from internos)
+  and sent_on >= current_date - 30
+group by 1, 2
+order by 1 desc, 2;
+```
