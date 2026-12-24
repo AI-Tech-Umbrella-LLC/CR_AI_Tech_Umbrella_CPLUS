@@ -274,7 +274,8 @@ Dos cosas que Apple revisa antes de aceptar el binario y que hay que mantener a 
 
 **`ios/App/App/PrivacyInfo.xcprivacy`** — el *privacy manifest*. Declara qué datos recolecta la
 app (correo, nombre, información financiera, historial de compra, fotos, contenido del usuario,
-ID de usuario, crashes y performance — todo con propósito `AppFunctionality`, sin tracking) y
+ID de usuario, crashes y performance con propósito `AppFunctionality`; interacciones con el
+producto —días activos y respuesta a los avisos— con propósito `Analytics`; nada con tracking) y
 qué *required-reason APIs* usa (`UserDefaults`, timestamps de archivos, boot time). Está agregado
 al target **App** en la fase *Resources*: si no viaja dentro del bundle, no sirve de nada.
 
