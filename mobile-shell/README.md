@@ -270,6 +270,22 @@ La clave necesita rol **Admin**, o **App Manager** con acceso a los certificados
 administrados en la nube. El `.p8` se descarga una sola vez: guardalo en el gestor de
 contraseñas de la empresa, nunca en el repo.
 
+## Push en iOS: qué hay y qué falta
+
+**Hecho.** Push Notifications está encendido en el App ID, `App.entitlements` declara
+`aps-environment` y `AppDelegate.swift` reenvía a Capacitor el token de APNs o el error de registro.
+El permiso no se pide al abrir la app: lo pide la web cuando corresponda.
+
+**Falta.** Instalar `@capacitor/push-notifications` (con su línea en el `Podfile`) y sacar un binario
+nuevo. Hasta entonces nadie escucha esos eventos y no llega ninguna notificación.
+
+**Llave APNs.** Vive en las variables de entorno de Vercel, nunca en el repo: el servidor le envía
+directo a Apple, sin Firebase. No es la de «Sign in with Apple» ni la de App Store Connect.
+
+**Ambiente.** `App.entitlements` dice `development`, que es lo que escribe Xcode; al exportar para la
+tienda, la firma lo pasa a `production`. TestFlight y la App Store usan el ambiente de **producción**
+de APNs, así que el servidor envía a ese.
+
 ## Requisitos de App Store
 
 Dos cosas que Apple revisa antes de aceptar el binario y que hay que mantener a mano:
