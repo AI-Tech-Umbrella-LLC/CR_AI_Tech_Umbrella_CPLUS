@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import type { PlanesMetasDatos } from "../../lib/planes-metas-datos";
+import { MetaV2 } from "./meta-v2";
 import { CifraGrandeV2, IconoV2, PantallaV2 } from "./pantalla-v2";
 import { SimuladorDeMetaV2 } from "./simulador-de-meta-v2";
 import { vistasDe } from "./vistas-v2";
@@ -21,10 +22,10 @@ export function PlanesMetasV2({
   fmt: (n: number) => string;
   /** La inicial de la persona, para el botón de cuenta. */
   inicial: string;
-  /** Donde se crean y se editan las metas, y se les aporta o se les retira. */
+  /** Donde se crean y se borran las metas (lo demás, en la hoja de cada una). */
   hrefAdministrar: string;
 }) {
-  const { vm, moneda, hoyISO } = datos;
+  const { vm, moneda, hoyISO, gestionables } = datos;
   const tono = vm.veredicto.tono;
   return (
     <PantallaV2
@@ -49,46 +50,57 @@ export function PlanesMetasV2({
         </div>
       </div>
 
-      {vm.metas.map((m) => (
-        <div
-          className="mk-card"
-          style={{ flexDirection: "row", alignItems: "center", padding: "12px 14px" }}
-          key={m.id}
-          data-meta={m.id}
-        >
-          <div style={{ position: "relative", width: 56, height: 56, flex: "none" }}>
-            <svg className="mk-ring" width="56" height="56" viewBox="0 0 36 36" aria-hidden="true">
-              <circle className="mk-rg" cx="18" cy="18" r="15.915" />
-              {m.avance !== null && m.avance > 0 ? (
-                <circle
-                  className="mk-rf"
-                  cx="18"
-                  cy="18"
-                  r="15.915"
-                  style={{ strokeDasharray: `${m.avance} 100`, stroke: m.color ?? undefined }}
-                />
-              ) : null}
-            </svg>
-            <span
-              className="mk-num"
-              style={{
-                position: "absolute",
-                inset: 0,
-                display: "grid",
-                placeItems: "center",
-                fontSize: 13,
-              }}
-            >
-              {m.avance === null ? "—" : `${m.avance}%`}
-            </span>
+      {vm.metas.map((m) =>
+        gestionables?.[m.id] ? (
+          // Con la meta guardada a mano, la tarjeta se toca y abre su hoja: aportar, retirar, editar.
+          <MetaV2 key={m.id} tarjeta={m} meta={gestionables[m.id]!} hoyISO={hoyISO} />
+        ) : (
+          <div
+            className="mk-card"
+            style={{ flexDirection: "row", alignItems: "center", padding: "12px 14px" }}
+            key={m.id}
+            data-meta={m.id}
+          >
+            <div style={{ position: "relative", width: 56, height: 56, flex: "none" }}>
+              <svg
+                className="mk-ring"
+                width="56"
+                height="56"
+                viewBox="0 0 36 36"
+                aria-hidden="true"
+              >
+                <circle className="mk-rg" cx="18" cy="18" r="15.915" />
+                {m.avance !== null && m.avance > 0 ? (
+                  <circle
+                    className="mk-rf"
+                    cx="18"
+                    cy="18"
+                    r="15.915"
+                    style={{ strokeDasharray: `${m.avance} 100`, stroke: m.color ?? undefined }}
+                  />
+                ) : null}
+              </svg>
+              <span
+                className="mk-num"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  display: "grid",
+                  placeItems: "center",
+                  fontSize: 13,
+                }}
+              >
+                {m.avance === null ? "—" : `${m.avance}%`}
+              </span>
+            </div>
+            <div className="mk-col mk-gr1" style={{ gap: 2 }}>
+              <b>{m.nombre}</b>
+              <span className="mk-sub">{m.detalle}</span>
+              <span className="mk-note">{m.nota}</span>
+            </div>
           </div>
-          <div className="mk-col mk-gr1" style={{ gap: 2 }}>
-            <b>{m.nombre}</b>
-            <span className="mk-sub">{m.detalle}</span>
-            <span className="mk-note">{m.nota}</span>
-          </div>
-        </div>
-      ))}
+        ),
+      )}
 
       {vm.simulador ? (
         <SimuladorDeMetaV2 simulador={vm.simulador} moneda={moneda} hoyISO={hoyISO} />
@@ -101,8 +113,9 @@ export function PlanesMetasV2({
         </div>
       ) : null}
 
-      {/* Lo que el mockup no dibuja y la app ya hacía: crear y editar una meta, aportarle,
-          retirarle. Queda a un toque, como píldora del mismo mockup. */}
+      {/* Lo que el mockup no dibuja y la app ya hacía: crear una meta, borrarla, gastar del
+          frasco. Queda a un toque, como píldora del mismo mockup (aportar, retirar y corregir
+          están en la hoja de cada meta). */}
       <div className="mk-r" style={{ justifyContent: "center" }}>
         <Link className="mk-pl" href={hrefAdministrar}>
           Administrar metas
