@@ -536,6 +536,20 @@ export type ProductEventRow = {
 };
 
 /**
+ * Teléfono al que se le pueden entregar avisos push (migración 20261224000001). Un token es un
+ * teléfono: índice único sobre `token`, y si entra otra cuenta la fila cambia de dueño. Sin políticas
+ * RLS: solo el backend (service-role) lee y escribe.
+ */
+export type PushDeviceRow = {
+  id: number;
+  user_id: string;
+  platform: "ios" | "android";
+  token: string;
+  created_at: string;
+  last_seen_at: string;
+};
+
+/**
  * Rollup DIARIO del tablero de calidad del agente. Métrica del PRODUCTO (sin user_id): se escribe
  * y se lee solo con service-role. `guards`, `lat_por_carril` y `provider_errors` son mapas jsonb.
  */
@@ -1407,6 +1421,12 @@ export interface Database {
         ProductEventRow,
         Partial<ProductEventRow> & { user_id: string; name: string; local_day: string },
         Partial<ProductEventRow>
+      >;
+      // Dispositivos para push. Sin políticas RLS: solo service-role (`src/lib/push`).
+      push_devices: TableShape<
+        PushDeviceRow,
+        Partial<PushDeviceRow> & { user_id: string; platform: "ios" | "android"; token: string },
+        Partial<PushDeviceRow>
       >;
       // Tablero de calidad del agente. Métricas del PRODUCTO: sin user_id y sin políticas RLS —
       // solo service-role (la ruta admin con CRON_SECRET) las alcanza.
