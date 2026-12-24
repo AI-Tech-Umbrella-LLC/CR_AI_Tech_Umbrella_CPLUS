@@ -825,3 +825,21 @@ html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-am {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Un renglón de lista del mockup que se toca para abrir su hoja (una posición): es un botón con la
+   piel de `.mk-row`, así que se le quita lo que un botón trae de fábrica y conserva su línea de
+   arriba (salvo el primero, como en el mockup). */
+.m-shell .mk-row.mkv-renglon-tocable {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-shell .mk-row.mkv-renglon-tocable:first-child {
+  border-top: 0;
+}

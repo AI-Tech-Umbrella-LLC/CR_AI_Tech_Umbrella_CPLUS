@@ -19,19 +19,27 @@ import { formatDecimal, formatMoney } from "@/lib/format";
 import { getFxRates } from "@/lib/market-data/fx-rates";
 import { userToday } from "@/lib/time/user-time";
 import { CATEGORY_META } from "@/modules/wealth/constants";
+import { isQuotedType } from "@/modules/wealth/engine/holding-contribution";
 import { categoryFromAssetType } from "@/modules/wealth/engine/holding-payload";
 // Rutas directas y NO el barrel de wealth: re-exporta componentes con gráficos.
 import { ensureMonthlyContributions } from "@/modules/wealth/services/contribution-service";
 import { getPortfolioReport } from "@/modules/wealth/services/portfolio-service";
 import { getSnapshotHistory } from "@/modules/wealth/services/snapshot-service";
 
+import type { PosicionAportable } from "./aporte-a-posicion";
 import {
   cierresDeMes,
   patrimonioInversionesV2,
   type PatrimonioInversionesV2,
 } from "./patrimonio-inversiones-v2";
 
-export type PatrimonioInversionesDatos = { vm: PatrimonioInversionesV2; moneda: string };
+export type PatrimonioInversionesDatos = {
+  vm: PatrimonioInversionesV2;
+  moneda: string;
+  hoyISO?: string;
+  /** Cada posición en su moneda propia (las filas guardadas), para aportarle en su hoja. */
+  aportables?: Record<string, PosicionAportable>;
+};
 
 export async function getPatrimonioInversionesV2(): Promise<PatrimonioInversionesDatos> {
   await ensureMonthlyContributions().catch(() => {});
@@ -49,6 +57,21 @@ export async function getPatrimonioInversionesV2(): Promise<PatrimonioInversione
 
   return {
     moneda,
+    hoyISO,
+    // De las filas guardadas (`reporte.holdings`, nativas), no de las del análisis: esas vienen
+    // convertidas a la moneda de la cuenta.
+    aportables: Object.fromEntries(
+      reporte.holdings.map((h): [string, PosicionAportable] => [
+        h.id,
+        {
+          id: h.id,
+          nombre: h.label?.trim() || h.symbol,
+          moneda: h.currency,
+          cotizada: isQuotedType(h.assetType),
+          costoPromedio: h.averageCost ?? 0,
+        },
+      ]),
+    ),
     vm: patrimonioInversionesV2(
       {
         valor: a.totalPortfolioValue,
