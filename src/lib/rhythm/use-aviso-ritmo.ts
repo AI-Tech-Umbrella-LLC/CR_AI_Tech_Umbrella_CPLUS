@@ -24,6 +24,8 @@ export type SuscribirCicloNativo = (alSalir: () => void, alVolver: () => void) =
 export function useAvisoRitmo<T>(opts: {
   /** Traduce el estado al aviso a pintar. Estable (función de módulo). */
   elegir: (snap: RhythmSnapshot) => T | null;
+  /** Desde dónde se consulta: viaja SOLO en las consultas al volver, para el día activo. */
+  superficie: "m" | "web";
   /** Estable (función de módulo). */
   cicloNativo?: SuscribirCicloNativo;
 }): {
@@ -35,7 +37,7 @@ export function useAvisoRitmo<T>(opts: {
    */
   responder: <R>(silenciar: () => Promise<R>) => Promise<R>;
 } {
-  const { elegir, cicloNativo } = opts;
+  const { elegir, superficie, cicloNativo } = opts;
   const [aviso, setAviso] = useState<T | null>(null);
 
   const vivo = useRef(false);
@@ -45,34 +47,39 @@ export function useAvisoRitmo<T>(opts: {
   const ocultoDesde = useRef<number | null>(null);
   const enVuelo = useRef(false);
 
-  const consultar = useCallback(() => {
-    if (enVuelo.current) return;
-    enVuelo.current = true;
-    const inicio = ++reloj.current;
-    const enVueloAlIniciar = silenciosEnVuelo.current;
-    getRhythmStateAction()
-      .then((snap) => {
-        if (!vivo.current) return;
-        const siguiente = elegir(snap);
-        const pintable = sePuedePintar({
-          hayAviso: siguiente !== null,
-          consultaIniciada: inicio,
-          silenciosEnVueloAlIniciar: enVueloAlIniciar,
-          ultimaRespuesta: ultimaRespuesta.current,
+  // `alVolver`: la consulta de un regreso lleva la superficie (cuenta como día activo); la de
+  // montaje no, porque ese día ya lo registró el layout.
+  const consultar = useCallback(
+    (alVolver: boolean) => {
+      if (enVuelo.current) return;
+      enVuelo.current = true;
+      const inicio = ++reloj.current;
+      const enVueloAlIniciar = silenciosEnVuelo.current;
+      (alVolver ? getRhythmStateAction(superficie) : getRhythmStateAction())
+        .then((snap) => {
+          if (!vivo.current) return;
+          const siguiente = elegir(snap);
+          const pintable = sePuedePintar({
+            hayAviso: siguiente !== null,
+            consultaIniciada: inicio,
+            silenciosEnVueloAlIniciar: enVueloAlIniciar,
+            ultimaRespuesta: ultimaRespuesta.current,
+          });
+          if (pintable) setAviso(siguiente);
+        })
+        .catch(() => {
+          // best-effort: queda lo que había. Nunca rompe la pantalla en la que está montado.
+        })
+        .finally(() => {
+          enVuelo.current = false;
         });
-        if (pintable) setAviso(siguiente);
-      })
-      .catch(() => {
-        // best-effort: queda lo que había. Nunca rompe la pantalla en la que está montado.
-      })
-      .finally(() => {
-        enVuelo.current = false;
-      });
-  }, [elegir]);
+    },
+    [elegir, superficie],
+  );
 
   useEffect(() => {
     vivo.current = true;
-    consultar();
+    consultar(false);
 
     // La primera señal de salida fija el momento; la primera de regreso lo consume.
     const alSalir = () => {
@@ -81,7 +88,7 @@ export function useAvisoRitmo<T>(opts: {
     const alVolver = () => {
       const desde = ocultoDesde.current;
       ocultoDesde.current = null;
-      if (debeReevaluar(desde, Date.now())) consultar();
+      if (debeReevaluar(desde, Date.now())) consultar(true);
     };
     const alCambiarVisibilidad = () => {
       if (document.visibilityState === "hidden") alSalir();
