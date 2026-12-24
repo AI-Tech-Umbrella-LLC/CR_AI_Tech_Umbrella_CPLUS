@@ -382,6 +382,11 @@ En Android no hace falta nada más: el permiso `com.android.vending.BILLING` lo 
 de `com.revenuecat.purchases:purchases-hybrid-common` al fusionar manifiestos, así que el
 `AndroidManifest.xml` de la app no se toca.
 
+## Háptica
+
+`@capacitor/haptics` **8.0.3**: vibraciones cortas de respuesta al tocar. Viaja en el binario
+para no gastar otro build después; la web todavía no lo llama.
+
 ## Notas de versión
 
 - **Capacitor 8.7.1**. El CLI de Capacitor 8 exige **Node ≥ 22** (el job `android-shell.yml` usa
