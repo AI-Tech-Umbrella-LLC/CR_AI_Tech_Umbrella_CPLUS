@@ -7,6 +7,7 @@ import { MobileAppleButton } from "../components/mobile-apple-button";
 import { mShellV2Enabled } from "@/lib/flags";
 import { AccesoV2 } from "../components/v2/acceso-v2";
 import { TecladoAuth } from "../components/teclado-auth";
+import { destinoDelAcceso } from "../lib/destino-del-acceso";
 
 /**
  * Login del móvil (/m/login), rediseño premium (data-screen="login" del diseño).
@@ -20,9 +21,15 @@ import { TecladoAuth } from "../components/teclado-auth";
  */
 export const metadata: Metadata = { title: "Entrar · CARTERA+" };
 
-export default function MobileLogin() {
-  // Shell v2 (decisión 20): la entrada es el mockup `Acceso.dc.html`.
-  if (mShellV2Enabled()) return <AccesoV2 />;
+export default async function MobileLogin({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  // Shell v2 (decisión 20): la entrada es el mockup `Acceso.dc.html`. `next` llega de la web v2
+  // (una pantalla pedida sin sesión, una invitación); la acción lo vuelve a validar.
+  const { next } = await searchParams;
+  if (mShellV2Enabled()) return <AccesoV2 next={destinoDelAcceso(next)} />;
   return (
     <div className="m-login">
       {/* Que el teclado de iOS no tape el campo enfocado (ver teclado-auth.tsx). */}

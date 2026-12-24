@@ -5,7 +5,7 @@ import { readEffectivePlan } from "@/lib/auth/effective-plan";
 import { isValidReferralCode, normalizeReferralCode } from "@/lib/referrals/code";
 import { REFERRAL_COOKIE, referralCookieOptions } from "@/lib/referrals/cookie";
 import { webV2Enabled } from "@/lib/flags";
-import { destinoWebV2 } from "@/lib/routing/ruta-web-a-movil";
+import { accesoWebV2, destinoWebV2, entradaWebV2 } from "@/lib/routing/ruta-web-a-movil";
 import { destinoAuthMovilConSesion } from "@/lib/auth/auth-movil-con-sesion";
 import { debeRedirigirSinPlan, esPantallaAppMovil } from "@/app/(mobile)/m/lib/plan-guard";
 
@@ -153,6 +153,14 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const { pathname } = request.nextUrl;
 
   if (!user && !isPublic(pathname)) {
+    // Con la web v2 la entrada es el Acceso de `/m` (el mockup), y `next` ya es la pantalla nueva.
+    if (webV2Enabled()) {
+      const res = NextResponse.redirect(
+        new URL(accesoWebV2(pathname, request.nextUrl.search), request.url),
+      );
+      captureReferral(request, res);
+      return res;
+    }
     const redirect = request.nextUrl.clone();
     redirect.pathname = "/login";
     redirect.searchParams.set("next", pathname);
@@ -161,9 +169,20 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     return res;
   }
 
+  // Web v2, sin sesión: `/login` y `/reset-password` de la web anterior llevan a su par de `/m`.
+  if (!user && webV2Enabled()) {
+    const entrada = entradaWebV2(pathname, request.nextUrl.search);
+    if (entrada) {
+      const res = NextResponse.redirect(new URL(entrada, request.url));
+      captureReferral(request, res);
+      return res;
+    }
+  }
+
   if (user && AUTH_PAGES.includes(pathname)) {
     const redirect = request.nextUrl.clone();
-    redirect.pathname = "/dashboard";
+    // Con la web v2 el panel es `/m`: directo, sin pasar por `/dashboard`.
+    redirect.pathname = webV2Enabled() ? "/m" : "/dashboard";
     redirect.search = "";
     return NextResponse.redirect(redirect);
   }
@@ -217,7 +236,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
 
   // ── Web v2 (rediseño de escritorio, bajo bandera) ───────────────────────────
   // Las rutas de la web anterior llevan a su pantalla de `/m`, que desde 900 px se ve con el
-  // armazón de escritorio. Solo con sesión: sin ella, el muro de arriba ya mandó a /login.
+  // armazón de escritorio. Solo con sesión: sin ella, el muro de arriba ya mandó al Acceso.
   if (user && webV2Enabled()) {
     const destino = destinoWebV2(pathname, request.nextUrl.search);
     if (destino) {
