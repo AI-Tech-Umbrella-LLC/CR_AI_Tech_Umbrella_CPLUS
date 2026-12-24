@@ -59,9 +59,14 @@ El repo es público: los uuids se pegan en el SQL Editor, nunca en este archivo.
   sin recargar. El aviso del ritmo vuelve a consultar el estado y esa consulta registra el día, con
   la superficie desde la que volvió. Cuenta aunque la persona tenga apagados los avisos in-app.
 
-Al volver hace falta sesión, y no cuenta si el plan efectivo es `ninguno` (si el plan no se puede
-leer, cuenta). Sigue siendo uno por persona y día, así que volver varias veces el mismo día no infla
-nada.
+La regla es una sola para abrir y para volver: hace falta sesión, y no cuenta si el plan efectivo
+es `ninguno` (si el plan no se puede leer, cuenta). Quien no tiene plan y abre `/m/sin-plan` o
+`/m/perfil` no suma un día activo. Sigue siendo uno por persona y día, así que volver varias veces
+el mismo día no infla nada.
+
+En la web, el layout no lee el plan: el muro del middleware ya saca a quien no tiene plan. La
+excepción son `/configuracion` y `/suscripcion`, donde el muro deja pasar a una cuenta sin plan, y
+abrirlas sí registra `dia_activo`.
 
 **Lo que sigue sin contar:** una pestaña que queda **visible** de un día al otro sin que nadie la
 toque. Ahí no hay ni carga ni regreso que registrar. Si en ese día registra un movimiento, el día
