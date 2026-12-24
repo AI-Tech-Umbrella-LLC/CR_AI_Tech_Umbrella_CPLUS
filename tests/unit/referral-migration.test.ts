@@ -256,8 +256,9 @@ describe("captura del código (el punto donde se pierde la atribución)", () => 
 
   it("captura también cuando la petición termina en redirect", () => {
     // Si solo se capturara en la respuesta normal, un `?ref=` que cae en una
-    // ruta protegida se perdería al redirigir a /login.
-    expect(middleware.match(/captureReferral\(/g) ?? []).toHaveLength(4);
+    // ruta protegida se perdería al redirigir a /login. Con la web v2 hay dos redirecciones más
+    // sin sesión (al Acceso de /m y de /login a /m/login): también capturan.
+    expect(middleware.match(/captureReferral\(/g) ?? []).toHaveLength(6);
   });
 });
 

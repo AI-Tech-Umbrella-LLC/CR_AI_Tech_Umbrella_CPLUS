@@ -8,19 +8,20 @@ const INICIAL: ActionState = { ok: false };
 
 /**
  * Entrar con correo y contraseña, con los campos del mockup (`fld`). Es la acción de siempre
- * (`signInAction`): mismo Supabase, mismo límite de intentos y mismos mensajes; en éxito va a `/m`.
+ * (`signInAction`): mismo Supabase, mismo límite de intentos y mismos mensajes; en éxito va a `next`
+ * (por omisión `/m`).
  *
  * El correo queda escrito tras un error: React 19 reinicia el formulario al terminar la acción, y
  * sin esto una contraseña equivocada borraba también el correo.
  */
-export function AccesoConCorreoV2() {
+export function AccesoConCorreoV2({ next = "/m" }: { next?: string } = {}) {
   const [estado, accion, entrando] = useActionState(signInAction, INICIAL);
   const [correo, setCorreo] = useState("");
   const error = (campo: string) => estado.fieldErrors?.[campo];
 
   return (
     <form action={accion} className="mk-col" style={{ gap: 10 }}>
-      <input type="hidden" name="next" value="/m" />
+      <input type="hidden" name="next" value={next} />
       {estado.message ? (
         <p className="mk-note mkv-error" role="alert">
           {estado.message}
