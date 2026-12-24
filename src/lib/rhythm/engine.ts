@@ -202,6 +202,10 @@ export function pendientesDeCierre(conteos: {
  *
  * `movimientosHoy > 0` lo apaga. Es la regla que separa "acompañar" de "hostigar": quien
  * ya registró algo hoy no necesita que le recuerden registrar.
+ *
+ * El correo tiene además una SEGUNDA regla, que no vive acá sino en `avisoFrenado`: quien no da
+ * señales de vida hace más de `FRENO_DIARIO_DIAS` días tampoco lo recibe (ver abajo). Las dos se
+ * aplican en el cron: «ya registró hoy» y «no da señales hace N días».
  */
 export function tocaRecordatorioDiario(args: {
   horaLocal: number;
@@ -222,4 +226,67 @@ export function tocaRecordatorioDiario(args: {
  */
 export function mostrarNudgeDiario(args: { horaLocal: number; movimientosHoy: number }): boolean {
   return args.horaLocal >= RECORDATORIO_HORA && args.movimientosHoy === 0;
+}
+
+// ── 4. Freno por inactividad (los tres correos) ─────────────────────────────
+
+/**
+ * Días sin señales de vida a partir de los cuales el recordatorio DIARIO deja de enviarse.
+ * Un correo que llega todos los días a alguien que no abre la app no lo trae de vuelta: lo
+ * entrena a ignorarnos, o a marcarnos como spam.
+ */
+export const FRENO_DIARIO_DIAS = 3;
+
+/**
+ * Lo mismo para la ventana de configuración y el cierre de mes. Son correos de pocos días al
+ * mes, así que aguantan una ausencia más larga: un mes entero sin señales.
+ */
+export const FRENO_MENSUAL_DIAS = 30;
+
+/** "YYYY-MM-DD" → días desde la época, en UTC. Solo aritmética de calendario, sin zona. */
+function diaEpoca(iso: string): number {
+  const [y, m, d] = iso.split("-").map(Number);
+  return Math.floor(Date.UTC(y!, m! - 1, d!) / 86_400_000);
+}
+
+/**
+ * La SEÑAL DE VIDA de una persona: su último día activo, en SU zona. Es el más reciente de tres
+ * fuentes, cualquiera de las cuales puede faltar:
+ *
+ * - el último `product_events.local_day` (abrió o volvió a la app);
+ * - el día de su último movimiento con `origin` distinto de `'recurring'` (registró algo; los
+ *   automáticos no cuentan, no los hizo ella);
+ * - el día de alta de la cuenta (una cuenta nueva sin nada más tiene su margen completo).
+ *
+ * Las tres llegan como fechas ISO de día ya llevadas a la zona de la persona: eso lo resuelve
+ * quien llama. `null` solo si faltan las tres.
+ */
+export function senalDeVida(fuentes: {
+  ultimoEvento: string | null;
+  ultimoMovimiento: string | null;
+  alta: string | null;
+}): string | null {
+  let max: string | null = null;
+  for (const f of [fuentes.ultimoEvento, fuentes.ultimoMovimiento, fuentes.alta]) {
+    // Las fechas ISO de día se ordenan como texto.
+    if (f && (max === null || f > max)) max = f;
+  }
+  return max;
+}
+
+/**
+ * ¿El correo queda FRENADO por inactividad? Se envía mientras `hoy − señal de vida` sea menor o
+ * igual a `topeDias`; desde el día siguiente, no. Vuelve solo: en cuanto la persona abre la app o
+ * registra algo, la señal de vida es de hoy y el freno se levanta.
+ *
+ * Sin señal de vida (`null`) queda frenado: ante la duda, callar. Una señal posterior a `hoy`
+ * (relojes o zonas desparejos) nunca frena.
+ */
+export function avisoFrenado(args: {
+  hoy: string;
+  senalDeVida: string | null;
+  topeDias: number;
+}): boolean {
+  if (args.senalDeVida === null) return true;
+  return diaEpoca(args.hoy) - diaEpoca(args.senalDeVida) > args.topeDias;
 }
