@@ -66,10 +66,11 @@ export async function getRhythmStateAction(reanudacion?: "m" | "web"): Promise<R
 }
 
 /**
- * `dia_activo` de una reanudación, con la misma regla que los layouts: sin plan («ninguno») no
- * cuenta, y si el plan no se puede leer se registra (los layouts también dejan pasar). La lectura
- * es la de los layouts, `readEffectivePlan`, y no `getEffectivePlan`, que ante un fallo cae a
- * «ninguno». Best-effort: un fallo acá no cambia lo que devuelve la acción.
+ * `dia_activo` de una reanudación, con la misma regla que el layout de /m: sin plan («ninguno») no
+ * cuenta, y si el plan no se puede leer se registra. La lectura también es la de /m,
+ * `readEffectivePlan`. El layout web usa `getEffectivePlan`, que ante un fallo cae a «ninguno»: con
+ * el plan ilegible, abrir la web no cuenta y volver a ella sí. Best-effort: un fallo acá no cambia
+ * lo que devuelve la acción.
  */
 async function programarDiaActivoAlReanudar(
   userId: string,
