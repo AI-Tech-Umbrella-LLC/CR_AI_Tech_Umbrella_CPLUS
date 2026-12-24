@@ -95,6 +95,12 @@ const serverSchema = z.object({
   APPLE_TEAM_ID: optionalStr,
   APPLE_SIWA_KEY_ID: optionalStr,
   APPLE_SIWA_PRIVATE_KEY: optionalStr,
+  // Avisos push (src/lib/push, docs/push.md). Van SOLO en Production de Vercel: en local, en CI y en
+  // los previews no existen, y sin ellas no se envía nada (sin lanzar).
+  FCM_SERVICE_ACCOUNT_BASE64: optionalStr, // Android: JSON de la cuenta de servicio, en base64
+  APNS_KEY_P8_BASE64: optionalStr, // iOS: archivo .p8 de la llave de APNs, en base64
+  APNS_KEY_ID: optionalStr, // iOS: Key ID de esa llave
+  APNS_TEAM_ID: optionalStr, // iOS: Team ID de Apple; si falta se usa APPLE_TEAM_ID
   CRON_SECRET: optionalStr,
   // Fine-grained PAT con «Actions: write» sobre el repo: /api/market-data/dispatch lo usa para
   // pedirle a GitHub una corrida del colector de mercado (workflow_dispatch). Sin él, el cron
