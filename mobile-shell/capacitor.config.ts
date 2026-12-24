@@ -64,6 +64,13 @@ const config: CapacitorConfig = {
     contentInset: 'never',
   },
   plugins: {
+    PushNotifications: {
+      // Cómo se muestra un aviso que llega con la app ABIERTA, en iOS y en Android (el plugin
+      // 8.x lee banner y list en las dos plataformas): con banner, en la lista de
+      // notificaciones y con sonido, igual que con la app cerrada. Este valor viaja
+      // dentro del binario: cambiarlo pide otro build de tienda, no basta un despliegue web.
+      presentationOptions: ['banner', 'list', 'sound'],
+    },
     Keyboard: {
       // TECLADO iOS (solo iOS; Android ignora esta opción y usa adjustResize del manifest).
       //
