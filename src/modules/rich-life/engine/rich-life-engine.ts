@@ -56,7 +56,7 @@ const ASSET_COLOR: Record<AssetClass, string> = {
   uso_personal: "var(--chart-3)",
   especial: "var(--chart-5)",
 };
-const ASSET_LABEL: Record<AssetClass, string> = {
+export const ASSET_LABEL: Record<AssetClass, string> = {
   liquido: "Líquidos",
   inversion: "Inversión",
   productivo: "Productivos",

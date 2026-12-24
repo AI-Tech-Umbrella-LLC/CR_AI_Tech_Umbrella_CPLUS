@@ -19,11 +19,21 @@ import {
   ensureCurrentNetWorthSnapshot,
   getNetWorthHistory,
 } from "@/modules/rich-life/services/net-worth-snapshot-service";
+import { ASSET_LABEL } from "@/modules/rich-life/engine/rich-life-engine";
 import { getRichLifeSummary } from "@/modules/rich-life/services/rich-life-service";
 
 import { patrimonioResumenV2, type PatrimonioResumenV2 } from "./patrimonio-resumen-v2";
+import type { ActivoEditable } from "./valor-de-activo";
 
-export type PatrimonioResumenDatos = { vm: PatrimonioResumenV2; moneda: string };
+export type PatrimonioResumenDatos = {
+  vm: PatrimonioResumenV2;
+  moneda: string;
+  /**
+   * Los activos anotados a mano, por la etiqueta de su clase en «De qué está hecho» (la misma de
+   * `assetsByClass`), en su moneda propia: para actualizar su valor desde ese renglón.
+   */
+  editablesPorClase?: Record<string, ActivoEditable[]>;
+};
 
 export async function getPatrimonioResumenV2(): Promise<PatrimonioResumenDatos> {
   const resumen = await getRichLifeSummary();
@@ -48,8 +58,23 @@ export async function getPatrimonioResumenV2(): Promise<PatrimonioResumenDatos> 
   const esteMes = hoyISO.slice(0, 7);
   const sinEsteMes = historia.filter((p) => p.mes < esteMes);
 
+  const editablesPorClase: Record<string, ActivoEditable[]> = {};
+  for (const a of resumen.assets) {
+    const etiqueta = ASSET_LABEL[a.assetClass];
+    (editablesPorClase[etiqueta] ??= []).push({
+      id: a.id,
+      name: a.name,
+      assetClass: a.assetClass,
+      value: a.value,
+      currency: a.currency,
+      generatesIncome: a.generatesIncome,
+      liquidity: a.liquidity ?? null,
+    });
+  }
+
   return {
     moneda,
+    editablesPorClase,
     vm: patrimonioResumenV2(
       {
         neto: ind.netWorth,

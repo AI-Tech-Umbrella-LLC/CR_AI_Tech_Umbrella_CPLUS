@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import type { PatrimonioResumenDatos } from "../../lib/patrimonio-resumen-datos";
+import { ClaseDeActivosV2 } from "./clase-de-activos-v2";
 import { ComoHaCrecidoV2 } from "./como-ha-crecido-v2";
 import { CifraGrandeV2, IconoV2, PantallaV2 } from "./pantalla-v2";
 import { vistasDe } from "./vistas-v2";
@@ -29,7 +30,7 @@ export function PatrimonioResumenV2({
   /** Donde se anotan y se editan los activos y los pasivos. */
   hrefAdministrar: string;
 }) {
-  const { vm } = datos;
+  const { vm, editablesPorClase } = datos;
   const c = vm.composicion;
   return (
     <PantallaV2
@@ -78,10 +79,20 @@ export function PatrimonioResumenV2({
                   <span className="mk-num">{t.monto}</span>
                 </>
               );
+              const editables = editablesPorClase?.[t.etiqueta];
               return t.href ? (
                 <Link className="mk-r mk-sp" href={t.href} key={t.etiqueta}>
                   {renglon}
                 </Link>
+              ) : editables && editables.length > 0 ? (
+                // Con activos anotados a mano, el renglón se toca y abre su hoja de valores.
+                <ClaseDeActivosV2
+                  key={t.etiqueta}
+                  etiqueta={t.etiqueta}
+                  monto={t.monto}
+                  color={t.color}
+                  activos={editables}
+                />
               ) : (
                 <div className="mk-r mk-sp" key={t.etiqueta}>
                   {renglon}
@@ -106,8 +117,9 @@ export function PatrimonioResumenV2({
         </div>
       ) : null}
 
-      {/* Lo que el mockup no dibuja y la app ya hacía: anotar y editar un activo o un pasivo.
-          Queda a un toque, como píldora del mismo mockup. */}
+      {/* Lo que el mockup no dibuja y la app ya hacía: anotar o borrar un activo, y los pasivos.
+          Queda a un toque, como píldora del mismo mockup (el valor de un activo anotado se
+          actualiza tocando su clase en «De qué está hecho»). */}
       <div className="mk-r" style={{ justifyContent: "center" }}>
         <Link className="mk-pl" href={hrefAdministrar}>
           Administrar patrimonio
