@@ -51,6 +51,27 @@ export type FilaDeMovimiento = {
   busqueda: string;
   /** El importe en cifras corridas («18400»), para buscar por monto. */
   cifras: string;
+  /** Lo que se puede corregir del movimiento en su hoja; `null` si no es gestionable acá. */
+  edicion: EdicionDeMovimiento | null;
+};
+
+/**
+ * Lo que tiene un movimiento tal como está guardado, para su hoja de edición. El tipo no se
+ * cambia (como en la web): un gasto mal cargado como ingreso se borra y se vuelve a registrar.
+ */
+export type EdicionDeMovimiento = {
+  tipo: "gasto" | "ingreso";
+  /** El importe en su moneda, positivo. */
+  monto: number;
+  moneda: string;
+  /** YYYY-MM-DD. */
+  fecha: string;
+  comercio: string;
+  nota: string;
+  cuentaId: string | null;
+  sobreId: string | null;
+  /** De dónde vino (`manual`, `scanned`, `imported`…): editarlo no le cambia el origen. */
+  origen: string;
 };
 
 export type DiaDeMovimientos = {
@@ -164,6 +185,10 @@ export type MovimientoDeEntrada = {
   enMonedaPrincipal: number;
   /** `none` o la entidad de la que viene (`debt`, `goal`, `holding`, `policy`, `rental`). */
   vinculo: string;
+  /** La cuenta de la que salió o a la que entró. */
+  cuentaId?: string | null;
+  /** De dónde vino el movimiento (`manual`, `scanned`, `imported`…). */
+  origen?: string;
 };
 
 export function flujoTransaccionesV2(
@@ -196,6 +221,7 @@ export function flujoTransaccionesV2(
             ? `Ingreso · ${enMedioDeFrase(m.sobre ?? "sin categoría")}`
             : [m.sobre ?? "Gasto", cuenta].filter(Boolean).join(" · ");
 
+    const gestionable = esGastoOIngreso && m.vinculo === "none";
     const fila: FilaDeMovimiento = {
       id: m.id,
       titulo:
@@ -214,7 +240,7 @@ export function flujoTransaccionesV2(
         icono: m.icono,
       }),
       sinSobre: leFaltaSobre,
-      gestionable: esGastoOIngreso && m.vinculo === "none",
+      gestionable,
       tipo: esGastoOIngreso ? (m.tipo as "gasto" | "ingreso") : "otro",
       sobreId: m.sobreId,
       valor:
@@ -226,6 +252,19 @@ export function flujoTransaccionesV2(
       // El sobre ya viene en el detalle.
       busqueda: sinAcentos([m.comercio, m.nota, detalle].filter(Boolean).join(" ")),
       cifras: String(Math.round(Math.abs(m.monto))),
+      edicion: gestionable
+        ? {
+            tipo: m.tipo as "gasto" | "ingreso",
+            monto: Math.abs(m.monto),
+            moneda: m.moneda,
+            fecha: m.fecha,
+            comercio: m.comercio?.trim() ?? "",
+            nota: m.nota?.trim() ?? "",
+            cuentaId: m.cuentaId ?? null,
+            sobreId: m.sobreId,
+            origen: m.origen ?? "manual",
+          }
+        : null,
     };
     const delDia = porDia.get(m.fecha);
     if (delDia) delDia.push(fila);

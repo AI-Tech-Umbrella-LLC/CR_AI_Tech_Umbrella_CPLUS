@@ -8,6 +8,11 @@ import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 
 import {
+  cargaDeLaEdicion,
+  huboCambios,
+  montoEscrito,
+} from "../../src/app/(mobile)/m/lib/edicion-de-movimiento";
+import {
   confirmacionDeBorrado,
   diasALaVista,
   enMedioDeFrase,
@@ -420,7 +425,12 @@ describe("la pantalla y su cableado", () => {
   });
 
   it("lo que se desliza también se alcanza sin deslizar, y cerrado no existe para el teclado", () => {
-    expect(lista).toContain("aria-expanded={fila.sinSobre ? undefined : abierta}");
+    // El toque abre la hoja del movimiento (o la de sobres, si le falta): ahí están las mismas
+    // acciones del deslizado, al alcance del teclado.
+    expect(lista).toContain('aria-haspopup="dialog"');
+    expect(lista).toMatch(
+      /if \(abierta\) alAbrir\(false\);\s+else if \(fila\.sinSobre\) alPedirSobre\(\);\s+else alPedirEditar\(\);/,
+    );
     expect(lista).toContain("inert={!abierta && corrido === null}");
     expect(hoja).toContain("inert={!abierta}");
     // Cerrada sigue en el documento (para subir con el resorte): sin esto contaba como un diálogo.
@@ -460,5 +470,113 @@ describe("la pantalla y su cableado", () => {
     expect(lista).not.toMatch(/from "@\/modules\/[a-z-]+"/);
     // El motor lo usa también el navegador: no puede traer nada de servidor.
     expect(motor).not.toMatch(/server-only|@\/modules|@\/lib/);
+  });
+});
+
+describe("la hoja del movimiento: corregirlo sin ir a la pantalla anterior", () => {
+  const filas = armar([
+    mov({
+      id: "g",
+      comercio: "Compra",
+      nota: "semana",
+      cuentaId: "c1",
+      origen: "scanned",
+      monto: 18_400,
+    }),
+    mov({ id: "p", vinculo: "debt", comercio: "Pago tarjeta", monto: 50_000 }),
+    mov({ id: "t", tipo: "transferencia", efecto: "neutral", sobreId: null, sobre: null }),
+  ]).dias.flatMap((d) => d.filas);
+  const fila = (id: string) => filas.find((f) => f.id === id)!;
+  const e = fila("g").edicion!;
+  const sin = {
+    monto: "18400",
+    fecha: "2026-12-18",
+    comercio: "Compra",
+    nota: "semana",
+    cuentaId: "c1",
+  };
+
+  it("solo lo gestionable trae qué se puede corregir, tal como está guardado", () => {
+    expect(e).toEqual({
+      tipo: "gasto",
+      monto: 18_400,
+      moneda: "CRC",
+      fecha: "2026-12-18",
+      comercio: "Compra",
+      nota: "semana",
+      cuentaId: "c1",
+      sobreId: "s",
+      origen: "scanned",
+    });
+    expect(fila("p").edicion).toBeNull();
+    expect(fila("t").edicion).toBeNull();
+  });
+
+  it("la carga conserva tipo, sobre, moneda y origen; queda confirmada", () => {
+    const r = cargaDeLaEdicion(e, {
+      ...sin,
+      monto: "1.500,50",
+      fecha: "2026-12-02",
+      cuentaId: "c2",
+    });
+    expect(r).toEqual({
+      ok: true,
+      carga: {
+        kind: "gasto",
+        amount: 1500.5,
+        currency: "CRC",
+        occurredOn: "2026-12-02",
+        categoryId: "s",
+        accountId: "c2",
+        merchantOrSource: "Compra",
+        description: "semana",
+        status: "confirmed",
+        origin: "scanned",
+      },
+    });
+  });
+
+  it("un origen desconocido se guarda como manual", () => {
+    const r = cargaDeLaEdicion({ ...e, origen: "otro" }, sin);
+    expect(r.ok && r.carga.origin).toBe("manual");
+  });
+
+  it("no guarda un monto en cero, ilegible o una fecha que no existe", () => {
+    for (const monto of ["", "0", "abc", "-"])
+      expect(cargaDeLaEdicion(e, { ...sin, monto })).toEqual({
+        ok: false,
+        error: "Escribí un monto mayor a cero.",
+      });
+    for (const fecha of ["", "2026-02-30", "18/12/2026"])
+      expect(cargaDeLaEdicion(e, { ...sin, fecha })).toEqual({
+        ok: false,
+        error: "Elegí una fecha válida.",
+      });
+  });
+
+  it("lee el monto con la regla de Costa Rica (coma decimal, punto de miles)", () => {
+    expect(montoEscrito("18.400")).toBe(18_400);
+    expect(montoEscrito("₡18 400")).toBe(18_400);
+    expect(montoEscrito("2,5")).toBe(2.5);
+    expect(montoEscrito("0")).toBeNull();
+  });
+
+  it("sin cambios no hay nada que guardar; cualquier campo cuenta", () => {
+    expect(huboCambios(e, sin)).toBe(false);
+    expect(huboCambios(e, { ...sin, monto: "18.400" })).toBe(false);
+    expect(huboCambios(e, { ...sin, comercio: " Compra " })).toBe(false);
+    expect(huboCambios(e, { ...sin, monto: "18401" })).toBe(true);
+    expect(huboCambios(e, { ...sin, nota: "" })).toBe(true);
+    expect(huboCambios(e, { ...sin, cuentaId: "c2" })).toBe(true);
+  });
+
+  const lista = leer("src/app/(mobile)/m/components/v2/lista-de-movimientos-v2.tsx");
+  it("guarda con la acción de siempre y ofrece duplicar, cambiar de sobre y borrar", () => {
+    expect(lista).toContain("editTransactionAction(paraEditar.id, r.carga)");
+    expect(lista).toContain("duplicateTransactionAction(paraEditar.id)");
+    expect(lista).toContain('titulo="Movimiento"');
+    for (const t of ["Guardar cambios", "Cambiar de sobre", "Duplicar"]) expect(lista).toContain(t);
+    // Borrar desde la hoja pasa por la misma confirmación que el deslizado.
+    expect(lista).toMatch(/setParaEditar\(null\);\s+setParaBorrar\(fila\);/);
   });
 });

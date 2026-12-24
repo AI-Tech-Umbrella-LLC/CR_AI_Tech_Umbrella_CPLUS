@@ -178,7 +178,7 @@ describe("web v2: Flujo, Cuenta y Asesor en escritorio", () => {
   it("el mapa de sobres crece (sus cajas van en %) y los movimientos van a todo el ancho", () => {
     expect(css).toMatch(/\.mk-tmap \{\s+height: 280px;/);
     expect(css).toMatch(
-      /\.mk-sc:has\(\[data-flujo-transacciones-v2\]\) > \.mk-card \{\s+grid-column: 1 \/ -1;/,
+      /\.mk-sc:has\(\[data-flujo-transacciones-v2\]\) > \.mk-card,\s+\.m-shell\[data-web-v2\] \.mk-sc:has\(\[data-flujo-transacciones-v2\]\) > \[data-dia\] > \* \{\s+grid-column: 1 \/ -1;/,
     );
   });
   it("Cuenta y Asesor en una columna centrada", () => {
@@ -248,6 +248,14 @@ describe("web v2: el aviso diario y las hojas anteriores respetan la barra later
     const lanzador = leer("src/app/(mobile)/m/components/home-add-launcher.tsx");
     expect(lanzador).toMatch(
       /<span>\s+<span className="m-opt-t">\{label\}<\/span>\s+<span className="m-opt-d">\{desc\}<\/span>\s+<\/span>/,
+    );
+  });
+});
+
+describe("web v2: las hojas en escritorio", () => {
+  it("una hoja cerrada no asoma al pie de la ventana", () => {
+    expect(css).toMatch(
+      /\.mkv-capa \.mk-sh\.mk-mv:not\(\.mk-on\) \{\s+transform: translateY\(calc\(100% \+ 72px\)\);/,
     );
   });
 });
