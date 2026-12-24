@@ -13,12 +13,15 @@ import {
 } from "../../components/content-kit";
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
 import type { BudgetItem } from "@/modules/financial-base/types";
+import { claveDeFuente } from "@/modules/financial-base/services/ingresos-inteligencia-service";
+import { userToday } from "@/lib/time/user-time";
 import { convertCurrency } from "@/lib/fx";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { FlujoIngresosV2 } from "../../components/v2/flujo-ingresos-v2";
 import { getFlujoIngresosV2 } from "../../lib/flujo-ingresos-datos";
+import type { FuenteEditable } from "../../lib/gestion-de-fuente";
 import { IncomeManager } from "./income-manager";
 
 /**
@@ -37,6 +40,43 @@ function isLinked(b: BudgetItem): boolean {
   return Boolean(b.holdingId) || b.sourceKind === "dividend" || b.sourceKind === "rental";
 }
 
+/**
+ * Las fuentes manuales del mes por su clave (la de «Ingresos, leídos»), en su moneda, para que el
+ * renglón de Flujo · Ingresos v2 abra su hoja. Una clave con dos líneas (dos cobros de la misma
+ * plantilla) no se edita desde el renglón: no se sabría cuál.
+ */
+function fuentesEditables(
+  view: NonNullable<Awaited<ReturnType<typeof loadBaseView>>>,
+): Record<string, FuenteEditable> {
+  const porClave = new Map<string, BudgetItem[]>();
+  for (const b of view.budget.items) {
+    if (b.type !== "income" || (b.sourceKind ?? "manual") !== "manual" || isLinked(b)) continue;
+    const clave = claveDeFuente(b);
+    porClave.set(clave, [...(porClave.get(clave) ?? []), b]);
+  }
+  const recibido = view.real.incomeReceivedBySourceNative;
+  const salida: Record<string, FuenteEditable> = {};
+  for (const [clave, lineas] of porClave) {
+    if (lineas.length !== 1) continue;
+    const b = lineas[0]!;
+    salida[clave] = {
+      id: b.id,
+      name: b.name,
+      amount: b.amount,
+      currency: b.currency,
+      periodYear: b.periodYear,
+      periodMonth: b.periodMonth,
+      incomeType: b.incomeType ?? "activo",
+      recurrent: Boolean(b.recurringItemId),
+      frequency: b.frequency,
+      nextDate: b.nextDate ?? null,
+      categoryId: b.categoryId,
+      recibido: recibido[b.id] ?? 0,
+    };
+  }
+  return salida;
+}
+
 export default async function MobileIngresos({
   searchParams,
 }: {
@@ -51,6 +91,9 @@ export default async function MobileIngresos({
   // recibidas, cosas que el mockup no dibuja.
   if (view && mShellV2Enabled() && !administrar) {
     const { vm, selector, moneda } = await getFlujoIngresosV2(mes, RUTA);
+    // Solo el mes en curso se corrige o se anota desde su renglón (es la vista que ya se cargó).
+    const delMes = `${view.period.year}-${String(view.period.month).padStart(2, "0")}`;
+    const enCurso = !mes || mes === delMes;
     return (
       <div className="m-scroll">
         <FlujoIngresosV2
@@ -58,6 +101,8 @@ export default async function MobileIngresos({
           selector={selector}
           fmt={(n) => formatMoney(n, moneda, 0)}
           hrefAdministrar={`${RUTA}?administrar=1`}
+          editables={enCurso ? fuentesEditables(view) : undefined}
+          hoyISO={await userToday()}
         />
         <HomeAddLauncher />
       </div>
