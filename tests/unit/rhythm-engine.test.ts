@@ -26,6 +26,10 @@ import {
   nombreMesCap,
   diaDe,
   periodoDe,
+  FRENO_DIARIO_DIAS,
+  FRENO_MENSUAL_DIAS,
+  senalDeVida,
+  avisoFrenado,
 } from "@/lib/rhythm/engine";
 
 describe("estadoVentana · la ventana de configuración", () => {
@@ -222,5 +226,99 @@ describe("helpers de fecha y mes", () => {
     expect(nombreMes(0)).toBe("");
     expect(nombreMes(13)).toBe("");
     expect(nombreMesCap(13)).toBe("");
+  });
+});
+
+describe("senalDeVida · el último día activo, de tres fuentes", () => {
+  it("elige la más reciente de las tres", () => {
+    expect(
+      senalDeVida({
+        ultimoEvento: "2026-12-20",
+        ultimoMovimiento: "2026-12-22",
+        alta: "2026-01-05",
+      }),
+    ).toBe("2026-12-22");
+    expect(
+      senalDeVida({
+        ultimoEvento: "2026-12-23",
+        ultimoMovimiento: "2026-12-22",
+        alta: "2026-01-05",
+      }),
+    ).toBe("2026-12-23");
+  });
+
+  it("una fuente ausente no cuenta: decide con las otras", () => {
+    expect(
+      senalDeVida({ ultimoEvento: null, ultimoMovimiento: "2026-11-30", alta: "2026-01-05" }),
+    ).toBe("2026-11-30");
+    expect(
+      senalDeVida({ ultimoEvento: "2026-12-01", ultimoMovimiento: null, alta: "2026-01-05" }),
+    ).toBe("2026-12-01");
+  });
+
+  it("cuenta nueva sin eventos ni movimientos: cuenta el alta", () => {
+    expect(senalDeVida({ ultimoEvento: null, ultimoMovimiento: null, alta: "2026-12-24" })).toBe(
+      "2026-12-24",
+    );
+  });
+
+  it("sin ninguna fuente, null", () => {
+    expect(senalDeVida({ ultimoEvento: null, ultimoMovimiento: null, alta: null })).toBeNull();
+  });
+});
+
+describe("avisoFrenado · no escribirle a quien no usa la app", () => {
+  const diario = (hoy: string, senal: string | null) =>
+    avisoFrenado({ hoy, senalDeVida: senal, topeDias: FRENO_DIARIO_DIAS });
+  const mensual = (hoy: string, senal: string | null) =>
+    avisoFrenado({ hoy, senalDeVida: senal, topeDias: FRENO_MENSUAL_DIAS });
+
+  it("los topes son 3 días (diario) y 30 (ventana y cierre)", () => {
+    expect(FRENO_DIARIO_DIAS).toBe(3);
+    expect(FRENO_MENSUAL_DIAS).toBe(30);
+  });
+
+  it("diario: a 3 días todavía envía, a 4 frena", () => {
+    expect(diario("2026-12-13", "2026-12-10")).toBe(false);
+    expect(diario("2026-12-14", "2026-12-10")).toBe(true);
+  });
+
+  it("mensual: a 30 días todavía envía, a 31 frena", () => {
+    expect(mensual("2026-12-31", "2026-12-01")).toBe(false);
+    expect(mensual("2027-01-01", "2026-12-01")).toBe(true);
+  });
+
+  it("una señal de vida de HOY nunca frena", () => {
+    expect(diario("2026-12-24", "2026-12-24")).toBe(false);
+    expect(mensual("2026-12-24", "2026-12-24")).toBe(false);
+    expect(avisoFrenado({ hoy: "2026-12-24", senalDeVida: "2026-12-24", topeDias: 0 })).toBe(false);
+  });
+
+  it("cruce de mes: cuenta los días reales del mes (febrero de 28)", () => {
+    expect(diario("2027-03-02", "2027-02-27")).toBe(false); // 3 días
+    expect(diario("2027-03-03", "2027-02-27")).toBe(true); // 4 días
+    expect(mensual("2027-03-29", "2027-02-27")).toBe(false); // 30 días
+    expect(mensual("2027-03-30", "2027-02-27")).toBe(true); // 31 días
+  });
+
+  it("cruce de año", () => {
+    expect(diario("2027-01-02", "2026-12-30")).toBe(false); // 3 días
+    expect(diario("2027-01-03", "2026-12-30")).toBe(true); // 4 días
+    expect(mensual("2027-01-14", "2026-12-15")).toBe(false); // 30 días
+    expect(mensual("2027-01-15", "2026-12-15")).toBe(true); // 31 días
+  });
+
+  it("vuelve solo: con una señal nueva, el mismo hoy deja de estar frenado", () => {
+    expect(diario("2026-12-24", "2026-12-01")).toBe(true);
+    expect(diario("2026-12-24", "2026-12-24")).toBe(false);
+  });
+
+  it("sin señal de vida, frena: ante la duda, callar", () => {
+    expect(diario("2026-12-24", null)).toBe(true);
+    expect(mensual("2026-12-24", null)).toBe(true);
+  });
+
+  it("una señal posterior a hoy (zonas desparejas) no frena", () => {
+    expect(diario("2026-12-24", "2026-12-25")).toBe(false);
   });
 });

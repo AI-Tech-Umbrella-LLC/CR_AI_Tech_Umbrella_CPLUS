@@ -26,6 +26,19 @@ import "server-only";
  * está en Vercel Pro; antes venía de .github/workflows/rhythm-daily-reminder.yml, que queda
  * para disparos manuales. Para el endpoint es indistinto: ve la misma petición con el mismo
  * CRON_SECRET.
+ *
+ * ── A QUIÉN NO SE LE ESCRIBE ────────────────────────────────────────────────
+ * Además de las preferencias y del candado diario, hay dos reglas de contenido:
+ *
+ * - «Ya registró hoy»: el recordatorio diario no va a quien ya anotó algo hoy
+ *   (`tocaRecordatorioDiario`).
+ * - «No da señales hace N días»: ninguno de los tres correos va a quien no abrió la app ni
+ *   registró nada en `FRENO_DIARIO_DIAS` (diario) o `FRENO_MENSUAL_DIAS` (ventana y cierre)
+ *   días (`avisoFrenado`, engine.ts). Vuelve solo cuando la persona regresa.
+ *
+ * El freno va después de los chequeos baratos y ANTES de `puedeEnviarEmail` y de
+ * `reclamarEnvio`: un correo frenado no reclama el candado, así que no escribe nada en
+ * `notification_log`. Cada corrida devuelve cuántos quedaron frenados (`frenados`).
  */
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getNotificationPrefs } from "@/lib/notifications/preferences";
@@ -33,12 +46,16 @@ import { logger } from "@/lib/logger";
 import { hourInTz, isValidTimeZone, todayISOInTz } from "@/lib/time/user-time-core";
 import { monthPeriod } from "@/modules/financial-base/engine/period";
 import {
+  avisoFrenado,
   diaDe,
   enDiasDeCierre,
   estadoVentana,
   pendientesDeCierre,
   periodoDe,
+  senalDeVida,
   tocaRecordatorioDiario,
+  FRENO_DIARIO_DIAS,
+  FRENO_MENSUAL_DIAS,
   RECORDATORIO_HORA,
 } from "@/lib/rhythm/engine";
 import { reclamarEnvio } from "@/lib/rhythm/notification-log";
@@ -46,11 +63,13 @@ import type { AuthContext } from "@/lib/auth/auth-context";
 
 type Admin = ReturnType<typeof createServiceRoleClient>;
 
-/** Usuario candidato con lo mínimo para decidir: su zona y su correo. */
+/** Usuario candidato con lo mínimo para decidir: su zona, su correo y cuándo se dio de alta. */
 export type CronUser = {
   userId: string;
   tz: string;
   email: string | null;
+  /** `created_at` de auth (instante); una de las fuentes de la señal de vida. */
+  createdAt: string | null;
 };
 
 /**
@@ -81,6 +100,7 @@ export async function listCronUsers(admin: Admin): Promise<CronUser[]> {
         // capture su zona sola.
         tz: tzByUser.get(u.id) ?? "UTC",
         email: u.email ?? null,
+        createdAt: u.created_at ?? null,
       });
     }
     if (data.users.length < 1000) break;
@@ -89,8 +109,14 @@ export async function listCronUsers(admin: Admin): Promise<CronUser[]> {
   return out;
 }
 
-/** Resultado uniforme de los tres crons. */
-export type CronOutcome = { candidates: number; sent: number; skipped: number };
+/**
+ * Resultado uniforme de los tres crons. `frenados` es la parte de `skipped` que no recibió el
+ * correo por inactividad: un número, sin ids ni correos.
+ */
+export type CronOutcome = { candidates: number; sent: number; skipped: number; frenados: number };
+
+/** Lo que devuelve cada usuario: si se le mandó, o `"frenado"` si lo frenó la inactividad. */
+type Envio = boolean | "frenado";
 
 /**
  * Recorre usuarios y envía, best-effort. Un usuario que falla no puede dejar sin aviso a
@@ -101,15 +127,20 @@ export type CronOutcome = { candidates: number; sent: number; skipped: number };
  */
 async function recorrer(
   users: CronUser[],
-  enviar: (u: CronUser, admin: Admin) => Promise<boolean>,
+  enviar: (u: CronUser, admin: Admin) => Promise<Envio>,
   admin: Admin,
 ): Promise<CronOutcome> {
   let sent = 0;
   let skipped = 0;
+  let frenados = 0;
   for (const u of users) {
     try {
-      if (await enviar(u, admin)) sent += 1;
-      else skipped += 1;
+      const r = await enviar(u, admin);
+      if (r === true) sent += 1;
+      else {
+        skipped += 1;
+        if (r === "frenado") frenados += 1;
+      }
     } catch (err) {
       skipped += 1;
       logger.warn("cron de ritmo: usuario falló", {
@@ -118,7 +149,65 @@ async function recorrer(
       });
     }
   }
-  return { candidates: users.length, sent, skipped };
+  return { candidates: users.length, sent, skipped, frenados };
+}
+
+/**
+ * La señal de vida de `u` (ver `senalDeVida`, engine.ts): su último `product_events.local_day`,
+ * el día de su último movimiento no automático y el de su alta, todo en SU zona.
+ *
+ * Dos lecturas de UNA fila cada una (la más reciente), con `user_id` explícito: el service-role
+ * omite RLS. Lanza si alguna falla, para que quien llama no envíe.
+ */
+async function leerSenalDeVida(admin: Admin, u: CronUser): Promise<string | null> {
+  const [evento, movimiento] = await Promise.all([
+    admin
+      .from("product_events")
+      .select("local_day")
+      .eq("user_id", u.userId)
+      .order("local_day", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    admin
+      .from("transactions")
+      .select("created_at")
+      .eq("user_id", u.userId)
+      .neq("origin", "recurring")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  if (evento.error) throw new Error(evento.error.message);
+  if (movimiento.error) throw new Error(movimiento.error.message);
+
+  // Un instante llevado al día de la persona, igual que `local_day` en product_events.
+  const diaEnSuZona = (instante: string | null | undefined) =>
+    instante ? todayISOInTz(u.tz, new Date(instante)) : null;
+  return senalDeVida({
+    ultimoEvento: evento.data?.local_day ?? null,
+    ultimoMovimiento: diaEnSuZona(movimiento.data?.created_at),
+    alta: diaEnSuZona(u.createdAt),
+  });
+}
+
+/**
+ * ¿El correo queda frenado por inactividad? Si la señal de vida no se puede leer, SÍ: ante la
+ * duda, callar (mismo criterio que `reclamarEnvio`). El log no lleva ids.
+ */
+async function frenadoPorInactividad(
+  admin: Admin,
+  u: CronUser,
+  hoy: string,
+  topeDias: number,
+): Promise<boolean> {
+  try {
+    return avisoFrenado({ hoy, senalDeVida: await leerSenalDeVida(admin, u), topeDias });
+  } catch (err) {
+    logger.warn("cron de ritmo: no se pudo leer la señal de vida", {
+      message: err instanceof Error ? err.message : "?",
+    });
+    return true;
+  }
 }
 
 /**
@@ -238,6 +327,7 @@ export async function runVentanaCron(): Promise<CronOutcome> {
 
       const ventana = estadoVentana({ dia: diaDe(hoy), closedAt: config?.closed_at ?? null });
       if (!ventana.abierta) return false;
+      if (await frenadoPorInactividad(admin, u, hoy, FRENO_MENSUAL_DIAS)) return "frenado";
       if (!(await puedeEnviarEmail(u, admin))) return false;
 
       // El candado ANTES del envío. 23505 → alguien ya reclamó hoy → no mandar.
@@ -297,6 +387,7 @@ export async function runCierreCron(): Promise<CronOutcome> {
       const hoy = todayISOInTz(u.tz);
       const { year, month } = periodoDe(hoy);
       if (!enDiasDeCierre({ dia: diaDe(hoy), year, month })) return false;
+      if (await frenadoPorInactividad(admin, u, hoy, FRENO_MENSUAL_DIAS)) return "frenado";
       if (!(await puedeEnviarEmail(u, admin))) return false;
 
       const conteos = await conteosCierreCron(admin, u.userId, monthPeriod(year, month));
@@ -445,6 +536,9 @@ export async function runRecordatorioDiarioCron(): Promise<CronOutcome> {
       ) {
         return false;
       }
+      // Solo llega acá quien tiene las 19:00 y no registró nada hoy: las lecturas de la señal
+      // de vida no corren para el resto.
+      if (await frenadoPorInactividad(admin, u, hoy, FRENO_DIARIO_DIAS)) return "frenado";
       if (!(await puedeEnviarEmail(u, admin))) return false;
 
       const reclamado = await reclamarEnvio({
