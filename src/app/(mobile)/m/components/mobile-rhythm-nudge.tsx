@@ -14,7 +14,7 @@
  * Importa de `@/lib/rhythm/engine` y `.../nudge-copy` (puros), nunca del barrel
  * `@/lib/rhythm` — ese arrastra `server-only` y rompe el build de cliente.
  */
-import { useEffect, useState, useTransition } from "react";
+import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { Icon } from "@/components/ui/icon";
@@ -28,11 +28,9 @@ import {
   type NudgeCopy,
 } from "@/lib/rhythm/nudge-copy";
 import { useAltoEnVariable } from "../lib/alto-en-variable";
-import {
-  getRhythmStateAction,
-  dismissRhythmNudgeAction,
-  type RhythmSnapshot,
-} from "@/lib/rhythm/actions";
+import { isNativeApp, onAppPause, onAppResume } from "../lib/app-lock";
+import { dismissRhythmNudgeAction, type RhythmSnapshot } from "@/lib/rhythm/actions";
+import { useAvisoRitmo } from "@/lib/rhythm/use-aviso-ritmo";
 
 /** Adónde lleva el CTA de cada aviso (rutas /m). */
 const CTA_HREF: Record<string, string> = {
@@ -63,35 +61,50 @@ function elegir(snap: RhythmSnapshot): NudgeCopy | null {
   });
 }
 
+/**
+ * Salida y regreso de la app nativa, además de `visibilitychange`: el WebView no siempre avisa
+ * que quedó oculto. pause/resume de `app-lock.ts` y no appStateChange, por lo mismo que el
+ * candado (ver el comentario de `onAppPause`). Fuera de la app nativa no se suscribe nada.
+ * Mismo cuidado que AppLockOverlay al desmontar: un handle que llega tarde también se quita.
+ */
+function cicloNativo(alSalir: () => void, alVolver: () => void): () => void {
+  if (!isNativeApp()) return () => {};
+  const handles: { remove: () => Promise<void> }[] = [];
+  let removed = false;
+  const keep = (h: { remove: () => Promise<void> }) => {
+    if (removed) void h.remove();
+    else handles.push(h);
+  };
+  void (async () => {
+    try {
+      keep(await onAppPause(alSalir));
+      keep(await onAppResume(alVolver));
+    } catch {
+      // Sin el plugin queda `visibilitychange`.
+    }
+  })();
+  return () => {
+    removed = true;
+    for (const h of handles) void h.remove();
+  };
+}
+
 export function MobileRhythmNudge() {
   const router = useRouter();
-  const [nudge, setNudge] = useState<NudgeCopy | null>(null);
+  // Consulta al montar y otra vez al volver a la app tras un minuto fuera (ver el hook).
+  const { aviso: nudge, setAviso: setNudge, responder } = useAvisoRitmo({ elegir, cicloNativo });
   const [, startTransition] = useTransition();
   // El aviso flota fijo sobre el botón de crear y mide lo que su texto pida. Publica su alto para
   // que una pantalla del shell v2 deje ese lugar al final (`mockup-v2-vivo.css`); sin el shell v2
   // nadie lee la variable.
   const caja = useAltoEnVariable<HTMLDivElement>("--m-aviso-ritmo", nudge !== null);
 
-  useEffect(() => {
-    let vivo = true;
-    getRhythmStateAction()
-      .then((snap) => {
-        if (vivo) setNudge(elegir(snap));
-      })
-      .catch(() => {
-        // best-effort: sin aviso.
-      });
-    return () => {
-      vivo = false;
-    };
-  }, []);
-
   if (!nudge) return null;
 
   const silenciar = (kind: string, respuesta: "cta" | "descartar" | "cerrar") => {
     startTransition(async () => {
       try {
-        await dismissRhythmNudgeAction(kind, respuesta);
+        await responder(() => dismissRhythmNudgeAction(kind, respuesta));
       } catch {
         // Si falla, reaparece en la próxima carga. Es un recordatorio, no un dato.
       }

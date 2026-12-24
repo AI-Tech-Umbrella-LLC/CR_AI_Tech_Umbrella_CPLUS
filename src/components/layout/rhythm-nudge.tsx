@@ -14,7 +14,7 @@
  * `@/lib/rhythm`: ese reexporta el service con `server-only` y arrastrarlo acá rompe el
  * build de cliente (y no siempre en local — se cae en CI).
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
 import { nombreMes } from "@/lib/rhythm/engine";
@@ -26,11 +26,8 @@ import {
   avisosDisponibles,
   type NudgeCopy,
 } from "@/lib/rhythm/nudge-copy";
-import {
-  getRhythmStateAction,
-  dismissRhythmNudgeAction,
-  type RhythmSnapshot,
-} from "@/lib/rhythm/actions";
+import { dismissRhythmNudgeAction, type RhythmSnapshot } from "@/lib/rhythm/actions";
+import { useAvisoRitmo } from "@/lib/rhythm/use-aviso-ritmo";
 
 /** Adónde lleva el CTA de cada aviso (rutas web). */
 const CTA_HREF: Record<string, string> = {
@@ -66,33 +63,22 @@ function elegir(snap: RhythmSnapshot): NudgeCopy | null {
 
 export function RhythmNudge() {
   const router = useRouter();
-  const [nudge, setNudge] = useState<NudgeCopy | null>(null);
-  const [saliendo, setSaliendo] = useState(false);
-
-  useEffect(() => {
-    let vivo = true;
-    getRhythmStateAction()
-      .then((snap) => {
-        if (vivo) setNudge(elegir(snap));
-      })
-      .catch(() => {
-        // best-effort: sin aviso. Nunca rompe la pantalla en la que está montado.
-      });
-    return () => {
-      vivo = false;
-    };
-  }, []);
+  // Consulta al montar y otra vez al volver a la pestaña tras un minuto fuera (ver el hook).
+  const { aviso: nudge, setAviso: setNudge, responder } = useAvisoRitmo({ elegir });
+  // El aviso que se está yendo, no un booleano: si al volver a la pestaña llega uno nuevo, es
+  // otro objeto y aparece sin la marca de salida.
+  const [saliendo, setSaliendo] = useState<NudgeCopy | null>(null);
 
   if (!nudge) return null;
 
   // La X y el botón secundario hacen lo mismo en pantalla, pero son respuestas distintas: la
   // métrica de avisos separa «lo cerró» de «lo descartó» (en el diario, «Hoy no gasté»).
   const salir = (respuesta: "cerrar" | "descartar") => {
-    setSaliendo(true);
+    setSaliendo(nudge);
     // Optimista y con la animación de salida: la escritura que lo silencia por el resto
     // del día puede tardar, pero la X tiene que sentirse inmediata.
     window.setTimeout(() => setNudge(null), 160);
-    void dismissRhythmNudgeAction(nudge.kind, respuesta).catch(() => {
+    void responder(() => dismissRhythmNudgeAction(nudge.kind, respuesta)).catch(() => {
       // Si falla, vuelve a aparecer en la próxima carga. Aceptable: es un recordatorio.
     });
   };
@@ -102,7 +88,7 @@ export function RhythmNudge() {
   const ir = () => {
     const href = CTA_HREF[nudge.kind];
     // Tocar el CTA también lo silencia: ya cumplió su función, insistir sería absurdo.
-    void dismissRhythmNudgeAction(nudge.kind, "cta").catch(() => {});
+    void responder(() => dismissRhythmNudgeAction(nudge.kind, "cta")).catch(() => {});
     setNudge(null);
     if (href) router.push(href);
   };
@@ -112,7 +98,7 @@ export function RhythmNudge() {
       role="status"
       aria-live="polite"
       className="card rhythm-nudge"
-      data-leaving={saliendo ? "" : undefined}
+      data-leaving={saliendo === nudge ? "" : undefined}
     >
       <div className="rhythm-nudge-head">
         <span className="rhythm-nudge-icon" aria-hidden>
