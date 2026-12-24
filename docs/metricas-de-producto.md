@@ -64,9 +64,10 @@ es `ninguno` (si el plan no se puede leer, cuenta). Quien no tiene plan y abre `
 `/m/perfil` no suma un día activo. Sigue siendo uno por persona y día, así que volver varias veces
 el mismo día no infla nada.
 
-En la web, el layout no lee el plan: el muro del middleware ya saca a quien no tiene plan. La
-excepción son `/configuracion` y `/suscripcion`, donde el muro deja pasar a una cuenta sin plan, y
-abrirlas sí registra `dia_activo`.
+La única diferencia es abrir la web cuando el plan no se puede leer: ahí **no** cuenta. El layout
+web reusa la lectura de plan que ya hace para el menú, que ante un fallo cae a `ninguno`, en vez de
+sumar otra consulta a cada carga. Si la persona vuelve a la app más tarde ese día, el día se
+registra igual: al volver, un plan ilegible sí cuenta.
 
 **Lo que sigue sin contar:** una pestaña que queda **visible** de un día al otro sin que nadie la
 toque. Ahí no hay ni carga ni regreso que registrar. Si en ese día registra un movimiento, el día

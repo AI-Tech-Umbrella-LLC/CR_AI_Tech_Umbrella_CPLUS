@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { getUser, isSupabaseConfigured } from "@/lib/auth/session";
 import { tieneCrecimiento } from "@/lib/auth/crecimiento";
+import { getEffectivePlan } from "@/lib/auth/feature-gate";
 import {
   getDisplayCurrency,
   getPrimaryCurrency,
@@ -89,9 +90,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
     // sin perfil aún: el control cae al mes de la URL o no se muestra
   }
 
-  // Métrica de hábito: este día cuenta como activo. La sesión y el muro de plan los garantiza el
-  // middleware antes de llegar acá; sin usuario no se registra nada. Después de responder.
-  if (user) await programarDiaActivo(user.id, "web");
+  // Métrica de hábito: este día cuenta como activo. Sin plan («ninguno») no cuenta: el muro del
+  // middleware deja pasar a /configuracion y /suscripcion, que cuelgan de este mismo layout, y
+  // abrirlas no es usar la app. No suma una consulta: es la lectura que ya hizo `tieneCrecimiento`
+  // (`getEffectivePlan` está en `cache()`). Por eso un plan ilegible, que ahí cae a «ninguno», acá
+  // no cuenta; en /m y al volver a la app sí. Sin usuario no se registra nada. Después de responder.
+  if (user && (await getEffectivePlan()) !== "ninguno") await programarDiaActivo(user.id, "web");
 
   return (
     <AppShell
