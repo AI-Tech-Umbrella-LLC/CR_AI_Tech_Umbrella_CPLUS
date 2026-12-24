@@ -102,3 +102,23 @@ export async function yaNotificadoHoy(args: {
     return false;
   }
 }
+
+/**
+ * Qué avisos se reclamaron hoy por un canal, en UNA lectura. Al revés que `yaNotificadoHoy`, LANZA
+ * si no se puede leer: quien pregunta está por enviar, y ante la duda no se envía.
+ */
+export async function avisosReclamadosHoy(args: {
+  channel: NotificationChannel;
+  sentOn: string;
+  ctx?: AuthContext;
+}): Promise<string[]> {
+  const { db, userId } = await resolveAuth(args.ctx);
+  const { data, error } = await db
+    .from("notification_log")
+    .select("kind")
+    .eq("user_id", userId)
+    .eq("channel", args.channel)
+    .eq("sent_on", args.sentOn);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((f) => f.kind);
+}
