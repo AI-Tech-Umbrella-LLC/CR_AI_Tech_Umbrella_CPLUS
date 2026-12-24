@@ -104,6 +104,21 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_indicador_info" />
         </receiver>
+
+        <!-- Push (FCM): ícono, color y canal por defecto de las notificaciones que llegan con
+             la app cerrada. El ícono es la «C+» en blanco; Android la tiñe con el color, que es
+             el verde de marca (con su variante de values-night). «ritmo» es el id de canal que
+             manda el servidor; el canal lo crea la web con el plugin al pedir el permiso, no
+             este manifest. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_cartera" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/widget_accent" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="ritmo" />
     </application>
 
     <!-- Permissions -->

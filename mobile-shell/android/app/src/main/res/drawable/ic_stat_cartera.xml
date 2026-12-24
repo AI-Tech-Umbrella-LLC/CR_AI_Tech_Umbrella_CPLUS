@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono de la barra de estado para las notificaciones push: la «C+» del ícono de la app,
+     simplificada (misma geometría que el isotipo #iso de la web, viewBox 64). Solo blanco
+     sobre transparente: Android usa la forma (el alfa) y la tiñe; un color o un degradado
+     acá se vería como un cuadro blanco. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- La «C» -->
+    <path
+        android:pathData="M45,18.5 A19,19 0 1,0 45,45.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="7"
+        android:strokeLineCap="round" />
+    <!-- El «+» -->
+    <path
+        android:pathData="M46,26 V38 M40,32 H52"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round" />
+</vector>
