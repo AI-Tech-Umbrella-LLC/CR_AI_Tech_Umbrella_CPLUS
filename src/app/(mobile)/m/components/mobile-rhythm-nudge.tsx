@@ -25,19 +25,13 @@ import {
   copyRegistroDiario,
   elegirNudge,
   avisosDisponibles,
+  RUTA_MOVIL,
   type NudgeCopy,
 } from "@/lib/rhythm/nudge-copy";
 import { useAltoEnVariable } from "../lib/alto-en-variable";
 import { isNativeApp, onAppPause, onAppResume } from "../lib/app-lock";
 import { dismissRhythmNudgeAction, type RhythmSnapshot } from "@/lib/rhythm/actions";
 import { useAvisoRitmo } from "@/lib/rhythm/use-aviso-ritmo";
-
-/** Adónde lleva el CTA de cada aviso (rutas /m). */
-const CTA_HREF: Record<string, string> = {
-  ventana_presupuesto: "/m/gastos",
-  cierre_mes: "/m/transacciones",
-  registro_diario: "/m/transacciones",
-};
 
 function elegir(snap: RhythmSnapshot): NudgeCopy | null {
   const s = snap.state;
@@ -130,10 +124,10 @@ export function MobileRhythmNudge() {
   const descartar = () => salir("descartar");
 
   const ir = () => {
-    const href = CTA_HREF[nudge.kind];
+    const href = RUTA_MOVIL[nudge.kind];
     silenciar(nudge.kind, "cta"); // tocar el CTA también lo silencia: ya cumplió su función
     setNudge(null);
-    if (href) router.push(href);
+    router.push(href);
   };
 
   return (
