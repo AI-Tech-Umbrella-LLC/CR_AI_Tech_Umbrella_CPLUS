@@ -34,6 +34,13 @@ export type NudgeCopy = {
   descartar: string;
 };
 
+/** Adónde lleva cada aviso en la superficie móvil (rutas /m). */
+export const RUTA_MOVIL: Record<NudgeKind, string> = {
+  ventana_presupuesto: "/m/gastos",
+  cierre_mes: "/m/transacciones",
+  registro_diario: "/m/transacciones",
+};
+
 /** Elige la conjugación. Usar SOLO cuando las dos voces difieren de verdad. */
 const vos = (voz: Voz, voseo: string, tuteo: string): string => (voz === "vos" ? voseo : tuteo);
 
