@@ -30,6 +30,11 @@ import {
   FRENO_MENSUAL_DIAS,
   senalDeVida,
   avisoFrenado,
+  PUSH_DESDE_HORA,
+  PUSH_HASTA_HORA,
+  vigenciaDePush,
+  elegirCanal,
+  trasElPush,
 } from "@/lib/rhythm/engine";
 
 describe("estadoVentana · la ventana de configuración", () => {
@@ -320,5 +325,101 @@ describe("avisoFrenado · no escribirle a quien no usa la app", () => {
 
   it("una señal posterior a hoy (zonas desparejas) no frena", () => {
     expect(diario("2026-12-24", "2026-12-25")).toBe(false);
+  });
+});
+
+describe("vigenciaDePush · el silencio de la noche", () => {
+  it("se manda de 7:00 a 20:59", () => {
+    expect([PUSH_DESDE_HORA, PUSH_HASTA_HORA]).toEqual([7, 21]);
+    expect(vigenciaDePush(6)).toBeNull();
+    expect(vigenciaDePush(7)).toBe(14 * 3600);
+    expect(vigenciaDePush(20)).toBe(3600);
+    expect(vigenciaDePush(21)).toBeNull();
+  });
+
+  it("a la hora del recordatorio diario le quedan dos horas", () => {
+    expect(vigenciaDePush(RECORDATORIO_HORA)).toBe(7200);
+  });
+});
+
+describe("elegirCanal · push si se puede, si no correo, si no nada", () => {
+  const SI_NO = [true, false];
+
+  it("la tabla completa: 64 combinaciones por 6 horas", () => {
+    let push = 0;
+    for (const pushListo of SI_NO)
+      for (const tieneDispositivo of SI_NO)
+        for (const prefPush of SI_NO)
+          for (const yaHuboPushHoy of SI_NO)
+            for (const prefEmail of SI_NO)
+              for (const tieneCorreo of SI_NO)
+                for (const horaLocal of [0, 6, 7, 20, 21, 23]) {
+                  const caso = {
+                    pushListo,
+                    tieneDispositivo,
+                    prefPush,
+                    yaHuboPushHoy,
+                    horaLocal,
+                    prefEmail,
+                    tieneCorreo,
+                  };
+                  const bloqueosPush = [
+                    !pushListo,
+                    !tieneDispositivo,
+                    !prefPush,
+                    yaHuboPushHoy,
+                    ![7, 20].includes(horaLocal),
+                  ].filter(Boolean).length;
+                  const correo = prefEmail && tieneCorreo ? "email" : null;
+                  const esperado = bloqueosPush === 0 ? "push" : correo;
+                  if (esperado === "push") push += 1;
+                  expect(elegirCanal(caso), JSON.stringify(caso)).toBe(esperado);
+                }
+    // 1 combinación de las cuatro condiciones × 2 horas × 4 de correo.
+    expect(push).toBe(8);
+  });
+
+  const todoSi = {
+    pushListo: true,
+    tieneDispositivo: true,
+    prefPush: true,
+    yaHuboPushHoy: false,
+    horaLocal: RECORDATORIO_HORA,
+    prefEmail: true,
+    tieneCorreo: true,
+  };
+
+  it.each([
+    ["todo a favor", {}, "push"],
+    [
+      "sin correo ni permiso de correo, igual push",
+      { prefEmail: false, tieneCorreo: false },
+      "push",
+    ],
+    ["sin llaves", { pushListo: false }, "email"],
+    ["sin dispositivo", { tieneDispositivo: false }, "email"],
+    ["push apagado", { prefPush: false }, "email"],
+    ["ya hubo push hoy", { yaHuboPushHoy: true }, "email"],
+    ["a las 6", { horaLocal: 6 }, "email"],
+    ["a las 21", { horaLocal: 21 }, "email"],
+    ["sin dispositivo y correo apagado", { tieneDispositivo: false, prefEmail: false }, null],
+    ["sin dispositivo y sin correo", { tieneDispositivo: false, tieneCorreo: false }, null],
+  ] as const)("%s", (_caso, cambio, esperado) => {
+    expect(elegirCanal({ ...todoSi, ...cambio })).toBe(esperado);
+  });
+});
+
+describe("trasElPush · caer a correo solo si nadie lo recibió", () => {
+  it("sin candado, nada: ese aviso ya se atendió hoy", () => {
+    expect(trasElPush({ reclamado: false, entregados: 0 })).toBe("nada");
+  });
+
+  it("con al menos una entrega, listo", () => {
+    expect(trasElPush({ reclamado: true, entregados: 1 })).toBe("listo");
+    expect(trasElPush({ reclamado: true, entregados: 3 })).toBe("listo");
+  });
+
+  it("con cero entregas, correo", () => {
+    expect(trasElPush({ reclamado: true, entregados: 0 })).toBe("correo");
   });
 });

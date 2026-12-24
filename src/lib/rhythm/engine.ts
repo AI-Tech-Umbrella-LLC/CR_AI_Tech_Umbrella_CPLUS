@@ -290,3 +290,63 @@ export function avisoFrenado(args: {
   if (args.senalDeVida === null) return true;
   return diaEpoca(args.hoy) - diaEpoca(args.senalDeVida) > args.topeDias;
 }
+
+// ── 5. Canal: push o correo ─────────────────────────────────────────────────
+
+/** Primera hora local (inclusive) en que puede salir un push. */
+export const PUSH_DESDE_HORA = 7;
+/** Hora local a la que empieza el silencio: desde acá, ningún push. */
+export const PUSH_HASTA_HORA = 21;
+
+/**
+ * Segundos que le quedan a un push para entregarse antes del silencio de las 21:00, o `null` si a
+ * esa hora no se manda. Un teléfono apagado no lo recibe a medianoche: el proveedor lo descarta.
+ *
+ * Con precisión de hora: a las 19:40 también da 7200, así que puede vencer hasta 59 minutos tarde.
+ */
+export function vigenciaDePush(horaLocal: number): number | null {
+  if (horaLocal < PUSH_DESDE_HORA || horaLocal >= PUSH_HASTA_HORA) return null;
+  return (PUSH_HASTA_HORA - horaLocal) * 3600;
+}
+
+/**
+ * Por dónde sale un aviso: push si se puede, si no correo, si no nada. UN push por persona y día,
+ * del aviso que sea: el segundo del día va por correo.
+ */
+export function elegirCanal(args: {
+  /** Hay llaves de al menos un proveedor. */
+  pushListo: boolean;
+  tieneDispositivo: boolean;
+  prefPush: boolean;
+  yaHuboPushHoy: boolean;
+  horaLocal: number;
+  prefEmail: boolean;
+  tieneCorreo: boolean;
+}): "push" | "email" | null {
+  if (
+    args.pushListo &&
+    args.tieneDispositivo &&
+    args.prefPush &&
+    !args.yaHuboPushHoy &&
+    vigenciaDePush(args.horaLocal) !== null
+  ) {
+    return "push";
+  }
+  return args.prefEmail && args.tieneCorreo ? "email" : null;
+}
+
+/**
+ * Qué sigue después de intentar el push:
+ *
+ * - `"nada"`: no se consiguió el candado. Hoy ese aviso ya se atendió por push; caer a correo sería
+ *   mandarlo dos veces.
+ * - `"listo"`: lo aceptó el proveedor de al menos un teléfono.
+ * - `"correo"`: ningún teléfono lo recibió. El aviso sale por correo, si la persona lo admite.
+ */
+export function trasElPush(args: {
+  reclamado: boolean;
+  entregados: number;
+}): "listo" | "nada" | "correo" {
+  if (!args.reclamado) return "nada";
+  return args.entregados >= 1 ? "listo" : "correo";
+}
