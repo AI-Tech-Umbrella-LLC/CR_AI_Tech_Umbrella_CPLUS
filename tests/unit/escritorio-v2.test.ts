@@ -256,6 +256,10 @@ describe("web v2: las hojas en escritorio", () => {
   it("una hoja cerrada no asoma al pie de la ventana", () => {
     expect(css).toMatch(
       /\.mkv-capa \.mk-sh\.mk-mv:not\(\.mk-on\) \{\s+transform: translateY\(calc\(100% \+ 72px\)\);/,
+    );
+  });
+});
+
 describe("web v2: las pantallas anteriores en escritorio", () => {
   it("van en una columna centrada de 820 px, con su barra de arriba al ancho de la columna", () => {
     expect(css).toMatch(
