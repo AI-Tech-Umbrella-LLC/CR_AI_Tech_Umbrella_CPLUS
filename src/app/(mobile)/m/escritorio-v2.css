@@ -226,7 +226,8 @@
   }
 
   /* ── Flujo · Transacciones: la lista de movimientos a todo el ancho, como una tabla. ───── */
-  .m-shell[data-web-v2] .mk-sc:has([data-flujo-transacciones-v2]) > .mk-card {
+  .m-shell[data-web-v2] .mk-sc:has([data-flujo-transacciones-v2]) > .mk-card,
+  .m-shell[data-web-v2] .mk-sc:has([data-flujo-transacciones-v2]) > [data-dia] > * {
     grid-column: 1 / -1;
   }
 
@@ -309,6 +310,11 @@
     bottom: 24px;
     border-radius: 24px;
     max-height: calc(100dvh - 48px);
+  }
+  /* Cerrada, la hoja baja del todo: con los 24 px que la separan del borde, el 104 % del mockup
+     dejaba asomar su borde de arriba (y su sombra) al pie de la ventana. */
+  .m-shell[data-web-v2] .mkv-capa .mk-sh.mk-mv:not(.mk-on) {
+    transform: translateY(calc(100% + 72px));
   }
   /* Las hojas anteriores (BottomSheet de form-kit: «¿Qué registrás?», «Nueva meta»…), igual: un
      diálogo de 560 px centrado en el área de contenido, sin meterse sobre la barra lateral. Van por
