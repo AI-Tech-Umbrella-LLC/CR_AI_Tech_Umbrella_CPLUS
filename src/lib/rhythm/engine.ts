@@ -253,7 +253,8 @@ function diaEpoca(iso: string): number {
  * La SEÑAL DE VIDA de una persona: su último día activo, en SU zona. Es el más reciente de tres
  * fuentes, cualquiera de las cuales puede faltar:
  *
- * - el último `product_events.local_day` (abrió o volvió a la app);
+ * - el último `product_events.local_day` (abrió o volvió a la app), sin contar `push_enviado`: ese
+ *   lo escribe el cron, y contarlo haría que cada push levantara el freno del siguiente;
  * - el día de su último movimiento con `origin` distinto de `'recurring'` (registró algo; los
  *   automáticos no cuentan, no los hizo ella);
  * - el día de alta de la cuenta (una cuenta nueva sin nada más tiene su margen completo).

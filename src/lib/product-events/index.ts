@@ -2,7 +2,7 @@ import "server-only";
 
 /**
  * EVENTOS DE PRODUCTO (hábito). Dos preguntas con datos propios y sin proveedor externo: qué días
- * usa la app cada persona, y qué hace con cada aviso del ritmo. Las altas de movimientos,
+ * usa la app cada persona, y qué pasa con cada aviso del ritmo. Las altas de movimientos,
  * presupuesto y metas NO pasan por acá: se leen de sus tablas (ver docs/metricas-de-producto.md).
  *
  * PRIVACIDAD: acá NO entra contenido. Ni montos, ni descripciones, ni comercios, ni nombres de
@@ -12,9 +12,12 @@ import "server-only";
  * BEST-EFFORT, mismo molde que recordAiEvent: service-role (omite RLS: la persona no puede
  * fabricar ni borrar sus eventos), try/catch que loguea y sigue. Nunca hace fallar al llamador.
  *
- * UNA VEZ POR DÍA: los tres eventos llevan `once_key`, y el índice único parcial de la tabla deja
+ * UNA VEZ POR DÍA: todos los eventos llevan `once_key`, y el índice único parcial de la tabla deja
  * a lo sumo una fila por persona, evento y día. Se inserta y el 23505 es el camino ESPERADO —
  * recargar la página no infla la cuenta—, en silencio, igual que `reclamarEnvio`.
+ *
+ * NO TODO ES ACTIVIDAD: `push_enviado` lo escribe un cron, no la persona. Quien lea esta tabla para
+ * saber si alguien usó la app tiene que excluirlo (lo hace la señal de vida del freno).
  */
 import { after } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
@@ -32,7 +35,9 @@ export type ProductEvent =
   /** El servidor le entregó un aviso del ritmo elegible (con in-app encendido). */
   | { kind: "aviso_mostrado"; aviso: RhythmNotificationKind }
   /** La persona respondió a un aviso. `descartar` en registro_diario es «Hoy no gasté». */
-  | { kind: "aviso_respondido"; aviso: RhythmNotificationKind; respuesta: RespuestaAviso };
+  | { kind: "aviso_respondido"; aviso: RhythmNotificationKind; respuesta: RespuestaAviso }
+  /** Un cron del ritmo le entregó el aviso por push. No es actividad de la persona. */
+  | { kind: "push_enviado"; aviso: RhythmNotificationKind };
 
 /** Fila a insertar, armada SOLO con los campos del tipo. Exportada para los tests. */
 export function filaDeEvento(
@@ -45,6 +50,7 @@ export function filaDeEvento(
     case "dia_activo":
       return { ...base, props: { superficie: e.superficie }, once_key: "dia" };
     case "aviso_mostrado":
+    case "push_enviado":
       return { ...base, props: { aviso: e.aviso }, once_key: e.aviso };
     case "aviso_respondido":
       return { ...base, props: { aviso: e.aviso, respuesta: e.respuesta }, once_key: e.aviso };

@@ -48,6 +48,7 @@ import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getNotificationPrefs } from "@/lib/notifications/preferences";
 import { logger } from "@/lib/logger";
+import { recordProductEvent } from "@/lib/product-events";
 import { enviarPushAPersona } from "@/lib/push";
 import { configApns, configFcm } from "@/lib/push/config";
 import { personasConDispositivo } from "@/lib/push/devices";
@@ -187,7 +188,8 @@ async function recorrer(
 
 /**
  * La señal de vida de `u` (ver `senalDeVida`, engine.ts): su último `product_events.local_day`,
- * el día de su último movimiento no automático y el de su alta, todo en SU zona.
+ * el día de su último movimiento no automático y el de su alta, todo en SU zona. `push_enviado` no
+ * cuenta: es algo que hicimos nosotros.
  *
  * Dos lecturas de UNA fila cada una (la más reciente), con `user_id` explícito: el service-role
  * omite RLS. Lanza si alguna falla, para que quien llama no envíe.
@@ -198,6 +200,7 @@ async function leerSenalDeVida(admin: Admin, u: CronUser): Promise<string | null
       .from("product_events")
       .select("local_day")
       .eq("user_id", u.userId)
+      .neq("name", "push_enviado")
       .order("local_day", { ascending: false })
       .limit(1)
       .maybeSingle(),
@@ -402,7 +405,11 @@ export async function enviarAviso(
     }
     const sigue = trasElPush({ reclamado, entregados });
     if (sigue === "nada") return false;
-    if (sigue === "listo") return "push";
+    if (sigue === "listo") {
+      // Best-effort: no lanza ni cambia lo que ya se envió.
+      await recordProductEvent(u.userId, hoy, { kind: "push_enviado", aviso: kind });
+      return "push";
+    }
   }
 
   // Se llega con el canal en correo, o porque ningún teléfono recibió el push.

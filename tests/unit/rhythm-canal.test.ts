@@ -117,6 +117,9 @@ vi.mock("@/lib/push/config", () => ({
 const push = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/push", () => ({ enviarPushAPersona: push }));
 
+const evento = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/product-events", () => ({ recordProductEvent: evento }));
+
 const correo = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/email/send", () => ({ sendEmail: correo, isEmailConfigured: () => true }));
 vi.mock("@/lib/env", () => ({ getServerEnv: () => ({ UNSUBSCRIBE_SECRET: "secreto-de-prueba" }) }));
@@ -231,6 +234,7 @@ describe("con push_devices vacía, los crons hacen lo mismo que antes", () => {
     expect(consultasA("notification_log").every((q) => q[1]![0] === "insert")).toBe(true);
 
     expect(push).not.toHaveBeenCalled();
+    expect(evento).not.toHaveBeenCalled();
     expect(candados()).toEqual([`ana|email|${c.aviso}`, `beto|email|${c.aviso}`]);
     expect(correo.mock.calls.map(([m]) => [m.to, m.subject])).toEqual([
       ["ana@example.invalid", c.asunto],
@@ -290,6 +294,25 @@ describe("con dispositivo", () => {
     expect(correo).not.toHaveBeenCalled();
     expect(candados()).toEqual(["ana|push|registro_diario"]);
     expect(consultasDe("ana").filter((t) => t === "user_settings")).toHaveLength(1);
+  });
+
+  it("registra push_enviado con el día de la persona, solo si se entregó", async () => {
+    await runRecordatorioDiarioCron();
+    // A las 19:00 de Costa Rica en UTC ya es 25.
+    expect(evento.mock.calls).toEqual([
+      ["ana", "2026-12-24", { kind: "push_enviado", aviso: "registro_diario" }],
+    ]);
+
+    evento.mockClear();
+    base.log.clear();
+    push.mockResolvedValue(entrega(0));
+    await runRecordatorioDiarioCron();
+    expect(evento).not.toHaveBeenCalled();
+  });
+
+  it("push_enviado no cuenta como señal de vida: el freno no se levanta solo", async () => {
+    await runRecordatorioDiarioCron();
+    expect(consultasA("product_events")[0]).toContainEqual(["neq", "name", "push_enviado"]);
   });
 
   it.each([
