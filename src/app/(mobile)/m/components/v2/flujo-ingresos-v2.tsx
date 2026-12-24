@@ -1,3 +1,5 @@
+import type { FuenteEditable } from "../../lib/gestion-de-fuente";
+import { FuenteV2 } from "./fuente-v2";
 import Link from "next/link";
 
 import type { FlujoIngresosV2 as FlujoIngresosVM } from "../../lib/flujo-ingresos-v2";
@@ -40,12 +42,17 @@ export function FlujoIngresosV2({
   selector,
   fmt,
   hrefAdministrar,
+  editables,
+  hoyISO,
 }: {
   vm: FlujoIngresosVM;
   selector: SelectorDeMes;
   fmt: (n: number) => string;
-  /** Dónde se agregan, editan y marcan recibidas las fuentes (la pantalla anterior). */
+  /** Dónde se agregan y se borran las fuentes y se cambia su frecuencia (la pantalla anterior). */
   hrefAdministrar: string;
+  /** Las fuentes del mes en curso por su clave, para anotar lo recibido o corregirlas. */
+  editables?: Record<string, FuenteEditable>;
+  hoyISO?: string;
 }) {
   const tono = vm.veredicto.tono;
 
@@ -108,18 +115,31 @@ export function FlujoIngresosV2({
       {vm.filas.length > 0 ? (
         <div className="mk-card" style={{ padding: "6px 16px" }} data-fuentes>
           <div className="mk-rows">
-            {vm.filas.map((f) => (
-              <div className="mk-row" key={f.clave}>
-                <span className={f.tono ? CLASE_DE_BURBUJA[f.tono] : "mk-bub"}>
-                  <IconoDeFuente icono={f.icono} />
-                </span>
-                <div className="mk-t">
-                  <b>{f.nombre}</b>
-                  <span>{f.detalle}</span>
+            {vm.filas.map((f) => {
+              const contenido = (
+                <>
+                  <span className={f.tono ? CLASE_DE_BURBUJA[f.tono] : "mk-bub"}>
+                    <IconoDeFuente icono={f.icono} />
+                  </span>
+                  <span className="mk-t">
+                    <b>{f.nombre}</b>
+                    <span>{f.detalle}</span>
+                  </span>
+                  <span className={f.tono ? "mk-a" : "mk-a mk-tm"}>{f.monto}</span>
+                </>
+              );
+              const editable = editables?.[f.clave];
+              // Con la línea del mes a mano, el renglón se toca y abre su hoja.
+              return editable && hoyISO ? (
+                <FuenteV2 key={f.clave} fuente={editable} hoyISO={hoyISO}>
+                  {contenido}
+                </FuenteV2>
+              ) : (
+                <div className="mk-row" key={f.clave}>
+                  {contenido}
                 </div>
-                <div className={f.tono ? "mk-a" : "mk-a mk-tm"}>{f.monto}</div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       ) : null}
