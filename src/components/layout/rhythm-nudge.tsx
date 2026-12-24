@@ -64,7 +64,11 @@ function elegir(snap: RhythmSnapshot): NudgeCopy | null {
 export function RhythmNudge() {
   const router = useRouter();
   // Consulta al montar y otra vez al volver a la pestaña tras un minuto fuera (ver el hook).
-  const { aviso: nudge, setAviso: setNudge, responder } = useAvisoRitmo({ elegir });
+  const {
+    aviso: nudge,
+    setAviso: setNudge,
+    responder,
+  } = useAvisoRitmo({ elegir, superficie: "web" });
   // El aviso que se está yendo, no un booleano: si al volver a la pestaña llega uno nuevo, es
   // otro objeto y aparece sin la marca de salida.
   const [saliendo, setSaliendo] = useState<NudgeCopy | null>(null);

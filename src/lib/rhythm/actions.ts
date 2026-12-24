@@ -19,12 +19,24 @@ export type RhythmSnapshot = {
   inApp: boolean;
 };
 
-/** Estado en vivo del ritmo para el pop-up. Nunca lanza. */
-export async function getRhythmStateAction(): Promise<RhythmSnapshot> {
+/**
+ * Estado en vivo del ritmo para el pop-up. Nunca lanza.
+ *
+ * `reanudacion` lo manda el pop-up SOLO cuando vuelve a consultar porque la persona regresó a la
+ * app tras un rato fuera, con la superficie desde la que volvió. Lista blanca "m" | "web": otro
+ * valor se ignora. La consulta de montaje va sin él, porque ese día ya lo registró el layout.
+ */
+export async function getRhythmStateAction(reanudacion?: "m" | "web"): Promise<RhythmSnapshot> {
   try {
     const { isSupabaseConfigured, getUser } = await import("@/lib/auth/session");
     const user = isSupabaseConfigured() ? await getUser() : null;
     if (!user) return { state: null, inApp: true };
+
+    // Métrica: volver a la app cuenta como día activo, igual que abrirla. Va ANTES de la puerta de
+    // in-app: quien apagó los avisos igual usó la app.
+    if (reanudacion === "m" || reanudacion === "web") {
+      await programarDiaActivoAlReanudar(user.id, reanudacion);
+    }
 
     // La misma puerta que respeta la campana: apagar los avisos in-app los apaga TODOS,
     // no solo los de la campana. Un pop-up que sobrevive al interruptor es un bug.
@@ -50,6 +62,28 @@ export async function getRhythmStateAction(): Promise<RhythmSnapshot> {
       message: err instanceof Error ? err.message : "?",
     });
     return { state: null, inApp: true };
+  }
+}
+
+/**
+ * `dia_activo` de una reanudación, con la misma regla que los layouts: sin plan («ninguno») no
+ * cuenta, y si el plan no se puede leer se registra (los layouts también dejan pasar). La lectura
+ * es la de los layouts, `readEffectivePlan`, y no `getEffectivePlan`, que ante un fallo cae a
+ * «ninguno». Best-effort: un fallo acá no cambia lo que devuelve la acción.
+ */
+async function programarDiaActivoAlReanudar(
+  userId: string,
+  superficie: "m" | "web",
+): Promise<void> {
+  try {
+    const { readEffectivePlan } = await import("@/lib/auth/effective-plan");
+    const { createSupabaseServerClient } = await import("@/lib/supabase/server");
+    const plan = await readEffectivePlan(await createSupabaseServerClient(), userId);
+    if (plan === "ninguno") return;
+    const { programarEventoDeSesion } = await import("@/lib/product-events");
+    programarEventoDeSesion({ kind: "dia_activo", superficie });
+  } catch {
+    // Sin evento.
   }
 }
 

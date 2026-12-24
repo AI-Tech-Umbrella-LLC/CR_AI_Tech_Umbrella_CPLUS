@@ -92,7 +92,15 @@ function cicloNativo(alSalir: () => void, alVolver: () => void): () => void {
 export function MobileRhythmNudge() {
   const router = useRouter();
   // Consulta al montar y otra vez al volver a la app tras un minuto fuera (ver el hook).
-  const { aviso: nudge, setAviso: setNudge, responder } = useAvisoRitmo({ elegir, cicloNativo });
+  const {
+    aviso: nudge,
+    setAviso: setNudge,
+    responder,
+  } = useAvisoRitmo({
+    elegir,
+    superficie: "m",
+    cicloNativo,
+  });
   const [, startTransition] = useTransition();
   // El aviso flota fijo sobre el botón de crear y mide lo que su texto pida. Publica su alto para
   // que una pantalla del shell v2 deje ese lugar al final (`mockup-v2-vivo.css`); sin el shell v2
