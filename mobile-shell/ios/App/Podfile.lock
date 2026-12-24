@@ -21,9 +21,13 @@ PODS:
   - CapacitorBrowser (8.0.5):
     - Capacitor
   - CapacitorCordova (8.7.1)
+  - CapacitorHaptics (8.0.3):
+    - Capacitor
   - CapacitorKeyboard (8.0.6):
     - Capacitor
   - CapacitorPreferences (8.0.1):
+    - Capacitor
+  - CapacitorPushNotifications (8.1.4):
     - Capacitor
   - CapacitorSplashScreen (8.0.2):
     - Capacitor
@@ -66,8 +70,10 @@ DEPENDENCIES:
   - "CapacitorApp (from `../../node_modules/@capacitor/app`)"
   - "CapacitorBrowser (from `../../node_modules/@capacitor/browser`)"
   - "CapacitorCordova (from `../../node_modules/@capacitor/ios`)"
+  - "CapacitorHaptics (from `../../node_modules/@capacitor/haptics`)"
   - "CapacitorKeyboard (from `../../node_modules/@capacitor/keyboard`)"
   - "CapacitorPreferences (from `../../node_modules/@capacitor/preferences`)"
+  - "CapacitorPushNotifications (from `../../node_modules/@capacitor/push-notifications`)"
   - "CapacitorSplashScreen (from `../../node_modules/@capacitor/splash-screen`)"
   - "CapgoCapacitorSocialLogin (from `../../node_modules/@capgo/capacitor-social-login`)"
   - "RevenuecatPurchasesCapacitor (from `../../node_modules/@revenuecat/purchases-capacitor`)"
@@ -98,10 +104,14 @@ EXTERNAL SOURCES:
     :path: "../../node_modules/@capacitor/browser"
   CapacitorCordova:
     :path: "../../node_modules/@capacitor/ios"
+  CapacitorHaptics:
+    :path: "../../node_modules/@capacitor/haptics"
   CapacitorKeyboard:
     :path: "../../node_modules/@capacitor/keyboard"
   CapacitorPreferences:
     :path: "../../node_modules/@capacitor/preferences"
+  CapacitorPushNotifications:
+    :path: "../../node_modules/@capacitor/push-notifications"
   CapacitorSplashScreen:
     :path: "../../node_modules/@capacitor/splash-screen"
   CapgoCapacitorSocialLogin:
@@ -118,8 +128,10 @@ SPEC CHECKSUMS:
   CapacitorApp: 7b7e43debe505bc61beedb83796aa1368c86078b
   CapacitorBrowser: f94f92654e92a97981bf346b3681af76527dace0
   CapacitorCordova: f92923f1220293d3ea658126657856f5b7c84ba2
+  CapacitorHaptics: fa3f54ebab701de95f22600c62ce79b55653ca9b
   CapacitorKeyboard: f9e85e685082e9f63404de15db4a4291448b0912
   CapacitorPreferences: cca2021f386efb75947c850334447d9ff22b14f1
+  CapacitorPushNotifications: ca46cab259f9e92e1f7caa863929b64e3c333641
   CapacitorSplashScreen: 7bf61c2001557ff9e195e601c6b87344480d3c65
   CapgoCapacitorSocialLogin: 27bccb5e6c6f8aaa54af8189dcc9d9fb56073c29
   GoogleSignIn: 6833f07f101074e6d9f58b1ae0daad4b25ed0339
@@ -133,6 +145,6 @@ SPEC CHECKSUMS:
   RevenueCat: 6c1a2275cb24de3701c8d038fa2d3026b93f7c52
   RevenuecatPurchasesCapacitor: 0f91defcfd1fcb904117fc8d245f6f03bc237aea
 
-PODFILE CHECKSUM: 90977c92d4ebc82770c55b6e0943ba279afd94ab
+PODFILE CHECKSUM: 2e022f2cda48f247fadca95a606f1bc0d6d9b630
 
 COCOAPODS: 1.17.0
