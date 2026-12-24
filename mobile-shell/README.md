@@ -276,8 +276,9 @@ contraseñas de la empresa, nunca en el repo.
 `aps-environment` y `AppDelegate.swift` reenvía a Capacitor el token de APNs o el error de registro.
 El permiso no se pide al abrir la app: lo pide la web cuando corresponda.
 
-**Falta.** Instalar `@capacitor/push-notifications` (con su línea en el `Podfile`) y sacar un binario
-nuevo. Hasta entonces nadie escucha esos eventos y no llega ninguna notificación.
+**Falta.** El plugin ya está instalado (ver «Push» más abajo), pero la web todavía no lo llama: pedir
+el permiso y registrar el teléfono es D-7. Los builds 1 y 2 de iOS no traen el plugin, así que la web
+tiene que comprobar que existe antes de usarlo.
 
 **Llave APNs.** Vive en las variables de entorno de Vercel, nunca en el repo: el servidor le envía
 directo a Apple, sin Firebase. No es la de «Sign in with Apple» ni la de App Store Connect.
