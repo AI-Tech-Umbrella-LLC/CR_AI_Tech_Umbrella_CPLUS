@@ -292,10 +292,11 @@ Dos cosas que Apple revisa antes de aceptar el binario y que hay que mantener a 
 
 **`ios/App/App/PrivacyInfo.xcprivacy`** — el *privacy manifest*. Declara qué datos recolecta la
 app (correo, nombre, información financiera, historial de compra, fotos, contenido del usuario,
-ID de usuario, crashes y performance con propósito `AppFunctionality`; interacciones con el
-producto —días activos y respuesta a los avisos— con propósito `Analytics`; nada con tracking) y
-qué *required-reason APIs* usa (`UserDefaults`, timestamps de archivos, boot time). Está agregado
-al target **App** en la fase *Resources*: si no viaja dentro del bundle, no sirve de nada.
+ID de usuario, identificador del dispositivo (el token de push), crashes y performance con
+propósito `AppFunctionality`; interacciones con el producto —días activos y respuesta a los
+avisos— con propósito `Analytics`; nada con tracking) y qué *required-reason APIs* usa
+(`UserDefaults`, timestamps de archivos, boot time). Está agregado al target **App** en la fase
+*Resources*: si no viaja dentro del bundle, no sirve de nada.
 
 > **Cada plugin nuevo que toque `UserDefaults`, archivos o APIs de sistema hay que reflejarlo acá.**
 > Las razones se declaran por API, no por plugin, así que revisá el `PrivacyInfo.xcprivacy` del
@@ -381,6 +382,31 @@ Después:
 En Android no hace falta nada más: el permiso `com.android.vending.BILLING` lo aporta el AAR
 de `com.revenuecat.purchases:purchases-hybrid-common` al fusionar manifiestos, así que el
 `AndroidManifest.xml` de la app no se toca.
+
+## Push
+
+`@capacitor/push-notifications` **8.1.4** (línea 8, `peerDependency` `@capacitor/core >=8.0.0`).
+Android entrega por **FCM**; iOS va **directo a APNs**, sin Firebase.
+
+- **`android/app/google-services.json` no se versiona**: trae una clave de API de Google y el
+  repo es público (está en `.gitignore`). Se baja de la consola de Firebase (app Android
+  `com.compoundascend.cartera`) y se deja en `android/app/`.
+- **El APK del CI no tiene push**: el job compila `assembleDebug` sin ese archivo, y el plugin de
+  Google no se aplica. El **AAB de tienda se compila en local con el archivo**: `bundleRelease` y
+  `assembleRelease` fallan a propósito si falta, porque sin él la app se cae al registrar el
+  teléfono.
+- **Ícono y canal** (`AndroidManifest.xml`): `@drawable/ic_stat_cartera` (la «C+» en blanco, que
+  Android tiñe con el verde de marca) y el canal por defecto **`ritmo`**, el id que manda el
+  servidor.
+- **iOS** usa el entitlement `aps-environment` y el `AppDelegate` que ya están en `main`. En
+  producción APNs solo acepta builds firmados para distribución, así que push en iOS **se prueba
+  por TestFlight**, no en el simulador.
+- **Con la app abierta** el aviso se muestra igual en las dos plataformas (banner, lista y
+  sonido: `presentationOptions` en `capacitor.config.ts`); cambiar eso pide otro binario.
+- El plugin no trae `PrivacyInfo.xcprivacy` propio; el token del teléfono queda declarado en el
+  nuestro como identificador del dispositivo.
+- **Falta D-7**: pedir el permiso, crear el canal `ritmo` y registrar el teléfono desde la web.
+  Hasta entonces el shell está listo, pero nadie llama al plugin.
 
 ## Háptica
 
