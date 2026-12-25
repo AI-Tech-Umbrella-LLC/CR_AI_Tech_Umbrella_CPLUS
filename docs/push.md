@@ -105,8 +105,6 @@ armado fuera el mensaje. Eso se comprueba con un envío a un teléfono de verdad
 - **El interruptor de push de la web** (Configuración), que sigue en «Próximamente». En la app, el
   permiso, el registro y la fila «En este teléfono» ya están, detrás de su bandera (ver la sección
   siguiente).
-- **«Push abierto»**: lo registra la app al tocar el aviso. Hoy solo se mide el envío (`push_enviado`,
-  ver `docs/metricas-de-producto.md`).
 
 ## La app: permiso, registro y la bandera
 
@@ -148,3 +146,7 @@ se da de baja y lo borra: nadie recibe los avisos de quien usó el teléfono ant
 **Adónde lleva el toque.** A `data.ruta` del aviso, solo si pasa `safeInternalPath` y es `/m` o empieza
 con `/m/`. Cualquier otra cosa no navega. El plugin guarda el toque hasta que hay quien lo escuche,
 así que también abre la pantalla cuando el aviso despertó a la app cerrada.
+
+**Qué se mide.** Al tocarlo la app registra `push_abierto` con el tipo del aviso (`data.tipo`), sin
+esperar la respuesta: se navega igual si el registro falla. Cómo leerlo contra los enviados, en
+`docs/metricas-de-producto.md`.

@@ -76,6 +76,17 @@ describe("recordProductEvent · qué se escribe", () => {
     });
   });
 
+  it("push_abierto: el tipo de aviso, una vez por aviso y día", async () => {
+    await recordProductEvent("u1", "2026-12-23", { kind: "push_abierto", aviso: "cierre_mes" });
+    expect(insert).toHaveBeenCalledWith({
+      user_id: "u1",
+      name: "push_abierto",
+      local_day: "2026-12-23",
+      props: { aviso: "cierre_mes" },
+      once_key: "cierre_mes",
+    });
+  });
+
   it("aviso_respondido: el aviso y la respuesta", async () => {
     await recordProductEvent("u1", "2026-12-23", {
       kind: "aviso_respondido",

@@ -10,6 +10,7 @@
  * la que aparece. Es un acompañante, no una función crítica.
  */
 import { logger } from "@/lib/logger";
+import type { RhythmNotificationKind } from "@/lib/rhythm/notification-log";
 import { monthPeriod } from "@/modules/financial-base/engine/period";
 
 export type RhythmSnapshot = {
@@ -116,6 +117,27 @@ export async function dismissRhythmNudgeAction(
     } catch {
       // Best-effort: el aviso ya quedó silenciado.
     }
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** Lista blanca de los avisos del ritmo, para un tipo que llega desde afuera. */
+function esAvisoDelRitmo(tipo: unknown): tipo is RhythmNotificationKind {
+  return tipo === "ventana_presupuesto" || tipo === "cierre_mes" || tipo === "registro_diario";
+}
+
+/**
+ * Registra que la persona tocó un aviso push. El tipo viaja en el aviso por FCM o APNs y vuelve desde
+ * el teléfono: va por lista blanca. Sin sesión no se escribe nada (`programarEventoDeSesion` la
+ * resuelve después de responder). Nunca lanza.
+ */
+export async function registrarPushAbiertoAction(tipo: string): Promise<{ ok: boolean }> {
+  try {
+    if (!esAvisoDelRitmo(tipo)) return { ok: false };
+    const { programarEventoDeSesion } = await import("@/lib/product-events");
+    programarEventoDeSesion({ kind: "push_abierto", aviso: tipo });
     return { ok: true };
   } catch {
     return { ok: false };
