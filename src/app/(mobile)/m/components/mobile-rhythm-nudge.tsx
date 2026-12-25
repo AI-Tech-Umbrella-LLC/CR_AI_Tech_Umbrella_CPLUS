@@ -18,6 +18,7 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { Icon } from "@/components/ui/icon";
+import { vibrar } from "@/lib/capacitor/haptica";
 import { nombreMes } from "@/lib/rhythm/engine";
 import {
   copyVentana,
@@ -121,7 +122,11 @@ export function MobileRhythmNudge() {
     silenciar(kind, respuesta);
   };
   const cerrar = () => salir("cerrar");
-  const descartar = () => salir("descartar");
+  const descartar = () => {
+    // Solo «Hoy no gasté» es una respuesta; en los otros avisos este botón es «Ahora no» o «Después».
+    if (nudge.kind === "registro_diario") vibrar("toque");
+    salir("descartar");
+  };
 
   const ir = () => {
     const href = RUTA_MOVIL[nudge.kind];

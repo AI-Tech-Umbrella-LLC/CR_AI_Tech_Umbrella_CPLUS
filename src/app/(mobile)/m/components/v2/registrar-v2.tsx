@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 
 import { dejarReciboPendiente } from "@/components/ai/recibo-pendiente";
 import { useCaptureToday } from "@/components/tz/timezone-context";
+import { vibrar } from "@/lib/capacitor/haptica";
 import { currencySymbol, formatMoney } from "@/lib/format";
 import {
   addTransactionAction,
@@ -211,6 +212,7 @@ export function RegistrarV2({
         );
         return;
       }
+      vibrar("guardado");
       // Tras un gasto, cuánto queda en el sobre: el mismo texto del formulario de siempre.
       const queda =
         r.tipo === "gasto"
