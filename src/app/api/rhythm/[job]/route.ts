@@ -20,6 +20,9 @@
  * Idempotencia: la garantiza `notification_log` con su índice único
  * (user_id, kind, channel, sent_on), no esta ruta. Se puede reinvocar sin miedo.
  *
+ * Contadores: cada corrida que termina los devuelve y los deja en el log (`corrida del ritmo`), porque
+ * Vercel no guarda la respuesta de un cron. Solo números: ni ids ni correos.
+ *
  * ── QUIÉN LOS DISPARA ───────────────────────────────────────────────────────
  * `ventana` y `cierre` son crons de Vercel (vercel.json), a las 14:00 UTC — 8am en Costa
  * Rica, de mañana para el grueso de los usuarios. Que en otras zonas caiga a otra hora no
@@ -34,6 +37,8 @@
 import { NextResponse } from "next/server";
 import { corsHeaders } from "@/lib/security/cors";
 import { toSafeResponse, AppError } from "@/lib/errors";
+import { logger } from "@/lib/logger";
+import type { CronOutcome } from "@/lib/rhythm/cron-service";
 
 export const runtime = "nodejs";
 
@@ -63,16 +68,22 @@ async function handle(req: Request, ctx: { params: Promise<{ job: string }> }) {
     const { runVentanaCron, runCierreCron, runRecordatorioDiarioCron } =
       await import("@/lib/rhythm/cron-service");
 
-    const runners: Record<
-      Job,
-      () => Promise<{ candidates: number; sent: number; skipped: number }>
-    > = {
+    const runners: Record<Job, () => Promise<CronOutcome>> = {
       ventana: runVentanaCron,
       cierre: runCierreCron,
       diario: runRecordatorioDiarioCron,
     };
 
     const outcome = await runners[job]();
+    // Campo por campo y no `...outcome`: lo que se sume a CronOutcome no llega solo al log.
+    logger.info("corrida del ritmo", {
+      job,
+      candidates: outcome.candidates,
+      sent: outcome.sent,
+      porPush: outcome.porPush,
+      skipped: outcome.skipped,
+      frenados: outcome.frenados,
+    });
     return NextResponse.json({ ok: true, job, ...outcome }, { headers: cors });
   } catch (err) {
     const { status, body } = toSafeResponse(err);
