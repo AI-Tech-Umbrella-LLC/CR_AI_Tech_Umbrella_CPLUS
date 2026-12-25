@@ -90,8 +90,8 @@
       "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 542,6 kB + 3 % (antes 541 kB)."
     },
     "/m/configurar/[wizard]": {
-      "kb": 559,
-      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 542,6 kB + 3 % (antes 541 kB)."
+      "kb": 564,
+      "porque": "La medición del teclado (lib/teclado.ts, TecladoApp) pasa al layout raíz de /m, para que ningún campo quede tapado en la app de iOS. Medido 559,1 kB + 1 % (antes 559 kB)."
     },
     "/m/deudas": {
       "kb": 551,
