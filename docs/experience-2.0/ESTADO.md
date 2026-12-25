@@ -8,7 +8,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 | | |
 |---|---|
-| Etapa | **M1 · Gobernanza de IA**: 4/5 verificado y 1 parcial (prueba en el Mac pendiente). M0 cerrado 8/8. |
+| Etapa | **M1 · Gobernanza de IA**: gate 5/5 verificado el 25-dic, esperando la aprobación de Memo para pasar a M2. M0 cerrado 8/8. |
 | Siguiente etapa | M2 · Red de seguridad y medición, cuando Memo la apruebe. |
 | Rama de trabajo | `experience-2.0` en el worktree `~/ca-elsa/experience-2.0` (Mac de Memo), rebasada sobre `main`. No tiene seguimiento remoto y no está subida. |
 | Producción | `dpl_66sGfBMmvJ7sCfGwGjygKSUwThmi` (`4281c47e`). Línea base para rollback: `dpl_4qbhaRNFz1Lp31RSoZaBwKZRPAVj` (`21a9fb8c`). |
@@ -35,7 +35,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 | 2 | Reglas anteriores válidas preservadas | ✅ Solo se quitaron 4 líneas de hechos desactualizados. Todas las secciones previas (marca, CSS de marketing, voseo, seguridad, IA, hogar, adquisición) siguen. `10-decisions.md` sin filas tocadas |
 | 3 | Directiva maestra incorporada | ✅ El texto original y el mapa sección por sección están en `13-directiva-maestra.md` |
 | 4 | Documentación persistente creada | ✅ `docs/experience-2.0/` del `00` al `13`, `ESTADO.md` y `CHANGELOG.md`; 7 reglas, 3 skills y 4 agentes |
-| 5 | Prueba de memoria exitosa desde una sesión nueva | ⚠️ Parcial. Una sesión nueva de Claude Code (en la nube, sin conversación previa) recuperó todo desde el repo: etapa, rama, filosofía, reglas y aprobaciones. En ese entorno, `CLAUDE.md` y las reglas no se cargan solos (es una restricción de la nube, no del repo). Falta repetirla en el Mac, donde la CLI pide volver a iniciar sesión |
+| 5 | Prueba de memoria exitosa desde una sesión nueva | ✅ Sesión nueva de Claude Code 2.1.174 en el worktree del Mac, en modo plan y sin herramientas (25-dic, 19:12 UTC). Citó el título de la sección de `CLAUDE.md` y los encabezados de las 4 reglas globales, cargados solos; las 3 reglas por ruta no se cargan hasta tocar interfaz, como está diseñado. Explicó la filosofía, las 5 clases, integridad, paridad, privacidad, gates y aprobaciones. Mejoras aplicadas a partir de la prueba: un resumen del estándar de diseño en la regla siempre cargada y `ESTADO.md` importado desde `CLAUDE.md` |
 
 ## Decisiones del 25-dic
 
@@ -55,3 +55,4 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 - CI no captura ni audita con axe la interfaz v2 (brecha E-01). Hasta cerrarla, la revisión visual es manual.
 - Las vistas previas de Vercel usan la base de producción.
 - Al Mac le quedan unos 29 GB libres.
+- **Conectores de Claude Code en el Mac (decisión de Memo del 25-dic: quedan activos).** El Supabase de claude.ai está conectado con acceso a producción, y la sesión corre en «auto mode». Ninguna sesión de Experience 2.0 usa Supabase para escribir: las migraciones y los cambios de datos los hace Elsa, con el «adelante» explícito de Memo.

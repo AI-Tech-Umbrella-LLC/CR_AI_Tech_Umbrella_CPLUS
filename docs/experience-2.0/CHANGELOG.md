@@ -13,6 +13,8 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - `E2-02` decidida: los mockups se refinan, primero en el lienzo y después se portan. Ítem B-26 en M4.
 - `E2-03`: M1 pasa a ser la gobernanza de IA. Las etapas siguientes se corren un número (`07`).
 - `experience-2.0` rebasada sobre `main` (`fb794c91`, `4281c47e`).
+- Directiva maestra en el repo (`13`), las 5 clases definidas y numeración corregida (`02c481ff`).
+- Prueba de persistencia en el Mac superada: `CLAUDE.md` y las 4 reglas globales se cargan solos. Se agrega el resumen del estándar de diseño a la regla siempre cargada y se importa `ESTADO.md` desde `CLAUDE.md`. Gate M1 5/5.
 
 ## 25-dic-2026 · M0
 

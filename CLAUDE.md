@@ -23,6 +23,8 @@ Experience 2.0 is an evolution program, not a redesign: **preserve, refine, elev
 
 The approved mockups (`docs/cartera-plus-redesign/mockups/`, decision 20) remain the visual spec.
 
+Live program status: @docs/experience-2.0/ESTADO.md
+
 ## Commands
 
 ```bash

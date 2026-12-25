@@ -44,6 +44,17 @@ Se aplica a toda sesión en este repo. El detalle está en `docs/experience-2.0/
 
   Una pantalla se conecta a lo que ya existe; si necesita más, se propone aparte.
 
+## Estándar de diseño (resumen siempre cargado)
+
+El detalle está en las reglas de diseño, movimiento y escritura, que se cargan al tocar interfaz o estilos.
+
+- **Lujo silencioso inteligente.** Apple es la referencia de sofisticación y detalle, Linear de precisión y Things 3 de interacciones que satisfacen. El lenguaje es propio de CARTERA+.
+- **Anti-AI-slop.** Nada decorativo que no cumpla una función: rayas, «·» en cadena, flechas, emojis, píldoras de más, tarjetas dentro de tarjetas, gradientes, brillos, cejas en mayúsculas innecesarias ni texto de relleno.
+- **Vidrio solo donde corresponde.** Navegación, barras, popovers y controles seleccionados. Nunca sobre cifras ni formularios. En la web se dice «inspirado en», no Liquid Glass nativo.
+- **Sin texto cortado.** Se verifica a 320, 390 y 1280 px.
+- **Voseo costarricense** en todo lo que la persona lee.
+- **Paleta y tokens de la app**, sin valores arbitrarios.
+
 ## Decisiones vigentes que esta gobernanza no anula
 
 - Los 22 mockups y `cartera.css` (`docs/cartera-plus-redesign/mockups/`) son la especificación visual: decisión 20 del repo, la «decisión 70» en los documentos del proyecto. La 2.0 los refina con aprobación; no los reinterpreta por su cuenta.
