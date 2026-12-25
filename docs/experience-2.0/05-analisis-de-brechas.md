@@ -190,7 +190,7 @@ No se propone ningún REBUILD.
 - **Evidencia [V]:** 0 importaciones en `src`.
 - **Brecha:** peso en `node_modules` y riesgo de que alguien las use y mezcle dos estilos de ícono.
 - **Clase:** REFINE.
-- **MME:** quitarlas, con aprobación.
+- **MME:** quitar solo `@tabler/icons-react`. `lucide-react` queda como librería de íconos y `motion` para gestos, por el catálogo del paso 9 (ver `14`). Con aprobación.
 - **Valor:** bajo.
 - **Complejidad:** B.
 - **Riesgo:** bajo.

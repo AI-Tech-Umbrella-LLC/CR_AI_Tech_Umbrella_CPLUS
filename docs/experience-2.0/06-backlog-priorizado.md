@@ -37,7 +37,7 @@ Orden: valor para la persona sobre riesgo de regresión, con una regla previa: *
 | B-07 | Esqueletos v2 por núcleo | E-06 | REFINE | B–M | Bajo | CLS < 0,05 y captura |
 | B-08 | Voseo en toda la interfaz, con su guarda | E-08 | REFINE | B | Bajo | La guarda en verde |
 | B-26 | Refinar en el lienzo los «·» y las cejas en mayúsculas de los 22 mockups (`E2-02`), aprobar y portar | E2-02 | REFINE | M | Medio (diff de las 22 pantallas) | Mockups aprobados, captura lado a lado y anti-slop sin hallazgos |
-| B-09 | Quitar dependencias sin uso | E-15 | REFINE | B | Bajo | Build y peso |
+| B-09 | Quitar `@tabler/icons-react` (sin uso; Lucide queda como librería de íconos y Motion se conserva por el catálogo del paso 9) | E-15 | REFINE | B | Bajo | Build y peso |
 | B-10 | Peso de Hoy, Perfil, Acciones e Inversiones (importaciones diferidas) | E-07 | REFINE | M | Bajo–medio | Topes bajados un 15 % o más |
 
 ## Grupo C (→ M5 y M6) · Activación y conversión (pantallas con mockup nuevo)
