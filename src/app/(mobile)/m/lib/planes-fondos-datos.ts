@@ -19,7 +19,14 @@ import { getDefenseFundsReport } from "@/modules/wealth/services/fund-sizing-ser
 import { esUnFondo } from "./fondo-o-meta";
 import { planesFondosV2, type PlanesFondosV2 } from "./planes-fondos-v2";
 
-export type PlanesFondosDatos = { vm: PlanesFondosV2 };
+export type PlanesFondosDatos = {
+  vm: PlanesFondosV2;
+  /** La moneda principal: la de la pantalla y la de los fondos que se crean desde ella. */
+  moneda: string;
+  hoyISO: string;
+  /** Los nombres de los fondos que ya existen, para «Mis gastos del año» («Ya lo tenés»). */
+  nombresDeFondos: string[];
+};
 
 export async function getPlanesFondosV2(): Promise<PlanesFondosDatos> {
   const [plan, resumen, hoyISO] = await Promise.all([
@@ -31,7 +38,11 @@ export async function getPlanesFondosV2(): Promise<PlanesFondosDatos> {
   const convertir = (monto: number, de: string) =>
     convertCurrency(monto, de, moneda, resumen.fxRates);
 
+  const fondos = resumen.goals.filter((g) => esUnFondo(g));
   return {
+    moneda,
+    hoyISO,
+    nombresDeFondos: fondos.map((g) => g.name),
     vm: planesFondosV2(
       {
         hoyISO,
@@ -48,8 +59,8 @@ export async function getPlanesFondosV2(): Promise<PlanesFondosDatos> {
           registrado: plan.peaceRegistered,
         },
         // Los de defensa ya vienen en el plan: acá, los demás fondos.
-        frascos: resumen.goals
-          .filter((g) => esUnFondo(g) && !isDefenseFundGoalType(g.goalType))
+        frascos: fondos
+          .filter((g) => !isDefenseFundGoalType(g.goalType))
           .map((g) => ({
             id: g.id,
             nombre: g.name,

@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import type { PlanesFondosDatos } from "../../lib/planes-fondos-datos";
 import { AyudaV2 } from "./ayuda-v2";
+import { MisGastosDelAnoV2 } from "./mis-gastos-del-ano-v2";
 import { IconoV2, PantallaV2 } from "./pantalla-v2";
 import { vistasDe } from "./vistas-v2";
 
@@ -132,8 +133,14 @@ export function PlanesFondosV2({
       ) : null}
 
       {/* Lo que el mockup no dibuja y la app ya hacía: crear un fondo, aportarle, elegir cuántos
-          meses cubre el de paz. Queda a un toque, como píldora del mismo mockup. */}
-      <div className="mk-r" style={{ justifyContent: "center" }}>
+          meses cubre el de paz. Queda a un toque, como píldora del mismo mockup. Al lado, el
+          camino fácil para los gastos que llegan una vez al año. */}
+      <div className="mk-r" style={{ justifyContent: "center", flexWrap: "wrap" }}>
+        <MisGastosDelAnoV2
+          moneda={datos.moneda}
+          hoyISO={datos.hoyISO}
+          nombresDeFondos={datos.nombresDeFondos}
+        />
         <Link className="mk-pl" href={hrefAdministrar}>
           Administrar fondos
         </Link>
