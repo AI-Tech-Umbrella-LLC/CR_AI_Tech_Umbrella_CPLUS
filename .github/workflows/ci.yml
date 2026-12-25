@@ -629,7 +629,7 @@ jobs:
   e2e_nav_v2:
     name: E2E nav-v2
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     needs: ci
     # PR (donde bloquea) **y** push a main.
     #
@@ -946,7 +946,7 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_NAME: /tmp/nav-v2.json
         run: >
           npx playwright test -c playwright.a11y.config.ts --reporter=list,json
-          bottom-nav-v2 command-palette mobile-nav-v2 barra-legal barra-inferior-movil
+          bottom-nav-v2 command-palette mobile-nav-v2 barra-legal barra-inferior-movil zz-teclado
 
       # Y la bandera se verifica por el RESULTADO, no por un grep al bundle: si llegó, ningún
       # caso se saltó por su causa. Ver el porqué en el propio script.
