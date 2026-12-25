@@ -26,6 +26,19 @@ const RUTAS: { path: string; auth: boolean; listo: string }[] = [
 ];
 const solo = process.env.RESPONSIVO_SOLO_PUBLICAS === "1";
 
+/**
+ * Defectos que YA existían cuando se sumó este chequeo (CI del PR #1155, 25-dic-2026).
+ * Memo decidió registrarlos y corregirlos en M4 u M8 (doc 16, F-9 y F-10). Mientras estén
+ * aquí, la prueba exige que el defecto siga: si alguien lo arregla, falla para que se saque
+ * de la lista. Todo lo demás de esa misma pantalla se sigue midiendo normal.
+ */
+const CONOCIDOS: Record<string, { hallazgo: string; tipo: "desborde" | "cortes" }> = {
+  "/dashboard@320": { hallazgo: "F-9", tipo: "desborde" },
+  "/gastos@320": { hallazgo: "F-9", tipo: "desborde" },
+  "/transacciones@320": { hallazgo: "F-9", tipo: "desborde" },
+  "/patrimonio@320": { hallazgo: "F-10", tipo: "cortes" },
+};
+
 for (const ruta of RUTAS.filter((r) => !solo || !r.auth)) {
   for (const ancho of ANCHOS) {
     test(`${ruta.path} a ${ancho} px: sin scroll horizontal ni texto cortado`, async ({ browser }) => {
@@ -40,8 +53,15 @@ for (const ruta of RUTAS.filter((r) => !solo || !r.auth)) {
         await irA(page, ruta.path, ruta.listo);
         await page.waitForTimeout(400);
         const m = await medirResponsivo(page);
-        expect.soft(m.desborde, "scroll horizontal (px de más)").toBeLessThanOrEqual(1);
-        expect.soft(m.cortes, "texto cortado sin elipsis").toEqual([]);
+        const conocido = CONOCIDOS[`${ruta.path}@${ancho}`];
+        if (conocido) {
+          test.info().annotations.push({ type: "defecto conocido", description: `${conocido.hallazgo} (doc 16)` });
+          const sigue = conocido.tipo === "desborde" ? m.desborde > 1 : m.cortes.length > 0;
+          expect.soft(sigue, `${conocido.hallazgo} ya no se reproduce: sacalo de CONOCIDOS`).toBe(true);
+        }
+        if (conocido?.tipo !== "desborde")
+          expect.soft(m.desborde, "scroll horizontal (px de más)").toBeLessThanOrEqual(1);
+        if (conocido?.tipo !== "cortes") expect.soft(m.cortes, "texto cortado sin elipsis").toEqual([]);
       } finally {
         await ctx.close();
       }

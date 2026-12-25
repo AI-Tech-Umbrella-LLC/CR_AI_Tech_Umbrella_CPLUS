@@ -3,8 +3,9 @@
  *
  * Mide dos cosas en la página ya cargada:
  * - desborde: cuánto más ancho que la ventana es el documento (scroll horizontal);
- * - cortes: elementos con texto propio cuyo contenido no cabe en su caja y que no lo
- *   resuelven con elipsis, con scroll propio ni con un recorte de líneas declarado.
+ * - cortes: elementos con texto propio cuyas letras quedan fuera de su caja (cortadas o
+ *   desbordadas) y que no lo resuelven con elipsis, con scroll propio ni con un recorte de
+ *   líneas declarado. Se mide la posición del texto, no `scrollWidth`.
  *
  * No juzga si el diseño se ve bien: eso sigue siendo la revisión visual.
  */
@@ -32,7 +33,21 @@ export async function medirResponsivo(page: Page): Promise<Medicion> {
       if (cs.textOverflow === "ellipsis") continue;
       if (cs.overflowX === "auto" || cs.overflowX === "scroll") continue;
       if ((cs as CSSStyleDeclaration & { webkitLineClamp?: string }).webkitLineClamp && (cs as CSSStyleDeclaration & { webkitLineClamp?: string }).webkitLineClamp !== "none") continue;
-      if (e.scrollWidth > e.clientWidth + 1) {
+      // Se mide el TEXTO, no la caja: un pseudo-elemento posicionado (el área de toque de
+      // `.mk-pl::after`, por ejemplo) agranda `scrollWidth` sin cortar ninguna letra.
+      const caja = e.getBoundingClientRect();
+      const izq = caja.left + parseFloat(cs.borderLeftWidth || "0");
+      const der = caja.right - parseFloat(cs.borderRightWidth || "0");
+      const rango = document.createRange();
+      let fuera = false;
+      for (const n of Array.from(e.childNodes)) {
+        if (n.nodeType !== 3 || !(n.textContent ?? "").trim()) continue;
+        rango.selectNodeContents(n);
+        for (const r of Array.from(rango.getClientRects())) {
+          if (r.width > 0 && (r.right > der + 1 || r.left < izq - 1)) fuera = true;
+        }
+      }
+      if (fuera) {
         const clase = typeof e.className === "string" && e.className ? `.${e.className.split(/\s+/)[0]}` : "";
         cortes.push(`${e.tagName.toLowerCase()}${clase}: «${(e.textContent ?? "").trim().slice(0, 40)}»`);
       }
