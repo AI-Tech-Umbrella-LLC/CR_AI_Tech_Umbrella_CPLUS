@@ -10,7 +10,7 @@ fuera del repo.
 
 | Fuente | Qué guarda |
 |---|---|
-| `product_events` | `dia_activo` (se abrió la app ese día), `aviso_mostrado`, `aviso_respondido` y `push_enviado` |
+| `product_events` | `dia_activo` (se abrió la app ese día), `aviso_mostrado`, `aviso_respondido`, `push_enviado` y `push_abierto` |
 | `transactions` | cada movimiento, con su `origin` y su `source` |
 | `budget_items` | el presupuesto; `source_kind = 'manual'` es el que la persona armó a mano |
 | `notification_log` | los avisos por correo (`channel = 'email'`), los intentos de push (`channel = 'push'`) y los silencios in-app |
@@ -23,6 +23,9 @@ vez por persona y día (por aviso, en los de avisos).
 
 `push_enviado` es el único que **no** es actividad de la persona: lo escribe el cron cuando el proveedor
 aceptó el aviso para al menos un teléfono. Por eso no cuenta como día activo ni como señal de vida.
+
+`push_abierto` sí lo es: la persona tocó ese aviso en su teléfono. Cuenta como día activo y como señal
+de vida, también si no tiene plan (`dia_activo`, en cambio, no se registra sin plan).
 
 En `aviso_respondido`, `respuesta` es `cta` (botón principal), `descartar` (botón secundario) o
 `cerrar` (la X). En `registro_diario`, `descartar` es **«Hoy no gasté»**: no es un rechazo del aviso.
@@ -304,7 +307,51 @@ order by 1 desc, 2, 3;
 ```
 
 Quien recibió un push fallido y después el correo aparece en los dos canales el mismo día: no se suman
-las filas para contar personas. «Push abierto» todavía no se mide.
+las filas para contar personas.
+
+### Push abiertos sobre enviados
+
+De los push que el proveedor aceptó, cuántos se tocaron, por aviso, en los últimos 30 días. Cada toque
+se le atribuye al último envío anterior de ese mismo aviso a esa persona, aunque lo haya tocado al día
+siguiente: por eso se compara `created_at` y no `local_day`.
+
+```sql
+with internos(user_id) as (select null::uuid where false),
+ev as (
+  select user_id, name, props->>'aviso' as aviso, created_at
+  from public.product_events
+  where name in ('push_enviado', 'push_abierto')
+    and user_id not in (select user_id from internos)
+),
+enviados as (
+  select user_id, aviso, created_at as desde,
+    lead(created_at) over (partition by user_id, aviso order by created_at) as hasta
+  from ev where name = 'push_enviado'
+),
+marcados as (
+  select e.*, exists (
+    select 1 from ev a
+    where a.name = 'push_abierto' and a.user_id = e.user_id and a.aviso = e.aviso
+      and a.created_at >= e.desde and (e.hasta is null or a.created_at < e.hasta)
+  ) as abierto
+  from enviados e
+)
+select aviso,
+  count(*)                                       as enviados,
+  count(*) filter (where abierto)                as abiertos,
+  round(100.0 * count(*) filter (where abierto) / count(*), 1) as pct_abiertos,
+  count(distinct user_id)                        as usuarios,
+  count(distinct user_id) filter (where abierto) as usuarios_que_abrieron
+from marcados
+where desde >= now() - interval '30 days'
+group by aviso
+order by aviso;
+```
+
+- Es un piso. Solo cuenta tocar el aviso: quien lo vio y abrió la app por su cuenta no suma. Y como
+  `push_abierto` entra una vez por aviso y día, si alguien toca el mismo día el aviso de ayer y el de
+  hoy, el segundo toque no se registra.
+- Los envíos de las últimas horas todavía pueden abrirse: no leas el día de hoy como definitivo.
 
 ### Freno por inactividad de los avisos del ritmo
 

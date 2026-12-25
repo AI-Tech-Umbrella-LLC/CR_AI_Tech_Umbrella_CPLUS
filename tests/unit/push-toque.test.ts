@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { rutaDelToque } from "../../src/app/(mobile)/m/lib/push-toque";
+import { rutaDelToque, tipoDelToque } from "../../src/app/(mobile)/m/lib/push-toque";
 
 const toque = (ruta: unknown) => ({ actionId: "tap", notification: { data: { ruta } } });
 
@@ -30,5 +30,20 @@ describe("adónde lleva tocar un aviso", () => {
     expect(rutaDelToque({ actionId: "tap", notification: { data: null } })).toBeNull();
     expect(rutaDelToque(null)).toBeNull();
     expect(rutaDelToque(undefined)).toBeNull();
+  });
+});
+
+describe("qué aviso se tocó", () => {
+  it("el tipo que viene en los datos", () => {
+    expect(tipoDelToque({ notification: { data: { tipo: "cierre_mes" } } })).toBe("cierre_mes");
+  });
+
+  it.each([{ tipo: "" }, { tipo: 42 }, {}, null, undefined])("%j: ninguno", (data) => {
+    expect(tipoDelToque({ actionId: "tap", notification: { data } })).toBeNull();
+  });
+
+  it("sin acción no hay tipo", () => {
+    expect(tipoDelToque(null)).toBeNull();
+    expect(tipoDelToque(undefined)).toBeNull();
   });
 });

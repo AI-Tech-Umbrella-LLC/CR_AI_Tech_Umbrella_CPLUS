@@ -7,6 +7,7 @@
  *    cambian. Nunca pregunta nada.
  *  · Escucha el toque sobre un aviso y abre su pantalla. El plugin guarda ese toque hasta que haya
  *    un listener, así que también cubre abrir la app cerrada desde un aviso.
+ *  · Registra ese toque (`push_abierto`) sin esperarlo: se navega igual si la métrica falla o tarda.
  *
  * Lo monta `ArmazonApp` solo con sesión y con la bandera prendida.
  */
@@ -15,8 +16,20 @@ import { useRouter } from "next/navigation";
 
 import type { PluginListenerHandle } from "@/lib/capacitor/native";
 import { fijarCuentaDelArmazon, pushDisponible, refrescarPush } from "@/lib/capacitor/push";
+import { registrarPushAbiertoAction } from "@/lib/rhythm/actions";
 
-import { rutaDelToque } from "../lib/push-toque";
+import { rutaDelToque, tipoDelToque } from "../lib/push-toque";
+
+/** Best-effort. Es `async` para que tampoco un fallo inmediato llegue a quien navega. */
+async function registrarApertura(accion: unknown): Promise<void> {
+  const tipo = tipoDelToque(accion);
+  if (!tipo) return;
+  try {
+    await registrarPushAbiertoAction(tipo);
+  } catch {
+    // Sin evento.
+  }
+}
 
 export function PushBootstrap({ userId }: { userId: string }) {
   const router = useRouter();
@@ -33,6 +46,7 @@ export function PushBootstrap({ userId }: { userId: string }) {
     let desmontado = false;
     plugin
       .addListener("pushNotificationActionPerformed", (accion) => {
+        void registrarApertura(accion);
         const ruta = rutaDelToque(accion);
         if (ruta) router.push(ruta);
       })
