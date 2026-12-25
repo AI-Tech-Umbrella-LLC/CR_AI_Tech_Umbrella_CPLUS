@@ -18,6 +18,7 @@ import { MobileIntro } from "./components/mobile-intro";
 import { GUION_DE_PREFERENCIAS } from "./lib/cuenta-v2";
 import { ToastProvider } from "./components/form-kit/toast";
 import { AndroidBackHandler } from "./components/android-back-handler";
+import { TecladoApp } from "./components/teclado-app";
 
 /**
  * Layout raíz del grupo móvil (mobile)/m. NO hereda el shell de escritorio
@@ -71,6 +72,8 @@ export default function MobileRootLayout({ children }: { children: React.ReactNo
       fuera de (app). Montado una vez para todo /m, nunca hay dos listeners de Atrás. */}
       <ToastProvider>
         <AndroidBackHandler />
+        {/* Que el teclado del teléfono no tape el campo que se escribe. Acá, para todo /m. */}
+        <TecladoApp />
         {children}
       </ToastProvider>
     </div>

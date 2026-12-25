@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { altoTeclado } from "./teclado-auth";
+import { corrimientoVisible, oirTeclado, tapaElTeclado } from "../lib/teclado";
 
 /** Los `input` que no abren el teclado: no hay nada que destapar. */
 const SIN_TECLADO = new Set([
@@ -58,36 +58,20 @@ function desplazable(el: HTMLElement): HTMLElement | "pagina" | null {
 }
 
 /**
- * Que el teclado del teléfono no tape lo que se está escribiendo, en TODA pantalla con sesión.
+ * Que el teclado del teléfono no tape lo que se está escribiendo, en TODO `/m`: lo monta el layout
+ * raíz, así que vale también para el ingreso, el registro y el perfil inicial.
  *
  * El shell usa `KeyboardResize.None` a propósito (ver `mobile-shell/capacitor.config.ts`): el
- * teclado se superpone y la ventana no se achica. Las hojas del formulario ya lo resolvían
- * (`useVisualViewportHeight`) y las pantallas de entrada también (`TecladoAuth`); las pantallas y
- * las hojas del mockup, no: el campo quedaba debajo del teclado.
- *
- * Publica en `<html>`: `--m-teclado` (cuánto tapa), `--m-vv-top` (cuánto corrió iOS la ventana
- * visible) y `data-m-teclado` mientras está abierto. El CSS sube con eso las hojas y el compositor
- * y le da a la página lugar para desplazarse. Y al enfocar un campo, lo trae a la vista. No pinta
- * nada; sin `visualViewport` no hace nada.
+ * teclado se superpone y la ventana no se achica. Este componente publica en `<html>`:
+ * `--m-teclado` (cuánto tapa), `--m-vv-top` (cuánto se corrió la ventana visible) y
+ * `data-m-teclado` mientras está abierto. El CSS sube con eso lo que va clavado abajo y le da a la
+ * página lugar para desplazarse; y el campo enfocado se trae a la vista. No pinta nada.
  */
 export function TecladoApp() {
   useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
     const raiz = document.documentElement;
     const tactil = window.matchMedia("(pointer: coarse)");
-
-    const medir = () => {
-      // Con la página ampliada la ventana visible también se achica, y eso no es un teclado.
-      const ampliada = vv.scale > 1.01;
-      const px =
-        ampliada || !abreTeclado(document.activeElement)
-          ? 0
-          : altoTeclado(window.innerHeight, vv.height, vv.offsetTop);
-      raiz.style.setProperty("--m-teclado", `${px}px`);
-      raiz.style.setProperty("--m-vv-top", `${ampliada ? 0 : Math.round(vv.offsetTop)}px`);
-      raiz.toggleAttribute("data-m-teclado", px > 0);
-    };
+    let tapa = 0;
 
     const destapar = () => {
       const campo = document.activeElement;
@@ -97,41 +81,47 @@ export function TecladoApp() {
       const pegado = campo.closest<HTMLElement>("[data-teclado-arriba]");
       const r = (pegado ?? campo).getBoundingClientRect();
       const barra = document.querySelector(".m-shell .m-topbar")?.getBoundingClientRect().bottom;
+      const corrida = corrimientoVisible();
       const techo =
         caja === "pagina"
-          ? Math.max(barra ?? 0, areaSegura()) + vv.offsetTop
-          : Math.max(caja.getBoundingClientRect().top, vv.offsetTop);
+          ? Math.max(barra ?? 0, areaSegura()) + corrida
+          : Math.max(caja.getBoundingClientRect().top, corrida);
       const y = cuantoDesplazar(
         r,
-        { arriba: techo + 12, abajo: vv.offsetTop + vv.height - 12 },
+        { arriba: techo + 12, abajo: window.innerHeight - tapa - 12 },
         Boolean(pegado),
       );
       if (y !== 0) (caja === "pagina" ? window : caja).scrollBy({ top: y, behavior: "smooth" });
     };
 
     let espera: ReturnType<typeof setTimeout> | undefined;
-    // El teclado de iOS anima ~250 ms; antes de eso la ventana visible todavía no cambió.
-    const alEnfocar = (e: FocusEvent) => {
-      if (!abreTeclado(e.target)) return;
+    const destaparEn = (ms: number) => {
       clearTimeout(espera);
-      espera = setTimeout(() => {
-        medir();
-        // Un cuadro después: el lugar para desplazarse aparece con `data-m-teclado`.
-        requestAnimationFrame(destapar);
-      }, 300);
+      // Un cuadro después: el lugar para desplazarse aparece con `data-m-teclado`.
+      espera = setTimeout(() => requestAnimationFrame(destapar), ms);
+    };
+
+    const medir = () => {
+      const antes = tapa;
+      tapa = tapaElTeclado();
+      raiz.style.setProperty("--m-teclado", `${tapa}px`);
+      raiz.style.setProperty("--m-vv-top", `${corrimientoVisible()}px`);
+      raiz.toggleAttribute("data-m-teclado", tapa > 0);
+      if (tapa > antes) destaparEn(50);
+    };
+    // Pasar de un campo a otro con el teclado ya abierto no cambia su alto: se destapa igual. Y
+    // donde la ventana se achica sola (Android), cuando terminó de abrir.
+    const alEnfocar = (e: FocusEvent) => {
+      if (abreTeclado(e.target)) destaparEn(tapa > 0 ? 50 : 350);
     };
 
     medir();
-    vv.addEventListener("resize", medir);
-    vv.addEventListener("scroll", medir);
+    const dejarDeOir = oirTeclado(medir);
     document.addEventListener("focusin", alEnfocar);
-    document.addEventListener("focusout", medir);
     return () => {
       clearTimeout(espera);
-      vv.removeEventListener("resize", medir);
-      vv.removeEventListener("scroll", medir);
+      dejarDeOir();
       document.removeEventListener("focusin", alEnfocar);
-      document.removeEventListener("focusout", medir);
       raiz.style.removeProperty("--m-teclado");
       raiz.style.removeProperty("--m-vv-top");
       raiz.removeAttribute("data-m-teclado");

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { MobileSignupForm } from "../components/mobile-signup-form";
 import { PieLegal } from "@/components/legal/pie-legal";
-import { TecladoAuth } from "../components/teclado-auth";
 
 /**
  * Registro del móvil (/m/signup), misma piel que /m/login. Vive fuera del grupo (app):
@@ -14,7 +13,6 @@ export default function MobileSignup() {
   return (
     <div className="m-login">
       {/* Que el teclado de iOS no tape el campo enfocado (ver teclado-auth.tsx). */}
-      <TecladoAuth />
       {/* Branding (mismo que el login) */}
       <div style={{ textAlign: "center", marginBottom: 24 }}>
         <span
