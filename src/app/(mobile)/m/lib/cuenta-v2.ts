@@ -45,9 +45,21 @@ export const AVISOS: readonly { id: "inApp" | "email"; nombre: string; nota: str
   { id: "email", nombre: "Por correo", nota: "El resumen de la semana." },
 ];
 
-/** «2 activos», «1 activo», «Apagados». */
-export function avisosALaVista(prendidos: Record<string, boolean>): string {
-  const n = AVISOS.filter((a) => prendidos[a.id] === true).length;
+/**
+ * La fila de los avisos push de ESTE teléfono. No es una preferencia de la cuenta: se prende y se
+ * apaga acá, y solo se ve en la app que trae el plugin, con su bandera prendida.
+ */
+export const AVISO_DEL_TELEFONO = {
+  nombre: "En este teléfono",
+  nota: "Un recordatorio al día como máximo.",
+} as const;
+
+/**
+ * «2 activos», «1 activo», «Apagados». `telefono` es la fila de este teléfono: `undefined` cuando
+ * no se ve, y entonces no cuenta.
+ */
+export function avisosALaVista(prendidos: Record<string, boolean>, telefono?: boolean): string {
+  const n = AVISOS.filter((a) => prendidos[a.id] === true).length + (telefono === true ? 1 : 0);
   return n === 0 ? "Apagados" : `${n} ${n === 1 ? "activo" : "activos"}`;
 }
 

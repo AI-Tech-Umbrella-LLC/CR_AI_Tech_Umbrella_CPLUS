@@ -19,15 +19,19 @@ export type CuentaDatos = {
   vm: CuentaV2;
   /** El código de la moneda principal, para marcarla en su elección. */
   moneda: string;
-  /** Qué avisos están prendidos. */
-  avisos: { inApp: boolean; email: boolean };
+  /** Qué avisos están prendidos. `push` no tiene fila propia: lo prende la de este teléfono. */
+  avisos: { inApp: boolean; email: boolean; push: boolean };
 };
 
 export async function getCuentaV2(): Promise<CuentaDatos> {
   const cuenta = await getAccountInfo();
   // Si el detalle no se puede leer, la fila dice el plan sin su período: no se inventa uno.
   const detalle = await getDetalleSuscripcion(cuenta).catch(() => null);
-  const avisos = { inApp: cuenta.notifications.inApp, email: cuenta.notifications.email };
+  const avisos = {
+    inApp: cuenta.notifications.inApp,
+    email: cuenta.notifications.email,
+    push: cuenta.notifications.push,
+  };
 
   return {
     moneda: cuenta.currency,
