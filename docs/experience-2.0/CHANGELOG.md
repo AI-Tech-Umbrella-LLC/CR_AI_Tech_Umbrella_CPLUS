@@ -9,6 +9,8 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 25-dic-2026 · M1
 
+- Cadena mínima: se quita `@tabler/icons-react` y se instala `@lhci/cli` 0.18.0 con `lighthouserc.json` (informes solo en local). Las herramientas opcionales quedan con disparadores en la regla de gobernanza.
+
 - Auditoría de herramientas (`14`): sin instalaciones. Propone apagar en este repo las estéticas que compiten (H-01, H-02).
 
 - Gobernanza aprobada (`E2-01`).

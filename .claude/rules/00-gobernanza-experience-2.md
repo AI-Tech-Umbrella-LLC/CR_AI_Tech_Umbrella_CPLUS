@@ -69,7 +69,17 @@ El catálogo aprobado y su estado están en `docs/experience-2.0/14-auditoria-he
   - **Motion.** Solo para gestos o transiciones de diseño que CSS no resuelve, con movimiento reducido respetado.
   - **Zod.** Valida en el servidor.
   - **Playwright y axe.** Pruebas de punta a punta y de accesibilidad.
-- **Nada nuevo sin aprobación:** dependencias, plugins y servicios (por ejemplo React Hook Form, Storybook, Lighthouse CI, Maestro o PostHog).
+- **Nada nuevo sin aprobación:** dependencias, plugins y servicios.
+- **Lighthouse CI.** `@lhci/cli`, instalado el 25-dic: `npm run perf:lighthouse` con `lighthouserc.json`. Los informes quedan solo en local (`.lighthouseci/`), nunca en almacenamiento público.
+- **Alerta de herramientas opcionales** (decisión de Memo del 25-dic). Cuando una tarea cumpla uno de estos disparadores, se le propone a Memo la herramienta, con costo y riesgo, antes de seguir:
+
+  | Herramienta | Disparador |
+  |---|---|
+  | React Hook Form | Carga por lotes o un formulario de más de 6 campos con validación cruzada |
+  | Storybook | `/dev/ui` no alcanza para documentar o probar estados del kit v2 |
+  | Maestro | Hay que automatizar un flujo en el simulador (permisos nativos, push, compra, biometría) |
+  | PostHog | Un embudo o una retención que los SQL de `product_events` no pueden contestar. Requiere revisión de privacidad |
+  | Figma | Hay que compartir diseño con terceros fuera del lienzo |
 
 ## Decisiones vigentes que esta gobernanza no anula
 
