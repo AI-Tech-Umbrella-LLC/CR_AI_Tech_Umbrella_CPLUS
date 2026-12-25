@@ -5,6 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { capacitorPlatform } from "@/lib/capacitor/native";
+import {
+  activarPush,
+  cuentaDelArmazonActual,
+  desactivarPush,
+  estadoDelTelefono,
+  pushDisponible,
+} from "@/lib/capacitor/push";
 import { currencySymbol } from "@/lib/format";
 import {
   exportHouseholdDataAction,
@@ -19,6 +26,7 @@ import {
   APARIENCIAS,
   ATRIBUTO,
   AVISOS,
+  AVISO_DEL_TELEFONO,
   PREFERENCIA,
   aparienciaALaVista,
   avisosALaVista,
@@ -227,7 +235,11 @@ export function PreferenciasDeCuentaV2({ moneda }: { moneda: string }) {
 }
 
 /** Seguridad: pedir la biometría al abrir, abrir con los montos ocultos y los avisos. */
-export function SeguridadDeCuentaV2({ avisos }: { avisos: { inApp: boolean; email: boolean } }) {
+export function SeguridadDeCuentaV2({
+  avisos,
+}: {
+  avisos: { inApp: boolean; email: boolean; push?: boolean };
+}) {
   const router = useRouter();
   const [aviso, avisar] = useAvisoV2();
   const [abierta, setAbierta] = useState(false);
@@ -240,6 +252,15 @@ export function SeguridadDeCuentaV2({ avisos }: { avisos: { inApp: boolean; emai
     plataforma: "ios" | "android" | null;
     prendido: boolean;
   }>({ enLaApp: false, plataforma: null, prendido: false });
+  // La fila «En este teléfono»: null mientras no se ve (sin bandera, sin plugin, en el navegador).
+  const [telefono, setTelefono] = useState<{ prendido: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!pushDisponible()) return;
+    void estadoDelTelefono(cuentaDelArmazonActual()).then((estado) =>
+      setTelefono({ prendido: estado === "activo" }),
+    );
+  }, []);
 
   useEffect(() => {
     try {
@@ -295,6 +316,40 @@ export function SeguridadDeCuentaV2({ avisos }: { avisos: { inApp: boolean; emai
     }
   };
 
+  // Prender pide el permiso y registra el teléfono; si la cuenta tenía el push apagado, lo prende:
+  // si no, el servidor no le mandaría nada. Apagar solo olvida ESTE teléfono: la preferencia de la
+  // cuenta queda como está, porque puede tener otros.
+  const cambiarTelefono = async (prendido: boolean) => {
+    if (guardando || !telefono) return;
+    setGuardando(true);
+    try {
+      if (!prendido) {
+        await desactivarPush();
+        setTelefono({ prendido: false });
+        return;
+      }
+      const cuenta = cuentaDelArmazonActual();
+      const resultado = cuenta ? await activarPush(cuenta) : "fallo";
+      if (resultado === "denegado") {
+        setTelefono({ prendido: false });
+        return avisar("Activá las notificaciones de CARTERA+ en los ajustes del teléfono", "mal");
+      }
+      if (resultado === "fallo") return avisar("No se pudieron activar los avisos", "mal");
+      setTelefono({ prendido: true });
+      if (prendidos.push === false) {
+        const res = await updateNotificationPrefAction("push", true);
+        if (res.ok) {
+          setPrendidos((v) => ({ ...v, push: true }));
+          router.refresh();
+        }
+      }
+    } catch {
+      avisar("No se pudieron cambiar los avisos", "mal");
+    } finally {
+      setGuardando(false);
+    }
+  };
+
   return (
     <>
       <div className="mk-rows">
@@ -312,7 +367,7 @@ export function SeguridadDeCuentaV2({ avisos }: { avisos: { inApp: boolean; emai
         />
         <FilaQueAbre
           nombre="Avisos"
-          valor={avisosALaVista(prendidos)}
+          valor={avisosALaVista(prendidos, telefono?.prendido)}
           alTocar={() => setAbierta(true)}
         />
       </div>
@@ -329,6 +384,15 @@ export function SeguridadDeCuentaV2({ avisos }: { avisos: { inApp: boolean; emai
               alCambiar={(prendido) => void cambiarAviso(a.id, prendido)}
             />
           ))}
+          {telefono ? (
+            <FilaConInterruptor
+              nombre={AVISO_DEL_TELEFONO.nombre}
+              nota={AVISO_DEL_TELEFONO.nota}
+              prendido={telefono.prendido}
+              quieto={guardando}
+              alCambiar={(prendido) => void cambiarTelefono(prendido)}
+            />
+          ) : null}
         </div>
       </HojaV2>
 

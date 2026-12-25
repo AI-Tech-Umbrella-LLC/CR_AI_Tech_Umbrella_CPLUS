@@ -10,6 +10,7 @@ import {
   APARIENCIAS,
   ATRIBUTO,
   AVISOS,
+  AVISO_DEL_TELEFONO,
   GUION_DE_PREFERENCIAS,
   PREFERENCIA,
   aparienciaALaVista,
@@ -120,6 +121,24 @@ describe("lo que dice cada fila", () => {
     // Un canal que la pantalla no ofrece (push) no cuenta, esté como esté.
     expect(avisosALaVista({ inApp: false, email: true, push: true })).toBe("1 activo");
     expect(avisosALaVista({})).toBe("Apagados");
+  });
+
+  it("la fila de este teléfono suma solo cuando se ve", () => {
+    expect(AVISO_DEL_TELEFONO).toEqual({
+      nombre: "En este teléfono",
+      nota: "Un recordatorio al día como máximo.",
+    });
+    const ambos = { inApp: true, email: true };
+    // Sin la fila (bandera apagada, navegador, binario sin plugin): idéntico a antes.
+    expect(avisosALaVista(ambos)).toBe("2 activos");
+    expect(avisosALaVista(ambos, undefined)).toBe("2 activos");
+    // Con la fila a la vista: prendida suma, apagada no.
+    expect(avisosALaVista(ambos, true)).toBe("3 activos");
+    expect(avisosALaVista(ambos, false)).toBe("2 activos");
+    expect(avisosALaVista({ inApp: false, email: false }, true)).toBe("1 activo");
+    expect(avisosALaVista({ inApp: false, email: false }, false)).toBe("Apagados");
+    // La preferencia push de la cuenta no es la fila: no cuenta.
+    expect(avisosALaVista({ inApp: false, email: false, push: true }, false)).toBe("Apagados");
   });
 
   it("la biometría se llama como en el teléfono: Face ID en iPhone, huella en Android", () => {
