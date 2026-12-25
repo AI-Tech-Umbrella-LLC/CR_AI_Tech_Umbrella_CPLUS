@@ -4,7 +4,7 @@
 import "../../mockup-v2.css";
 import "../../mockup-v2-vivo.css";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useId } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -83,6 +83,16 @@ const TITULO_DE_ELECCION: Record<Eleccion, string> = {
   hacia: "¿A qué cuenta va?",
 };
 
+/** El nombre de cada dato, encima de su píldora: sin él no se entendía que ahí se cambia. */
+const NOMBRE_DEL_DATO: Record<Eleccion, string> = {
+  sobre: "Sobre",
+  fecha: "Fecha",
+  cuenta: "Cuenta",
+  fuente: "Fuente",
+  desde: "Sale de",
+  hacia: "Va a",
+};
+
 /**
  * La hoja «Registrar un movimiento» de `/m` v2: el mockup `Registrar.dc.html`, con su marcado y
  * sus clases. Tres tipos, el monto con su teclado, las píldoras de lo que falta decir y «Guardar».
@@ -111,6 +121,7 @@ export function RegistrarV2({
   datosIniciales?: DatosDeRegistrar;
 }) {
   const router = useRouter();
+  const uid = useId();
   const hoy = useCaptureToday();
   const [aviso, avisar] = useAvisoV2();
   const foto = useRef<HTMLInputElement>(null);
@@ -141,11 +152,20 @@ export function RegistrarV2({
     return () => cancelAnimationFrame(id);
   }, []);
 
-  // Cada vez que se abre arranca en cero y en hoy; el sobre y la cuenta de la vez anterior quedan.
+  // Cada vez que se abre arranca en cero, en hoy y SIN sobre, fuente ni destino: si quedaran los de
+  // la vez anterior, un gasto caería en el sobre equivocado sin que nadie lo eligiera. La cuenta de
+  // la que sale sí queda: es casi siempre la misma.
   const [vezVista, setVezVista] = useState(vez);
   if (vez !== vezVista) {
     setVezVista(vez);
-    setE((v) => ({ ...v, monto: "", fecha: hoy() }));
+    setE((v) => ({
+      ...v,
+      monto: "",
+      fecha: hoy(),
+      sobreId: null,
+      fuenteId: null,
+      haciaId: null,
+    }));
   }
 
   // Los sobres, las fuentes y las cuentas se piden la primera vez que se abre. Si fallan, se
@@ -240,17 +260,25 @@ export function RegistrarV2({
   };
 
   const pildora = (que: Eleccion, texto: string, elegido: boolean, glifo?: React.ReactNode) => (
-    <button
-      type="button"
-      className="mk-pl"
-      style={elegido && que !== "fecha" ? { borderColor: "var(--accent)" } : undefined}
-      aria-haspopup="dialog"
-      onClick={() => setEligiendo(que)}
-      data-pildora={que}
-    >
-      {glifo}
-      {texto}
-    </button>
+    <div className="mkv-dato" data-dato={que}>
+      <span className="mk-lb" id={`${uid}-${que}`}>
+        {NOMBRE_DEL_DATO[que]}
+      </span>
+      <button
+        type="button"
+        className="mk-pl"
+        id={`${uid}-${que}-valor`}
+        // «Sobre, Restaurantes»: el nombre del dato y lo elegido.
+        aria-labelledby={`${uid}-${que} ${uid}-${que}-valor`}
+        style={elegido && que !== "fecha" ? { borderColor: "var(--accent)" } : undefined}
+        aria-haspopup="dialog"
+        onClick={() => setEligiendo(que)}
+        data-pildora={que}
+      >
+        {glifo}
+        <span>{texto}</span>
+      </button>
+    </div>
   );
 
   const opciones: { id: string; texto: string; grupo?: string }[] =
@@ -316,12 +344,16 @@ export function RegistrarV2({
           {montoALaVista(e.monto)}
         </div>
 
-        <div className="mk-r" style={{ justifyContent: "center", gap: 6 }} data-pildoras>
+        <div
+          className="mk-r"
+          style={{ justifyContent: "center", alignItems: "flex-end", gap: 8 }}
+          data-pildoras
+        >
           {e.tipo === "gasto" ? (
             <>
               {pildora(
                 "sobre",
-                sobre?.nombre ?? "Sobre",
+                sobre?.nombre ?? "Elegí el sobre",
                 Boolean(sobre),
                 sobre ? (
                   <GlifoV2
@@ -337,18 +369,18 @@ export function RegistrarV2({
                 ) : undefined,
               )}
               {pildora("fecha", rotuloDeFecha(e.fecha, hoy()), true)}
-              {pildora("cuenta", cuenta(e.cuentaId)?.nombre ?? "Cuenta", false)}
+              {pildora("cuenta", cuenta(e.cuentaId)?.nombre ?? "Sin cuenta", false)}
             </>
           ) : e.tipo === "ingreso" ? (
             <>
-              {pildora("fuente", fuente?.nombre ?? "Fuente", Boolean(fuente))}
+              {pildora("fuente", fuente?.nombre ?? "Elegí la fuente", Boolean(fuente))}
               {pildora("fecha", rotuloDeFecha(e.fecha, hoy()), true)}
             </>
           ) : (
             <>
-              {pildora("desde", cuenta(e.desdeId)?.nombre ?? "Sale de", Boolean(e.desdeId))}
+              {pildora("desde", cuenta(e.desdeId)?.nombre ?? "Elegí la cuenta", Boolean(e.desdeId))}
               {pildora("fecha", rotuloDeFecha(e.fecha, hoy()), true)}
-              {pildora("hacia", cuenta(e.haciaId)?.nombre ?? "Va a", Boolean(e.haciaId))}
+              {pildora("hacia", cuenta(e.haciaId)?.nombre ?? "Elegí la cuenta", Boolean(e.haciaId))}
             </>
           )}
         </div>

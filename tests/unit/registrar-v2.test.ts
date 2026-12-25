@@ -388,15 +388,22 @@ describe("la hoja y su cableado", () => {
     expect(hoja).toContain("abierta={abierta && lista}");
   });
 
-  it("cada vez que se abre arranca en cero y en hoy, y pide los datos una sola vez", () => {
+  it("cada vez que se abre arranca en cero, en hoy y sin sobre, y pide los datos una sola vez", () => {
+    // El sobre de la vez anterior no queda puesto: un gasto caería ahí sin que nadie lo eligiera.
     expect(hoja).toMatch(
-      /if \(vez !== vezVista\) \{\s+setVezVista\(vez\);\s+setE\(\(v\) => \(\{ \.\.\.v, monto: "", fecha: hoy\(\) \}\)\);/,
+      /if \(vez !== vezVista\) \{\s+setVezVista\(vez\);\s+setE\(\(v\) => \(\{\s+\.\.\.v,\s+monto: "",\s+fecha: hoy\(\),\s+sobreId: null,\s+fuenteId: null,\s+haciaId: null,\s+\}\)\);/,
     );
     expect(hoja).toContain("if (!abierta || datos || pidiendo.current) return;");
     // Si la carga falla, no se reintenta en cada pintada: recién al volver a abrir.
     expect(hoja).toMatch(
       /const cerrar = \(\) => \{\s+setEligiendo\(null\);\s+if \(!datos\) pidiendo\.current = false;\s+alCerrar\(\);/,
     );
+  });
+
+  it("cada píldora dice qué dato es, y sin elegir dice qué hacer", () => {
+    expect(hoja).toContain("{NOMBRE_DEL_DATO[que]}");
+    expect(hoja).toContain('sobre?.nombre ?? "Elegí el sobre"');
+    expect(hoja).toContain('fuente?.nombre ?? "Elegí la fuente"');
   });
 
   it("la hoja de siempre acepta un encabezado y no pierde el foco al redibujarse", () => {
