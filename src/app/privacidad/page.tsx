@@ -48,6 +48,11 @@ export default function PrivacidadPage() {
         guarda cifrada y nunca en texto plano: nosotros no podemos leerla. También podés entrar con{" "}
         <strong>Google</strong>, y en ese caso recibimos de Google tu correo y tu nombre.
       </p>
+      <p>
+        En la app de iPhone también podés entrar con <strong>Apple</strong>. Recibimos tu correo, o
+        la dirección privada que Apple genera si elegís ocultarlo, y la primera vez tu nombre, si lo
+        compartís.
+      </p>
 
       <h3>2.2 Perfil financiero personal</h3>
       <p>
@@ -223,8 +228,13 @@ export default function PrivacidadPage() {
             </tr>
             <tr>
               <td>Google Workspace</td>
+              <td>Buzón que recibe los correos que reenviás</td>
+            </tr>
+            <tr>
+              <td>Resend</td>
               <td>
-                Buzón que recibe los correos que reenviás, y envío de los correos que te mandamos
+                Envío de los correos que te manda la aplicación: recibe tu dirección de correo y el
+                contenido del mensaje
               </td>
             </tr>
             <tr>
