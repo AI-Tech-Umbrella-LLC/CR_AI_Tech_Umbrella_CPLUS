@@ -4688,3 +4688,9 @@ body:has(.m-shell[data-theme="dark"]) {
     animation: none;
   }
 }
+
+/* Teclado abierto (`TecladoApp`): la página gana el alto que el teclado tapa, para que el campo
+   que se escribe pueda subir por encima de él. */
+html[data-m-teclado] .m-shell .m-scroll {
+  padding-bottom: calc(24px + var(--m-teclado, 0px));
+}
