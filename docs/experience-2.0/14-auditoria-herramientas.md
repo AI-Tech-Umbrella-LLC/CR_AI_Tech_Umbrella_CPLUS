@@ -141,3 +141,37 @@ El catálogo de Memo no es una orden de instalar todo. Para cada capacidad se in
 - Faltan 4 que requieren aprobación para instalarse: React Hook Form, Storybook, Maestro y PostHog.
 - Figma está disponible, pero sin conectar.
 - Ninguna de las que faltan se necesita antes de M6.
+
+## 8. Decisiones del 25-dic (cadena mínima)
+
+| Herramienta | Decisión |
+|---|---|
+| `@tabler/icons-react` | **Quitado** (D-1) |
+| `@lhci/cli` 0.18.0 | **Instalado** (D-2) |
+| React Hook Form, Storybook, Maestro, PostHog y Figma | No se instalan. Quedan con disparadores en la regla de gobernanza, sección «Alerta de herramientas opcionales» |
+
+Detalle de `@lhci/cli`:
+- `lighthouserc.json` mide `/`, `/m/login` y `/faqs` con 3 corridas en emulación móvil.
+- Avisa si LCP pasa de 2,5 s, CLS de 0,1 o TBT de 200 ms, o si la accesibilidad baja de 0,95.
+- Las pantallas con sesión se suman al carril de CI con datos sintéticos (B-02).
+
+### Línea base de rendimiento (25-dic, local)
+
+Condiciones de la medición:
+- `npm run perf:lighthouse` sobre `next build` + `next start`, sin variables de entorno y sin datos.
+- Emulación móvil de Lighthouse, mediana de 3 corridas.
+
+| Ruta | Rendimiento | Accesibilidad | LCP | CLS | TBT | Hallazgos de accesibilidad |
+|---|---|---|---|---|---|---|
+| `/` (landing) | 0,74 | 0,96 | 1,36 s | 0,000 | **1.418 ms** ⚠️ | `color-contrast` |
+| `/faqs` | 0,98 | 0,95 | 1,36 s | 0,002 | 149 ms | `color-contrast` |
+| `/m/login` | 0,98 | **0,88** ⚠️ | 1,36 s | 0,000 | 161 ms | `color-contrast`, `landmark-one-main`, `meta-viewport` |
+
+Lectura:
+- **Landing:** el TBT de 1,4 s, muy por encima de los 200 ms, apunta a la escena 3D (`three`) y a la animación de la landing. Es un riesgo directo de INP alto.
+- **`/m/login`:**
+  - falta un `<main>`;
+  - el viewport bloquea el zoom (`maximumScale: 1`, `userScalable: false` en `m/layout.tsx`). Es una decisión documentada para evitar el «zoom pegado» del WebView de iOS, pero choca con WCAG 1.4.4 (cambiar el tamaño del texto) y necesita una decisión de Memo en M8;
+  - hay textos con contraste insuficiente.
+
+Los tres hallazgos ya existían. Van al backlog (M8, y el de contraste a M4) y no se tocaron.
