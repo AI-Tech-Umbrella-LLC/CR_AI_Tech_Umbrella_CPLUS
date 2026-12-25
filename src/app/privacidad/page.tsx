@@ -98,9 +98,17 @@ export default function PrivacidadPage() {
 
       <h3>2.7 Uso de la app</h3>
       <p>
-        Qué días abrís la app y cómo respondés a los avisos (por ejemplo, «Hoy no gasté»). No
-        incluye montos, descripciones ni nada de lo que escribís; no sale de nuestra base de datos y
-        no se usa para publicidad.
+        Qué días abrís la app, cómo respondés a los avisos (por ejemplo, «Hoy no gasté»), si te
+        enviamos un aviso al teléfono y si lo abriste. No incluye montos, descripciones ni nada de
+        lo que escribís; no sale de nuestra base de datos y no se usa para publicidad.
+      </p>
+
+      <h3>2.8 Avisos en tu teléfono</h3>
+      <p>
+        Si activás los avisos, guardamos un identificador que Apple o Google le asignan a la app en
+        tu teléfono, el sistema (iPhone o Android) y cuándo la app lo registró por última vez. Sirve
+        solo para enviarte los avisos. No es un identificador de publicidad. Es opcional: se apaga
+        en Cuenta → Avisos o en los ajustes del teléfono.
       </p>
 
       <h2>3. Para qué usamos cada dato</h2>
@@ -132,6 +140,10 @@ export default function PrivacidadPage() {
             <tr>
               <td>Enviarte avisos y resúmenes</td>
               <td>Tus preferencias de notificación</td>
+            </tr>
+            <tr>
+              <td>Enviarte avisos en tu teléfono</td>
+              <td>Tu consentimiento (el permiso del teléfono)</td>
             </tr>
             <tr>
               <td>Seguridad, prevención de abuso y límites de uso</td>
@@ -201,6 +213,13 @@ export default function PrivacidadPage() {
             <tr>
               <td>Vercel</td>
               <td>Alojamiento de la aplicación</td>
+            </tr>
+            <tr>
+              <td>Apple (APNs) y Google (Firebase Cloud Messaging)</td>
+              <td>
+                Entregan los avisos en tu teléfono. Reciben el identificador del teléfono y el
+                aviso, cuyo texto no lleva montos ni nombres de tus cuentas
+              </td>
             </tr>
             <tr>
               <td>Google Workspace</td>
@@ -312,6 +331,13 @@ export default function PrivacidadPage() {
             <tr>
               <td>Uso de la app</td>
               <td>Se elimina al borrar la cuenta</td>
+            </tr>
+            <tr>
+              <td>Identificador para avisos</td>
+              <td>
+                Hasta que apagues los avisos, cierres sesión en ese teléfono o borres la cuenta.
+                También se elimina cuando Apple o Google informan que ya no es válido
+              </td>
             </tr>
             <tr>
               <td>Eventos de seguridad</td>
