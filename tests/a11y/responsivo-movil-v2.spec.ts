@@ -16,6 +16,17 @@ const ANCHOS = [320, 390];
 const RUTAS = ["/m", "/m/gastos", "/m/metas", "/m/deudas", "/m/inversiones", "/m/patrimonio", "/m/configurar"];
 const BARRA = ".m-shell nav.ms2-barra";
 
+/**
+ * Defectos que YA existían cuando se sumó este chequeo (CI del PR #1155, 25-dic-2026).
+ * Memo decidió registrarlos y corregirlos en M4 (doc 16, F-11). La prueba exige que el texto
+ * nombrado siga cortado: si alguien lo arregla, falla para que se saque de la lista. Cualquier
+ * OTRO texto cortado o un scroll horizontal en esa pantalla se sigue marcando.
+ */
+const CONOCIDOS: Record<string, { hallazgo: string; texto: string }> = {
+  "/m@320": { hallazgo: "F-11", texto: "«Compromisos»" },
+  "/m/configurar@320": { hallazgo: "F-11", texto: "«Configuración»" },
+};
+
 let banderaEncendida = false;
 
 test.beforeAll(async ({ browser }) => {
@@ -41,8 +52,16 @@ for (const ruta of RUTAS) {
         await irA(page, ruta, ".m-shell");
         await page.waitForTimeout(400);
         const m = await medirResponsivo(page);
+        const conocido = CONOCIDOS[`${ruta}@${ancho}`];
+        let cortes = m.cortes;
+        if (conocido) {
+          test.info().annotations.push({ type: "defecto conocido", description: `${conocido.hallazgo} (doc 16)` });
+          const sigue = cortes.some((c) => c.includes(conocido.texto));
+          expect.soft(sigue, `${conocido.hallazgo} ya no se reproduce: sacalo de CONOCIDOS`).toBe(true);
+          cortes = cortes.filter((c) => !c.includes(conocido.texto));
+        }
         expect.soft(m.desborde, "scroll horizontal (px de más)").toBeLessThanOrEqual(1);
-        expect.soft(m.cortes, "texto cortado sin elipsis").toEqual([]);
+        expect.soft(cortes, "texto cortado sin elipsis").toEqual([]);
       } finally {
         await ctx.close();
       }
