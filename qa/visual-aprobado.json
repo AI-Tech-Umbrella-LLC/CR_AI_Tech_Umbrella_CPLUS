@@ -1,30 +1,12 @@
 {
-  "pr": 1109,
-  "corrida": 51157668220,
+  "pr": 1153,
+  "corrida": 51859233118,
   "capturas": [
     {
-      "ruta": "/m/perfil",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "ad1c48e70e1a7f25780ef992014b89b15f74ee5883d1b4f4750ee3ee49a007ea"
-    },
-    {
-      "ruta": "/m/perfil",
+      "ruta": "/m/patrimonio",
       "tema": "light",
       "ancho": 390,
-      "sha256_despues": "64b3fe5cce4c8ea1f37ebfc0e8da646fc232e721dc20668e43267da781a63982"
-    },
-    {
-      "ruta": "/m/perfil",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "e8f6054fbd9b0aab905752aa81ecebe1e8a0cc99424f4015cf3df17e43d11f07"
-    },
-    {
-      "ruta": "/m/perfil",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "e060ccbbd4c86039fc2a5d2be7a971878f9669c56f83440f993c3935e4f783f9"
+      "sha256_despues": "35a0130c98e08eb26ed5b352e2cf7e4aa291892b27a6b121c2391a534cbeb14a"
     }
   ]
 }
