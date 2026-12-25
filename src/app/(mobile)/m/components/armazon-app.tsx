@@ -3,6 +3,7 @@ import { AceptarTerminosBanner } from "@/components/legal/aceptar-terminos-banne
 import { motivoAceptacion } from "@/lib/legal/aceptacion";
 import { getPrimaryCurrency, getDisplayCurrency } from "@/modules/financial-base";
 import { getUserTimezone, knownUserTz } from "@/lib/time/user-time";
+import { pushEnabled } from "@/lib/flags";
 import { TimezoneSync } from "@/components/tz/timezone-sync";
 import { TimezoneProvider } from "@/components/tz/timezone-context";
 import { CurrencyProvider } from "@/components/layout/currency-context";
@@ -10,6 +11,7 @@ import { AppLockOverlay } from "./app-lock-overlay";
 import { WidgetSnapshotWriter } from "./widget-snapshot-writer";
 import { MobileRhythmNudge } from "./mobile-rhythm-nudge";
 import { PurchasesBootstrap } from "./purchases-bootstrap";
+import { PushBootstrap } from "./push-bootstrap";
 import { BarraInferiorMovil } from "./barra-inferior-movil";
 import { CrecimientoBloqueadoProvider } from "./crecimiento-context";
 
@@ -80,6 +82,10 @@ export async function ArmazonApp({
           {/* RevenueCat con el UUID de la cuenta (solo app nativa): así el webhook sabe de
           quién es cada compra en la tienda. No-op en web. */}
           {user ? <PurchasesBootstrap userId={user.id} /> : null}
+          {/* Avisos push (solo app nativa con el plugin): vuelve a registrar este teléfono si la
+          persona ya dijo que sí, y abre la pantalla de un aviso tocado. Con la bandera apagada no
+          se monta. */}
+          {user && pushEnabled() ? <PushBootstrap userId={user.id} /> : null}
           {/* Captura silenciosa de la zona horaria del dispositivo (una vez, si no hay guardada). */}
           <TimezoneSync savedTz={savedTz} />
           {/* Ritmo del mes: ventana de configuración, cierre y recordatorio de registro.
