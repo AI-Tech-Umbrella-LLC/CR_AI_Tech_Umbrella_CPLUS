@@ -314,9 +314,23 @@ body .m-shell:has(.m-rhythm-nudge) .mk-sc {
 }
 .m-shell .mkv-capa .mk-toast {
   top: max(54px, calc(env(safe-area-inset-top, 0px) + 10px));
+  width: max-content;
   max-width: calc(100% - 32px);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Lo que no cabe en un renglón baja al siguiente, en vez de cortarse: suele ser justo cuánto
+     queda en el sobre. */
+  height: auto;
+  min-height: 44px;
+  padding-top: 11px;
+  padding-bottom: 11px;
+  border-radius: 22px;
+  line-height: 1.35;
+  white-space: normal;
+}
+.m-shell .mkv-capa .mk-toast > svg {
+  flex: none;
+}
+.m-shell .mkv-capa .mk-toast:not(.mk-on) {
+  transform: translate(-50%, calc(-100% - 90px));
 }
 
 /* ── La única diferencia de color con el mockup ───────────────────────────────────────────────
@@ -842,4 +856,31 @@ html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-am {
 }
 .m-shell .mk-row.mkv-renglon-tocable:first-child {
   border-top: 0;
+}
+
+/* ── Registrar: qué es cada píldora ───────────────────────────────────────────────────────────
+   En el mockup las píldoras dicen solo su valor («Hoy», «Restaurantes»). Con un sobre ya elegido
+   no se entendía que ahí se cambia: cada una lleva encima el nombre de su dato. */
+.m-shell .mkv-dato {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.m-shell .mkv-dato[data-dato="fecha"] {
+  flex: none;
+}
+.m-shell .mkv-dato > .mk-pl {
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+.m-shell .mkv-dato > .mk-pl > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-shell .mkv-dato > .mk-pl > svg {
+  flex: none;
 }

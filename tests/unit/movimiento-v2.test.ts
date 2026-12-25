@@ -320,7 +320,7 @@ describe("el aviso del mockup al decidir sobre una acción", () => {
   it("el aviso se retira solo aunque la pantalla se desmonte y vuelva", () => {
     const hoja = leer(`${V2}/hoja-v2.tsx`);
     expect(hoja).toMatch(
-      /useEffect\(\(\) => \{\s+if \(!aviso\.a\) return;\s+const reloj = setTimeout\(\(\) => setAviso\(\(v\) => \(\{ \.\.\.v, a: false \}\)\), DURACION_DEL_AVISO\);\s+return \(\) => clearTimeout\(reloj\);\s+\}, \[aviso\]\);/,
+      /useEffect\(\(\) => \{\s+if \(!aviso\.a\) return;\s+const reloj = setTimeout\(\s*\(\) => setAviso\(\(v\) => \(\{ \.\.\.v, a: false \}\)\),[^;]*DURACION_DEL_AVISO,?\s*\);\s+return \(\) => clearTimeout\(reloj\);\s+\}, \[aviso\]\);/,
     );
   });
 });

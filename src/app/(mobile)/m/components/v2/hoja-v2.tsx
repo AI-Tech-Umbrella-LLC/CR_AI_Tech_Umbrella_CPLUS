@@ -108,6 +108,9 @@ export function HojaV2({
 
 /** Cuánto queda a la vista el aviso, como en el mockup. */
 const DURACION_DEL_AVISO = 2400;
+/** Un aviso de dos renglones (cuánto queda en el sobre) pide más tiempo para leerlo. */
+const DURACION_DEL_AVISO_LARGO = 4000;
+const LARGO_DE_UN_RENGLON = 40;
 
 /**
  * El aviso del mockup (`toast`): baja desde arriba, dice una cosa y se va solo. Devuelve el nodo
@@ -126,7 +129,10 @@ export function useAvisoV2(): [ReactNode, (texto: string, tono?: "bien" | "mal")
   // con ella (antes se perdía y el aviso quedaba para siempre).
   useEffect(() => {
     if (!aviso.a) return;
-    const reloj = setTimeout(() => setAviso((v) => ({ ...v, a: false })), DURACION_DEL_AVISO);
+    const reloj = setTimeout(
+      () => setAviso((v) => ({ ...v, a: false })),
+      aviso.texto.length > LARGO_DE_UN_RENGLON ? DURACION_DEL_AVISO_LARGO : DURACION_DEL_AVISO,
+    );
     return () => clearTimeout(reloj);
   }, [aviso]);
 
