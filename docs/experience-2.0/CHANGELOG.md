@@ -9,6 +9,14 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 25-dic-2026 · M1
 
+- **Ecosistema de skills (doc `15`).**
+  - 12 skills nuevas en `.claude/skills/cartera-*`, cada una con su documento de apoyo.
+  - 3 agentes nuevos: `disenador-principal`, `revisor-neuroux` y `revisor-rendimiento`.
+  - 4 agentes ampliados: `revisor-anti-slop`, `revisor-accesibilidad`, `revisor-integridad-financiera` y `qa-visual`, que ahora también hace QA multiplataforma.
+  - La tabla «Skills y revisores obligatorios» pasa a la regla de gobernanza.
+  - `exp2-recuperar-contexto` y `exp2-gate` quedan conectadas a esa tabla.
+  - Sin cambios en el producto.
+
 - Cadena mínima: se quita `@tabler/icons-react` y se instala `@lhci/cli` 0.18.0 con `lighthouserc.json` (informes solo en local). Las herramientas opcionales quedan con disparadores en la regla de gobernanza.
 
 - Auditoría de herramientas (`14`): sin instalaciones. Propone apagar en este repo las estéticas que compiten (H-01, H-02).

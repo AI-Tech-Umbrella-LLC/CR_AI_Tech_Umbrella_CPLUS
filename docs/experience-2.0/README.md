@@ -19,6 +19,7 @@ Programa de evolución de producto: **conservar, refinar, elevar**. No es un red
 | `12-retencion-etica.md` | Métrica norte, métricas de apoyo y privacidad. |
 | `13-directiva-maestra.md` | Texto original de la directiva maestra (25-dic) y dónde quedó cada sección. |
 | `14-auditoria-herramientas.md` | Plugins, skills, MCP, hooks, dependencias y herramientas de prueba; qué reutilizar y qué falta. |
+| `15-ecosistema-de-skills.md` | Las 12 skills `cartera-*` y los 7 revisores: para qué sirve cada uno, cuándo es obligatorio, los comandos y la prueba de invocación. |
 | `ESTADO.md` | **Estado vivo del programa.** Lo primero que se lee. |
 | `CHANGELOG.md` | Cambios del programa. |
 

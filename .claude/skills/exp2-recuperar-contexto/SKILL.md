@@ -38,6 +38,7 @@ git log --oneline experience-2.0..origin/main   # lo que entró a main desde la 
 - Buscar el componente, la hoja o el motor existente que ya resuelve parte del problema (`src/app/(mobile)/m/components/v2`, `m/lib`, `src/components`).
 - Revisar si el archivo cae en una zona protegida (`.claude/rules/00-gobernanza-experience-2.md`).
 - Clasificar la intervención (PRESERVE, REFINE, ELEVATE, REBUILD, EXTEND) y nombrar el cambio mínimo eficaz.
+- Identificar el tipo de tarea en la tabla «Skills y revisores obligatorios» de la regla de gobernanza, y cargar esas skills `cartera-*` antes de diseñar.
 
 ## 5. Decirlo antes de hacer
 
@@ -48,6 +49,7 @@ Presentar a Memo, en español, una propuesta de sí o no con:
 - objetivo de la persona;
 - cambio mínimo;
 - archivos;
+- skills usadas y revisores que van a dictaminar;
 - riesgos;
 - validación.
 
