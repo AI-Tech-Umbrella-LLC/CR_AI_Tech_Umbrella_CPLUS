@@ -20,7 +20,9 @@
     "test:a11y": "playwright test -c playwright.a11y.config.ts",
     "qa:diff": "node scripts/qa/diff.mjs",
     "sim": "vitest run --config sim/vitest.config.ts",
-    "perf:lighthouse": "lhci autorun"
+    "perf:lighthouse": "lhci autorun",
+    "calidad": "node scripts/calidad/calidad.mjs",
+    "calidad:todo": "node scripts/calidad/calidad.mjs --todo"
   },
   "dependencies": {
     "@aparajita/capacitor-biometric-auth": "^10.0.0",
