@@ -6,7 +6,6 @@ import { MobileGoogleButton } from "../components/mobile-google-button";
 import { MobileAppleButton } from "../components/mobile-apple-button";
 import { mShellV2Enabled } from "@/lib/flags";
 import { AccesoV2 } from "../components/v2/acceso-v2";
-import { TecladoAuth } from "../components/teclado-auth";
 import { destinoDelAcceso } from "../lib/destino-del-acceso";
 
 /**
@@ -33,7 +32,6 @@ export default async function MobileLogin({
   return (
     <div className="m-login">
       {/* Que el teclado de iOS no tape el campo enfocado (ver teclado-auth.tsx). */}
-      <TecladoAuth />
       {/* Branding */}
       <div style={{ textAlign: "center", marginBottom: 28 }}>
         <span

@@ -14,7 +14,6 @@ import { MobileRhythmNudge } from "./mobile-rhythm-nudge";
 import { PurchasesBootstrap } from "./purchases-bootstrap";
 import { PushBootstrap } from "./push-bootstrap";
 import { BarraInferiorMovil } from "./barra-inferior-movil";
-import { TecladoApp } from "./teclado-app";
 import { CrecimientoBloqueadoProvider } from "./crecimiento-context";
 
 /** Aparte: solo la necesita quien tiene la bandera prendida, y recién después de anotar un gasto. */
@@ -93,8 +92,6 @@ export async function ArmazonApp({
           {user && pushEnabled() ? <PushBootstrap userId={user.id} /> : null}
           {/* La invitación a los avisos push, después de anotar un gasto. Nunca al abrir. */}
           {user && pushEnabled() ? <InvitacionPush userId={user.id} /> : null}
-          {/* Que el teclado del teléfono no tape el campo que se está escribiendo. */}
-          <TecladoApp />
           {/* Captura silenciosa de la zona horaria del dispositivo (una vez, si no hay guardada). */}
           <TimezoneSync savedTz={savedTz} />
           {/* Ritmo del mes: ventana de configuración, cierre y recordatorio de registro.

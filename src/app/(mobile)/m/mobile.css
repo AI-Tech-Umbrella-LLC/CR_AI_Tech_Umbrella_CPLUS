@@ -736,7 +736,7 @@ body:has(.m-shell[data-theme="dark"]) {
     calc(32px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
 }
 /* Teclado de iOS: con KeyboardResize.None el teclado se superpone sin achicar el WebView.
-   TecladoAuth publica cuánto tapa en --m-teclado (0 sin teclado): la columna se centra en lo
+   TecladoApp publica cuánto tapa en --m-teclado (0 sin teclado): la columna se centra en lo
    visible y el documento puede desplazarse hasta el campo enfocado. */
 .m-shell .m-login {
   padding-bottom: calc(32px + env(safe-area-inset-bottom) + var(--m-teclado, 0px));
@@ -4689,8 +4689,40 @@ body:has(.m-shell[data-theme="dark"]) {
   }
 }
 
-/* Teclado abierto (`TecladoApp`): la página gana el alto que el teclado tapa, para que el campo
-   que se escribe pueda subir por encima de él. */
+/* ── Teclado abierto ──────────────────────────────────────────────────────────────────────────
+   `TecladoApp` publica cuánto tapa (`--m-teclado`) y marca `<html>` mientras está abierto. En la
+   app la ventana no se achica, así que hay que hacer dos cosas: la página gana el alto que el
+   teclado tapa (para que el campo pueda subir por encima) y TODO lo clavado abajo que haya que ver
+   mientras se escribe se apoya en el teclado. Algo nuevo con `position: fixed` y `bottom` que lleve
+   un campo o un botón va también acá. */
 html[data-m-teclado] .m-shell .m-scroll {
   padding-bottom: calc(24px + var(--m-teclado, 0px));
+}
+/* Las pantallas sin ese contenedor (el perfil inicial, la conversación de siempre). La de ingreso
+   ya reserva lo suyo. */
+html[data-m-teclado] .m-shell:not(:has(.m-scroll, [data-pantalla-v2], [data-acceso-v2], .m-login)) {
+  padding-bottom: var(--m-teclado, 0px);
+}
+/* La hoja de formularios ya mide lo visible (`useVisualViewportHeight`): su panel no puede pedir el
+   88 % de la ventana entera, o el título y el botón de cerrar salen por arriba. */
+html[data-m-teclado] .m-shell .m-sheet-panel {
+  max-height: calc(100% - env(safe-area-inset-top, 0px) - 8px);
+}
+html[data-m-teclado] .m-shell .m-dialog-overlay {
+  bottom: var(--m-teclado, 0px);
+}
+html[data-m-teclado] .m-shell .m-toast-wrap {
+  bottom: calc(16px + var(--m-teclado, 0px));
+}
+html[data-m-teclado] .m-shell .m-chat-bar {
+  bottom: var(--m-teclado, 0px);
+}
+html[data-m-teclado] .m-shell .m-replying {
+  bottom: calc(64px + var(--m-teclado, 0px));
+}
+html[data-m-teclado] .m-shell .m-chat-disclaimer {
+  display: none;
+}
+html[data-m-teclado] .m-shell .wiz-foot {
+  bottom: var(--m-teclado, 0px);
 }
