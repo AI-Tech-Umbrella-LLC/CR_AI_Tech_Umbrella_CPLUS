@@ -37,6 +37,8 @@ test("no marca lo legítimo", async ({ page }) => {
         '<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Solo para lector de pantalla con texto largo</span>',
         '<p style="width:120px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">Un texto largo recortado a dos líneas a propósito</p>',
         "<p>Texto normal que cabe y se acomoda en varias líneas sin problema.</p>",
+        '<style>.pl{position:relative;display:inline-flex;height:40px;padding:0 14px;white-space:nowrap}.pl::after{content:"";position:absolute;inset:-2px}</style><a class="pl" href="#">Administrar sobres</a>',
+        '<div style="width:200px;overflow:hidden;position:relative"><span style="position:absolute;right:-20px;width:10px;height:10px"></span>Etiqueta corta</div>',
       ].join(""),
     ),
   );
