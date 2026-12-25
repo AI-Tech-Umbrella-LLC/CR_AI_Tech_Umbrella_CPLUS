@@ -20,6 +20,7 @@ Copiar la lista de la etapa desde `docs/experience-2.0/07-metodologia-stage-gate
 | Área | Cómo se verifica |
 |---|---|
 | Pruebas | `format:check`, `lint` (0 errores), `typecheck`, `vitest`, `build` y su código de salida (nunca el texto). |
+| Controles automáticos | `npm run calidad` en 0 bloqueos y los checks del PR en verde. Doc `16` |
 | Peso y rendimiento | `node scripts/ci/presupuesto-peso.mjs`, sin topes subidos sin razón. `npm run perf:lighthouse` contra la línea base. Agente `revisor-rendimiento`. |
 | Diseño | Agente `disenador-principal` (skills `cartera-design` y `cartera-premium-polish`). |
 | Visual | Skill `cartera-visual-qa`. Capturas a 320, 390 y 1280 px, claro y oscuro. Lado a lado con el mockup si existe. Sin texto cortado. |

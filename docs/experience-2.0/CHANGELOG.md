@@ -9,6 +9,13 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 25-dic-2026 · M1
 
+- **Control de calidad automatizado (doc 16).**
+  - 4 hooks de Claude Code: guardián de producción, guardián de secretos, revisión al editar y cierre.
+  - `scripts/calidad` (texto visible, tokens e información sensible, sobre las líneas agregadas), con `npm run calidad`.
+  - En CI: el diff del PR en el check principal, `npm run sim` en el job de migraciones, axe con `wcag22aa` en los 15 specs y chequeo responsivo web y `/m` v2.
+  - Casos dorados financieros y guardas de proceso.
+  - Sin cambios en el producto.
+
 - **Ecosistema de skills (doc `15`).**
   - 12 skills nuevas en `.claude/skills/cartera-*`, cada una con su documento de apoyo.
   - 3 agentes nuevos: `disenador-principal`, `revisor-neuroux` y `revisor-rendimiento`.
