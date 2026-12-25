@@ -16,8 +16,8 @@ import { test, expect, type Browser } from "@playwright/test";
 import { apareceA, irA } from "./navegar";
 import { ESTADO_SESION } from "./sesion";
 import { congelarReloj } from "./reloj";
+import { TAGS } from "./etiquetas-axe";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 /**
  * Las reglas que la sección `/m` de `qa/a11y-baseline.md` ya reporta. El portón es de

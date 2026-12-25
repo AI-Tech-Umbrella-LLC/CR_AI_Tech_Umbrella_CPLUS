@@ -10,8 +10,8 @@ import { test, expect, type Browser } from "@playwright/test";
 
 import { ESTADO_SESION } from "./sesion";
 import { anioMes, congelarReloj } from "./reloj";
+import { TAGS } from "./etiquetas-axe";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 /**
  * TODO lo de este archivo se busca DENTRO de la demo del calendario, nunca en la página.

@@ -16,8 +16,8 @@ import { test, expect, type Browser, type BrowserContext, type Page } from "@pla
 import { apareceA, irA } from "./navegar";
 import { ESTADO_SESION } from "./sesion";
 import { congelarReloj } from "./reloj";
+import { TAGS } from "./etiquetas-axe";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 /** `/m` es un teléfono: no se mide a otro ancho. */
 const ANCHO = { width: 390, height: 844 };
 const BARRA = ".m-shell nav.ms2-barra";

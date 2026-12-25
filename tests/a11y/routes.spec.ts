@@ -22,6 +22,7 @@ import { test } from "@playwright/test";
 
 import { ESTADO_SESION } from "./sesion";
 import { congelarReloj } from "./reloj";
+import { TAGS } from "./etiquetas-axe";
 
 type Ruta = { path: string; auth: boolean; superficie?: string };
 
@@ -56,7 +57,6 @@ function seMide(ruta: Ruta, ancho: number): boolean {
   const permitidos = ruta.superficie ? ANCHOS_POR_SUPERFICIE[ruta.superficie] : undefined;
   return !permitidos || permitidos.includes(ancho);
 }
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const SALIDA = "qa-snapshots/a11y";
 
 /** `/mis-acciones?tab=decisiones` → `mis-acciones__tab-decisiones`. Igual que snap.mjs. */

@@ -21,8 +21,8 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 
 import { ESTADO_SESION } from "./sesion";
 import { congelarReloj } from "./reloj";
+import { TAGS } from "./etiquetas-axe";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const RUTA = "/dev/ui";
 
 /** Lo que muestra el hero al montar. Debe salir, carácter a carácter, de `formatMoney`. */

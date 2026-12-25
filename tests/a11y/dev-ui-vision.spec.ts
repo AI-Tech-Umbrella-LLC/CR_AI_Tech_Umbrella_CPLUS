@@ -16,8 +16,8 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 
 import { ESTADO_SESION } from "./sesion";
 import { congelarReloj } from "./reloj";
+import { TAGS } from "./etiquetas-axe";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const VISIONES = ["protanopia", "deuteranopia", "tritanopia"] as const;
 /** El mismo piso que el validador. Si uno cambia, el otro tiene que cambiar con él. */
 const DELTA_E_MINIMO = 8;

@@ -12,8 +12,8 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { irA } from "./navegar";
 import { ESTADO_SESION } from "./sesion";
 import { congelarReloj } from "./reloj";
+import { TAGS } from "./etiquetas-axe";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const TARJETA = "[data-treemap-gasto]";
 /** Tejas a la vista: las ocultas siguen en el DOM (son las mismas en los dos niveles). */
 const TEJAS = `${TARJETA} .tmg-teja:not([data-oculta])`;

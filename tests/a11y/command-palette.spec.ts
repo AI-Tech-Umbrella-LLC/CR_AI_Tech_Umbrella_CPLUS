@@ -29,8 +29,8 @@ import { test, expect, type Browser, type Locator, type Page } from "@playwright
 import { apareceA, irA } from "./navegar";
 import { ESTADO_SESION } from "./sesion";
 import { congelarReloj } from "./reloj";
+import { TAGS } from "./etiquetas-axe";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 /**
  * Las reglas que la línea base ya reporta (`docs/cartera-plus-redesign/qa/a11y-baseline.md`).
