@@ -36,6 +36,7 @@ export function SobreCombobox({
   const [active, setActive] = useState(0);
   const baseId = useId();
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const campo = useRef<HTMLInputElement>(null);
 
   // Sobres reales del usuario (ya ordenados en la fuente). Best-effort.
   useEffect(() => {
@@ -85,6 +86,9 @@ export function SobreCombobox({
   const choose = (id: string) => {
     onChange(id);
     close();
+    // En el teléfono, elegido el sobre ya no hay nada que escribir: se baja el teclado, que si no
+    // sigue tapando el botón de confirmar.
+    if (window.matchMedia?.("(pointer: coarse)").matches) campo.current?.blur();
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -120,8 +124,11 @@ export function SobreCombobox({
   });
 
   return (
-    <div style={{ position: "relative" }}>
+    // `data-teclado-arriba`: con el teclado abierto el campo sube al tope de lo visible, y la lista
+    // cabe entre él y el teclado (ver `teclado-app.tsx`).
+    <div style={{ position: "relative" }} data-teclado-arriba>
       <input
+        ref={campo}
         className={inputClassName}
         role="combobox"
         aria-expanded={open}

@@ -884,3 +884,54 @@ html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-am {
 .m-shell .mkv-dato > .mk-pl > svg {
   flex: none;
 }
+
+/* ── La barra de estado ───────────────────────────────────────────────────────────────────────
+   La pantalla se desplaza entera y pasaba por detrás de la hora, la señal y la batería. Una franja
+   del color del fondo ocupa ese lugar y se desvanece abajo. Sin barra de estado mide cero. */
+.m-shell .mk-app::before {
+  content: "";
+  position: fixed;
+  z-index: 35;
+  top: var(--m-vv-top, 0px);
+  left: 0;
+  right: 0;
+  height: calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px), 12px));
+  background: linear-gradient(to bottom, var(--canvas) env(safe-area-inset-top, 0px), transparent);
+  pointer-events: none;
+}
+
+/* ── Con el teclado abierto ───────────────────────────────────────────────────────────────────
+   `TecladoApp` publica cuánto tapa (`--m-teclado`) y marca `<html>` mientras está abierto. El
+   teclado no achica la ventana, así que lo que va clavado abajo sube, y la página gana lugar para
+   que el campo pueda quedar a la vista. */
+html[data-m-teclado] .m-shell .mk-app .mk-sc {
+  padding-bottom: calc(24px + var(--m-teclado, 0px));
+}
+/* El buscador de sobres abre su lista debajo: lugar también para ella. */
+html[data-m-teclado] .m-shell .mk-app .mk-sc:has([role="combobox"][aria-expanded="true"]) {
+  padding-bottom: calc(320px + var(--m-teclado, 0px));
+}
+html[data-m-teclado] .m-shell .mk-ph.mkv-capa:not(.mkv-capa-aviso) {
+  top: var(--m-vv-top, 0px);
+  bottom: var(--m-teclado, 0px);
+}
+html[data-m-teclado] .m-shell .mkv-capa .mk-sh {
+  max-height: calc(100% - env(safe-area-inset-top, 0px) - 12px);
+  padding-bottom: 20px;
+}
+/* Asesor: el compositor se apoya en el teclado si se está escribiendo ahí; si se corrige una
+   tarjeta del hilo, se quita de en medio, igual que la nota y el degradado del pie. */
+html[data-m-teclado] .m-shell .mk-cmp {
+  bottom: calc(10px + var(--m-teclado, 0px));
+}
+html[data-m-teclado] .m-shell .mkv-respondiendo {
+  bottom: calc(74px + var(--m-teclado, 0px));
+}
+html[data-m-teclado] body .m-shell .mk-ph:has(.mk-cmp :focus) .mk-sc {
+  padding-bottom: calc(90px + var(--m-teclado, 0px));
+}
+html[data-m-teclado] .m-shell .mk-ph:not(:has(.mk-cmp :focus)) :is(.mk-cmp, .mkv-respondiendo),
+html[data-m-teclado] .m-shell .mkv-aviso,
+html[data-m-teclado] .m-shell .mk-fd {
+  display: none;
+}
