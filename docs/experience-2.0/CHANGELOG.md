@@ -9,6 +9,8 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 25-dic-2026 · M1
 
+- Auditoría de herramientas (`14`): sin instalaciones. Propone apagar en este repo las estéticas que compiten (H-01, H-02).
+
 - Gobernanza aprobada (`E2-01`).
 - `E2-02` decidida: los mockups se refinan, primero en el lienzo y después se portan. Ítem B-26 en M4.
 - `E2-03`: M1 pasa a ser la gobernanza de IA. Las etapas siguientes se corren un número (`07`).

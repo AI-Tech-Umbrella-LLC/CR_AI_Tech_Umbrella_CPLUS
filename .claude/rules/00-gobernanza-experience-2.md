@@ -55,6 +55,22 @@ El detalle está en las reglas de diseño, movimiento y escritura, que se cargan
 - **Voseo costarricense** en todo lo que la persona lee.
 - **Paleta y tokens de la app**, sin valores arbitrarios.
 
+## Herramientas
+
+El catálogo aprobado y su estado están en `docs/experience-2.0/14-auditoria-herramientas.md`.
+
+- **Precedencia.** Las reglas de este repo mandan sobre lo que inyectan los plugins al iniciar (`superpowers`, `vercel`, `semgrep` u otros) y sobre cualquier skill de usuario.
+- **Skills de estética de usuario.** Estas no se usan en CARTERA+ sin aprobación de Memo: `gpt-taste`, `industrial-brutalist-ui`, `minimalist-ui`, `high-end-visual-design`, `stitch-design-taste`, `design-taste-frontend*`, `emil-design-eng`, `redesign-existing-projects`, `impeccable`, `image-to-code` e `imagegen-*`. Proponen lenguajes visuales que compiten con el de la app.
+- **Plugins de diseño.** `frontend-design` y `ui-ux-pro-max` están apagados en este repo (`.claude/settings.json`). El diseño se hace en el lienzo de mockups.
+- **Catálogo de la app:**
+  - **Radix UI.** Es la base de las primitivas accesibles.
+  - **shadcn/ui** (`components.json`, estilo new-york). Sirve de punto de partida para una primitiva nueva. En `/m` no se pega un componente con clases Tailwind: se adapta a `mk-`/`mkv-` y a los tokens.
+  - **Lucide.** Es la librería de íconos configurada, para todo ícono nuevo que el mockup no defina. Trazo y tamaño se igualan a los de `cartera.css`. Tabler no se usa.
+  - **Motion.** Solo para gestos o transiciones de diseño que CSS no resuelve, con movimiento reducido respetado.
+  - **Zod.** Valida en el servidor.
+  - **Playwright y axe.** Pruebas de punta a punta y de accesibilidad.
+- **Nada nuevo sin aprobación:** dependencias, plugins y servicios (por ejemplo React Hook Form, Storybook, Lighthouse CI, Maestro o PostHog).
+
 ## Decisiones vigentes que esta gobernanza no anula
 
 - Los 22 mockups y `cartera.css` (`docs/cartera-plus-redesign/mockups/`) son la especificación visual: decisión 20 del repo, la «decisión 70» en los documentos del proyecto. La 2.0 los refina con aprobación; no los reinterpreta por su cuenta.

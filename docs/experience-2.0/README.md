@@ -18,6 +18,7 @@ Programa de evolución de producto: **conservar, refinar, elevar**. No es un red
 | `11-movimiento.md` | Vocabulario de movimiento, tiempos y háptica. |
 | `12-retencion-etica.md` | Métrica norte, métricas de apoyo y privacidad. |
 | `13-directiva-maestra.md` | Texto original de la directiva maestra (25-dic) y dónde quedó cada sección. |
+| `14-auditoria-herramientas.md` | Plugins, skills, MCP, hooks, dependencias y herramientas de prueba; qué reutilizar y qué falta. |
 | `ESTADO.md` | **Estado vivo del programa.** Lo primero que se lee. |
 | `CHANGELOG.md` | Cambios del programa. |
 
