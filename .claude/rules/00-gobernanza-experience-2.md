@@ -1,6 +1,6 @@
 # Gobernanza permanente · CARTERA+ Experience 2.0
 
-Se aplica a toda sesión en este repo. El detalle está en `docs/experience-2.0/` y el estado vivo en `docs/experience-2.0/ESTADO.md`.
+Se aplica a toda sesión en este repo. El detalle está en `docs/experience-2.0/`, el estado vivo en `docs/experience-2.0/ESTADO.md` y el texto original de la directiva maestra, con su mapa a estas reglas, en `docs/experience-2.0/13-directiva-maestra.md`.
 
 ## Antes de tocar nada
 
@@ -11,7 +11,15 @@ Se aplica a toda sesión en este repo. El detalle está en `docs/experience-2.0/
 ## Continuidad del producto
 
 - CARTERA+ es un producto que existe. Experience 2.0 es evolución, no un rediseño: **conservar, refinar, elevar**.
-- Toda intervención se clasifica como PRESERVE, REFINE, ELEVATE, REBUILD o EXTEND, y se prefiere el cambio mínimo eficaz. Ningún cambio es mejor que un cambio innecesario.
+- Toda intervención se clasifica, y se prefiere el cambio mínimo eficaz. Ningún cambio es mejor que un cambio innecesario.
+
+  | Clase | Significado |
+  |---|---|
+  | PRESERVE | Ya cumple la calidad pedida. No se cambia. |
+  | REFINE | Necesita mejoras menores. |
+  | ELEVATE | Sigue siendo la base, pero necesita mejoras importantes. |
+  | REBUILD | No llega al objetivo por mejora incremental. Requiere aprobación humana explícita. |
+  | EXTEND | Agrega una capacidad complementaria sin reemplazar lo que funciona. |
 - Lo que no se hace:
   - refactors sin pedido;
   - componentes duplicados;

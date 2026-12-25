@@ -9,7 +9,7 @@
 - aportar a una meta o pagar una deuda;
 - ajustar un sobre.
 
-Abrir la app no cuenta. La definición exacta se valida en M1 con lo que ya se guarda.
+Abrir la app no cuenta. La definición exacta se valida en M2 con lo que ya se guarda.
 
 ## Métricas de apoyo
 
