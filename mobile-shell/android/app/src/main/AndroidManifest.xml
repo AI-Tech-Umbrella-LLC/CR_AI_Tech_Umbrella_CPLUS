@@ -119,6 +119,12 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="ritmo" />
+        <!-- Por defecto Firebase registra la app al abrirla por primera vez, antes de preguntar
+             nada. Apagado acá: el plugin lo prende al llamar a register(), después de que la
+             persona acepta. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
     </application>
 
     <!-- Permissions -->

@@ -399,6 +399,8 @@ Android entrega por **FCM**; iOS va **directo a APNs**, sin Firebase.
 - **Ícono y canal** (`AndroidManifest.xml`): `@drawable/ic_stat_cartera` (la «C+» en blanco, que
   Android tiñe con el verde de marca) y el canal por defecto **`ritmo`**, el id que manda el
   servidor.
+- **Firebase no registra el teléfono al abrir la app** (`firebase_messaging_auto_init_enabled` en
+  `false`): lo prende el plugin al llamar a `register()`, después de que la persona acepta.
 - **iOS** usa el entitlement `aps-environment` y el `AppDelegate` que ya están en `main`. En
   producción APNs solo acepta builds firmados para distribución, así que push en iOS **se prueba
   por TestFlight**, no en el simulador.
