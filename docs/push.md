@@ -102,8 +102,49 @@ armado fuera el mensaje. Eso se comprueba con un envío a un teléfono de verdad
 
 ## Qué falta
 
-- **La app**: el plugin nativo, el canal de Android con id `ritmo` y abrir la `ruta` al tocar el aviso.
-- **El permiso**: pedirlo, registrar el teléfono y olvidarlo al cerrar sesión. Con eso se enciende el
-  interruptor de push de Configuración, que sigue en «Próximamente».
+- **El interruptor de push de la web** (Configuración), que sigue en «Próximamente». En la app, el
+  permiso, el registro y la fila «En este teléfono» ya están, detrás de su bandera (ver la sección
+  siguiente).
 - **«Push abierto»**: lo registra la app al tocar el aviso. Hoy solo se mide el envío (`push_enviado`,
   ver `docs/metricas-de-producto.md`).
+
+## La app: permiso, registro y la bandera
+
+Todo va detrás de `NEXT_PUBLIC_PUSH` (`pushEnabled()` en `src/lib/flags.ts`), **apagada**. Apagada, en
+el navegador o en un binario sin el plugin, no cambia nada: ni un botón, ni una consulta, ni una
+llamada nativa. Se prende recién con el binario de tienda que trae `@capacitor/push-notifications`
+instalado y con las declaraciones de privacidad de las tiendas al día (el token del teléfono es un
+identificador del dispositivo). En Android, además, el binario sin `google-services.json` (el APK del
+CI) se cae al registrar: otra razón para no prenderla antes.
+
+El cliente es `src/lib/capacitor/push.ts`; usa el plugin por `window.Capacitor.Plugins`, como las
+compras, sin importar su npm.
+
+**Cuándo se pide el permiso.** Nunca al abrir la app. Dos caminos, y en los dos el diálogo del
+sistema sale recién después de que la persona dijo que sí en la app:
+
+- La invitación, después de guardar bien un **gasto** desde la hoja de registrar: «¿Te avisamos si un
+  día se te pasa?» con «Sí, avisame» y «Ahora no». Si se dice «Ahora no» (o se cierra la hoja), puede
+  volver a los 30 días, una sola vez más. No sale encima de otra hoja ni junto al aviso del ritmo:
+  esa vez no se ofrece y no gasta el intento. La regla está en `src/app/(mobile)/m/lib/invitacion-push.ts`.
+- La fila «En este teléfono» de Cuenta → Avisos. Prenderla también prende la preferencia push de la
+  cuenta si estaba apagada. Apagarla olvida solo este teléfono.
+
+Si el permiso está negado, la app pide activarlo en los ajustes del teléfono y no insiste.
+
+**Qué guarda el teléfono.** En `localStorage` (`ca.push-telefono`), `{ userId, token }`, y solo cuando
+la persona dijo que sí y el servidor guardó el token. Ese estado, y no el permiso, decide si se vuelve
+a registrar: en Android 12 o anterior el plugin da el permiso por dado sin haberlo pedido. Al abrir la
+app, con el estado de esta cuenta y el permiso todavía dado, se vuelve a registrar (los tokens
+cambian); si la persona retiró el permiso en los ajustes del teléfono, se desactiva, para que el
+servidor deje de mandar avisos que nadie ve y caiga al correo. El token no se loguea nunca.
+
+**Al salir o al cambiar de cuenta.** «Cerrar sesión» y la salida del candado olvidan el teléfono en el
+servidor y lo dan de baja **antes** de cerrar la sesión, mientras todavía la hay; las dos cosas van en
+paralelo, si el servidor falla igual se da de baja, y nunca demora la salida más de 3 s. Un registro
+que estaba en vuelo ya no guarda el estado, y si el servidor alcanzó a guardar el token, lo olvida. Si la app abre con el estado de otra cuenta,
+se da de baja y lo borra: nadie recibe los avisos de quien usó el teléfono antes.
+
+**Adónde lleva el toque.** A `data.ruta` del aviso, solo si pasa `safeInternalPath` y es `/m` o empieza
+con `/m/`. Cualquier otra cosa no navega. El plugin guarda el toque hasta que hay quien lo escuche,
+así que también abre la pantalla cuando el aviso despertó a la app cerrada.
