@@ -52,7 +52,11 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
   - Probados con casos que pasan y que fallan: 230 pruebas nuevas, sesiones reales de Claude Code y Playwright local en las rutas públicas.
   - En local, `wcag22aa` no suma violaciones en las rutas públicas.
   - Las rutas con sesión, `/m` v2 y el simulador se verifican en el CI del PR.
-- Los commits del ecosistema de skills están hechos. Lo del control de calidad está sin commit en el worktree, esperando la aprobación de Memo.
+- Todo está en el PR #1155 (borrador, rama `chore/experience-2.0-gobernanza`, rebasada sobre `main`).
+  - El CI verificó los controles nuevos.
+  - Registró como defectos conocidos F-9, F-10 y F-11 (texto o scroll a 320 px) y anotó F-12, todos para M4 u M8.
+  - Memo aprobó por escrito 1 diff visual de 1 píxel.
+- Falta la aprobación final de Memo para el merge, que es por rebase.
 
 ## Esperando a Memo
 

@@ -147,6 +147,8 @@ Salen de `npm run calidad:todo`. Son del código que ya existe, no bloquean nada
 | F-10 | En `/patrimonio`, a 320 px, los nombres de las inversiones no caben en su caja | Igual que F-9 |
 | F-11 | En `/m` v2, a 320 px, se cortan «Compromisos» en Hoy y «Configuración» en Configurar. A 390 px se ven bien | Registrado como defecto conocido en `responsivo-movil-v2.spec.ts` (decisión de Memo). Se corrige en M4 |
 
+| F-12 | En `/m/patrimonio`, a 390 px, el botón «+» tapa parte de la leyenda de «Composición de activos», y el texto dice «Lo que tienes» (tuteo). Visto en la captura del CI | Corregir en M4 |
+
 ## 5. Verificación (25-dic)
 
 | Prueba | Resultado |
@@ -159,6 +161,7 @@ Salen de `npm run calidad:todo`. Son del código que ya existe, no bloquean nada
 | axe con `wcag22aa`, local (rutas públicas) | ✅ 0 violaciones nuevas en `/`, `/faqs`, `/login` y `/m/login`. Las de 2.1 ya existían (contraste y `meta-viewport`, doc `14`) |
 | CI del PR #1155, primera corrida | ✅ Diff de calidad con 0 bloqueos; simulador 6 de 6; axe con `wcag22aa` sin violaciones nuevas. El chequeo responsivo encontró F-9 y F-10, que ya existían, y falsos positivos en las píldoras `.mk-pl`: su `::after` agranda el área de toque y `scrollWidth` lo contaba. Se corrigió midiendo la posición del texto |
 | CI del PR #1155, segunda corrida | ✅ Las píldoras ya no se marcan. F-9 y F-10 quedan confirmados como defectos conocidos. Aparece F-11 en `/m` a 320 px. El diff visual marcó 1 de 200 capturas (`/m/patrimonio`, claro, 390 px), probablemente por los 3 commits que entraron a `main` después del punto de partida de la rama: se resuelve rebasando |
-| En el CI del PR (tras el rebase) | Las rutas con sesión, `/m` v2 con la bandera, `npm run sim` y el diff de calidad. Si algo de lo que ya existe falla allí, se le reporta a Memo antes de que bloquee `main` |
+| CI del PR #1155, tras el rebase | ✅ 6 de los 7 checks requeridos, F-11 incluido. El diff visual reprobó 1 píxel de `/m/patrimonio` (claro, 390 px): suavizado de las esquinas de una píldora, sin cambios de texto, posición ni tamaño. Memo lo aprobó por escrito y quedó en `qa/visual-aprobado.json` |
+| En el CI del PR (final) | Las rutas con sesión, `/m` v2 con la bandera, `npm run sim` y el diff de calidad. Si algo de lo que ya existe falla allí, se le reporta a Memo antes de que bloquee `main` |
 
 Un hook de otro plugin del Mac frenó una vez por sesión la primera herramienta con este aviso: Node 24.16.0 tiene vulnerabilidades altas y conviene actualizar a 24.22.1 o posterior. No es de este repo y no se verificó por separado.
