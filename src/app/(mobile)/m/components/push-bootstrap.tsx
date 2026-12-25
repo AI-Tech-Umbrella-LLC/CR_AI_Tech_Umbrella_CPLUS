@@ -1,0 +1,53 @@
+"use client";
+
+/**
+ * Avisos push al abrir la app (solo app nativa, con la bandera y el plugin). No pinta nada.
+ *
+ *  · Vuelve a registrar el teléfono si la persona ya dijo que sí acá (`refrescarPush`): los tokens
+ *    cambian. Nunca pregunta nada.
+ *  · Escucha el toque sobre un aviso y abre su pantalla. El plugin guarda ese toque hasta que haya
+ *    un listener, así que también cubre abrir la app cerrada desde un aviso.
+ *
+ * Lo monta `ArmazonApp` solo con sesión y con la bandera prendida.
+ */
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+
+import type { PluginListenerHandle } from "@/lib/capacitor/native";
+import { fijarCuentaDelArmazon, pushDisponible, refrescarPush } from "@/lib/capacitor/push";
+
+import { rutaDelToque } from "../lib/push-toque";
+
+export function PushBootstrap({ userId }: { userId: string }) {
+  const router = useRouter();
+
+  useEffect(() => {
+    const plugin = pushDisponible();
+    if (!plugin) return;
+    fijarCuentaDelArmazon(userId);
+    void refrescarPush(userId);
+
+    // addListener es asíncrono: si el componente se desmonta mientras resuelve, el handle llega
+    // cuando ya no hay a quién avisar. `desmontado` lo retira igual.
+    let handle: PluginListenerHandle | null = null;
+    let desmontado = false;
+    plugin
+      .addListener("pushNotificationActionPerformed", (accion) => {
+        const ruta = rutaDelToque(accion);
+        if (ruta) router.push(ruta);
+      })
+      .then((h) => {
+        if (desmontado) void h.remove();
+        else handle = h;
+      })
+      .catch(() => {});
+
+    return () => {
+      desmontado = true;
+      void handle?.remove();
+      fijarCuentaDelArmazon(null);
+    };
+  }, [userId, router]);
+
+  return null;
+}

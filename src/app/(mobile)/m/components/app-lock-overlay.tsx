@@ -19,6 +19,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { signOutAction } from "@/lib/auth/actions";
 import { cerrarSesionCompras } from "@/lib/capacitor/purchases";
+import { desactivarPush } from "@/lib/capacitor/push";
 
 import {
   isNativeApp,
@@ -183,6 +184,8 @@ export function AppLockOverlay() {
   const recover = useCallback(async () => {
     // Escape seguro: borra el flag y cierra sesión (destruye la sesión, no revela datos).
     await clearAppLockFlagForRecovery();
+    // Los avisos push de esta cuenta se olvidan mientras todavía hay sesión (tope de 3 s).
+    await desactivarPush();
     await cerrarSesionCompras();
     await signOutAction("/m/login");
   }, []);
