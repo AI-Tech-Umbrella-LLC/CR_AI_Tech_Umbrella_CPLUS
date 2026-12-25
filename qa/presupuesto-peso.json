@@ -82,8 +82,8 @@
       "kb": 320
     },
     "/m/asesor": {
-      "kb": 354,
-      "porque": "Ruta nueva (Asesor v2: la conversación compartida más la barra). Medido 343,2 kB + 3 %."
+      "kb": 365,
+      "porque": "Avisos push en la app (D-7): el armazón de /m carga el cliente de push, su arranque y la fila «En este teléfono», que con NEXT_PUBLIC_PUSH vacía no se eliminan (Next no reemplaza una variable sin definir por una constante). Medido 353,5 kB + 3 %."
     },
     "/m/configurar": {
       "kb": 559,
@@ -98,15 +98,16 @@
       "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 534,7 kB + 3 % (antes 528 kB)."
     },
     "/m/fondos": {
-      "kb": 327,
-      "porque": "Ruta nueva (Planes · Fondos v2). Medido 317 kB + 3 %."
+      "kb": 337,
+      "porque": "Avisos push en la app (D-7): el armazón de /m carga el cliente de push, su arranque y la fila «En este teléfono», que con NEXT_PUBLIC_PUSH vacía no se eliminan (Next no reemplaza una variable sin definir por una constante). Medido 326,9 kB + 3 %."
     },
     "/m/gastos": {
-      "kb": 347
+      "kb": 359,
+      "porque": "Avisos push en la app (D-7): el armazón de /m carga el cliente de push, su arranque y la fila «En este teléfono», que con NEXT_PUBLIC_PUSH vacía no se eliminan (Next no reemplaza una variable sin definir por una constante). Medido 348,5 kB + 3 %."
     },
     "/m/gastos/sobre/[id]": {
-      "kb": 327,
-      "porque": "Ruta nueva (detalle de un sobre, Flujo · Sobre v2). Medido 315,6 kB + 3 % + 2 kB."
+      "kb": 340,
+      "porque": "Avisos push en la app (D-7): el armazón de /m carga el cliente de push, su arranque y la fila «En este teléfono», que con NEXT_PUBLIC_PUSH vacía no se eliminan (Next no reemplaza una variable sin definir por una constante). Medido 329,3 kB + 3 %."
     },
     "/m/indicadores": {
       "kb": 542,
@@ -132,8 +133,8 @@
       "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 533,3 kB + 3 % (antes 528 kB)."
     },
     "/m/mi-base-financiera": {
-      "kb": 334,
-      "porque": "Flujo · Resumen v2 monta el botón de registrar del mockup, que la pantalla anterior no tenía (+11,5 kB). Medido 322,5 kB + 3 % + 2 kB."
+      "kb": 345,
+      "porque": "Avisos push en la app (D-7): el armazón de /m carga el cliente de push, su arranque y la fila «En este teléfono», que con NEXT_PUBLIC_PUSH vacía no se eliminan (Next no reemplaza una variable sin definir por una constante). Medido 334,6 kB + 3 %."
     },
     "/m/mi-perfil-financiero": {
       "kb": 305
@@ -161,8 +162,8 @@
       "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 534,8 kB + 3 % (antes 526 kB)."
     },
     "/m/recurrentes": {
-      "kb": 327,
-      "porque": "Ruta nueva (Flujo · Recurrentes v2). Medido 317,1 kB + 3 %."
+      "kb": 338,
+      "porque": "Avisos push en la app (D-7): el armazón de /m carga el cliente de push, su arranque y la fila «En este teléfono», que con NEXT_PUBLIC_PUSH vacía no se eliminan (Next no reemplaza una variable sin definir por una constante). Medido 327,8 kB + 3 %."
     },
     "/m/reset-password": {
       "kb": 260
