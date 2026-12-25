@@ -216,6 +216,7 @@ export function RegistrarV2({
         r.tipo === "gasto"
           ? sobreRemainingText((res as { sobre?: SobreRemaining }).sobre, formatMoney)
           : null;
+      if (r.tipo === "gasto") window.dispatchEvent(new Event("ca:gasto-anotado"));
       avisar(queda ?? avisoDeGuardado(r.tipo));
       cerrar();
       router.refresh();
