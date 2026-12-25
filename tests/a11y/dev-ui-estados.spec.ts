@@ -18,8 +18,8 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 
 import { ESTADO_SESION } from "./sesion";
 import { congelarReloj } from "./reloj";
+import { TAGS } from "./etiquetas-axe";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const RUTA = "/dev/ui";
 
 /** Las nueve entradas, por su ancla. El ancla es el contrato: se enlazan desde diseño. */

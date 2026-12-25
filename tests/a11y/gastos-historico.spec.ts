@@ -10,8 +10,8 @@ import { test, expect, type Browser } from "@playwright/test";
 
 import { ESTADO_SESION } from "./sesion";
 import { congelarReloj } from "./reloj";
+import { TAGS } from "./etiquetas-axe";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 async function abrir(browser: Browser, ruta: string, ancho = 1280) {
   const ctx = await browser.newContext({
