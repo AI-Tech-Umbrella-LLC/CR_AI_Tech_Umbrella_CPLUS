@@ -71,6 +71,7 @@ export function TecladoApp() {
   useEffect(() => {
     const raiz = document.documentElement;
     const tactil = window.matchMedia("(pointer: coarse)");
+    const sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
     let tapa = 0;
 
     const destapar = () => {
@@ -91,7 +92,11 @@ export function TecladoApp() {
         { arriba: techo + 12, abajo: window.innerHeight - tapa - 12 },
         Boolean(pegado),
       );
-      if (y !== 0) (caja === "pagina" ? window : caja).scrollBy({ top: y, behavior: "smooth" });
+      if (y !== 0)
+        (caja === "pagina" ? window : caja).scrollBy({
+          top: y,
+          behavior: sinMovimiento.matches ? "auto" : "smooth",
+        });
     };
 
     let espera: ReturnType<typeof setTimeout> | undefined;
