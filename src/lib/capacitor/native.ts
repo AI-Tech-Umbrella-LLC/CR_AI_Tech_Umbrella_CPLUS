@@ -244,6 +244,15 @@ export type PushNotificationsPlugin = {
   ): Promise<PluginListenerHandle>;
 };
 
+/**
+ * Subconjunto de @capacitor/haptics 8.0.3 (su `definitions.d.ts`), solo lo que usamos. Quien decide
+ * cuándo vibrar es `haptica.ts`.
+ */
+export type HapticsPlugin = {
+  impact(options: { style: "LIGHT" }): Promise<void>;
+  notification(options: { type: "SUCCESS" }): Promise<void>;
+};
+
 type CapacitorBridge = {
   isNativePlatform?: () => boolean;
   getPlatform?: () => string;
@@ -256,6 +265,7 @@ type CapacitorBridge = {
     SplashScreen?: SplashScreenPlugin;
     Purchases?: PurchasesPlugin;
     PushNotifications?: PushNotificationsPlugin;
+    Haptics?: HapticsPlugin;
   };
 };
 
@@ -323,4 +333,12 @@ export function capacitorPush(): PushNotificationsPlugin | null {
   if (b?.isNativePlatform?.() !== true) return null;
   if (b.isPluginAvailable && !b.isPluginAvailable("PushNotifications")) return null;
   return b.Plugins?.PushNotifications ?? null;
+}
+
+/** Plugin Haptics. null fuera de la app nativa y en un binario que no lo trae, como `capacitorPush`. */
+export function capacitorHaptics(): HapticsPlugin | null {
+  const b = bridge();
+  if (b?.isNativePlatform?.() !== true) return null;
+  if (b.isPluginAvailable && !b.isPluginAvailable("Haptics")) return null;
+  return b.Plugins?.Haptics ?? null;
 }
