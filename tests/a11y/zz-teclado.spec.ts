@@ -6,37 +6,53 @@
  * de iOS como es de verdad: el teclado se avisa con `keyboardWillShow` y `visualViewport` NO cambia
  * (ver `lib/teclado.ts`); medir con `visualViewport` es lo que hacía fallar la app y pasar la prueba.
  *
- * Se llama `zz-` para correr al final: toca botones que pueden escribir en la base de la corrida.
+ * Corre en el job `E2E nav-v2`, que es el que compila la app con el shell de producción; en los
+ * demás se salta solo. Se llama `zz-` para correr al final: toca botones que pueden escribir en la base de la corrida.
  */
 import { test, expect, type Browser, type Page } from "@playwright/test";
 
 import { congelarReloj } from "./reloj";
+import { apareceA } from "./navegar";
 import { ESTADO_SESION } from "./sesion";
 
 const VENTANA = { width: 402, height: 874 };
 const TECLADO = 335;
 const BARRA_DE_ESTADO = 59;
 /** Cuánto se explora cada pantalla, para no alargar la corrida. */
-const TOPE_MS = 60_000;
+const TOPE_MS = 45_000;
 /** Inicio lleva el menú de crear, con todos los formularios adentro. */
 const TOPE_INICIO_MS = 150_000;
 
+/** El detalle de un sobre: su dirección lleva un id, que se saca de la lista de Gastos. */
+const SOBRE = "/m/gastos/sobre/…";
+
+/** Cada pantalla de la app y, donde la hay, su pantalla de administrar (los formularios completos). */
+const CON_ADMINISTRAR = [
+  "/m/perfil",
+  "/m/mi-base-financiera",
+  "/m/gastos",
+  "/m/ingresos",
+  "/m/transacciones",
+  "/m/deudas",
+  "/m/metas",
+  "/m/patrimonio",
+  "/m/inversiones",
+  "/m/indicadores",
+  "/m/proteccion",
+  "/m/libertad",
+];
 const RUTAS = [
-  "/m/asesor",
   "/m",
-  "/m/perfil?administrar=1",
-  "/m/mi-base-financiera?administrar=1",
-  "/m/gastos?administrar=1",
-  "/m/ingresos?administrar=1",
-  "/m/transacciones?administrar=1",
-  "/m/deudas?administrar=1",
-  "/m/metas?administrar=1",
-  "/m/patrimonio?administrar=1",
-  "/m/inversiones?administrar=1",
-  "/m/proteccion?administrar=1",
-  "/m/libertad?administrar=1",
+  ...CON_ADMINISTRAR.flatMap((r) => [r, `${r}?administrar=1`]),
+  "/m/fondos",
+  "/m/recurrentes",
+  "/m/mis-acciones",
   "/m/configurar/presupuesto",
+  "/m/configurar/control",
+  "/m/configurar/defensa",
+  "/m/configurar/crecimiento",
   "/m/perfil-financiero",
+  SOBRE,
 ];
 
 type Tapado = { donde: string; campo: string; arriba: number; abajo: number; encima: string };
@@ -141,6 +157,82 @@ async function probarCampos(page: Page, donde: string, vistos: Set<string>, tapa
   }
 }
 
+let shellDeProduccion = false;
+
+test.beforeAll(async ({ browser }) => {
+  const { ctx, page } = await abrirComoApp(browser);
+  await page.goto("/m", { waitUntil: "load" });
+  shellDeProduccion = await apareceA(page, ".m-shell nav.ms2-barra");
+  await ctx.close();
+});
+
+test.beforeEach(() => {
+  test.skip(!shellDeProduccion, "requiere NEXT_PUBLIC_M_SHELL_V2=1 en el build del servidor");
+});
+
+/** Abre el teclado como lo avisa la app de iOS y espera a que todo se acomode. */
+async function abrirTeclado(page: Page) {
+  await page.evaluate((alto) => {
+    const ev = new Event("keyboardWillShow") as Event & { keyboardHeight: number };
+    ev.keyboardHeight = alto;
+    window.dispatchEvent(ev);
+  }, TECLADO);
+  await expect(page.locator("html")).toHaveAttribute("data-m-teclado", "");
+  await page.waitForTimeout(900);
+}
+
+// El caso que se vio en un iPhone de verdad: la lista de sobres de la tarjeta del Asesor.
+test("teclado · en el Asesor, la lista de sobres se ve entera por encima del teclado", async ({
+  browser,
+}) => {
+  const { ctx, page } = await abrirComoApp(browser);
+  await page.route("**/api/assistant/chat", (r) =>
+    r.fulfill({
+      json: {
+        reply: "Revisá los datos y confirmá.",
+        action: {
+          type: "create_transaction",
+          summary: "Compra",
+          payload: { kind: "gasto", amount: 12500, currency: "CRC", description: "Compra" },
+        },
+      },
+    }),
+  );
+  await page.goto("/m/asesor", { waitUntil: "load" });
+  const compositor = page.getByLabel("Escribile al Asesor");
+  await compositor.waitFor({ state: "visible" });
+  await page.waitForTimeout(900);
+  await compositor.fill("Registrá la compra");
+  await compositor.press("Enter");
+  const sobre = page.getByRole("combobox", { name: "Sobre" });
+  await expect(sobre).toBeVisible();
+
+  const limite = VENTANA.height - TECLADO;
+  const vistos = new Set<string>();
+  const tapados: Tapado[] = [];
+  await probarCampos(page, "la tarjeta", vistos, tapados);
+  expect(vistos.size, "la tarjeta y el compositor tienen campos").toBeGreaterThan(3);
+  expect(tapados, JSON.stringify(tapados, null, 1)).toEqual([]);
+
+  await sobre.focus();
+  await abrirTeclado(page);
+  const lista = page.getByRole("listbox", { name: "Sobres" });
+  await expect(lista).toBeVisible();
+  const campo = (await sobre.boundingBox())!;
+  const caja = (await lista.boundingBox())!;
+  expect(campo.y).toBeGreaterThanOrEqual(BARRA_DE_ESTADO);
+  expect(caja.y + caja.height).toBeLessThanOrEqual(limite);
+  // Nada encima: ni el compositor ni la barra de abajo tapan el final de la lista.
+  const libre = await lista.evaluate((ul) => {
+    const b = ul.getBoundingClientRect();
+    return [b.top + 6, b.top + b.height / 2, b.bottom - 6].every((y) =>
+      ul.contains(document.elementFromPoint(b.left + b.width / 2, y)),
+    );
+  });
+  expect(libre, "la lista de sobres tiene algo encima").toBe(true);
+  await ctx.close();
+});
+
 const NO_TOCAR = /cerrar|eliminar|borrar|cancelar|google|apple|salir/i;
 
 for (const ruta of RUTAS) {
@@ -148,8 +240,14 @@ for (const ruta of RUTAS) {
     const { ctx, page } = await abrirComoApp(browser);
     const hasta = performance.now() + (ruta === "/m" ? TOPE_INICIO_MS : TOPE_MS);
     test.setTimeout(240_000);
+    let destino = ruta;
+    if (ruta === SOBRE) {
+      await page.goto("/m/gastos", { waitUntil: "load" });
+      const enlace = page.locator('.m-shell a[href*="/m/gastos/sobre/"]').first();
+      destino = (await enlace.getAttribute("href", { timeout: 20_000 }))!;
+    }
     const ir = async () => {
-      await page.goto(ruta, { waitUntil: "load" });
+      await page.goto(destino, { waitUntil: "load" });
       await page.locator(".m-shell").waitFor({ state: "visible" });
       await page.waitForTimeout(900);
     };
@@ -158,6 +256,21 @@ for (const ruta of RUTAS) {
     const vistos = new Set<string>();
     const tapados: Tapado[] = [];
     await probarCampos(page, "al abrir", vistos, tapados);
+    // Los asistentes guardan sus campos en pasos: se avanza y se mide cada uno.
+    if (/configurar|perfil-financiero/.test(ruta)) {
+      for (let paso = 1; paso <= 10; paso++) {
+        const seguir = page.getByRole("button", { name: /^(siguiente|continuar|empezar|seguir)/i });
+        if (!(await seguir.first().isVisible())) break;
+        await seguir
+          .first()
+          .click({ timeout: 1_000 })
+          .catch(() => {});
+        await page.waitForTimeout(700);
+        if (new URL(page.url()).pathname !== camino) break;
+        await probarCampos(page, `paso ${paso + 1}`, vistos, tapados);
+      }
+      await ir();
+    }
 
     const botones = page.locator("button:visible, [role=button]:visible, summary:visible");
     const total = Math.min(await botones.count(), 40);
