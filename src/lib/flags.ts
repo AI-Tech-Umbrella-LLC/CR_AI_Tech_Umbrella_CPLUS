@@ -46,3 +46,16 @@ export function webV2Enabled(): boolean {
 export function tiersV2Enabled(): boolean {
   return process.env.NEXT_PUBLIC_TIERS_V2 === "1";
 }
+
+/**
+ * Avisos push en la app (serie Hábito, D-7): pedir el permiso, registrar el teléfono y abrir la
+ * pantalla del aviso al tocarlo. Apagada, en el navegador o en un binario sin el plugin no cambia
+ * nada: ni un botón, ni una consulta, ni una llamada nativa.
+ *
+ * Se prende recién con el binario que trae `@capacitor/push-notifications` y las declaraciones de
+ * privacidad al día (docs/push.md). En Android, `register()` se cae de forma nativa en un binario
+ * sin `google-services.json` (el APK del CI): esta bandera también cubre eso. Estricta a `"1"`.
+ */
+export function pushEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_PUSH === "1";
+}

@@ -201,15 +201,61 @@ export type PurchasesPlugin = {
   }): Promise<{ [productId: string]: IntroEligibility }>;
 };
 
+/**
+ * Subconjunto de @capacitor/push-notifications 8.1.4 (su `definitions.d.ts`), solo lo que usamos.
+ * Hechos del plugin que el cliente (`push.ts`) tiene en cuenta:
+ *  · En Android 12 o anterior `checkPermissions` y `requestPermissions` dan siempre "granted".
+ *  · `register()` no pregunta nada; el token llega por el evento "registration", que en iOS NO se
+ *    guarda: el listener va puesto antes de llamar a `register()`.
+ *  · "pushNotificationActionPerformed" SÍ se guarda hasta que haya un listener, en las dos
+ *    plataformas: así se abre la pantalla del aviso aunque la app estuviera cerrada.
+ */
+export type PushPermissionState = "prompt" | "prompt-with-rationale" | "granted" | "denied";
+
+/** Lo que trae un toque sobre un aviso. La ruta viaja en `notification.data.ruta`. */
+export type PushActionPerformed = {
+  actionId: string;
+  notification: { data?: unknown };
+};
+
+export type PushNotificationsPlugin = {
+  checkPermissions(): Promise<{ receive: PushPermissionState }>;
+  requestPermissions(): Promise<{ receive: PushPermissionState }>;
+  register(): Promise<void>;
+  /** Borra el token de Firebase en Android y se da de baja de APNs en iOS. */
+  unregister(): Promise<void>;
+  /** Solo Android 8+. Importancia 3 = suena y aparece, sin asomarse encima de lo que se ve. */
+  createChannel(channel: {
+    id: string;
+    name: string;
+    importance?: 1 | 2 | 3 | 4 | 5;
+  }): Promise<void>;
+  addListener(
+    eventName: "registration",
+    listener: (token: { value: string }) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: "registrationError",
+    listener: (error: { error: string }) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: "pushNotificationActionPerformed",
+    listener: (accion: PushActionPerformed) => void,
+  ): Promise<PluginListenerHandle>;
+};
+
 type CapacitorBridge = {
   isNativePlatform?: () => boolean;
   getPlatform?: () => string;
+  /** true si el binario trae el plugin nativo con ese nombre. */
+  isPluginAvailable?: (name: string) => boolean;
   Plugins?: {
     App?: CapacitorAppPlugin;
     Browser?: CapacitorBrowserPlugin;
     SocialLogin?: SocialLoginPlugin;
     SplashScreen?: SplashScreenPlugin;
     Purchases?: PurchasesPlugin;
+    PushNotifications?: PushNotificationsPlugin;
   };
 };
 
@@ -266,4 +312,15 @@ export function capacitorSplashHide(): void {
 /** Plugin Purchases (RevenueCat) para las compras dentro de la app. null fuera de la app nativa. */
 export function capacitorPurchases(): PurchasesPlugin | null {
   return bridge()?.Plugins?.Purchases ?? null;
+}
+
+/**
+ * Plugin PushNotifications. null fuera de la app nativa y en un binario que no lo trae (los que ya
+ * están en los teléfonos): ahí no se puede pedir permiso ni registrar nada.
+ */
+export function capacitorPush(): PushNotificationsPlugin | null {
+  const b = bridge();
+  if (b?.isNativePlatform?.() !== true) return null;
+  if (b.isPluginAvailable && !b.isPluginAvailable("PushNotifications")) return null;
+  return b.Plugins?.PushNotifications ?? null;
 }
