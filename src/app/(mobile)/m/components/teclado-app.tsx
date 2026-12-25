@@ -47,10 +47,11 @@ export function cuantoDesplazar(
 }
 
 /** Lo que se desplaza alrededor del campo: una hoja con su propio desplazamiento, o la página. */
-function desplazable(el: HTMLElement): HTMLElement | "pagina" | null {
+function desplazable(el: HTMLElement, aunqueQuepa = false): HTMLElement | "pagina" | null {
   for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
     const css = getComputedStyle(p);
-    if (/(auto|scroll)/.test(css.overflowY) && p.scrollHeight > p.clientHeight) return p;
+    if (/(auto|scroll)/.test(css.overflowY) && (aunqueQuepa || p.scrollHeight > p.clientHeight))
+      return p;
     // Clavado a la ventana (el compositor del Asesor): su lugar lo decide el CSS.
     if (css.position === "fixed") return null;
   }
@@ -117,16 +118,35 @@ export function TecladoApp() {
     // Pasar de un campo a otro con el teclado ya abierto no cambia su alto: se destapa igual. Y
     // donde la ventana se achica sola (Android), cuando terminó de abrir.
     const alEnfocar = (e: FocusEvent) => {
-      if (abreTeclado(e.target)) destaparEn(tapa > 0 ? 50 : 350);
+      if (!abreTeclado(e.target)) return;
+      vigilar(e.target);
+      destaparEn(tapa > 0 ? 50 : 350);
+    };
+    const alSalir = () => crece.disconnect();
+
+    // Lo que se termina de cargar después de abrir un formulario (el historial de una inversión, un
+    // precio) empuja el campo hacia abajo, detrás del teclado: se lo vuelve a traer a la vista.
+    const crece = new ResizeObserver(() => {
+      if (tapa > 0) destaparEn(50);
+    });
+    const vigilar = (campo: HTMLElement) => {
+      crece.disconnect();
+      // La hoja que todavía no desborda es justo la que va a crecer.
+      const caja = desplazable(campo, true);
+      if (!caja) return;
+      for (const hijo of caja === "pagina" ? [document.body] : caja.children) crece.observe(hijo);
     };
 
     medir();
     const dejarDeOir = oirTeclado(medir);
     document.addEventListener("focusin", alEnfocar);
+    document.addEventListener("focusout", alSalir);
     return () => {
       clearTimeout(espera);
       dejarDeOir();
       document.removeEventListener("focusin", alEnfocar);
+      document.removeEventListener("focusout", alSalir);
+      crece.disconnect();
       raiz.style.removeProperty("--m-teclado");
       raiz.style.removeProperty("--m-vv-top");
       raiz.removeAttribute("data-m-teclado");
