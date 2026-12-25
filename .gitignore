@@ -63,3 +63,6 @@ qa-snapshots/
 # carpetas `antes/`, `despues/` y `diff/`). Son megas de PNG con los datos de la cuenta demo, y
 # viven con el PR que se está mirando, no en el repo.
 _qa/
+
+# Lighthouse CI: informes locales, nunca al repo
+.lighthouseci/

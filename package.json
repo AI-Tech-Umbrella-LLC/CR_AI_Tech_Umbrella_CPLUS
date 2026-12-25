@@ -19,7 +19,8 @@
     "qa:stop": "node scripts/qa/stop.mjs",
     "test:a11y": "playwright test -c playwright.a11y.config.ts",
     "qa:diff": "node scripts/qa/diff.mjs",
-    "sim": "vitest run --config sim/vitest.config.ts"
+    "sim": "vitest run --config sim/vitest.config.ts",
+    "perf:lighthouse": "lhci autorun"
   },
   "dependencies": {
     "@aparajita/capacitor-biometric-auth": "^10.0.0",
@@ -31,7 +32,6 @@
     "@sentry/nextjs": "^10.78.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.108.2",
-    "@tabler/icons-react": "^3.55.0",
     "@upstash/redis": "^1.41.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -57,6 +57,7 @@
   "devDependencies": {
     "@axe-core/playwright": "~4.14.1",
     "@eslint/eslintrc": "^3.3.7",
+    "@lhci/cli": "^0.18.0",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/mailparser": "^3.9.0",
