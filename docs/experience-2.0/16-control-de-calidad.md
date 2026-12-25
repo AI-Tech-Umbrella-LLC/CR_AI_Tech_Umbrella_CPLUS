@@ -143,6 +143,9 @@ Salen de `npm run calidad:todo`. Son del código que ya existe, no bloquean nada
 | F-7 | 18 colores sueltos en código v2 | Tokenizarlos en M3 (B-23) |
 | F-8 | En `/faqs`, una respuesta con una búsqueda de Gmail larga y sin cortes («from:…@… after:…») se sale de su caja a 320 y 390 px cuando se abre | Permitir el corte de palabras largas (`overflow-wrap: anywhere`) en las respuestas. Es un cambio de interfaz chico |
 
+| F-9 | En la web anterior, a 320 px, `/dashboard`, `/gastos` y `/transacciones` tienen scroll horizontal (20 a 63 px) | Registrado como defecto conocido en `responsivo-web.spec.ts` (decisión de Memo). Se corrige en M4 u M8 |
+| F-10 | En `/patrimonio`, a 320 px, los nombres de las inversiones no caben en su caja | Igual que F-9 |
+
 ## 5. Verificación (25-dic)
 
 | Prueba | Resultado |
@@ -153,6 +156,7 @@ Salen de `npm run calidad:todo`. Son del código que ya existe, no bloquean nada
 | Hook de cierre, real | ✅ Con un error de tipos no deja cerrar y cita el `TS2322`. Sano, deja cerrar. Con `stop_hook_active`, no opina |
 | Responsivo, local (Chrome del Mac, rutas públicas) | ✅ `/`, `/faqs` y `/login` a 320, 390 y 1280 px. La prueba de la medición detecta scroll horizontal, texto cortado y desborde, y no marca elipsis, scroll propio, `<details>` cerrado, texto solo para lector de pantalla ni recorte de líneas |
 | axe con `wcag22aa`, local (rutas públicas) | ✅ 0 violaciones nuevas en `/`, `/faqs`, `/login` y `/m/login`. Las de 2.1 ya existían (contraste y `meta-viewport`, doc `14`) |
-| En el CI del PR (pendiente de push) | Las rutas con sesión, `/m` v2 con la bandera, `npm run sim` y el diff de calidad. Si algo de lo que ya existe falla allí, se le reporta a Memo antes de que bloquee `main` |
+| CI del PR #1155, primera corrida | ✅ Diff de calidad con 0 bloqueos; simulador 6 de 6; axe con `wcag22aa` sin violaciones nuevas. El chequeo responsivo encontró F-9 y F-10, que ya existían, y falsos positivos en las píldoras `.mk-pl`: su `::after` agranda el área de toque y `scrollWidth` lo contaba. Se corrigió midiendo la posición del texto |
+| En el CI del PR (segunda corrida) | Las rutas con sesión, `/m` v2 con la bandera, `npm run sim` y el diff de calidad. Si algo de lo que ya existe falla allí, se le reporta a Memo antes de que bloquee `main` |
 
 Un hook de otro plugin del Mac frenó una vez por sesión la primera herramienta con este aviso: Node 24.16.0 tiene vulnerabilidades altas y conviene actualizar a 24.22.1 o posterior. No es de este repo y no se verificó por separado.
