@@ -20,9 +20,13 @@ function useEnNavegador(): boolean {
   return enNavegador;
 }
 
-/** «Ver planes» del panel bloqueado, para quien no paga en la tienda. En la app queda el texto. */
-export function VerPlanesNavegador({ textoEnLaApp }: { textoEnLaApp: string }) {
+/**
+ * «Ver planes» del panel bloqueado y de `/m/sin-plan`, para quien no paga en la tienda. En la app
+ * queda el texto; sin texto, no pinta nada.
+ */
+export function VerPlanesNavegador({ textoEnLaApp }: { textoEnLaApp?: string }) {
   if (!useEnNavegador()) {
+    if (!textoEnLaApp) return null;
     return (
       <p className="muted" style={{ margin: "16px 0 0", fontSize: 13 }}>
         {textoEnLaApp}
