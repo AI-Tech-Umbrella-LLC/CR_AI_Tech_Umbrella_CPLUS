@@ -8,6 +8,7 @@ import "server-only";
 import { requireUser } from "@/lib/auth/session";
 import { createGeminiProvider } from "@/lib/ai/providers/gemini";
 import { assertTokenBudget, recordUsage } from "@/lib/ai/usage";
+import { fechaDeRecibo, hoyParaRecibo, INSTRUCCION_FECHA_RECIBO } from "@/lib/ai/receipt-date";
 import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
@@ -21,9 +22,9 @@ export type ReceiptExtraction = {
 };
 
 const PROMPT = `Eres un extractor de recibos. Analiza la imagen y devuelve SOLO un objeto JSON válido (sin texto adicional, sin markdown) con esta forma:
-{"amount": number|null, "date": "YYYY-MM-DD"|null, "merchant": string|null, "currency": "CRC"|"USD"|"EUR"|"MXN"|"COP"|"GBP"|null, "confidence": number}
+{"amount": number|null, "date": "YYYY-MM-DD"|null, "dateText": string|null, "merchant": string|null, "currency": "CRC"|"USD"|"EUR"|"MXN"|"COP"|"GBP"|null, "confidence": number}
 - amount: el TOTAL pagado (solo el número, sin símbolos).
-- date: la fecha del recibo en formato YYYY-MM-DD.
+- date y dateText: ${INSTRUCCION_FECHA_RECIBO}
 - merchant: el nombre del comercio.
 - currency: la moneda detectada (₡=CRC, $=USD).
 - confidence: 0 a 1 según tu certeza.
@@ -71,8 +72,8 @@ export async function extractReceipt(
     const data = parseJson(res.text) ?? {};
 
     const amount = typeof data.amount === "number" && data.amount > 0 ? data.amount : null;
-    const dateRaw =
-      typeof data.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.date) ? data.date : null;
+    const fecha = fechaDeRecibo(data, hoyParaRecibo());
+    const dateRaw = fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : null;
     const merchant =
       typeof data.merchant === "string" && data.merchant.trim()
         ? data.merchant.trim().slice(0, 120)

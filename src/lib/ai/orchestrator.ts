@@ -67,6 +67,7 @@ import { guardDeudaFantasma } from "@/lib/ai/deuda-fantasma-guard";
 import { detectMencionSobre, type ExpenseSobreLever } from "@/lib/ai/context-levers";
 import { completarHorizonte, deflectoSobre, plantillaRestaurantes } from "@/lib/ai/completado";
 import { formatMoney } from "@/lib/format";
+import { fechaDeRecibo, hoyParaRecibo, INSTRUCCION_FECHA_RECIBO } from "@/lib/ai/receipt-date";
 
 export type { FinancialContext };
 export type { MatchedIntent };
@@ -815,7 +816,8 @@ export type ReceiptExtract = {
 
 const RECEIPT_PROMPT =
   "Eres un extractor de recibos. Analiza la imagen y devuelve SOLO un JSON válido, sin texto extra, con esta forma: " +
-  '{"amount": number|null, "merchant": string|null, "date": "YYYY-MM-DD"|null, "category": string|null}. ' +
+  '{"amount": number|null, "merchant": string|null, "date": "YYYY-MM-DD"|null, "dateText": string|null, "category": string|null}. ' +
+  `${INSTRUCCION_FECHA_RECIBO} ` +
   "El monto es el total pagado. La categoría debe ser una palabra simple en español (ej. supermercado, restaurante, transporte).";
 
 export async function scanReceipt(
@@ -853,11 +855,11 @@ function parseReceipt(text: string): ReceiptExtract {
   const m = text.match(/\{[\s\S]*\}/);
   if (!m) return empty;
   try {
-    const o = JSON.parse(m[0]) as Partial<ReceiptExtract>;
+    const o = JSON.parse(m[0]) as Partial<ReceiptExtract> & { dateText?: unknown };
     return {
       amount: typeof o.amount === "number" ? o.amount : null,
       merchant: typeof o.merchant === "string" ? o.merchant : null,
-      date: typeof o.date === "string" ? o.date : null,
+      date: fechaDeRecibo(o, hoyParaRecibo()),
       category: typeof o.category === "string" ? o.category : null,
     };
   } catch {
