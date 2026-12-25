@@ -17,9 +17,9 @@ Orden: valor para la persona sobre riesgo de regresión, con una regla previa: *
 > | M8 | B-10, B-21, B-22 y B-25 |
 > | M9 | Lanzamiento y métricas |
 >
-> Las agrupaciones de abajo son las originales de la auditoría. El orden que manda es el de `07`.
+> Los grupos A–E de abajo son las agrupaciones originales de la auditoría, con la etapa a la que va cada uno. El orden que manda es el de `07`.
 
-## Etapa M1 · Red de seguridad y limpieza (sin cambios visibles)
+## Grupo A (→ M2 y M3) · Red de seguridad y limpieza (sin cambios visibles)
 
 | # | Ítem | Brecha | Clase | Complejidad | Riesgo | Hecho cuando |
 |---|---|---|---|---|---|---|
@@ -29,7 +29,7 @@ Orden: valor para la persona sobre riesgo de regresión, con una regla previa: *
 | B-04 | Documentación al día: decisiones, progreso, tabla de mockups, `CLAUDE.md` | E-16 | REFINE | B | Nulo | Revisión de Memo |
 | B-05 | Las 5 métricas de experiencia (definición y consulta) | E-13 | EXTEND | M | Bajo | Consulta corrida sobre la demo |
 
-## Etapa M2 · Coherencia inmediata (cambios chicos y visibles)
+## Grupo B (→ M3 y M4) · Coherencia inmediata (cambios chicos y visibles)
 
 | # | Ítem | Brecha | Clase | Complejidad | Riesgo | Hecho cuando |
 |---|---|---|---|---|---|---|
@@ -40,7 +40,7 @@ Orden: valor para la persona sobre riesgo de regresión, con una regla previa: *
 | B-09 | Quitar dependencias sin uso | E-15 | REFINE | B | Bajo | Build y peso |
 | B-10 | Peso de Hoy, Perfil, Acciones e Inversiones (importaciones diferidas) | E-07 | REFINE | M | Bajo–medio | Topes bajados un 15 % o más |
 
-## Etapa M3 · Activación y conversión (pantallas con mockup nuevo)
+## Grupo C (→ M5 y M6) · Activación y conversión (pantallas con mockup nuevo)
 
 | # | Ítem | Brecha | Clase | Complejidad | Riesgo | Hecho cuando |
 |---|---|---|---|---|---|---|
@@ -50,7 +50,7 @@ Orden: valor para la persona sobre riesgo de regresión, con una regla previa: *
 | B-14 | Alta por invitación y restablecer en v2 (móvil y escritorio) | E-04 | ELEVATE | M | Medio (auth, solo interfaz) | E2E de los dos caminos |
 | B-15 | «Importar estado de cuenta» desde el arranque y desde Registrar | E-14 | ELEVATE | M | Medio | E2E con un archivo sintético |
 
-## Etapa M4 · Edición completa en v2 (retirar «Administrar»)
+## Grupo D (→ M7) · Edición completa en v2 (retirar «Administrar»)
 
 | # | Ítem | Brecha | Clase | Complejidad | Riesgo | Hecho cuando |
 |---|---|---|---|---|---|---|
@@ -60,7 +60,7 @@ Orden: valor para la persona sobre riesgo de regresión, con una regla previa: *
 | B-19 | Cuenta: hogar, ingesta, Wallet, bloqueo, memoria, contraseña y borrar, en v2 | E-03 | ELEVATE | M–A | Medio (auth y planes) | Ídem |
 | B-20 | Retirar «Administrar» por núcleo cuando su edición esté completa | E-03 | REFINE | B por núcleo | Medio | Ninguna ruta del kit anterior alcanzable desde v2 |
 
-## Etapa M5 · Pulido premium
+## Grupo E (→ M3 y M8) · Pulido premium
 
 | # | Ítem | Brecha | Clase | Complejidad | Riesgo |
 |---|---|---|---|---|---|

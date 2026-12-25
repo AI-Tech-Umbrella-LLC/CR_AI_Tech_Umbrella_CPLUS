@@ -8,7 +8,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 | | |
 |---|---|
-| Etapa | **M1 · Gobernanza de IA**: gobernanza aprobada por Memo el 25-dic, y su gate se está verificando. M0 cerrado 8/8. |
+| Etapa | **M1 · Gobernanza de IA**: 4/5 verificado y 1 parcial (prueba en el Mac pendiente). M0 cerrado 8/8. |
 | Siguiente etapa | M2 · Red de seguridad y medición, cuando Memo la apruebe. |
 | Rama de trabajo | `experience-2.0` en el worktree `~/ca-elsa/experience-2.0` (Mac de Memo), rebasada sobre `main`. No tiene seguimiento remoto y no está subida. |
 | Producción | `dpl_66sGfBMmvJ7sCfGwGjygKSUwThmi` (`4281c47e`). Línea base para rollback: `dpl_4qbhaRNFz1Lp31RSoZaBwKZRPAVj` (`21a9fb8c`). |
@@ -31,11 +31,11 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 | # | Punto | Estado |
 |---|---|---|
-| 1 | `CLAUDE.md` actualizado | Se está verificando |
-| 2 | Reglas anteriores válidas preservadas | Se está verificando |
-| 3 | Directiva maestra incorporada | Se está verificando |
-| 4 | Documentación persistente creada | Se está verificando |
-| 5 | Prueba de memoria exitosa desde una sesión nueva | Se está verificando |
+| 1 | `CLAUDE.md` actualizado | ✅ Sección «Experience 2.0» (5 pasos) y correcciones de hechos (Next 16, ESLint CLI, ~150 migraciones). Commit `0cbb0343` más ajustes |
+| 2 | Reglas anteriores válidas preservadas | ✅ Solo se quitaron 4 líneas de hechos desactualizados. Todas las secciones previas (marca, CSS de marketing, voseo, seguridad, IA, hogar, adquisición) siguen. `10-decisions.md` sin filas tocadas |
+| 3 | Directiva maestra incorporada | ✅ El texto original y el mapa sección por sección están en `13-directiva-maestra.md` |
+| 4 | Documentación persistente creada | ✅ `docs/experience-2.0/` del `00` al `13`, `ESTADO.md` y `CHANGELOG.md`; 7 reglas, 3 skills y 4 agentes |
+| 5 | Prueba de memoria exitosa desde una sesión nueva | ⚠️ Parcial. Una sesión nueva de Claude Code (en la nube, sin conversación previa) recuperó todo desde el repo: etapa, rama, filosofía, reglas y aprobaciones. En ese entorno, `CLAUDE.md` y las reglas no se cargan solos (es una restricción de la nube, no del repo). Falta repetirla en el Mac, donde la CLI pide volver a iniciar sesión |
 
 ## Decisiones del 25-dic
 

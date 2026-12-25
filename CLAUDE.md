@@ -227,9 +227,9 @@ The expense panel renders jars (`financial-base/components/v2/expense-jars/` + p
 
 ### Gotchas
 
-- `next lint` is deprecated (removal in Next.js 16) — migration to ESLint CLI pending.
+- Linting runs on the ESLint CLI (`npm run lint` = `eslint .`); `next lint` is no longer used.
 - Some `revalidatePath("/ahorro")` calls reference a non-existent route; the savings screen is `/control-financiero`.
-- Migrations: ~76 files in `supabase/migrations/`, hand-numbered `YYYYMMDD######`. Numbering has intentional gaps (skipped/renamed versions) — e.g. `20260610000001-3` (household) and `20260610100001-3` (interconexión, renamed to avoid a version collision) coexist on purpose; don't "fix" the numbering. Migrations are applied **manually** (SQL Editor), then reconciled with `supabase migration repair --status applied <version>` — not `supabase db push`. Adding a column to a table means the generated `src/lib/supabase/database.types.ts` won't know about it (types aren't auto-regenerated), so add the field to the relevant `*Row` type in the same change or inserts/updates won't typecheck.
+- Migrations: ~150 files in `supabase/migrations/`, hand-numbered `YYYYMMDD######`. Numbering has intentional gaps (skipped/renamed versions) — e.g. `20260610000001-3` (household) and `20260610100001-3` (interconexión, renamed to avoid a version collision) coexist on purpose; don't "fix" the numbering. Migrations are applied **manually** (SQL Editor), then reconciled with `supabase migration repair --status applied <version>` — not `supabase db push`. Adding a column to a table means the generated `src/lib/supabase/database.types.ts` won't know about it (types aren't auto-regenerated), so add the field to the relevant `*Row` type in the same change or inserts/updates won't typecheck.
 - `npm run build` and `npm run dev` can't run simultaneously (shared `.next`).
 
 ### Localisation

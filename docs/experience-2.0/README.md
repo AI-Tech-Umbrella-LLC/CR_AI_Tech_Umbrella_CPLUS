@@ -17,6 +17,7 @@ Programa de evolución de producto: **conservar, refinar, elevar**. No es un red
 | `10-sistema-de-diseno-actual.md` | Tokens reales hoy, lo que falta tokenizar y las diferencias entre kits. |
 | `11-movimiento.md` | Vocabulario de movimiento, tiempos y háptica. |
 | `12-retencion-etica.md` | Métrica norte, métricas de apoyo y privacidad. |
+| `13-directiva-maestra.md` | Texto original de la directiva maestra (25-dic) y dónde quedó cada sección. |
 | `ESTADO.md` | **Estado vivo del programa.** Lo primero que se lee. |
 | `CHANGELOG.md` | Cambios del programa. |
 
