@@ -107,12 +107,20 @@ export function TecladoApp() {
       espera = setTimeout(() => requestAnimationFrame(destapar), ms);
     };
 
+    // Sin teclado no se toca el documento: el CSS ya cae en 0 px, y escribir en `<html>` al cargar
+    // obliga a recalcular y repintar la página entera para nada.
+    const publicar = (nombre: string, px: number) => {
+      const valor = px === 0 ? "" : `${px}px`;
+      if (raiz.style.getPropertyValue(nombre) !== valor) raiz.style.setProperty(nombre, valor);
+    };
+
     const medir = () => {
       const antes = tapa;
       tapa = tapaElTeclado();
-      raiz.style.setProperty("--m-teclado", `${tapa}px`);
-      raiz.style.setProperty("--m-vv-top", `${corrimientoVisible()}px`);
-      raiz.toggleAttribute("data-m-teclado", tapa > 0);
+      publicar("--m-teclado", tapa);
+      publicar("--m-vv-top", corrimientoVisible());
+      if (raiz.hasAttribute("data-m-teclado") !== tapa > 0)
+        raiz.toggleAttribute("data-m-teclado", tapa > 0);
       if (tapa > antes) destaparEn(50);
     };
     // Pasar de un campo a otro con el teclado ya abierto no cambia su alto: se destapa igual. Y
