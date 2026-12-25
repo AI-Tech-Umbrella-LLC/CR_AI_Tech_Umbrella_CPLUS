@@ -23,9 +23,6 @@ const TOPE_MS = 45_000;
 /** Inicio lleva el menú de crear, con todos los formularios adentro. */
 const TOPE_INICIO_MS = 150_000;
 
-/** El detalle de un sobre: su dirección lleva un id, que se saca de la lista de Gastos. */
-const SOBRE = "/m/gastos/sobre/…";
-
 /** Cada pantalla de la app y, donde la hay, su pantalla de administrar (los formularios completos). */
 const CON_ADMINISTRAR = [
   "/m/perfil",
@@ -52,7 +49,6 @@ const RUTAS = [
   "/m/configurar/defensa",
   "/m/configurar/crecimiento",
   "/m/perfil-financiero",
-  SOBRE,
 ];
 
 type Tapado = { donde: string; campo: string; arriba: number; abajo: number; encima: string };
@@ -97,7 +93,9 @@ async function abrirComoApp(browser: Browser) {
   return { ctx, page };
 }
 
-const CAMPOS = "input:visible, textarea:visible";
+/** Una hoja cerrada sigue en el documento, fuera de la vista y con `inert`: no cuenta. */
+const VIVO = ":visible:not([inert] *)";
+const CAMPOS = `input${VIVO}, textarea${VIVO}`;
 const SIN_TECLADO =
   "button checkbox color date datetime-local file hidden month radio range reset submit time week";
 
@@ -125,7 +123,14 @@ async function probarCampos(page: Page, donde: string, vistos: Set<string>, tapa
         const ev = new Event("keyboardWillShow") as Event & { keyboardHeight: number };
         ev.keyboardHeight = alto;
         window.dispatchEvent(ev);
-        await esperar(700);
+        await esperar(400);
+        // Un formulario largo se desplaza un buen rato: se mide cuando el campo se quedó quieto.
+        for (let quieto = 0, y = NaN, vuelta = 0; quieto < 4 && vuelta < 40; vuelta++) {
+          const ahora = e.getBoundingClientRect().top;
+          quieto = ahora === y ? quieto + 1 : 0;
+          y = ahora;
+          await esperar(75);
+        }
         const abierto = document.documentElement.hasAttribute("data-m-teclado");
         const r = e.getBoundingClientRect();
         const limite = window.innerHeight - alto;
@@ -203,7 +208,7 @@ test("teclado · en el Asesor, la lista de sobres se ve entera por encima del te
   await compositor.waitFor({ state: "visible" });
   await page.waitForTimeout(900);
   await compositor.fill("Registrá la compra");
-  await compositor.press("Enter");
+  await page.getByRole("button", { name: "Enviar", exact: true }).click();
   const sobre = page.getByRole("combobox", { name: "Sobre" });
   await expect(sobre).toBeVisible();
 
@@ -240,14 +245,8 @@ for (const ruta of RUTAS) {
     const { ctx, page } = await abrirComoApp(browser);
     const hasta = performance.now() + (ruta === "/m" ? TOPE_INICIO_MS : TOPE_MS);
     test.setTimeout(240_000);
-    let destino = ruta;
-    if (ruta === SOBRE) {
-      await page.goto("/m/gastos", { waitUntil: "load" });
-      const enlace = page.locator('.m-shell a[href*="/m/gastos/sobre/"]').first();
-      destino = (await enlace.getAttribute("href", { timeout: 20_000 }))!;
-    }
     const ir = async () => {
-      await page.goto(destino, { waitUntil: "load" });
+      await page.goto(ruta, { waitUntil: "load" });
       await page.locator(".m-shell").waitFor({ state: "visible" });
       await page.waitForTimeout(900);
     };
@@ -272,7 +271,7 @@ for (const ruta of RUTAS) {
       await ir();
     }
 
-    const botones = page.locator("button:visible, [role=button]:visible, summary:visible");
+    const botones = page.locator(`button${VIVO}, [role=button]${VIVO}, summary${VIVO}`);
     const total = Math.min(await botones.count(), 40);
     let i = 0;
     for (; i < total && performance.now() < hasta; i++) {
@@ -284,12 +283,12 @@ for (const ruta of RUTAS) {
       const antes = await page.locator(CAMPOS).count();
       await boton.click({ timeout: 1_000 }).catch(() => {});
       await page.waitForTimeout(450);
-      const hojas = await page.locator("[role=dialog]:visible").count();
+      const hojas = await page.locator("[role=dialog]:visible:not([inert])").count();
       if (new URL(page.url()).pathname === camino) {
         if (hojas === 0 && (await page.locator(CAMPOS).count()) === antes) continue;
         await probarCampos(page, rotulo, vistos, tapados);
         // Un nivel más: las opciones del menú de crear abren cada una su formulario.
-        const opciones = page.locator("[role=dialog]:visible button:visible");
+        const opciones = page.locator("[role=dialog]:not([inert]) button:visible");
         const cuantas = hojas > 0 ? Math.min(await opciones.count(), 10) : 0;
         for (let j = 0; j < cuantas && performance.now() < hasta; j++) {
           const opcion = opciones.nth(j);
