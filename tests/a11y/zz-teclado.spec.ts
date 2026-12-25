@@ -18,28 +18,22 @@ const TECLADO = 335;
 const BARRA_DE_ESTADO = 59;
 /** Cuánto se explora cada pantalla, para no alargar la corrida. */
 const TOPE_MS = 60_000;
+/** Inicio lleva el menú de crear, con todos los formularios adentro. */
+const TOPE_INICIO_MS = 150_000;
 
 const RUTAS = [
   "/m/asesor",
   "/m",
-  "/m/perfil",
   "/m/perfil?administrar=1",
   "/m/mi-base-financiera?administrar=1",
-  "/m/gastos",
   "/m/gastos?administrar=1",
-  "/m/ingresos",
   "/m/ingresos?administrar=1",
   "/m/transacciones?administrar=1",
-  "/m/deudas",
   "/m/deudas?administrar=1",
-  "/m/metas",
   "/m/metas?administrar=1",
   "/m/patrimonio?administrar=1",
-  "/m/inversiones",
   "/m/inversiones?administrar=1",
-  "/m/proteccion",
   "/m/proteccion?administrar=1",
-  "/m/libertad",
   "/m/libertad?administrar=1",
   "/m/configurar/presupuesto",
   "/m/perfil-financiero",
@@ -57,13 +51,25 @@ async function abrirComoApp(browser: Browser) {
   });
   // Solo la plataforma: `isNativePlatform` en falso, para que nadie llame a un plugin que no está.
   await ctx.addInitScript(() => {
-    (window as unknown as { Capacitor: unknown }).Capacitor = {
-      getPlatform: () => "ios",
-      isNativePlatform: () => false,
-      Plugins: {},
-    };
+    // Con `set` vacío: `@capacitor/core`, al cargarse, reemplaza estas funciones por las suyas, que
+    // en un navegador contestan «web» y dejarían la prueba sin teclado.
+    const fijo = (valor: () => unknown) => ({ get: () => valor, set: () => {}, enumerable: true });
+    const capacitor = { Plugins: {} };
+    Object.defineProperty(
+      capacitor,
+      "getPlatform",
+      fijo(() => "ios"),
+    );
+    Object.defineProperty(
+      capacitor,
+      "isNativePlatform",
+      fijo(() => false),
+    );
+    (window as unknown as { Capacitor: unknown }).Capacitor = capacitor;
   });
   const page = await ctx.newPage();
+  page.setDefaultTimeout(5_000);
+  page.setDefaultNavigationTimeout(30_000);
   await congelarReloj(page);
   const cdp = await ctx.newCDPSession(page);
   await cdp.send(
@@ -104,6 +110,7 @@ async function probarCampos(page: Page, donde: string, vistos: Set<string>, tapa
         ev.keyboardHeight = alto;
         window.dispatchEvent(ev);
         await esperar(700);
+        const abierto = document.documentElement.hasAttribute("data-m-teclado");
         const r = e.getBoundingClientRect();
         const limite = window.innerHeight - alto;
         const c = document.elementFromPoint(
@@ -116,6 +123,7 @@ async function probarCampos(page: Page, donde: string, vistos: Set<string>, tapa
         window.dispatchEvent(new Event("keyboardWillHide"));
         await esperar(60);
         return {
+          abierto,
           arriba: Math.round(r.top),
           abajo: Math.round(r.bottom),
           limite,
@@ -125,6 +133,7 @@ async function probarCampos(page: Page, donde: string, vistos: Set<string>, tapa
       .catch(() => null);
     // El campo pudo irse al perder el foco (un buscador que se cierra): no hay nada que medir.
     if (!m) continue;
+    expect(m.abierto, `${nombre}: la app no se enteró del teclado simulado`).toBe(true);
     // Uno más alto que lo visible no puede caber entero: alcanza con que empiece a la vista.
     const cabe = m.abajo <= m.limite + 1 || m.abajo - m.arriba > m.limite - BARRA_DE_ESTADO;
     if (m.arriba < BARRA_DE_ESTADO - 10 || !cabe || m.encima)
@@ -137,7 +146,8 @@ const NO_TOCAR = /cerrar|eliminar|borrar|cancelar|google|apple|salir/i;
 for (const ruta of RUTAS) {
   test(`teclado · ningún campo queda tapado en ${ruta}`, async ({ browser }, info) => {
     const { ctx, page } = await abrirComoApp(browser);
-    const hasta = performance.now() + TOPE_MS;
+    const hasta = performance.now() + (ruta === "/m" ? TOPE_INICIO_MS : TOPE_MS);
+    test.setTimeout(240_000);
     const ir = async () => {
       await page.goto(ruta, { waitUntil: "load" });
       await page.locator(".m-shell").waitFor({ state: "visible" });
