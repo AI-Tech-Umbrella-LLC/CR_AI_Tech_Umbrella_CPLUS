@@ -4,10 +4,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Prioridades, estado y próximos entregables del proyecto: @PRIORIDADES.md
 
+## CARTERA+ Experience 2.0 (permanent governance)
+
+Experience 2.0 is an evolution program, not a redesign: **preserve, refine, elevate**. Before any UI or product change:
+
+1. **Recover context first.** Run the `exp2-recuperar-contexto` skill. It reads `docs/experience-2.0/ESTADO.md` (live status, current stage and gate), the decision log and git state.
+2. **Follow the rules in `.claude/rules/`.** They load automatically, and the design, writing and motion rules are scoped by `paths`:
+   - governance, protected zones and approvals;
+   - design and anti-slop;
+   - motion;
+   - UX writing (voseo);
+   - data entry and financial integrity;
+   - accessibility, performance and parity;
+   - ethical NeuroUX and retention.
+3. **Classify every change** as PRESERVE, REFINE, ELEVATE, REBUILD or EXTEND, and make the minimum effective change. These need explicit approval from Memo or David: a REBUILD, a breaking change, a deploy, a migration, a new dependency, and any commit, push, merge, rebase, reset, tag or branch deletion.
+4. **Work in stage gates M0–M9** (`docs/experience-2.0/07-metodologia-stage-gate.md`). Close each gate with evidence using the `exp2-gate` skill and the reviewer agents (`revisor-anti-slop`, `revisor-integridad-financiera`, `revisor-accesibilidad`, `qa-visual`).
+5. **Before ending a work session,** update `docs/experience-2.0/ESTADO.md` and `CHANGELOG.md`.
+
+The approved mockups (`docs/cartera-plus-redesign/mockups/`, decision 20) remain the visual spec.
+
 ## Commands
 
 ```bash
-npm run dev          # Start dev server (Next.js 15)
+npm run dev          # Start dev server (Next.js 16)
 npm run build        # Production build
 npm run lint         # ESLint
 npm run typecheck    # TypeScript strict check
@@ -28,7 +47,7 @@ Test layout: `tests/unit` (pure logic), `tests/rls` (real-Supabase RLS isolation
 
 ## Architecture
 
-**Compound Ascend** is a Spanish-language personal finance AI app built as a Next.js 15 monolith (App Router + React Server Components). Supabase handles auth, Postgres, and RLS. Gemini is the AI backend.
+**Compound Ascend** is a Spanish-language personal finance AI app built as a Next.js 16 monolith (App Router + React Server Components). Supabase handles auth, Postgres, and RLS. Gemini is the AI backend.
 
 ### Module structure
 

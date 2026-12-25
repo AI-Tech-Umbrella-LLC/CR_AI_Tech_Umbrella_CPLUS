@@ -1,0 +1,28 @@
+# Changelog · CARTERA+ Experience 2.0
+
+Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
+- la fecha;
+- la etapa;
+- qué cambió;
+- PR o rama;
+- la evidencia.
+
+## 25-dic-2026 · M1
+
+- Gobernanza aprobada (`E2-01`).
+- `E2-02` decidida: los mockups se refinan, primero en el lienzo y después se portan. Ítem B-26 en M4.
+- `E2-03`: M1 pasa a ser la gobernanza de IA. Las etapas siguientes se corren un número (`07`).
+- `experience-2.0` rebasada sobre `main` (`fb794c91`, `4281c47e`).
+
+## 25-dic-2026 · M0
+
+- **Gobernanza permanente:**
+  - `CLAUDE.md` (sección Experience 2.0);
+  - `.claude/rules/` (7 reglas);
+  - `.claude/skills/` (3 skills);
+  - `.claude/agents/` (4 revisores);
+  - en `docs/experience-2.0/`: `ESTADO.md`, del `00` al `12` y este changelog;
+  - decisiones `E2-01` a `E2-03` en `10-decisions.md`.
+- **Auditoría diferencial:** del `01` al `06` en `docs/experience-2.0/`.
+- **Fundación:** respaldo verificado, worktree `experience-2.0` y línea base en verde (7.985 pruebas). El detalle está en el proyecto de Claude (`claude/experiencia-2-0-m0-respaldo.md`).
+- Sin cambios en la aplicación.

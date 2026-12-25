@@ -1,0 +1,77 @@
+# Gobernanza permanente · CARTERA+ Experience 2.0
+
+Se aplica a toda sesión en este repo. El detalle está en `docs/experience-2.0/` y el estado vivo en `docs/experience-2.0/ESTADO.md`.
+
+## Antes de tocar nada
+
+1. Recuperar el contexto con la skill `exp2-recuperar-contexto`: estado, decisiones, `git log`, ramas y worktrees.
+2. Inspeccionar la implementación existente antes de proponer. Reutilizar componentes, tokens y decisiones que ya están validados.
+3. Si falta el contexto, se dice. No se inventa una historia que no está en el repo.
+
+## Continuidad del producto
+
+- CARTERA+ es un producto que existe. Experience 2.0 es evolución, no un rediseño: **conservar, refinar, elevar**.
+- Toda intervención se clasifica como PRESERVE, REFINE, ELEVATE, REBUILD o EXTEND, y se prefiere el cambio mínimo eficaz. Ningún cambio es mejor que un cambio innecesario.
+- Lo que no se hace:
+  - refactors sin pedido;
+  - componentes duplicados;
+  - un segundo sistema de diseño;
+  - dependencias redundantes.
+- Requieren aprobación humana explícita, de Memo o David:
+  - un REBUILD;
+  - un cambio de arquitectura grande o que rompe compatibilidad;
+  - todo despliegue a producción;
+  - toda migración;
+  - instalar una dependencia o un servicio externo;
+  - `git commit`, `push`, `merge`, `rebase`, `reset`, `branch -d` y `tag`.
+- **Zonas protegidas.** No se cambian por una tarea de interfaz:
+  - lógica y cálculos financieros (`src/modules/*/engine`, servicios de transacciones vinculadas, `src/lib/market-data`, `parse-monto`, `format`);
+  - base y RLS (`supabase/`, `database.types.ts`, `src/lib/household`);
+  - autenticación (`src/middleware.ts`, `src/lib/auth`, `src/lib/supabase`, `src/app/auth`);
+  - planes y permisos (`src/lib/plan.ts`, `src/lib/planes`);
+  - pagos (`src/lib/billing`, webhooks);
+  - IA (`src/lib/ai`, con conocimiento de Memo);
+  - integraciones (`src/lib/ingestion`, push, Wallet);
+  - `mobile-shell/` y `.github/workflows/`.
+
+  Una pantalla se conecta a lo que ya existe; si necesita más, se propone aparte.
+
+## Decisiones vigentes que esta gobernanza no anula
+
+- Los 22 mockups y `cartera.css` (`docs/cartera-plus-redesign/mockups/`) son la especificación visual: decisión 20 del repo, la «decisión 70» en los documentos del proyecto. La 2.0 los refina con aprobación; no los reinterpreta por su cuenta.
+- Arquitectura de 5 núcleos, «Libre para gastar» como número principal y Acciones como único lugar de las recomendaciones (decisiones 1–4).
+- Las decisiones de `docs/cartera-plus-redesign/10-decisions.md` no se reabren. Si cambian, se agrega una fila con fecha y razón. Las del programa 2.0 van con el prefijo `E2-` en ese mismo archivo.
+
+## Metodología stage-gate M0–M9
+
+Definida en `docs/experience-2.0/07-metodologia-stage-gate.md`.
+
+- No se empieza una etapa sin el gate de la anterior cerrado y aprobado.
+- Cada gate tiene su lista de verificación con evidencia.
+- No se declara terminado lo que no se validó.
+
+## Cumplimiento de calidad (cada implementación aprobada)
+
+1. Recuperar el contexto.
+2. Inspeccionar los componentes existentes.
+3. Clasificar la intervención.
+4. Nombrar el objetivo de la persona.
+5. Definir el cambio mínimo eficaz.
+6. Usar las skills que correspondan.
+7. Preservar lo que funciona.
+8. Implementar solo el alcance aprobado.
+9. Correr las pruebas.
+10. Capturar evidencia visual.
+11. Verificar la accesibilidad.
+12. Verificar el uso en web y en móvil.
+13. Verificar la integridad financiera.
+14. Revisar contra la regla anti-slop.
+15. Documentar en `docs/experience-2.0/CHANGELOG.md` y `ESTADO.md`.
+16. Pedir aprobación.
+
+La skill `exp2-gate` arma el informe. Ningún defecto crítico de seguridad, privacidad, integridad financiera o accesibilidad pasa un gate.
+
+## Memoria del proyecto
+
+- El contexto vive en el repo, no en una conversación. Al cerrar una sesión de trabajo se actualizan `docs/experience-2.0/ESTADO.md` y el changelog.
+- No se duplica documentación que sigue válida: se enlaza.
