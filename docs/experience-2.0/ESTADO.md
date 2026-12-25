@@ -34,7 +34,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 | 1 | `CLAUDE.md` actualizado | ✅ Sección «Experience 2.0» (5 pasos) y correcciones de hechos (Next 16, ESLint CLI, ~150 migraciones). Commit `0cbb0343` más ajustes |
 | 2 | Reglas anteriores válidas preservadas | ✅ Solo se quitaron 4 líneas de hechos desactualizados. Todas las secciones previas (marca, CSS de marketing, voseo, seguridad, IA, hogar, adquisición) siguen. `10-decisions.md` sin filas tocadas |
 | 3 | Directiva maestra incorporada | ✅ El texto original y el mapa sección por sección están en `13-directiva-maestra.md` |
-| 4 | Documentación persistente creada | ✅ `docs/experience-2.0/` del `00` al `13`, `ESTADO.md` y `CHANGELOG.md`; 7 reglas, 3 skills y 4 agentes |
+| 4 | Documentación persistente creada | ✅ `docs/experience-2.0/` del `00` al `15`, `ESTADO.md` y `CHANGELOG.md`; 7 reglas, 15 skills (12 `cartera-*` y 3 de proceso) y 7 agentes revisores |
 | 5 | Prueba de memoria exitosa desde una sesión nueva | ✅ Sesión nueva de Claude Code 2.1.174 en el worktree del Mac, en modo plan y sin herramientas (25-dic, 19:12 UTC). Citó el título de la sección de `CLAUDE.md` y los encabezados de las 4 reglas globales, cargados solos; las 3 reglas por ruta no se cargan hasta tocar interfaz, como está diseñado. Explicó la filosofía, las 5 clases, integridad, paridad, privacidad, gates y aprobaciones. Mejoras aplicadas a partir de la prueba: un resumen del estándar de diseño en la regla siempre cargada y `ESTADO.md` importado desde `CLAUDE.md` |
 
 ## Decisiones del 25-dic
@@ -42,6 +42,13 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 - `E2-01`: gobernanza aprobada.
 - `E2-02`: refinar los mockups. Primero en el lienzo, después se portan (ítem B-26, etapa M4).
 - `E2-03`: metodología M0–M9, con M1 como gobernanza de IA.
+
+## Antes de M2 (25-dic)
+
+- **Cadena mínima:** se quitó Tabler y se instaló Lighthouse CI. Hay línea base de rendimiento (doc `14`, sección 8).
+- **Ecosistema de skills:** 12 skills `cartera-*` y 7 revisores, obligatorios por tipo de tarea según la regla de gobernanza (doc `15`).
+  - Descubrimiento, invocación explícita, selección automática y revisor independiente probados en una sesión nueva.
+- Todo está sin commit en el worktree, esperando la aprobación de Memo.
 
 ## Esperando a Memo
 

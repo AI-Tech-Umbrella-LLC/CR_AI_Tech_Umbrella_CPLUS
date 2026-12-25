@@ -20,12 +20,15 @@ Copiar la lista de la etapa desde `docs/experience-2.0/07-metodologia-stage-gate
 | Área | Cómo se verifica |
 |---|---|
 | Pruebas | `format:check`, `lint` (0 errores), `typecheck`, `vitest`, `build` y su código de salida (nunca el texto). |
-| Peso | `node scripts/ci/presupuesto-peso.mjs`, sin topes subidos sin razón. |
-| Visual | Capturas a 320, 390 y 1280 px, claro y oscuro. Lado a lado con el mockup si existe. Sin texto cortado. |
+| Peso y rendimiento | `node scripts/ci/presupuesto-peso.mjs`, sin topes subidos sin razón. `npm run perf:lighthouse` contra la línea base. Agente `revisor-rendimiento`. |
+| Diseño | Agente `disenador-principal` (skills `cartera-design` y `cartera-premium-polish`). |
+| Visual | Skill `cartera-visual-qa`. Capturas a 320, 390 y 1280 px, claro y oscuro. Lado a lado con el mockup si existe. Sin texto cortado. |
 | Accesibilidad | Agente `revisor-accesibilidad`, axe en CI, teclado y movimiento reducido. |
-| Web y móvil | La función se puede hacer en las dos. Matriz `04` al día. |
+| Web y móvil | Skill `cartera-cross-platform` y agente `qa-visual`. La función se puede hacer en las dos. Matriz `04` al día. |
 | Integridad financiera | Agente `revisor-integridad-financiera`. No toca zonas protegidas, o lo justifica con aprobación. |
-| Anti-slop y escritura | Agente `revisor-anti-slop`. |
+| Anti-slop y escritura | Agente `revisor-anti-slop` (skills `cartera-anti-slop` y `cartera-ux-writing`). |
+| NeuroUX y retención | Agente `revisor-neuroux`, si cambia un flujo, un aviso o un evento. |
+| Skills | Lista de las skills `cartera-*` usadas según la tabla de la regla de gobernanza. |
 | Documentación | `CHANGELOG.md`, `ESTADO.md` y la decisión `E2-` si hubo. |
 
 ## 3. Bloqueos

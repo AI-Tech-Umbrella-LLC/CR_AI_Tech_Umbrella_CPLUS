@@ -102,7 +102,7 @@ Definida en `docs/experience-2.0/07-metodologia-stage-gate.md`.
 3. Clasificar la intervención.
 4. Nombrar el objetivo de la persona.
 5. Definir el cambio mínimo eficaz.
-6. Usar las skills que correspondan.
+6. Usar las skills obligatorias de la tabla de abajo.
 7. Preservar lo que funciona.
 8. Implementar solo el alcance aprobado.
 9. Correr las pruebas.
@@ -113,6 +113,26 @@ Definida en `docs/experience-2.0/07-metodologia-stage-gate.md`.
 14. Revisar contra la regla anti-slop.
 15. Documentar en `docs/experience-2.0/CHANGELOG.md` y `ESTADO.md`.
 16. Pedir aprobación.
+
+## Skills y revisores obligatorios
+
+Antes de proponer o implementar, se identifica el tipo de tarea y se cargan **todas** sus skills (con `/nombre` o porque Claude las elige por su descripción). Antes de pedir aprobación, se corren sus revisores. Si una tarea cae en varias filas, se suman.
+
+| Tipo de tarea | Skills obligatorias | Revisores (agentes) |
+|---|---|---|
+| Pantalla, vista, hoja o componente (nuevo o refinado) | `cartera-design`, `cartera-anti-slop`, `cartera-ux-writing`, `cartera-accessibility`, `cartera-cross-platform`, `cartera-visual-qa`, `cartera-premium-polish` (más `exp2-pantalla-v2` para implementar) | `disenador-principal`, `revisor-anti-slop`, `revisor-accesibilidad`, `qa-visual` |
+| Montos, saldos, proyecciones, gráficos o multimoneda | `cartera-financial-ux` | `revisor-integridad-financiera` |
+| Formularios, registrar, altas, ediciones o importación | `cartera-data-entry`, `cartera-financial-ux`, `cartera-accessibility` | `revisor-integridad-financiera`, `revisor-accesibilidad` |
+| Flujos, onboarding, decisiones o celebraciones | `cartera-neuroux` | `revisor-neuroux` |
+| Avisos, push, correos, eventos o métricas | `cartera-retention`, `cartera-neuroux`, `cartera-ux-writing` | `revisor-neuroux` |
+| Animación, transición, carga o háptica | `cartera-motion`, `cartera-accessibility` | `revisor-rendimiento`, `revisor-accesibilidad` |
+| Texto visible o mensajes del Asesor | `cartera-ux-writing`, `cartera-anti-slop` | `revisor-anti-slop` |
+| Dependencia nueva, gráfico pesado, pantalla nueva o consulta nueva | — | `revisor-rendimiento` |
+| Cierre de gate con cambios visibles | `exp2-gate`, `cartera-visual-qa`, `cartera-premium-polish` | Todos los que apliquen a lo entregado |
+
+- Las skills `cartera-*` son de este repo y mandan sobre cualquier skill de usuario o de plugin con el mismo tema.
+- El informe del gate lista qué skills se usaron y qué dictaminó cada revisor.
+- Los revisores solo leen y reportan: no editan.
 
 La skill `exp2-gate` arma el informe. Ningún defecto crítico de seguridad, privacidad, integridad financiera o accesibilidad pasa un gate.
 
