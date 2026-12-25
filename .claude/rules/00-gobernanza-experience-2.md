@@ -134,6 +134,17 @@ Antes de proponer o implementar, se identifica el tipo de tarea y se cargan **to
 - El informe del gate lista qué skills se usaron y qué dictaminó cada revisor.
 - Los revisores solo leen y reportan: no editan.
 
+## Controles automáticos (doc 16)
+
+- **Hooks de Claude Code** (`.claude/settings.json`):
+  - niegan lo que cambia producción o salta la protección de `main`, y los secretos;
+  - piden confirmación para commits, pushes, merges, dependencias, líneas base visuales, archivos protegidos y escrituras por MCP en servicios externos;
+  - revisan cada edición;
+  - no dejan cerrar una tarea con tipos, lint o controles en rojo.
+- **`npm run calidad`:** texto visible, tokens e información sensible sobre las líneas que agrega el cambio. Lo heredado no bloquea.
+- **CI:** los mismos controles sobre el diff del PR, los casos dorados financieros, el simulador, axe con WCAG 2.2 AA, el chequeo responsivo y las guardas de proceso.
+- Un control no se apaga, no se salta (`--no-verify`, `--admin`) ni se «actualiza para que pase». Si un control está mal, se corrige el control, con aprobación.
+
 La skill `exp2-gate` arma el informe. Ningún defecto crítico de seguridad, privacidad, integridad financiera o accesibilidad pasa un gate.
 
 ## Memoria del proyecto

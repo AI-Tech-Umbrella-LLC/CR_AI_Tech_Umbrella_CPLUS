@@ -48,7 +48,11 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 - **Cadena mínima:** se quitó Tabler y se instaló Lighthouse CI. Hay línea base de rendimiento (doc `14`, sección 8).
 - **Ecosistema de skills:** 12 skills `cartera-*` y 7 revisores, obligatorios por tipo de tarea según la regla de gobernanza (doc `15`).
   - Descubrimiento, invocación explícita, selección automática y revisor independiente probados en una sesión nueva.
-- Todo está sin commit en el worktree, esperando la aprobación de Memo.
+- **Control de calidad automatizado:** hooks de Claude Code, `npm run calidad` y controles en CI (doc `16`).
+  - Probados con casos que pasan y que fallan: 230 pruebas nuevas, sesiones reales de Claude Code y Playwright local en las rutas públicas.
+  - En local, `wcag22aa` no suma violaciones en las rutas públicas.
+  - Las rutas con sesión, `/m` v2 y el simulador se verifican en el CI del PR.
+- Los commits del ecosistema de skills están hechos. Lo del control de calidad está sin commit en el worktree, esperando la aprobación de Memo.
 
 ## Esperando a Memo
 
