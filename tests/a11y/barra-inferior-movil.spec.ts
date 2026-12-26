@@ -2430,7 +2430,9 @@ test("Acceso v2 es el mockup: la marca, las formas de entrar, y entra de verdad"
   await correo.fill(process.env.E2E_EMAIL!);
   await acceso.getByLabel("Contraseña").fill("no-es-la-contraseña");
   await acceso.getByRole("button", { name: "Entrar" }).click();
-  await expect(acceso.getByRole("alert")).toHaveText("Correo o contraseña incorrectos.");
+  await expect(acceso.getByRole("alert")).toHaveText(
+    "Correo o contraseña incorrectos. Si creaste tu cuenta con Google, tocá «Continuar con Google».",
+  );
   await expect(correo).toHaveValue(process.env.E2E_EMAIL!);
 
   // Y con la de verdad, entra a Hoy.

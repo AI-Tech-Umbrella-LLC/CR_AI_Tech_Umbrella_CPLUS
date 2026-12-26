@@ -7,6 +7,7 @@ import {
   updatePasswordAction,
   type ActionState,
 } from "@/lib/auth/actions";
+import { AYUDA_CON_GOOGLE, AYUDA_NO_LLEGO } from "@/lib/auth/textos-restablecer";
 import { Field } from "@/components/auth/field";
 import { SubmitButton } from "@/components/auth/submit-button";
 
@@ -35,6 +36,7 @@ export function RequestResetForm() {
         </div>
         <h2>Revisá tu correo</h2>
         <p>{state.message}</p>
+        <p>{AYUDA_NO_LLEGO}</p>
         <Link href="/login" className="btn btn-primary">
           Volver a iniciar sesión
         </Link>
@@ -54,12 +56,18 @@ export function RequestResetForm() {
         required
       />
       <SubmitButton>Enviar enlace</SubmitButton>
+      <p className="auth-foot">{AYUDA_CON_GOOGLE}</p>
     </form>
   );
 }
 
 /** Definir nueva contraseña (tras seguir el enlace del correo). */
-export function UpdatePasswordForm() {
+export function UpdatePasswordForm({
+  boton = "Actualizar contraseña",
+}: {
+  /** El texto del botón: el mismo verbo que el título de la pantalla. */
+  boton?: string;
+} = {}) {
   const [state, action] = useActionState(updatePasswordAction, initial);
   return (
     <form action={action}>
@@ -84,7 +92,7 @@ export function UpdatePasswordForm() {
         error={state.fieldErrors?.confirm}
         required
       />
-      <SubmitButton>Actualizar contraseña</SubmitButton>
+      <SubmitButton>{boton}</SubmitButton>
     </form>
   );
 }

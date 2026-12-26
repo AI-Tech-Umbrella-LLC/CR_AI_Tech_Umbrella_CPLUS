@@ -8,11 +8,14 @@ import Link from "next/link";
 export function AuthSuccess({
   title,
   message,
+  ayuda,
   linkHref,
   linkLabel,
 }: {
   title: string;
   message: string;
+  /** Segundo párrafo opcional: qué hacer si el correo no llega. */
+  ayuda?: string;
   linkHref: string;
   linkLabel: string;
 }) {
@@ -48,6 +51,15 @@ export function AuthSuccess({
       <p className="muted" style={{ fontSize: 13.5, marginTop: 8, lineHeight: 1.5 }}>
         {message}
       </p>
+      {ayuda ? (
+        // Con tope de ancho: es el texto más largo y en escritorio ocuparía toda la ventana.
+        <p
+          className="muted"
+          style={{ fontSize: 13.5, margin: "12px auto 0", maxWidth: 420, lineHeight: 1.5 }}
+        >
+          {ayuda}
+        </p>
+      ) : null}
       <Link href={linkHref} className="m-btn m-btn-block m-btn-primary" style={{ marginTop: 18 }}>
         {linkLabel}
       </Link>
