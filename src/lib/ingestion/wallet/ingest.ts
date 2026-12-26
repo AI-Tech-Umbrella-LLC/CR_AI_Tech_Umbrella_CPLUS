@@ -16,7 +16,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { buscarCandidato, ventanaDeFechas, type Movimiento } from "@/lib/ingestion/reconcile";
-import { normalizarComercio } from "@/lib/ai/duplicate-guard";
+import { comercioParecido, normalizarComercio } from "@/lib/ai/duplicate-guard";
 import { todayISOInTz } from "@/lib/time/user-time-core";
 import { formatMoney } from "@/lib/format";
 import { parsearMonto } from "@/lib/ingestion/wallet/amount";
@@ -52,6 +52,7 @@ export type WalletEstado =
   | "duplicado"
   | "desactivado"
   | "sin-monto"
+  | "monto-pendiente"
   | "sin-plan"
   | "no-autorizado"
   | "limite"
@@ -92,6 +93,9 @@ export interface PagoWallet {
   externalRef: string;
   rawText: string;
 }
+
+/** Un pago que llegó con comercio pero sin importe: queda anotado hasta que se complete. */
+export type PagoSinMonto = Omit<PagoWallet, "amount" | "merchant"> & { merchant: string };
 
 /** Transacción del hogar tal como la lee la ruta para conciliar. */
 export interface TxnParaConciliar {
@@ -171,6 +175,22 @@ export interface WalletDeps {
   crearTransaccion(userId: string, pago: PagoWallet, regla: WalletRegla): Promise<{ id: string }>;
   /** Inserta la propuesta pendiente. "duplicado" si chocó con el único (cuenta, external_ref). */
   crearPropuesta(userId: string, pago: PagoWallet): Promise<{ id: string } | "duplicado">;
+  /** Comercios de los pagos SIN MONTO de esta persona creados desde `desdeISO`. */
+  comerciosSinMonto(userId: string, desdeISO: string): Promise<string[]>;
+  /** Comercios de los avisos del banco del hogar creados desde `desdeISO` que siguen siendo un
+   *  gasto por su cuenta (ni unidos a otro pago ni descartados), con fecha de compra en `fechas`:
+   *  un correo viejo reenviado recién no es este pago. */
+  comerciosDeAvisosSueltos(
+    userId: string,
+    desdeISO: string,
+    fechas: { desde: string; hasta: string },
+  ): Promise<string[]>;
+  /** ¿El hogar recibió algún aviso del banco por correo desde `desdeISO`? */
+  recibeAvisosDelBanco(userId: string, desdeISO: string): Promise<boolean>;
+  /** Anota el pago sin monto (status 'sin_monto'). "duplicado" si chocó con el único. */
+  anotarSinMonto(userId: string, pago: PagoSinMonto): Promise<{ id: string } | "duplicado">;
+  /** Para los fallos que no se le devuelven como error al teléfono. Nunca con comercio ni monto. */
+  log: { warn(msg: string, meta?: Record<string, unknown>): void };
   appUrl: string | null;
   ahora(): Date;
 }
@@ -222,9 +242,80 @@ export function referenciaWallet(
   return "wallet:" + createHash("sha256").update(clave).digest("hex").slice(0, 32);
 }
 
+/** El disparador de Wallet a veces corre dos veces por el mismo pago. */
+const REPETIDO_MS = 2 * 60_000;
+/** El correo del banco puede ganarle al aviso de Wallet, pero por poco. */
+const AVISO_RECIENTE_MS = 30 * 60_000;
+/** Con un aviso en este plazo se da por conectado el correo del banco. */
+const CORREO_CONECTADO_MS = 30 * 24 * 60 * 60_000;
+/** Ocupa el lugar de la moneda en la referencia de un pago sin monto: no puede chocar con la de
+ *  un pago con monto. */
+const MARCA_SIN_MONTO = "SIN-MONTO";
+
+const urlTransacciones = (appUrl: string | null): string | undefined =>
+  appUrl ? `${appUrl.replace(/\/$/, "")}/m/transacciones` : undefined;
+
 /** "₡5.000" / "$12.34": decimales solo si el monto los tiene. */
 export function montoLegible(amount: number, currency: string): string {
   return formatMoney(amount, currency, Number.isInteger(amount) ? 0 : 2);
+}
+
+/**
+ * El pago trae comercio pero no importe. Se anota aparte (no entra a «Por revisar») y espera al
+ * aviso del banco o a que la persona escriba el monto. Nunca termina en error: si no se pudo
+ * anotar, se le dice que lo registre a mano.
+ */
+async function anotarPagoSinMonto(
+  userId: string,
+  pago: PagoSinMonto,
+  deps: WalletDeps,
+): Promise<WalletRespuesta> {
+  const ahora = deps.ahora().getTime();
+  const desde = (ms: number) => new Date(ahora - ms).toISOString();
+  const esEsteComercio = (otro: string) => comercioParecido(otro, pago.merchant);
+  const yaAnotado = r(200, "duplicado", `Ya anotamos tu pago en ${pago.merchant}.`);
+
+  try {
+    const repetidos = await deps.comerciosSinMonto(userId, desde(REPETIDO_MS));
+    if (repetidos.some(esEsteComercio)) return yaAnotado;
+
+    const avisos = await deps.comerciosDeAvisosSueltos(
+      userId,
+      desde(AVISO_RECIENTE_MS),
+      ventanaDeFechas([pago])!,
+    );
+    if (avisos.some(esEsteComercio)) {
+      return r(
+        200,
+        "duplicado",
+        `Ya teníamos este pago en ${pago.merchant} por el correo de tu banco.`,
+      );
+    }
+
+    if ((await deps.anotarSinMonto(userId, pago)) === "duplicado") return yaAnotado;
+  } catch (err) {
+    deps.log.warn("wallet-ingest: no se pudo anotar un pago sin monto", {
+      message: err instanceof Error ? err.message : "?",
+    });
+    return r(
+      200,
+      "sin-monto",
+      `No pudimos anotar tu pago en ${pago.merchant}. Registralo en CARTERA+.`,
+    );
+  }
+
+  // El pago ya quedó anotado: si esta lectura falla, solo cambia el texto.
+  const conCorreo = await deps
+    .recibeAvisosDelBanco(userId, desde(CORREO_CONECTADO_MS))
+    .catch(() => false);
+  return r(
+    200,
+    "monto-pendiente",
+    conCorreo
+      ? `Anotamos tu pago en ${pago.merchant}. El monto se completa solo cuando llegue el correo de tu banco.`
+      : `Anotamos tu pago en ${pago.merchant}. Falta el monto: abrí CARTERA+ y escribilo.`,
+    urlTransacciones(deps.appUrl),
+  );
 }
 
 export async function procesarPagoWallet(
@@ -273,19 +364,38 @@ export async function procesarPagoWallet(
   if (!parsed.success) return r(400, "invalido", "No entendí los datos que mandó el atajo.");
   const body = parsed.data;
   const monto = parsearMonto(body.monto, ajustes.primaryCurrency);
-  if (!monto) return r(200, "sin-monto", "El pago no trae monto: no registré nada.");
-
   const cuando = fechaDelPago(body.fecha, deps.ahora());
   const merchant = body.comercio ?? body.nombre ?? null;
-  const pago: PagoWallet = {
-    amount: monto.amount,
-    currency: monto.currency,
+  const comun = {
     occurredOn: todayISOInTz(ajustes.timezone ?? TZ_POR_DEFECTO, cuando),
-    merchant,
     walletCard: body.tarjeta ?? null,
     cardLast4: ultimos4(body.tarjeta),
-    externalRef: referenciaWallet(userId, merchant, monto.amount, monto.currency, cuando),
     rawText: JSON.stringify(body),
+  };
+
+  if (!monto) {
+    // «Probar conexión» o el botón ▶: el atajo corrió sin un pago adentro.
+    if (!merchant || !normalizarComercio(merchant)) {
+      return r(200, "sin-monto", "No llegó ningún pago en este aviso, así que no anotamos nada.");
+    }
+    return anotarPagoSinMonto(
+      userId,
+      {
+        ...comun,
+        merchant,
+        currency: ajustes.primaryCurrency,
+        externalRef: referenciaWallet(userId, merchant, 0, MARCA_SIN_MONTO, cuando),
+      },
+      deps,
+    );
+  }
+
+  const pago: PagoWallet = {
+    ...comun,
+    amount: monto.amount,
+    currency: monto.currency,
+    merchant,
+    externalRef: referenciaWallet(userId, merchant, monto.amount, monto.currency, cuando),
   };
   const montoTxt = montoLegible(pago.amount, pago.currency);
   const enComercio = merchant ? ` en ${merchant}` : "";
@@ -324,12 +434,11 @@ export async function procesarPagoWallet(
     if (prop === "duplicado") {
       return r(200, "duplicado", `Ya tenías ${montoTxt}${enComercio}: no lo registré otra vez.`);
     }
-    const url = deps.appUrl ? `${deps.appUrl.replace(/\/$/, "")}/m/transacciones` : undefined;
     return r(
       200,
       "por-revisar",
       `Nuevo gasto ${montoTxt}${enComercio}: abrí CARTERA+ y asignalo a un sobre.`,
-      url,
+      urlTransacciones(deps.appUrl),
     );
   } catch {
     return r(500, "error", MSG_ERROR);
