@@ -155,7 +155,8 @@
       "kb": 296
     },
     "/m/perfil/plan": {
-      "kb": 324
+      "kb": 328,
+      "porque": "La vitrina interna /m/dev/sistema (PR #1180, M5 · PR 4) comparte componentes de /m y reacomoda los chunks compartidos: esta ruta pasa de 321,7 a 325,7 kB sin cambiar su código (/m/sin-plan baja 6 kB). Se conserva la holgura de antes (~2,3 kB). Antes 324 kB."
     },
     "/m/proteccion": {
       "kb": 551,
