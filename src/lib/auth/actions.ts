@@ -398,6 +398,10 @@ export async function empezarAction(_prev: ActionState, formData: FormData): Pro
     const yaExiste = /already|exist|registered/i.test(errCrear.message);
     if (!yaExiste) {
       logger.warn("empezar: createUser falló", { code: errCrear.code });
+      // Reintentar con la misma nunca funciona: se dice en el campo que hay que cambiar.
+      if (errCrear.code === "weak_password") {
+        return { ok: false, fieldErrors: { password: CONTRASENA_FILTRADA }, values };
+      }
       return {
         ok: false,
         message: "No pudimos crear tu cuenta. Intentá de nuevo en un momento.",
