@@ -9,6 +9,8 @@ import "server-only";
  *  · mergeProposalIntoTransaction: «Sí, es el mismo» → el movimiento existente
  *    gana lo que trae el banco (referencia, último-4, banco) y la propuesta queda
  *    `merged` apuntando a él. No se crea nada nuevo.
+ *  · buscarDudas / unirAvisoConPago: un aviso del banco y un pago de Apple Pay que podrían ser la
+ *    misma compra, pero no es claro. Se le pregunta a la persona y, si dice que sí, se unen.
  *  · autoMergePendingProposal: el camino inverso. Al registrar a mano / por
  *    recibo / por importación, si hay una propuesta pendiente que parece la misma,
  *    se une sola y se le avisa a la persona.
@@ -26,17 +28,43 @@ import {
   ventanaDeFechas,
   type Movimiento,
 } from "@/lib/ingestion/reconcile";
+import {
+  dudasDeApplePay,
+  hayDuda,
+  type AvisoPendiente,
+  type EstadoDePago,
+  type PagoDeApplePay,
+} from "@/lib/ingestion/dudas";
+import {
+  almacenDescarte,
+  esOtraTarjeta,
+  WALLET_SOURCE_KIND,
+} from "@/lib/ingestion/email/une-wallet";
 import type { PendingProposalView } from "@/modules/financial-base/services/ingest-proposals-view";
-import type { TransactionRow } from "@/lib/supabase/database.types";
+import type { IngestProposalRow, TransactionRow } from "@/lib/supabase/database.types";
 
 /** Movimiento ya registrado que una propuesta podría estar duplicando. */
-export interface DuplicateHint {
+export interface MovimientoParecido {
   transactionId: string;
   description: string; // comercio o descripción, para mostrar
   amount: number;
   currency: string;
   occurredOn: string;
+  duda?: undefined;
 }
+
+/** Pago de Apple Pay que podría ser este aviso del banco: hay que preguntar. */
+export interface PagoEnDuda {
+  duda: { pagoId: string; estado: EstadoDePago };
+  /** Comercio que mandó Apple Pay. */
+  description: string | null;
+  /** null = el pago llegó sin monto. */
+  amount: number | null;
+  currency: string;
+  occurredOn: string;
+}
+
+export type DuplicateHint = MovimientoParecido;
 
 type TxnLite = {
   id: string;
@@ -82,8 +110,8 @@ async function movimientosEnVentana(desde: string, hasta: string) {
 /** Pista de duplicado por propuesta (id → hint). Best-effort: si falla, vacío. */
 export async function attachDuplicateHints(
   proposals: PendingProposalView[],
-): Promise<Map<string, DuplicateHint>> {
-  const out = new Map<string, DuplicateHint>();
+): Promise<Map<string, MovimientoParecido>> {
+  const out = new Map<string, MovimientoParecido>();
   const ventana = ventanaDeFechas(proposals);
   if (!ventana) return out;
   try {
@@ -159,6 +187,326 @@ export async function mergeProposalIntoTransaction(
   return { ok: true };
 }
 
+// ── Dudas: un aviso del banco y un pago de Apple Pay que podrían ser la misma compra ────────────
+
+/** Lo que hace falta de la cola para comparar. */
+export const COLS_PARA_DUDAS =
+  "id, user_id, household_id, kind, amount, currency, occurred_on, merchant, card_last4, confidence, bank_code, source_kind, status, created_at";
+export type FilaParaDudas = Pick<
+  IngestProposalRow,
+  | "id"
+  | "user_id"
+  | "household_id"
+  | "kind"
+  | "amount"
+  | "currency"
+  | "occurred_on"
+  | "merchant"
+  | "card_last4"
+  | "confidence"
+  | "bank_code"
+  | "source_kind"
+  | "status"
+  | "created_at"
+>;
+
+function comoAviso(f: FilaParaDudas): AvisoPendiente | null {
+  if (f.source_kind === WALLET_SOURCE_KIND || f.status !== "pending" || f.amount === null) {
+    return null;
+  }
+  return {
+    id: f.id,
+    cuenta: f.household_id ?? f.user_id,
+    kind: f.kind,
+    amount: Number(f.amount),
+    currency: f.currency,
+    occurredOn: f.occurred_on,
+    merchant: f.merchant,
+    cardLast4: f.card_last4,
+    bankCode: f.bank_code,
+    creado: f.created_at,
+  };
+}
+
+/** null si no es un pago de Apple Pay que siga esperando su aviso. */
+function comoPagoPendiente(f: FilaParaDudas): PagoDeApplePay | null {
+  if (f.source_kind !== WALLET_SOURCE_KIND || f.kind !== "gasto" || f.bank_code) return null;
+  const estado =
+    f.status === "sin_monto" ? "sin_monto" : f.status === "pending" ? "pendiente" : null;
+  if (!estado || (estado === "pendiente" && f.amount === null)) return null;
+  return {
+    id: f.id,
+    estado,
+    cuenta: f.household_id ?? f.user_id,
+    amount: estado === "sin_monto" ? null : Number(f.amount),
+    currency: f.currency,
+    occurredOn: f.occurred_on,
+    merchant: f.merchant,
+    cardLast4: f.card_last4,
+    creado: f.created_at,
+  };
+}
+
+const COLS_GASTO =
+  "id, user_id, household_id, amount, currency, occurred_on, merchant_or_source, description, card_last4, created_at";
+
+function comoPagoRegistrado(
+  t: Pick<
+    TransactionRow,
+    | "id"
+    | "user_id"
+    | "household_id"
+    | "amount"
+    | "currency"
+    | "occurred_on"
+    | "merchant_or_source"
+    | "description"
+    | "card_last4"
+    | "created_at"
+  >,
+): PagoDeApplePay {
+  return {
+    id: t.id,
+    estado: "registrado",
+    cuenta: t.household_id ?? t.user_id,
+    amount: Number(t.amount),
+    currency: t.currency,
+    occurredOn: t.occurred_on,
+    merchant: t.merchant_or_source ?? t.description,
+    cardLast4: t.card_last4,
+    creado: t.created_at,
+  };
+}
+
+/**
+ * Por qué pago de Apple Pay hay que preguntar en cada aviso (id del aviso → pago). `pendientes` es
+ * lo que ya leyó la bandeja. Best-effort: si algo falla, no se pregunta.
+ */
+export async function buscarDudas(pendientes: FilaParaDudas[]): Promise<Map<string, PagoEnDuda>> {
+  const out = new Map<string, PagoEnDuda>();
+  const avisos = pendientes.flatMap((f) => comoAviso(f) ?? []);
+  const ventana = ventanaDeFechas(avisos.filter((a) => a.kind === "gasto"));
+  if (!ventana) return out;
+  try {
+    const user = await requireUser();
+    const supabase = await createSupabaseServerClient();
+    const [sinMonto, gastos] = await Promise.all([
+      supabase
+        .from("ingest_proposals")
+        .select(COLS_PARA_DUDAS)
+        .eq("status", "sin_monto")
+        .eq("source_kind", WALLET_SOURCE_KIND)
+        .gte("occurred_on", ventana.desde)
+        .lte("occurred_on", ventana.hasta),
+      supabase
+        .from("transactions")
+        .select(COLS_GASTO)
+        .in("user_id", await householdMemberIds(supabase, user.id))
+        .eq("origin", WALLET_SOURCE_KIND)
+        .eq("kind", "gasto")
+        .is("bank_code", null)
+        .gte("occurred_on", ventana.desde)
+        .lte("occurred_on", ventana.hasta),
+    ]);
+    // A medias no se sabe si hay un solo candidato: mejor no preguntar.
+    if (sinMonto.error || gastos.error) throw new Error("lectura incompleta");
+    const enCola = [...pendientes, ...(sinMonto.data ?? [])].flatMap(
+      (f) => comoPagoPendiente(f) ?? [],
+    );
+    const unidos = await conAvisoUnido(
+      supabase,
+      enCola.map((p) => p.id),
+    );
+    const pagos = [
+      ...enCola.filter((p) => !unidos.has(p.id)),
+      ...(gastos.data ?? []).map(comoPagoRegistrado),
+    ];
+    for (const [avisoId, p] of dudasDeApplePay(avisos, pagos)) {
+      out.set(avisoId, {
+        duda: { pagoId: p.id, estado: p.estado },
+        description: p.merchant,
+        amount: p.amount,
+        currency: p.currency,
+        occurredOn: p.occurredOn,
+      });
+    }
+  } catch (err) {
+    logger.warn("conciliador: no se pudieron buscar dudas", {
+      message: err instanceof Error ? err.message : "?",
+    });
+  }
+  return out;
+}
+
+const YA_NO_ESTA = "Ese movimiento ya no está disponible.";
+const EL_PAGO_CAMBIO = "Ese pago ya cambió. Revisá la lista para ver cómo quedó.";
+const NO_SE_PUDO = "No pudimos unir el pago. Revisá la lista y probá de nuevo.";
+
+type Cliente = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+
+/** De estos pagos en la cola, los que ya tienen un aviso unido aunque no se les haya anotado el
+ *  banco (el poller une primero y completa después). */
+async function conAvisoUnido(supabase: Cliente, pagoIds: string[]): Promise<Set<string>> {
+  if (pagoIds.length === 0) return new Set();
+  const { data, error } = await supabase
+    .from("ingest_proposals")
+    .select("merged_into_proposal")
+    .eq("status", "merged")
+    .in("merged_into_proposal", pagoIds);
+  if (error) throw new Error(error.code);
+  return new Set((data ?? []).flatMap((f) => f.merged_into_proposal ?? []));
+}
+
+/** ¿El aviso quedó unido a este pago? Para cuando la marca se guardó pero la respuesta se cortó. */
+async function quedoUnido(supabase: Cliente, avisoId: string, pagoId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("ingest_proposals")
+    .select("merged_into, merged_into_proposal")
+    .eq("id", avisoId)
+    .maybeSingle();
+  return data?.merged_into === pagoId || data?.merged_into_proposal === pagoId;
+}
+
+/**
+ * «Sí, es el mismo»: el aviso del banco se une al pago de Apple Pay. No crea ningún gasto.
+ *
+ * Primero se reclama el pago (atómico: solo si sigue esperando su aviso) y el aviso se marca al
+ * final. Si esa marca falla, el pago vuelve a como estaba y el aviso sigue pendiente: queda la
+ * pregunta, no un gasto de menos. El par se vuelve a comprobar con lo que hay en la base; lo que
+ * manda la pantalla solo dice cuál es.
+ */
+export async function unirAvisoConPago(
+  avisoId: string,
+  pagoId: string,
+  estado: EstadoDePago,
+): Promise<{ ok: boolean; message?: string }> {
+  const user = await requireUser();
+  const supabase = await createSupabaseServerClient();
+
+  const { data: filaAviso } = await supabase
+    .from("ingest_proposals")
+    .select(COLS_PARA_DUDAS)
+    .eq("id", avisoId)
+    .maybeSingle();
+  const aviso = filaAviso ? comoAviso(filaAviso) : null;
+  if (!filaAviso || !aviso) return { ok: false, message: YA_NO_ESTA };
+
+  if (estado === "registrado") {
+    const { data: gasto } = await supabase
+      .from("transactions")
+      .select(COLS_GASTO)
+      .eq("id", pagoId)
+      .in("user_id", await householdMemberIds(supabase, user.id))
+      .eq("origin", WALLET_SOURCE_KIND)
+      .eq("kind", "gasto")
+      .is("bank_code", null)
+      .maybeSingle();
+    if (!gasto || !aviso.bankCode || !hayDuda(aviso, comoPagoRegistrado(gasto))) {
+      return { ok: false, message: EL_PAGO_CAMBIO };
+    }
+    const { data: reclamado } = await supabase
+      .from("transactions")
+      .update({ bank_code: aviso.bankCode })
+      .eq("id", pagoId)
+      .is("bank_code", null)
+      .select("id")
+      .maybeSingle();
+    if (!reclamado) return { ok: false, message: EL_PAGO_CAMBIO };
+    const unido = await mergeProposalIntoTransaction(avisoId, pagoId).catch(() => null);
+    if (unido?.ok || (await quedoUnido(supabase, avisoId, pagoId))) return { ok: true };
+    await avisarSiFalla(
+      supabase
+        .from("transactions")
+        .update({ bank_code: null })
+        .eq("id", pagoId)
+        .eq("bank_code", aviso.bankCode),
+    );
+    return { ok: false, message: NO_SE_PUDO };
+  }
+
+  const { data: filaPago } = await supabase
+    .from("ingest_proposals")
+    .select(COLS_PARA_DUDAS)
+    .eq("id", pagoId)
+    .maybeSingle();
+  const pago = filaPago ? comoPagoPendiente(filaPago) : null;
+  if (
+    !filaPago ||
+    !pago ||
+    pago.estado !== estado ||
+    !hayDuda(aviso, pago) ||
+    (await conAvisoUnido(supabase, [pagoId])).has(pagoId)
+  ) {
+    return { ok: false, message: EL_PAGO_CAMBIO };
+  }
+
+  // Lo que el pago recibe del aviso. La tarjeta, solo si le faltaba; el monto, solo si no tenía.
+  const { data: reclamado } = await supabase
+    .from("ingest_proposals")
+    .update({
+      ...(aviso.bankCode ? { bank_code: aviso.bankCode } : {}),
+      ...(!pago.cardLast4 && aviso.cardLast4 ? { card_last4: aviso.cardLast4 } : {}),
+      ...(estado === "sin_monto"
+        ? {
+            amount: aviso.amount,
+            currency: aviso.currency,
+            confidence: filaAviso.confidence,
+            status: "pending" as const,
+          }
+        : {}),
+    })
+    .eq("id", pagoId)
+    .eq("status", filaPago.status)
+    .is("bank_code", null)
+    .select("id")
+    .maybeSingle();
+  if (!reclamado) return { ok: false, message: EL_PAGO_CAMBIO };
+
+  const { data: unido } = await supabase
+    .from("ingest_proposals")
+    .update({ status: "merged", merged_into_proposal: pagoId })
+    .eq("id", avisoId)
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
+  if (unido || (await quedoUnido(supabase, avisoId, pagoId))) {
+    // Si en el medio alguien descartó el pago, el aviso vuelve a «Por revisar»: es el mismo
+    // cuidado que tiene el descarte, que en ese momento todavía no veía este aviso.
+    const { data: ahora } = await supabase
+      .from("ingest_proposals")
+      .select("status")
+      .eq("id", pagoId)
+      .maybeSingle();
+    if (ahora?.status !== "discarded") return { ok: true };
+    await almacenDescarte(supabase, logger).liberarAvisos(pagoId);
+    return { ok: false, message: EL_PAGO_CAMBIO };
+  }
+
+  await avisarSiFalla(
+    supabase
+      .from("ingest_proposals")
+      .update({
+        bank_code: null,
+        card_last4: filaPago.card_last4,
+        amount: filaPago.amount,
+        currency: filaPago.currency,
+        confidence: filaPago.confidence,
+        status: filaPago.status,
+      })
+      .eq("id", pagoId)
+      .eq("status", "pending"),
+  );
+  return { ok: false, message: NO_SE_PUDO };
+}
+
+/** Devolver el pago a como estaba es lo último que se intenta: si no se puede, queda en el log. */
+async function avisarSiFalla(q: PromiseLike<{ error: { code: string } | null }>): Promise<void> {
+  const { error } = await q;
+  if (error) {
+    logger.warn("conciliador: un pago no volvió a como estaba", { code: error.code });
+  }
+}
+
 /** Lo que se acaba de registrar por otra puerta (manual, recibo, chat, importación). */
 export interface CreatedForReconcile {
   id: string;
@@ -167,6 +515,10 @@ export interface CreatedForReconcile {
   currency: string;
   occurredOn: string;
   merchant: string | null;
+  /** Lo que ya se sabe de lo creado: por dónde entró, con qué tarjeta y si el banco ya lo avisó. */
+  source?: string | null;
+  cardLast4?: string | null;
+  bankCode?: string | null;
 }
 
 export interface AutoMerged {
@@ -180,17 +532,22 @@ export interface AutoMerged {
  * Camino inverso: si hay una propuesta pendiente que parece este movimiento, se
  * une sola (merged) y el movimiento gana la referencia del banco. Best-effort y
  * silencioso ante errores: nunca hace fallar el alta que ya ocurrió.
+ *
+ * No une lo que serían dos gastos: otra tarjeta; dos pagos de Apple Pay entre sí (dos cafés
+ * iguales); ni un segundo aviso a un pago de Apple Pay que ya recibió el suyo.
  */
 export async function autoMergePendingProposal(
   created: CreatedForReconcile,
 ): Promise<AutoMerged | null> {
+  const esDeWallet = created.source === WALLET_SOURCE_KIND;
+  if (esDeWallet && created.bankCode) return null;
   try {
     const supabase = await createSupabaseServerClient();
     const ventana = ventanaDeFechas([created])!;
     const { data } = await supabase
       .from("ingest_proposals")
       .select(
-        "id, kind, amount, currency, occurred_on, merchant, external_ref, card_last4, bank_code",
+        "id, kind, amount, currency, occurred_on, merchant, external_ref, card_last4, bank_code, source_kind",
       )
       .eq("status", "pending")
       .eq("kind", created.kind)
@@ -211,10 +568,16 @@ export async function autoMergePendingProposal(
               external_ref: (p.external_ref as string | null) ?? null,
               card_last4: (p.card_last4 as string | null) ?? null,
               bank_code: (p.bank_code as string | null) ?? null,
+              source_kind: p.source_kind,
             },
           ],
     );
-    const match = pendientes.find((p) => parecenElMismo(created, p));
+    const match = pendientes.find(
+      (p) =>
+        parecenElMismo(created, p) &&
+        !esOtraTarjeta(created.cardLast4, p.card_last4) &&
+        !(esDeWallet && p.source_kind === WALLET_SOURCE_KIND),
+    );
     if (!match) return null;
 
     const { data: claimed } = await supabase
