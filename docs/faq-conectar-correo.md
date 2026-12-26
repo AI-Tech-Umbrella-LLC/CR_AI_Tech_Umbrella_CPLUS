@@ -71,7 +71,10 @@ tu familia, si compartís una— y a ninguna otra. Un correo que no llegue a una
 ignora.
 
 **¿Se registra algo sin que yo lo apruebe?**
-No. Todo llega como propuesta y espera tu confirmación. Vos decidís qué entra a tus números.
+No, salvo que vos lo enciendas. De entrada, todo espera tu confirmación en «Por revisar». Si querés, en
+Configuración → Correos del banco podés encender **Registrar solo cuando ya conozco el comercio**: las
+compras con tarjeta en un comercio al que ya le elegiste sobre entran directo, y podés deshacerlas desde
+Transacciones. Viene apagado.
 
 **¿Y si el banco puso mal el nombre del comercio, o la fecha?**
 Lo corregís antes de confirmar, en la misma fila: monto, moneda, fecha, comercio, nota, sobre y cuenta.

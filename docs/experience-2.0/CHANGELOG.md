@@ -19,6 +19,13 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Si un aviso del banco y un pago de Apple Pay podrían ser el mismo y no es claro, la fila del aviso lo pregunta. Solo con un candidato de cada lado.
   - Corregir un movimiento en la web o en la lista anterior de `/m` ya no le cambia el origen a «manual».
   - Sin migración. Rama `feat/gastos-origen-y-dudas`, encima de W-1.
+- **Los avisos del banco entran solos si ya conocés el comercio (W-3).**
+  - Interruptor en «Correos del banco», apagado por defecto. Solo compras con tarjeta de las cinco plantillas exactas, con sobre conocido y sin nada parecido en el hogar; ante la duda, «Por revisar».
+  - Transacciones (web, `/m` anterior y `/m` v2) muestra plegado «Entraron solos», 7 días, con «Deshacer». Sin filas no dibuja nada.
+  - «Recordar este comercio» también sale en los gastos que avisa el banco.
+  - Migración `20261226000002_correo_registra_solo.sql`: la aplica David a mano. Sin ella, todo sigue como antes.
+  - Queda para David: la política de privacidad (sección 6) dice «nada se registra solo».
+  - Rama `feat/correo-registra-solo`, encima de W-2.
 
 ## 26-dic-2026 · M5
 
