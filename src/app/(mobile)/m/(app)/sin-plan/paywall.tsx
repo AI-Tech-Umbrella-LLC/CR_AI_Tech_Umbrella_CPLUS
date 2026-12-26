@@ -4,8 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { tarjetasDelPeriodo } from "@/lib/billing/store-offerings";
-import { resumenDelPlan } from "@/lib/billing/paywall-planes";
-import { PLAN_BENEFITS, PLAN_LABEL, type Periodo } from "@/lib/plan";
+import { beneficiosSinResumen, resumenDelPlan } from "@/lib/billing/paywall-planes";
+import { PLAN_LABEL, type Periodo } from "@/lib/plan";
 import { formatDateLong } from "@/lib/format";
 import { Icon } from "@/components/ui/icon";
 import { MContentCard } from "../../components/content-kit";
@@ -170,8 +170,7 @@ export function Paywall({
                   </div>
                 ) : null}
                 <ul className="m-beneficios">
-                  {PLAN_BENEFITS[o.plan]
-                    .filter((b) => !resumen.includes(b))
+                  {beneficiosSinResumen(o.plan)
                     .slice(0, 3)
                     .map((b) => (
                       <li key={b}>

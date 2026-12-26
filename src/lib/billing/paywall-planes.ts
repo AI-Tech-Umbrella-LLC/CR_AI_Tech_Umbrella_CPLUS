@@ -30,8 +30,18 @@ export function resumenDelPlan(plan: PaidPlan): string[] {
   return [
     `Hasta ${PLAN_SEATS[plan]} cuentas`,
     consultas,
-    `${scanLimit(plan)} escaneos de recibos al mes para todo el grupo`,
+    `${scanLimit(plan)} escaneos de recibos al mes para todo el hogar`,
   ];
+}
+
+/**
+ * Los beneficios que la tarjeta suma debajo del resumen: sin las cuentas ni los escaneos, que el
+ * resumen ya dice. Los planes anteriores no tienen resumen y muestran los suyos.
+ */
+export function beneficiosSinResumen(plan: PaidPlan): string[] {
+  const beneficios = PLAN_BENEFITS[plan];
+  if (!PLANES_NUEVOS.has(plan)) return beneficios;
+  return beneficios.filter((b) => !/^Hasta \d+ (cuentas|escaneos)/.test(b));
 }
 
 /**

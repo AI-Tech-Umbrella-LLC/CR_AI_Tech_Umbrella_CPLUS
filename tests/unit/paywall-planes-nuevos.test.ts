@@ -15,8 +15,12 @@ import {
   OFERTA_TIERS_V2,
   type OfertasDeTienda,
 } from "@/lib/billing/store-offerings";
-import { resumenDelPlan, tarjetaOfrecida } from "@/lib/billing/paywall-planes";
-import { planesEnVenta } from "@/lib/plan";
+import {
+  beneficiosSinResumen,
+  resumenDelPlan,
+  tarjetaOfrecida,
+} from "@/lib/billing/paywall-planes";
+import { PLAN_BENEFITS, planesEnVenta } from "@/lib/plan";
 
 type Paq = { identifier: string; product: { identifier: string; price: number } };
 const paq = (id: string, price = 1): Paq => ({
@@ -135,12 +139,12 @@ describe("resumenDelPlan", () => {
     expect(resumenDelPlan("ess")).toEqual([
       "Hasta 2 cuentas",
       "Unas 90 consultas al mes",
-      "150 escaneos de recibos al mes para todo el grupo",
+      "150 escaneos de recibos al mes para todo el hogar",
     ]);
     expect(resumenDelPlan("progrupo")).toEqual([
       "Hasta 6 cuentas",
       "Unas 300 consultas al mes",
-      "400 escaneos de recibos al mes para todo el grupo",
+      "400 escaneos de recibos al mes para todo el hogar",
     ]);
   });
 
@@ -148,6 +152,21 @@ describe("resumenDelPlan", () => {
     expect(resumenDelPlan("esencial")).toEqual([]);
     expect(resumenDelPlan("pro")).toEqual([]);
     expect(resumenDelPlan("max")).toEqual([]);
+  });
+});
+
+describe("beneficiosSinResumen", () => {
+  it("planes nuevos: no repiten las cuentas ni los escaneos del resumen", () => {
+    for (const plan of ["ess", "essplus", "progrupo"] as const) {
+      const suma = beneficiosSinResumen(plan);
+      expect(suma.length).toBeGreaterThan(0);
+      expect(suma.join("|")).not.toMatch(/cuentas|escaneos/);
+    }
+    expect(beneficiosSinResumen("essplus")).toEqual(["Todo lo de Essential"]);
+  });
+
+  it("planes anteriores: los suyos, completos", () => {
+    expect(beneficiosSinResumen("max")).toEqual(PLAN_BENEFITS.max);
   });
 });
 
