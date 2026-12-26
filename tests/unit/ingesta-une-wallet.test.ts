@@ -89,13 +89,27 @@ function cola(iniciales: Fila[] = []) {
         bankCode: m.bankCode,
         mergedIntoProposal: unidoA,
       });
-      return "ok";
+      return { id: `aviso-${n}` };
     },
     async completar(id, cambios: Enriquecimiento) {
       const f = filas.find((x) => x.id === id);
       if (!f || f.status !== "pending") return;
       if (cambios.card_last4 !== undefined) f.cardLast4 = cambios.card_last4;
       if (cambios.bank_code !== undefined) f.bankCode = cambios.bank_code;
+    },
+    // Acá no hay gastos registrados ni pagos sin monto: eso lo cubre aviso-completa-wallet.test.ts.
+    movimientosWalletSinAviso: async () => [],
+    reclamarMovimiento: async () => false,
+    pagosSinMonto: async () => [],
+    reclamarSinMonto: async () => false,
+    marcarUnido: async () => false,
+    registro: {
+      ajustes: async () => null,
+      reglaPara: async () => null,
+      movimientosDelHogar: async () => [],
+      reclamarPendiente: async () => false,
+      crearTransaccion: async () => undefined,
+      devolverAPendiente: async () => true,
     },
   };
   const descarte: AlmacenDescarte = {
@@ -168,7 +182,7 @@ describe("aviso del banco después de un pago de Apple Wallet", () => {
     const q = cola([pagoWallet("w-1")]);
     const r = await guardarAvisos([aviso()], DUENO, q.almacen);
 
-    expect(r).toEqual({ inserted: 0, duplicated: 0, unidos: 1 });
+    expect(r).toEqual({ inserted: 0, duplicated: 0, unidos: 1, completados: 0 });
     expect(q.pendientes()).toHaveLength(1);
     const wallet = q.pendientes()[0]!;
     expect(wallet.id).toBe("w-1");
@@ -202,7 +216,7 @@ describe("aviso del banco después de un pago de Apple Wallet", () => {
     const q = cola([pagoWallet("w-1")]);
     await guardarAvisos([aviso()], DUENO, q.almacen);
     const r = await guardarAvisos([aviso()], DUENO, q.almacen);
-    expect(r).toEqual({ inserted: 0, duplicated: 1, unidos: 0 });
+    expect(r).toEqual({ inserted: 0, duplicated: 1, unidos: 0, completados: 0 });
     expect(q.filas).toHaveLength(2);
   });
 });
@@ -211,7 +225,7 @@ describe("aviso sin propuesta de Wallet: igual que hoy", () => {
   it("entra como propuesta pendiente", async () => {
     const q = cola();
     const r = await guardarAvisos([aviso()], DUENO, q.almacen);
-    expect(r).toEqual({ inserted: 1, duplicated: 0, unidos: 0 });
+    expect(r).toEqual({ inserted: 1, duplicated: 0, unidos: 0, completados: 0 });
     expect(q.pendientes()).toHaveLength(1);
     expect(q.pendientes()[0]!.sourceKind).toBe("email_bac");
     expect(q.pendientes()[0]!.mergedIntoProposal).toBeNull();
@@ -224,7 +238,7 @@ describe("aviso sin propuesta de Wallet: igual que hoy", () => {
       pagoWallet("w-hogar", { householdId: "otro-hogar", externalRef: "wallet:c" }),
     ]);
     const r = await guardarAvisos([aviso()], DUENO, q.almacen);
-    expect(r).toEqual({ inserted: 1, duplicated: 0, unidos: 0 });
+    expect(r).toEqual({ inserted: 1, duplicated: 0, unidos: 0, completados: 0 });
     expect(q.pendientes()).toHaveLength(4);
   });
 
