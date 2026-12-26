@@ -18,10 +18,11 @@ vi.mock("react", async (orig) => ({
   cache: (f: unknown) => f,
 }));
 
-const stripe = vi.hoisted(() => ({ retrieve: vi.fn() }));
+const stripe = vi.hoisted(() => ({ retrieve: vi.fn(), portal: vi.fn() }));
 vi.mock("stripe", () => ({
   default: class {
     subscriptions = { retrieve: stripe.retrieve };
+    billingPortal = { sessions: { create: stripe.portal } };
   },
 }));
 
@@ -55,6 +56,7 @@ vi.mock("@/lib/auth/session", () => ({
 
 import { bajaProgramada } from "@/lib/billing/baja-programada";
 import { lineaDeRenovacion } from "@/lib/billing/subscription-detail-rules";
+import { crearPortal } from "@/modules/account/services/checkout-service";
 import { manejarSuscripcion } from "@/modules/account/services/stripe-fulfillment";
 import { getDetalleSuscripcion } from "@/modules/account/services/subscription-detail";
 import { getEstadoSuscripcion } from "@/modules/account/services/subscription-service";
@@ -92,12 +94,14 @@ const CLASICO = { cancel_at: null, cancel_at_period_end: true };
 beforeEach(() => {
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_falsa");
   stripe.retrieve.mockReset();
+  stripe.portal.mockReset();
   perfil = {
     id: "u1",
     plan: "essplus",
     plan_pending: null,
     plan_effective_at: null,
     store_subscription_active: false,
+    stripe_customer_id: "cus_1",
     stripe_subscription_id: "sub_1",
   };
 });
@@ -210,5 +214,18 @@ describe("Cuenta", () => {
 
   it("sin baja, se renueva como siempre", async () => {
     expect(await linea({})).toBe("Se renueva el 8 de enero de 2027");
+  });
+});
+
+describe("el portal", () => {
+  it("se abre en español latinoamericano y vuelve a /suscripcion", async () => {
+    stripe.portal.mockResolvedValue({ url: "https://portal" });
+    const r = await crearPortal({ userId: "u1", baseUrl: "https://app.test" });
+    expect(r).toEqual({ ok: true, url: "https://portal" });
+    expect(stripe.portal).toHaveBeenCalledWith({
+      customer: "cus_1",
+      locale: "es-419",
+      return_url: "https://app.test/suscripcion",
+    });
   });
 });
