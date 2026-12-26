@@ -27,22 +27,22 @@ const pos = (p: Partial<PosicionValuada> & { name: string; fuente: PosicionValua
 };
 
 /**
- * La cartera que motivó todo esto, con los números reales de la cuenta: la cripto en −44%, los ETF
- * en +29% y casi la mitad valuada a mano. Los dos promedios que había que dejar de dar son el que
- * funde mercado con manual (+$1.013 sobre una cartera en baja) y el que funde cripto con ETF
- * (−4,1%, que no describe a ninguno de los dos).
+ * La cartera que motivó todo esto, con cifras inventadas de la misma forma: la cripto en −44%, los ETF
+ * en +20% y casi la mitad valuada a mano. Los dos promedios que había que dejar de dar son el que
+ * funde mercado con manual (en verde sobre una cartera en baja) y el que funde cripto con ETF
+ * (−3,9%, que no describe a ninguno de los dos).
  */
-const CRIPTO_INV = 127_091;
-const CRIPTO_VAL = 71_183; // −44%
-const ETF_INV = 210_222; // BTC spot + IBIT
-const ETF_VAL = 252_442; // +20%
+const CRIPTO_INV = 120_000;
+const CRIPTO_VAL = 67_200; // −44%
+const ETF_INV = 200_000; // BTC spot + IBIT
+const ETF_VAL = 240_200; // +20%
 
-const CARTERA_REAL: PosicionValuada[] = [
+const CARTERA_TIPO: PosicionValuada[] = [
   pos({ name: "cripto", fuente: "cripto", invested: CRIPTO_INV, value: CRIPTO_VAL }),
   pos({ name: "IBIT", fuente: "mercado", invested: ETF_INV, value: ETF_VAL }),
-  pos({ name: "S&P 500 PLAN", fuente: "manual", invested: 66_000, value: 91_981 }),
-  pos({ name: "CTA FUTURA C", fuente: "manual", invested: 60_585, value: 46_021 }),
-  pos({ name: "certificados", fuente: "manual", invested: 189_762, value: 189_762 }),
+  pos({ name: "S&P 500 PLAN", fuente: "manual", invested: 60_000, value: 84_000 }),
+  pos({ name: "PLAN FUTURO", fuente: "manual", invested: 55_000, value: 42_000 }),
+  pos({ name: "certificados", fuente: "manual", invested: 180_000, value: 180_000 }),
 ];
 
 describe("resumirValuacion · el reparto por fuente", () => {
@@ -62,7 +62,7 @@ describe("resumirValuacion · el reparto por fuente", () => {
   });
 
   it("cripto y ETF salen como cortes SEPARADOS, cada uno con su propio rendimiento", () => {
-    const v = resumirValuacion(CARTERA_REAL);
+    const v = resumirValuacion(CARTERA_TIPO);
     // La cripto, muy abajo.
     expect(v.cripto.plPrimario).toBe(CRIPTO_VAL - CRIPTO_INV);
     expect(v.cripto.pctPrimario).toBeCloseTo(-0.44, 2);
@@ -76,20 +76,20 @@ describe("resumirValuacion · el reparto por fuente", () => {
   });
 
   it("ningún grupo incluye lo valuado a mano", () => {
-    const v = resumirValuacion(CARTERA_REAL);
-    expect(v.manual.plPrimario).toBe(91_981 + 46_021 + 189_762 - (66_000 + 60_585 + 189_762));
+    const v = resumirValuacion(CARTERA_TIPO);
+    expect(v.manual.plPrimario).toBe(84_000 + 42_000 + 180_000 - (60_000 + 55_000 + 180_000));
     expect(v.cripto.plPrimario).not.toBe(v.manual.plPrimario);
     expect(v.mercado.plPrimario).not.toBe(v.manual.plPrimario);
   });
 
   it("el bug original: fundir los grupos tapa la caída de la cripto", () => {
-    const v = resumirValuacion(CARTERA_REAL);
+    const v = resumirValuacion(CARTERA_TIPO);
     const fundido =
       (v.cripto.plPrimario ?? 0) + (v.mercado.plPrimario ?? 0) + (v.manual.plPrimario ?? 0);
-    // La cripto pierde 55.908 y el titular fundido queda en −2.271: el 96% de la caída
+    // La cripto pierde 52.800 y el titular fundido queda en −1.600: el 97% de la caída
     // desaparece detrás de los ETF y de las marcas manuales. Con la cripto un poco más arriba
-    // —como el 1/9 a las 16:32— ese mismo titular cruzaba a POSITIVO.
-    expect(v.cripto.plPrimario).toBe(-55_908);
+    // ese mismo titular cruzaba a POSITIVO.
+    expect(v.cripto.plPrimario).toBe(-52_800);
     expect(Math.abs(fundido)).toBeLessThan(Math.abs(v.cripto.plPrimario!) / 20);
   });
 
@@ -167,8 +167,8 @@ describe("manualesSinActualizar", () => {
       pos({
         name: "S&P 500 PLAN",
         fuente: "manual",
-        invested: 66_000,
-        value: 91_981,
+        invested: 60_000,
+        value: 84_000,
         valorIgualCosto: false,
         mesesSinTocar: 20,
       }),
@@ -213,18 +213,18 @@ describe("frasesValuacion · lo que se le dice al usuario", () => {
   const texto = (p: PosicionValuada[], voz?: "vos" | "tu") =>
     frasesValuacion(resumirValuacion(p), { fmt, voz }).join(" · ");
 
-  it("con la cartera real: tres cortes, cada uno con su propio resultado", () => {
-    const t = texto(CARTERA_REAL);
-    expect(t).toContain("−55908 USD"); // la cripto, sola
-    expect(t).toContain("+42220 USD"); // los ETF, solos
+  it("con la cartera tipo: tres cortes, cada uno con su propio resultado", () => {
+    const t = texto(CARTERA_TIPO);
+    expect(t).toContain("−52800 USD"); // la cripto, sola
+    expect(t).toContain("+40200 USD"); // los ETF, solos
     expect(t).toContain("valuadas por vos, no por el mercado");
-    // Ni el fundido total (−2.271) ni el promedio de lo cotizado (−13.688) se publican.
-    expect(t).not.toContain("−2271");
-    expect(t).not.toContain("−13688");
+    // Ni el fundido total (−1.600) ni el promedio de lo cotizado (−12.600) se publican.
+    expect(t).not.toContain("−1600");
+    expect(t).not.toContain("−12600");
   });
 
   it("cripto, mercado y manual NUNCA quedan en la misma frase", () => {
-    const fs = frasesValuacion(resumirValuacion(CARTERA_REAL), { fmt });
+    const fs = frasesValuacion(resumirValuacion(CARTERA_TIPO), { fmt });
     const conCripto = fs.filter((f) => f.startsWith("Tu cripto"));
     const conMercado = fs.filter((f) => f.startsWith("Tus acciones y ETF"));
     const conManual = fs.filter((f) => f.includes("por el mercado"));
@@ -327,7 +327,7 @@ describe("frasesValuacion · lo que se le dice al usuario", () => {
 
 describe("etiquetaContexto · lo que ve el modelo", () => {
   it("avisa de la mezcla para que el LLM no la presente como resultado de mercado", () => {
-    const e = etiquetaContexto(resumirValuacion(CARTERA_REAL))!;
+    const e = etiquetaContexto(resumirValuacion(CARTERA_TIPO))!;
     expect(e).toContain("valuadas a mano");
     expect(e).toContain("NO presentes su suma como un resultado de mercado");
   });

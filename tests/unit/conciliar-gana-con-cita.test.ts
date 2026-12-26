@@ -17,9 +17,9 @@ vi.mock("server-only", () => ({}));
 import { matchIntent } from "@/lib/ai/router";
 import { pareceIntencionDeConciliar } from "@/lib/ai/statement-parse";
 
-const BLOQUE = `246276  2026-07-17  CAFE SIMONETA  9,200.00  COL  D
-246277  2026-07-18  STARBUCKS  12,000.00  COL  D
-246281  2026-07-20  POPS  1,500.00  COL  D`;
+const BLOQUE = `100201  2026-07-17  CAFE EJEMPLAR  9,200.00  COL  D
+100202  2026-07-18  STARBUCKS  12,000.00  COL  D
+100205  2026-07-20  POPS  1,500.00  COL  D`;
 
 describe("pareceIntencionDeConciliar", () => {
   it("reconoce las formas de pedir verificación", () => {

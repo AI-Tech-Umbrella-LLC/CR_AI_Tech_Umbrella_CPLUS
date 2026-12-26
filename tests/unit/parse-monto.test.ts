@@ -110,7 +110,7 @@ describe("opciones · formato en-US (lo justifica BAC)", () => {
   it("coma siempre de miles, punto siempre decimal", () => {
     expect(parseMonto("5,000.00", { formato: "en-US" })).toBe(5000);
     expect(parseMonto("12,345.00", { formato: "en-US" })).toBe(12345);
-    expect(parseMonto("97,809.27", { formato: "en-US" })).toBe(97809.27);
+    expect(parseMonto("86,412.35", { formato: "en-US" })).toBe(86412.35);
   });
 
   it("«1,5» es quince, no uno y medio: sin esto un aviso de BAC se leería mal", () => {
@@ -136,7 +136,7 @@ describe("opciones · decimalesMaximos (lo justifican BCR, BN, Davivienda, Prome
   });
 
   it("dentro del tope, el separador sigue siendo decimal", () => {
-    expect(parseMonto("441,60", { decimalesMaximos: 2 })).toBe(441.6);
+    expect(parseMonto("523,80", { decimalesMaximos: 2 })).toBe(523.8);
     expect(parseMonto("1500,50", { decimalesMaximos: 2 })).toBe(1500.5);
   });
 
@@ -155,15 +155,15 @@ describe("opciones · decimalesMaximos (lo justifican BCR, BN, Davivienda, Prome
 
 describe("separador colgante al final · es puntuación de la frase, no un decimal", () => {
   it("la coma de prosa que el emisor mete en la captura se descarta", () => {
-    // «…por CRC 12,444.00, fue aprobada» → el regex del banco captura «12,444.00,».
-    expect(parseMonto("12,444.00,")).toBe(12444);
-    expect(parseMonto("12,444.00,", { decimalesMaximos: 2 })).toBe(12444);
+    // «…por CRC 13,575.00, fue aprobada» → el regex del banco captura «13,575.00,».
+    expect(parseMonto("13,575.00,")).toBe(13575);
+    expect(parseMonto("13,575.00,", { decimalesMaximos: 2 })).toBe(13575);
     expect(parseMonto("3.900,00,", { decimalesMaximos: 2 })).toBe(3900);
-    expect(parseMonto("441,60,", { decimalesMaximos: 2 })).toBe(441.6);
+    expect(parseMonto("523,80,", { decimalesMaximos: 2 })).toBe(523.8);
   });
 
   it("también con formato fijo", () => {
-    expect(parseMonto("12,444.00.", { formato: "en-US" })).toBe(12444);
+    expect(parseMonto("13,575.00.", { formato: "en-US" })).toBe(13575);
   });
 
   it("un separador solo al final ya se ignoraba; queda fijado", () => {

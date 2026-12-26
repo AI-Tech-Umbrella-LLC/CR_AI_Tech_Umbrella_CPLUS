@@ -17,15 +17,15 @@ const a = (name: string, assetClass: Asset["assetClass"], value: number): Asset 
   generatesIncome: false,
 });
 
-// Forma de un caso real: el líquido NO es solo el fondo de defensa.
+// Forma típica, con cifras inventadas: el líquido NO es solo el fondo de defensa.
 const ASSETS: Asset[] = [
-  a("ROP David", "liquido", 77_600),
-  a("Ahorro Asociación", "liquido", 42_000),
-  a("Fondo de paz", "liquido", 39_710),
-  a("Ahorro Viaje", "liquido", 1_390),
-  a("Dentista", "liquido", 212),
-  a("Inversiones sin vincular", "inversion", 607_998),
-  a("Toyota Fortuner", "uso_personal", 65_000),
+  a("ROP Bruno", "liquido", 64_500),
+  a("Ahorro Cooperativa", "liquido", 38_000),
+  a("Fondo de paz", "liquido", 31_250),
+  a("Ahorro Viaje", "liquido", 1_800),
+  a("Curso", "liquido", 340),
+  a("Inversiones sin vincular", "inversion", 420_000),
+  a("Carro familiar", "uso_personal", 48_000),
 ];
 
 describe("composeLiquidity", () => {
@@ -35,9 +35,9 @@ describe("composeLiquidity", () => {
 
   it("muestra los componentes más pesados y agrega el resto", () => {
     const c = composeLiquidity(ASSETS);
-    expect(c.top.map((x) => x.name)).toEqual(["ROP David", "Ahorro Asociación", "Fondo de paz"]);
+    expect(c.top.map((x) => x.name)).toEqual(["ROP Bruno", "Ahorro Cooperativa", "Fondo de paz"]);
     expect(c.restCount).toBe(2);
-    expect(c.restValue).toBe(1_390 + 212);
+    expect(c.restValue).toBe(1_800 + 340);
     // Nada se pierde entre lo mostrado y lo agregado.
     expect(c.top.reduce((s, x) => s + x.value, 0) + c.restValue).toBe(c.total);
   });

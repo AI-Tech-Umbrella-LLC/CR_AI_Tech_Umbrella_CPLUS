@@ -16,18 +16,18 @@ const SOBRES = [
   { id: "cat-rest", sobre: "Restaurantes", frasco: "Vivir" },
   { id: "cat-transp", sobre: "Transporte", frasco: "Vivir" },
   { id: "cat-super", sobre: "Supermercado", frasco: "Vivir" },
-  { id: "cat-corte", sobre: "Corte Pelo David", frasco: "Cuidado personal" },
+  { id: "cat-corte", sobre: "Corte Pelo Bruno", frasco: "Cuidado personal" },
   { id: "cat-padel", sobre: "Padel", frasco: "Disfrute" },
-  { id: "cat-namore", sobre: "Namore", frasco: "Vivir" },
+  { id: "cat-cafeto", sobre: "Cafeto", frasco: "Vivir" },
 ];
 
 const NOMBRES: Record<string, string> = {
   "cat-rest": "Restaurantes",
   "cat-transp": "Transporte",
   "cat-super": "Supermercado",
-  "cat-corte": "Corte Pelo David",
+  "cat-corte": "Corte Pelo Bruno",
   "cat-padel": "Padel",
-  "cat-namore": "Namore",
+  "cat-cafeto": "Cafeto",
 };
 
 // Libro diario del mes pasado: un movimiento por sobre + varios en Restaurantes, y uno en USD
@@ -42,8 +42,8 @@ const TXNS = [
   { kind: "gasto", amount: 25_000, currency: "CRC", occurredOn: "2026-07-21", merchantOrSource: "Club Padel CR", description: null, categoryId: "cat-padel" },
   // DOS consumos reales el mismo día, mismo lugar, mismo monto: ids distintos. Es el caso que
   // en la app se veía como "una fila repetida".
-  { id: "dup1aaaa-0000", kind: "gasto", amount: 9_500, currency: "CRC", occurredOn: "2026-07-12", merchantOrSource: "Namore", description: null, categoryId: "cat-namore" },
-  { id: "dup2bbbb-0000", kind: "gasto", amount: 9_500, currency: "CRC", occurredOn: "2026-07-12", merchantOrSource: "Namore", description: null, categoryId: "cat-namore" },
+  { id: "dup1aaaa-0000", kind: "gasto", amount: 9_500, currency: "CRC", occurredOn: "2026-07-12", merchantOrSource: "Cafeto", description: null, categoryId: "cat-cafeto" },
+  { id: "dup2bbbb-0000", kind: "gasto", amount: 9_500, currency: "CRC", occurredOn: "2026-07-12", merchantOrSource: "Cafeto", description: null, categoryId: "cat-cafeto" },
 ];
 
 const listSobres = vi.fn(async () => SOBRES);
@@ -98,7 +98,7 @@ describe("solo el sobre pedido, nunca todas las categorías", () => {
   });
 
   it("un sobre CREADO por el usuario resuelve como cualquier otro", async () => {
-    const corte = await consultar("Corte Pelo David");
+    const corte = await consultar("Corte Pelo Bruno");
     expect(corte.conteo).toBe(1);
     expect(corte.resumen_md).toContain("Barbería Central");
 
@@ -177,7 +177,7 @@ describe("MONEDA NATIVA en la lista de movimientos", () => {
 describe("movimientos que se ven idénticos", () => {
   it("mismo día, comercio y monto → se distinguen con el id corto", async () => {
     const r = await consultarTransacciones(
-      { periodo: "mes_pasado", tipo: "gasto", sobre: "namore", agrupacion: "ninguna" },
+      { periodo: "mes_pasado", tipo: "gasto", sobre: "cafeto", agrupacion: "ninguna" },
       "CRC",
     );
     expect(r.conteo).toBe(2);
@@ -246,7 +246,7 @@ describe("banco · «transacciones de {sobre} del mes pasado» en USD", () => {
     ["dame todas las transacciones de transporte del mes pasado y el total", "Gasolinera Delta", "Rosti Pollos"],
     ["dame una tabla de las transacciones de super del mes pasado y el total", "Auto Mercado", "Rosti Pollos"],
     // Sobre CREADO por el usuario.
-    ["dame las transacciones de Corte Pelo David del mes pasado", "Barbería Central", "Auto Mercado"],
+    ["dame las transacciones de Corte Pelo Bruno del mes pasado", "Barbería Central", "Auto Mercado"],
     ["dame una tabla de las transacciones de padel del mes pasado y el total", "Club Padel CR", "Rosti Pollos"],
   ];
 

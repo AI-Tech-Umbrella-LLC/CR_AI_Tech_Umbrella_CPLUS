@@ -202,8 +202,8 @@ describe("extractSobreMencionado · el sobre que el usuario nombró", () => {
   });
 
   it("funciona con un sobre PROPIO del usuario, de varias palabras", () => {
-    expect(extractSobreMencionado("transacciones de Corte Pelo David del mes pasado")).toBe(
-      "Corte Pelo David",
+    expect(extractSobreMencionado("transacciones de Corte Pelo Bruno del mes pasado")).toBe(
+      "Corte Pelo Bruno",
     );
     expect(extractSobreMencionado("movimientos de Padel el mes pasado")).toBe("Padel");
   });
@@ -243,8 +243,8 @@ describe("ruteo · el sobre nombrado viaja como filtro `sobre`", () => {
   });
 
   it("un sobre propio también viaja entero", () => {
-    expect(paramsOf("transacciones de Corte Pelo David del mes pasado").sobre).toBe(
-      "Corte Pelo David",
+    expect(paramsOf("transacciones de Corte Pelo Bruno del mes pasado").sobre).toBe(
+      "Corte Pelo Bruno",
     );
   });
 

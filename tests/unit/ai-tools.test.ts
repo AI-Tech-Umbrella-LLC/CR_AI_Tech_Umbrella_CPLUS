@@ -264,22 +264,22 @@ describe("tools · yearsToFreedom (años al ritmo actual + sensibilidad, puro)",
   });
 
   it("años y sensibilidad coinciden con el interés compuesto a mano (5% real por defecto)", () => {
-    const ctx = { libertyNumber: 290_400_000, investableWealth: 13_000_000, currency: "CRC" };
+    const ctx = { libertyNumber: 276_000_000, investableWealth: 13_000_000, currency: "CRC" };
     const aporte = 1_400_000;
     const r = yearsToFreedom({ aporte_mensual: aporte }, ctx); // rendimiento default 5%
     expect(r.disponible).toBe(true);
     if (!r.disponible) return;
     expect(r.rendimiento_supuesto_pct).toBe(5);
-    expect(r.numero_de_libertad).toBe(290_400_000);
+    expect(r.numero_de_libertad).toBe(276_000_000);
     expect(r.patrimonio_invertible_actual).toBe(13_000_000);
     // Años al ritmo actual == referencia.
-    expect(r.anios_para_libertad).toBe(refYears(290_400_000, 13_000_000, aporte, 5));
+    expect(r.anios_para_libertad).toBe(refYears(276_000_000, 13_000_000, aporte, 5));
     // Sensibilidad: 3 escenarios 25/50/100% más, cada uno con su aporte y años == referencia.
     expect(r.sensibilidad.map((s) => s.incremento_pct)).toEqual([25, 50, 100]);
     for (const s of r.sensibilidad) {
       const aporteEsc = Math.round(aporte * (1 + s.incremento_pct / 100) * 100) / 100;
       expect(s.aporte_mensual).toBe(aporteEsc);
-      expect(s.anios).toBe(refYears(290_400_000, 13_000_000, aporteEsc, 5));
+      expect(s.anios).toBe(refYears(276_000_000, 13_000_000, aporteEsc, 5));
       expect(s.ahorra_anios).toBe(Math.round((r.anios_para_libertad! - s.anios!) * 10) / 10);
     }
     // Aportar más SIEMPRE acorta (o iguala) el camino: años monótonos no crecientes, ahorro creciente.

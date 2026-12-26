@@ -62,41 +62,41 @@ describe("computePatrimonio · base de la Independencia = compromiso mensual tot
  * los mandaba a 0: 0 meses de colchón con el fondo de paz lleno, 0 años de libertad
  * con el capital invertido, y la bandera "poca liquidez" encendida — todo mientras el
  * número de independencia (que ya usaba el compromiso) daba millones. Datos con la
- * forma de un caso real: fondo de paz ₡18M, compromiso ₡3,6M/mes, inversiones ₡343M.
+ * forma típica y cifras inventadas: fondo de paz ₡20M, compromiso ₡4M/mes, inversiones ₡300M.
  */
 describe("computePatrimonio · lista base vacía → los ratios usan el compromiso", () => {
   const real = (o: Partial<PatrimonioInput> = {}): PatrimonioInput =>
     inp({
       assetsByClass: {
-        liquido: 18_000_000, // solo el fondo de paz
-        inversion: 343_000_000,
+        liquido: 20_000_000, // solo el fondo de paz
+        inversion: 300_000_000,
         productivo: 0,
         uso_personal: 0,
         especial: 0,
       },
       monthlyExpenses: 0, // `expense_items` vacío: el usuario no usa esa lista
-      monthlyCommitment: 3_600_000, // sobres + metas + DCA + deudas + primas
-      defenseFundsBalance: 18_000_000,
+      monthlyCommitment: 4_000_000, // sobres + metas + DCA + deudas + primas
+      defenseFundsBalance: 20_000_000,
       ...o,
     });
 
-  it("meses de colchón: ₡18M ÷ ₡3,6M = 5 (antes 0)", () => {
+  it("meses de colchón: ₡20M ÷ ₡4M = 5 (antes 0)", () => {
     expect(computePatrimonio(real()).mesesDeColchon).toBe(5);
   });
 
-  it("años de libertad > 0 con ₡343M invertidos (antes 0)", () => {
+  it("años de libertad > 0 con ₡300M invertidos (antes 0)", () => {
     const r = computePatrimonio(real());
-    // El colchón earmarkeado NO cuenta como capital que trabaja: 18M − 18M = 0.
-    expect(r.investableWealth).toBe(343_000_000);
-    expect(r.añosDeLibertad).toBeCloseTo(343_000_000 / (3_600_000 * 12), 2);
+    // El colchón earmarkeado NO cuenta como capital que trabaja: 20M − 20M = 0.
+    expect(r.investableWealth).toBe(300_000_000);
+    expect(r.añosDeLibertad).toBeCloseTo(300_000_000 / (4_000_000 * 12), 2);
     expect(r.añosDeLibertad).toBeGreaterThan(0);
   });
 
   it("cobertura pasiva y sensibilidad salen del mismo gasto, no de la lista vacía", () => {
-    const r = computePatrimonio(real({ passiveIncomeMonthly: 720_000 }));
-    expect(r.coberturaPasiva).toBe(0.2); // 720k / 3,6M
+    const r = computePatrimonio(real({ passiveIncomeMonthly: 800_000 }));
+    expect(r.coberturaPasiva).toBe(0.2); // 800k / 4M
     expect(r.sensibilidadTasa["0.08"]).toBe(r.numeroDeIndependencia);
-    expect(r.gastoReferenciaMensual).toBe(3_600_000);
+    expect(r.gastoReferenciaMensual).toBe(4_000_000);
   });
 
   it("ya no se marca «poca liquidez» teniendo el colchón lleno", () => {
@@ -110,7 +110,7 @@ describe("computePatrimonio · lista base vacía → los ratios usan el compromi
 
   it("con la lista base llena manda el compromiso (una sola base para todo el reporte)", () => {
     const r = computePatrimonio(real({ monthlyExpenses: 1_000_000 }));
-    expect(r.gastoReferenciaMensual).toBe(3_600_000);
+    expect(r.gastoReferenciaMensual).toBe(4_000_000);
     expect(r.mesesDeColchon).toBe(5);
   });
 });

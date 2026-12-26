@@ -54,15 +54,15 @@ describe("computeRichLifeIndicators", () => {
   });
 
   it("con la lista base vacía usa el compromiso mensual, igual que patrimonio-engine", () => {
-    // Mismo caso real que el test del motor patrimonial: fondo de paz ₡18M como único
-    // líquido, `expense_items` vacía y el gasto real (₡3,6M) en el compromiso. Antes,
+    // Mismo caso que el test del motor patrimonial: fondo de paz ₡20M como único
+    // líquido, `expense_items` vacía y el gasto real (₡4M) en el compromiso. Antes,
     // /mi-rich-life mostraba 0 meses y 0% de cobertura y proponía "fortalece tu liquidez".
     const paz: Asset[] = [
       {
         id: "p",
         name: "Fondo de paz",
         assetClass: "liquido",
-        value: 18_000_000,
+        value: 20_000_000,
         currency: "CRC",
         generatesIncome: false,
       },
@@ -72,8 +72,8 @@ describe("computeRichLifeIndicators", () => {
         assets: paz,
         liabilities: [],
         monthlyExpenses: 0,
-        monthlyCommitment: 3_600_000,
-        passiveIncomeMonthly: 720_000,
+        monthlyCommitment: 4_000_000,
+        passiveIncomeMonthly: 800_000,
       }),
     );
     expect(ind.monthsOfIndependence).toBe(5);

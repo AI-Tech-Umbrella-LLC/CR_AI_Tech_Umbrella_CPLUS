@@ -24,7 +24,7 @@ const parse = (t: string, meta?: { from?: string; subject?: string }) =>
 
 const BNCR_COMPRA = `Estimado(a) cliente:
 Le informamos que se realizó una compra con su tarjeta BN Débito terminada en 4471.
-Comercio: WALMART ESCAZU
+Comercio: WALMART MODELO
 Monto: ₡45,300.00
 Fecha: 04/09/2026 14:22
 Referencia: 002314887
@@ -32,16 +32,16 @@ Banco Nacional de Costa Rica`;
 
 const BCR_COMPRA = `Banco de Costa Rica le informa:
 Se realizó una transacción con su tarjeta ****8812
-Establecimiento: FARMACIA FISCHEL CURRIDABAT
+Establecimiento: LIBRERIA EJEMPLO VILLANUEVA
 Monto: CRC 12,750.00
 Fecha: 03-09-2026 09:15
 Autorización: 556677`;
 
-const POPULAR_SINPE_IN = `Banco Popular le comunica que ha recibido una transferencia SINPE Móvil de MARIA JOSE SOLANO por un monto de 25,000.00 colones. Detalle: PAGO CLASES. Referencia 2026090412345678. Fecha 04/09/2026 10:31.`;
+const POPULAR_SINPE_IN = `Banco Popular le comunica que ha recibido una transferencia SINPE Móvil de LUCIA DEMO MODELO por un monto de 25,000.00 colones. Detalle: PAGO CLASES. Referencia 2026090412345678. Fecha 04/09/2026 10:31.`;
 
-const SCOTIA_SINPE_OUT = `Scotiabank Costa Rica: usted envió una transferencia SINPE Móvil a CARLOS MORA JIMENEZ por ₡8,000.00 el 02/09/2026. Concepto: ALMUERZO. Comprobante: 99881122.`;
+const SCOTIA_SINPE_OUT = `Scotiabank Costa Rica: usted envió una transferencia SINPE Móvil a MARCOS DEMO EJEMPLO por ₡8,000.00 el 02/09/2026. Concepto: ALMUERZO. Comprobante: 99881122.`;
 
-const PROMERICA_RETIRO = `Promerica le informa que se realizó un retiro en cajero automático con su tarjeta terminada en 3305 por un monto de USD 100.00 el 01/09/2026 a las 18:40. Lugar: ATM MULTIPLAZA ESCAZU. Referencia: 77001122.`;
+const PROMERICA_RETIRO = `Promerica le informa que se realizó un retiro en cajero automático con su tarjeta terminada en 3305 por un monto de USD 100.00 el 01/09/2026 a las 18:40. Lugar: ATM PLAZANORTE MODELO. Referencia: 77001122.`;
 
 const DAVIVIENDA_REVERSO = `Davivienda: se aplicó un reverso a su tarjeta ****1290 por CRC 5,500.00 correspondiente a la compra en UBER CR del 28/08/2026. Referencia 44556677.`;
 
@@ -81,7 +81,7 @@ describe("Genérica CR · compras con tarjeta", () => {
     expect(m!.kind).toBe("gasto");
     expect(m!.amount).toBe(45300);
     expect(m!.currency).toBe("CRC");
-    expect(m!.merchant).toBe("WALMART ESCAZU");
+    expect(m!.merchant).toBe("WALMART MODELO");
     expect(m!.occurredOn).toBe("2026-09-04");
     expect(m!.externalRef).toBe("002314887");
     expect(m!.cardLast4).toBe("4471");
@@ -93,7 +93,7 @@ describe("Genérica CR · compras con tarjeta", () => {
     expect(m!.bankCode).toBe("BCR");
     expect(m!.kind).toBe("gasto");
     expect(m!.amount).toBe(12750);
-    expect(m!.merchant).toBe("FARMACIA FISCHEL CURRIDABAT");
+    expect(m!.merchant).toBe("LIBRERIA EJEMPLO VILLANUEVA");
     expect(m!.occurredOn).toBe("2026-09-03");
     expect(m!.externalRef).toBe("556677");
     expect(m!.cardLast4).toBe("8812");
@@ -129,7 +129,7 @@ describe("Genérica CR · otros avisos", () => {
     expect(m!.kind).toBe("gasto");
     expect(m!.currency).toBe("USD");
     expect(m!.amount).toBe(100);
-    expect(m!.merchant).toBe("ATM MULTIPLAZA ESCAZU");
+    expect(m!.merchant).toBe("ATM PLAZANORTE MODELO");
     expect(m!.cardLast4).toBe("3305");
     expect(m!.occurredOn).toBe("2026-09-01");
   });
@@ -170,48 +170,48 @@ describe("Genérica CR · otros avisos", () => {
 
 describe("Genérica CR · asunto como respaldo", () => {
   it("comercio desde el asunto 'Notificación de transacción X DD-MM-YYYY - HH:MM'", () => {
-    expect(partyFromSubject("Notificación de transacción CINEPOLIS WEB 03-09-2026 - 08:04")).toBe(
-      "CINEPOLIS WEB",
+    expect(partyFromSubject("Notificación de transacción CINEMODEL WEB 09-10-2026 - 10:25")).toBe(
+      "CINEMODEL WEB",
     );
     expect(
-      partyFromSubject("Notificación de transacción LA CASONA DE LALY SANT 02-09-2026 - 12:58"),
-    ).toBe("LA CASONA DE LALY SANT");
+      partyFromSubject("Notificación de transacción LA COCINA DE LUPE EJEM 05-10-2026 - 13:40"),
+    ).toBe("LA COCINA DE LUPE EJEM");
     expect(partyFromSubject("Bienvenido a BN Internet Banking")).toBeNull();
   });
   it("cuerpo pobre + asunto rico: usa asunto para comercio y fecha", () => {
-    const [m] = parse("Banco Nacional le informa. Monto: CRC 6,900.00", {
-      subject: "Notificación de transacción HELADOS MOYO 27-06-2026 - 18:55",
+    const [m] = parse("Banco Nacional le informa. Monto: CRC 5,400.00", {
+      subject: "Notificación de transacción HELADOS LUNA 24-07-2026 - 14:35",
     });
-    expect(m!.merchant).toBe("HELADOS MOYO");
-    expect(m!.occurredOn).toBe("2026-06-27");
-    expect(m!.amount).toBe(6900);
+    expect(m!.merchant).toBe("HELADOS LUNA");
+    expect(m!.occurredOn).toBe("2026-07-24");
+    expect(m!.amount).toBe(5400);
   });
 });
 
 describe("Router · BAC primero, genérica después", () => {
   it("un correo BAC sigue saliendo por la plantilla BAC (confianza alta)", () => {
     const bac = `Hola, BAC Credomatic le informa. A continuación le detallamos la transacción realizada:
-Comercio: AUTO MERCADO  Fecha: Sep 4, 2026, 10:00  MASTER ***2062  Tipo de Transacción: COMPRA  Monto: CRC 11,490.00  Referencia: 123456`;
+Comercio: AUTO MERCADO  Fecha: Sep 4, 2026, 10:00  MASTER ***1470  Tipo de Transacción: COMPRA  Monto: CRC 12,380.00  Referencia: 123456`;
     const [m] = parseNotification(bac, { from: "notificacionbac@baccredomatic.cr" });
     expect(m!.bankCode).toBe("BAC");
     expect(m!.confidence).toBeGreaterThanOrEqual(0.9);
   });
   it("BAC con cuerpo pobre: el fallback BAC usa el asunto para comercio y fecha", () => {
-    const [m] = parseNotification("BAC le informa. Monto: CRC 3,200.00", {
+    const [m] = parseNotification("BAC le informa. Monto: CRC 2,800.00", {
       from: "notificacionbac@baccredomatic.cr",
-      subject: "Notificación de transacción SEGURO PRF PLAN A 03-09-2026 - 00:00",
+      subject: "Notificación de transacción SEGURO XYZ PLAN A 09-10-2026 - 00:00",
     });
     expect(m!.bankCode).toBe("BAC");
-    expect(m!.merchant).toBe("SEGURO PRF PLAN A");
-    expect(m!.occurredOn).toBe("2026-09-03");
-    expect(m!.amount).toBe(3200);
+    expect(m!.merchant).toBe("SEGURO XYZ PLAN A");
+    expect(m!.occurredOn).toBe("2026-10-09");
+    expect(m!.amount).toBe(2800);
   });
   it("un correo BNCR cae en la genérica", () => {
     const [m] = parseNotification(BNCR_COMPRA, { from: "alertas@bncr.fi.cr" });
     expect(m!.bankCode).toBe("BNCR");
   });
   it("un correo sin banco no produce movimiento (queda para ingest_notices)", () => {
-    expect(parseNotification(NO_BANCO, { from: "amigo@gmail.com" })).toEqual([]);
+    expect(parseNotification(NO_BANCO, { from: "amigo@gmail.example" })).toEqual([]);
   });
 });
 
@@ -236,14 +236,14 @@ describe("common · helpers", () => {
     expect(findDate("2026-09-04T10:00")).toBe("2026-09-04");
     expect(findDate("4 de setiembre de 2026")).toBe("2026-09-04");
     expect(findDate("Sep 4, 2026, 10:00")).toBe("2026-09-04");
-    expect(findDate("03-09-2026 - 08:04")).toBe("2026-09-03");
+    expect(findDate("09-10-2026 - 10:25")).toBe("2026-10-09");
     expect(findDate("sin fecha")).toBeNull();
   });
   it("findReference y findCardLast4", () => {
-    expect(findReference("Referencia: 35689751 Tipo")).toBe("35689751");
+    expect(findReference("Referencia: 30004000 Tipo")).toBe("30004000");
     expect(findReference("No. de comprobante 99881122")).toBe("99881122");
     expect(findReference("Tipo de Transacción: COMPRA")).toBeNull();
-    expect(findCardLast4("MASTER ************2062")).toBe("2062");
+    expect(findCardLast4("MASTER ************1470")).toBe("1470");
     expect(findCardLast4("tarjeta terminada en 4471")).toBe("4471");
     expect(findCardLast4("XXXX-8812")).toBe("8812");
   });

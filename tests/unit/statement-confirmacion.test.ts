@@ -10,9 +10,9 @@ import { describe, it, expect, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const BLOQUE = `246276  2026-07-17  CAFE SIMONETA  9,200.00  COL  D
-246277  2026-07-18  STARBUCKS  12,000.00  COL  D
-246281  2026-07-20  POPS  1,500.00  COL  D`;
+const BLOQUE = `100201  2026-07-17  CAFE EJEMPLAR  9,200.00  COL  D
+100202  2026-07-18  STARBUCKS  12,000.00  COL  D
+100205  2026-07-20  POPS  1,500.00  COL  D`;
 
 // El hilo del chat: el usuario pegó el bloque, el asesor contestó la tabla, y ahora confirma.
 const HILO = [
@@ -93,7 +93,7 @@ describe("resolverConfirmacionDeAlta · datos REALES del parseo", () => {
     const rows = r?.action?.payload.rows as { description: string }[];
     expect(r?.action?.type).toBe("create_transactions_batch");
     expect(rows).toHaveLength(3);
-    expect(rows.map((x) => x.description)).toEqual(["CAFE SIMONETA", "STARBUCKS", "POPS"]);
+    expect(rows.map((x) => x.description)).toEqual(["CAFE EJEMPLAR", "STARBUCKS", "POPS"]);
   });
 
   it("MONEDA Y MONTO ORIGINALES, aunque el display sea USD (el bug: ₡9.200 → $20)", async () => {

@@ -10,7 +10,7 @@ const SOBRES = [
   { id: "rest", sobre: "Restaurantes", frasco: "Vivir" },
   { id: "transp", sobre: "Transporte", frasco: "Vivir" },
   { id: "super", sobre: "Supermercado", frasco: "Vivir" },
-  { id: "corte", sobre: "Corte Pelo David", frasco: "Cuidado personal" },
+  { id: "corte", sobre: "Corte Pelo Bruno", frasco: "Cuidado personal" },
   { id: "padel", sobre: "Padel", frasco: "Disfrute" },
 ];
 

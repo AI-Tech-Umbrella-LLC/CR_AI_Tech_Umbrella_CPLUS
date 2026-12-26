@@ -12,9 +12,9 @@ vi.mock("server-only", () => ({}));
 import { pareceReferenciaACitado, annotateReply, quoteBloque } from "@/lib/ai/chat-quote";
 import { matchIntent } from "@/lib/ai/router";
 
-const BLOQUE = `246276  2026-07-17  CAFE SIMONETA  9,200.00  COL  D
-246277  2026-07-18  STARBUCKS  12,000.00  COL  D
-246281  2026-07-20  POPS  1,500.00  COL  D`;
+const BLOQUE = `100201  2026-07-17  CAFE EJEMPLAR  9,200.00  COL  D
+100202  2026-07-18  STARBUCKS  12,000.00  COL  D
+100205  2026-07-20  POPS  1,500.00  COL  D`;
 
 describe("pareceReferenciaACitado · cuándo el pedido está en lo citado", () => {
   it("los pronombres que apuntan hacia atrás", () => {
@@ -105,7 +105,7 @@ describe("la cita que va al prompt CONSERVA la estructura", () => {
     // Antes usaba quoteExcerpt, que colapsa \s+ y dejaba el estado de cuenta como una sola línea:
     // el modelo perdía la estructura de filas que es justo lo que se le pide leer.
     const out = annotateReply("¿estas están registradas?", { role: "user", content: BLOQUE });
-    expect(out).toContain("CAFE SIMONETA");
+    expect(out).toContain("CAFE EJEMPLAR");
     expect(out).toContain("STARBUCKS");
     expect(out.split("\n").length).toBeGreaterThan(4);
   });
@@ -113,11 +113,11 @@ describe("la cita que va al prompt CONSERVA la estructura", () => {
   it("y sigue diciendo a QUÉ se responde y de quién era", () => {
     const out = annotateReply("¿y al 4%?", {
       role: "assistant",
-      content: "Tu número de independencia es ₡253.650.941.",
+      content: "Tu número de independencia es ₡245.600.000.",
     });
     expect(out).toContain("RESPONDIENDO");
     expect(out).toContain("tuyo (el asesor)");
-    expect(out).toContain("₡253.650.941"); // el número citado llega íntegro al prompt
+    expect(out).toContain("₡245.600.000"); // el número citado llega íntegro al prompt
     expect(out.trimEnd().endsWith("¿y al 4%?")).toBe(true);
   });
 });

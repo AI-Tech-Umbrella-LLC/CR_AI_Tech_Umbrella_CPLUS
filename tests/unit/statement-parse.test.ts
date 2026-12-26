@@ -10,10 +10,10 @@ import {
   parseFecha,
 } from "@/lib/ai/statement-parse";
 
-const BLOQUE = `246276  2026-07-17  SUBWAY LAGUNILLA  3,900.00  COL  D
-246277  2026-07-18  FRESH MARKET ESCAZU  24,150.00  COL  D
-246281  2026-07-20  OLIVE GARDEN  18,700.00  COL  D
-246290  2026-07-25  TRANSFERENCIA SINPE  50,000.00  COL  C`;
+const BLOQUE = `100201  2026-07-17  SUBWAY MONTELUNA  3,900.00  COL  D
+100202  2026-07-18  FRESH MARKET MODELO  24,150.00  COL  D
+100205  2026-07-20  OLIVE GARDEN  18,700.00  COL  D
+100210  2026-07-25  TRANSFERENCIA SINPE  50,000.00  COL  C`;
 
 describe("parseMonto · separadores de miles vs decimales", () => {
   it("formato con coma de miles y punto decimal", () => {
@@ -63,9 +63,9 @@ describe("parseStatement · el formato del enunciado", () => {
 
   it("la primera fila sale completa y normalizada", () => {
     expect(filas[0]).toEqual({
-      ref: "246276",
+      ref: "100201",
       fecha: "2026-07-17",
-      comercio: "SUBWAY LAGUNILLA",
+      comercio: "SUBWAY MONTELUNA",
       monto: 3900,
       moneda: "CRC", // COL → CRC
       tipo: "gasto", // D
@@ -78,7 +78,7 @@ describe("parseStatement · el formato del enunciado", () => {
   });
 
   it("el comercio con espacios internos no se corta", () => {
-    expect(filas[1]?.comercio).toBe("FRESH MARKET ESCAZU");
+    expect(filas[1]?.comercio).toBe("FRESH MARKET MODELO");
   });
 
   it("sin referencia también parsea", () => {

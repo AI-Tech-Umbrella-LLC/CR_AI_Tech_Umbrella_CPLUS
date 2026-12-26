@@ -45,7 +45,7 @@ describe("normalizarComercio / comercioParecido", () => {
   });
 
   it("el banco alarga los nombres: uno contenido en el otro es el mismo comercio", () => {
-    expect(comercioParecido("SUBWAY", "SUBWAY LAGUNILLA")).toBe(true);
+    expect(comercioParecido("SUBWAY", "SUBWAY MONTELUNA")).toBe(true);
   });
 
   it("comercios distintos no se parecen", () => {

@@ -47,7 +47,7 @@ const TXNS = [
     amount: 32_400,
     currency: "CRC",
     occurredOn: "2026-07-19",
-    merchantOrSource: "KETOTICO",
+    merchantOrSource: "SUPERSOL",
     description: null,
     categoryId: "cat-super",
   },
@@ -121,7 +121,7 @@ describe("trae las transacciones REALES, todas, con el total de todas", () => {
   it("las cuatro de super de julio y ninguna de otro sobre", async () => {
     const r = await desdeFrase("dame los gastos de supermercado del mes pasado");
     expect(r.conteo).toBe(4);
-    for (const comercio of ["WALMART", "MAXIPALI", "KETOTICO", "AUTO MERCADO"]) {
+    for (const comercio of ["WALMART", "MAXIPALI", "SUPERSOL", "AUTO MERCADO"]) {
       expect(r.resumen_md, comercio).toContain(comercio);
     }
     expect(r.resumen_md).not.toContain("STARBUCKS"); // es de Restaurantes

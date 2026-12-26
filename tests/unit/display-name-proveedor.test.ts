@@ -66,33 +66,33 @@ describe("setDisplayNameFromProvider", () => {
   it("sobre el relleno del trigger, escribe", async () => {
     nombreEnBase = "memo"; // split_part("memo@ejemplo.com", "@", 1)
     const r = await setDisplayNameFromProvider({
-      givenName: "Guillermo",
-      familyName: "Rivera",
+      givenName: "Florencio",
+      familyName: "Modelo",
     });
     expect(r.ok).toBe(true);
-    expect(escrituras).toEqual([{ display_name: "Guillermo Rivera" }]);
+    expect(escrituras).toEqual([{ display_name: "Florencio Modelo" }]);
     // También al metadato de auth, que es lo que lee getAccountInfo.
-    expect(metadatos).toEqual([{ data: { display_name: "Guillermo Rivera" } }]);
+    expect(metadatos).toEqual([{ data: { display_name: "Florencio Modelo" } }]);
   });
 
   it("sin nombre previo, también escribe", async () => {
     nombreEnBase = null;
-    await setDisplayNameFromProvider({ givenName: "Guillermo", familyName: "" });
-    expect(escrituras).toEqual([{ display_name: "Guillermo" }]);
+    await setDisplayNameFromProvider({ givenName: "Florencio", familyName: "" });
+    expect(escrituras).toEqual([{ display_name: "Florencio" }]);
   });
 
   it("con «Ocultar mi correo», el relleno es basura y se reemplaza", async () => {
     usuario = { id: "user-1", email: "k7x2m9q@privaterelay.appleid.com" };
     nombreEnBase = "k7x2m9q";
-    await setDisplayNameFromProvider({ givenName: "Guillermo", familyName: "Rivera" });
-    expect(escrituras).toEqual([{ display_name: "Guillermo Rivera" }]);
+    await setDisplayNameFromProvider({ givenName: "Florencio", familyName: "Modelo" });
+    expect(escrituras).toEqual([{ display_name: "Florencio Modelo" }]);
   });
 
   it("un nombre puesto por la persona NO se toca", async () => {
     nombreEnBase = "Memo R.";
     const r = await setDisplayNameFromProvider({
-      givenName: "Guillermo",
-      familyName: "Rivera",
+      givenName: "Florencio",
+      familyName: "Modelo",
     });
     expect(r.ok).toBe(true);
     expect(escrituras).toEqual([]);
@@ -108,8 +108,8 @@ describe("setDisplayNameFromProvider", () => {
 
   it("recorta y rechaza lo que no cabe", async () => {
     nombreEnBase = "memo";
-    await setDisplayNameFromProvider({ givenName: "  Guillermo  ", familyName: " Rivera " });
-    expect(escrituras).toEqual([{ display_name: "Guillermo Rivera" }]);
+    await setDisplayNameFromProvider({ givenName: "  Florencio  ", familyName: " Modelo " });
+    expect(escrituras).toEqual([{ display_name: "Florencio Modelo" }]);
 
     escrituras.length = 0;
     const largo = await setDisplayNameFromProvider({ givenName: "G".repeat(81) });

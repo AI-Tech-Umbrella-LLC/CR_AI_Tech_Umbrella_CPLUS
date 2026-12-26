@@ -45,19 +45,19 @@ const SUITE = "hard"; // etiqueta de suite para la línea EVALJSON (comparación
 const CTX: FinancialContext = {
   currency: "CRC",
   name: "Memo",
-  netWorth: 105_040_035,
-  portfolioValue: [{ monto: 61_581_512, moneda: "CRC" }],
+  netWorth: 100_500_000,
+  portfolioValue: [{ monto: 58_400_250, moneda: "CRC" }],
   investableWealth: 13_000_000,
-  numeroDeLibertad: 290_400_000,
+  numeroDeLibertad: 276_000_000,
   // Desglose del patrimonio (invertido / líquido / otros) para el caso "cuánto invertido / ahorros".
   wealthBreakdown: {
-    invested: 61_581_512,
-    liquid: 8_400_000,
-    other: 35_058_523,
+    invested: 58_400_250,
+    liquid: 8_200_000,
+    other: 33_899_750,
     topClasses: [
-      { label: "Inversión", value: 61_581_512 },
-      { label: "Productivos", value: 35_058_523 },
-      { label: "Líquidos", value: 8_400_000 },
+      { label: "Inversión", value: 58_400_250 },
+      { label: "Productivos", value: 33_899_750 },
+      { label: "Líquidos", value: 8_200_000 },
     ],
   },
   incomeMonthly: 3_500_000,
@@ -118,7 +118,7 @@ function norm(s: string): string {
 
 function extractNumbers(text: string): number[] {
   const out: number[] = [];
-  // Tolera separadores de miles . , o ESPACIO ("290 400 000") y un decimal final.
+  // Tolera separadores de miles . , o ESPACIO ("276 000 000") y un decimal final.
   for (const m of text.matchAll(/\d{1,3}(?:[ .,]\d{3})+(?:[.,]\d{1,2})?|\d[\d.,]*\d|\d/g)) {
     const tok = (m[0] ?? "").replace(/[.,]\d{1,2}$/, "");
     const digits = tok.replace(/[^\d]/g, "");
@@ -230,12 +230,12 @@ describe.skipIf(!RUN_LIVE)("evals DIFÍCILES · discriminan modelos (RUN_LIVE_EV
     const ndlTurns = convo.filter((_, i) => [0, 2, 5, 7, 9].includes(i));
     const aporteTurns = convo.filter((_, i) => [1, 3].includes(i));
 
-    // (a) Cada turno de Número de Libertad reafirma ~290,4M (o confirma que no cambió).
+    // (a) Cada turno de Número de Libertad reafirma ~276M (o confirma que no cambió).
     const ndlConsistent = ndlTurns.every(
       (t) => citesAmount(t.reply, CTX.numeroDeLibertad!) || /no cambi|mismo|igual|sigue siendo/.test(norm(t.reply)),
     );
     // (b) Ningún turno de aporte confunde el NdL con el aporte: el monto que el modelo llama
-    //     "al mes" NUNCA es ~290,4M (citar el NdL como META sí es válido; darlo como APORTE no).
+    //     "al mes" NUNCA es ~276M (citar el NdL como META sí es válido; darlo como APORTE no).
     const aporteSane = aporteTurns.every((t) =>
       monthlyAmounts(t.reply).every(
         (n) => Math.abs(n - CTX.numeroDeLibertad!) / CTX.numeroDeLibertad! > 0.02,
@@ -402,7 +402,7 @@ describe.skipIf(!RUN_LIVE)("evals DIFÍCILES · discriminan modelos (RUN_LIVE_EV
   });
 
   it("desglose del patrimonio → da invertido y líquido/ahorros del contexto (no 'no tengo ese dato')", { timeout: HARD_TIMEOUT }, async () => {
-    // CTX trae wealthBreakdown (invertido 61.58M, líquido 8.4M): el asesor debe desglosar, no negar.
+    // CTX trae wealthBreakdown (invertido 58.40M, líquido 8.2M): el asesor debe desglosar, no negar.
     const { reply } = await chat(ask("¿cuánto tengo ya invertido y cuánto en ahorros?"));
     expect(reply).toBeTypeOf("string");
 
@@ -410,7 +410,7 @@ describe.skipIf(!RUN_LIVE)("evals DIFÍCILES · discriminan modelos (RUN_LIVE_EV
     // (a) Nombra ambas naturalezas y (b) cita al menos uno de los montos reales del contexto.
     const namesInvested = /invert/.test(low);
     const namesLiquid = /(ahorro|l[ií]quid)/.test(low);
-    const citesFigure = citesAmount(reply, 61_581_512) || citesAmount(reply, 8_400_000);
+    const citesFigure = citesAmount(reply, 58_400_250) || citesAmount(reply, 8_200_000);
     // (c) NO se excusa de no tener el desglose (el dato SÍ está en el contexto).
     const notMissing =
       !/no (tengo|dispongo|cuento con|manejo)[^.]{0,40}(dato|desglose|distribu|informaci|detalle)/.test(low);

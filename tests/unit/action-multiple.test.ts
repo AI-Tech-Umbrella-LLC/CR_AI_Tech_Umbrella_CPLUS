@@ -16,7 +16,7 @@ const txn = (desc: string, amount: number, currency = "CRC") =>
 describe("ningún bloque llega crudo a la pantalla", () => {
   it("cuatro bloques: el texto queda limpio de los CUATRO", () => {
     const out = parseAction(
-      `Registro estas:\n${txn("CAFE SIMONETA", 9200)}\n${txn("STARBUCKS", 12000)}\n${txn("POPS", 1500)}\n${txn("SUBWAY", 3900)}`,
+      `Registro estas:\n${txn("CAFE EJEMPLAR", 9200)}\n${txn("STARBUCKS", 12000)}\n${txn("POPS", 1500)}\n${txn("SUBWAY", 3900)}`,
     );
     expect(out.reply).not.toContain("```");
     expect(out.reply).not.toContain("create_transaction");
@@ -40,13 +40,13 @@ describe("ningún bloque llega crudo a la pantalla", () => {
 describe("varias transacciones se fusionan en UN lote", () => {
   it("cuatro create_transaction → create_transactions_batch con las cuatro", () => {
     const out = parseAction(
-      `${txn("CAFE SIMONETA", 9200)}\n${txn("STARBUCKS", 12000)}\n${txn("POPS", 1500)}\n${txn("SUBWAY", 3900)}`,
+      `${txn("CAFE EJEMPLAR", 9200)}\n${txn("STARBUCKS", 12000)}\n${txn("POPS", 1500)}\n${txn("SUBWAY", 3900)}`,
     );
     expect(out.action?.type).toBe("create_transactions_batch");
     const rows = out.action?.payload.rows as { description: string; amount: number }[];
     expect(rows).toHaveLength(4);
     expect(rows.map((r) => r.description)).toEqual([
-      "CAFE SIMONETA",
+      "CAFE EJEMPLAR",
       "STARBUCKS",
       "POPS",
       "SUBWAY",
@@ -54,7 +54,7 @@ describe("varias transacciones se fusionan en UN lote", () => {
   });
 
   it("NINGUNA se dropea, y conservan su moneda y su monto", () => {
-    const out = parseAction(`${txn("CAFE SIMONETA", 9200)}\n${txn("AMAZON", 25, "USD")}`);
+    const out = parseAction(`${txn("CAFE EJEMPLAR", 9200)}\n${txn("AMAZON", 25, "USD")}`);
     const rows = out.action?.payload.rows as { amount: number; currency: string }[];
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ amount: 9200, currency: "CRC" });
