@@ -1,30 +1,66 @@
 {
-  "pr": 1181,
-  "corrida": 51986274813,
+  "pr": 1190,
+  "corrida": 52021804089,
   "capturas": [
     {
-      "ruta": "/m/dev/sistema",
+      "ruta": "/configuracion",
       "tema": "light",
       "ancho": 390,
-      "sha256_despues": "343c4891932476082459a4b10d93446f6b226de82ac530fad96e33132ac6b28b"
+      "sha256_despues": "31e15df6923fae0216c529b32823cb316aaa99837251379124229334a6421686"
     },
     {
-      "ruta": "/m/dev/sistema",
+      "ruta": "/configuracion",
       "tema": "light",
       "ancho": 768,
-      "sha256_despues": "b64eb2de8e3bfe4c1a9d83d25e34050cfb152513404bbf12037d2d72788e86dd"
+      "sha256_despues": "591ebe284bd75b6692e672b5dab925de90800c31b05ed73f1af82e7360b6fcba"
     },
     {
-      "ruta": "/m/dev/sistema",
+      "ruta": "/configuracion",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "de97079bf0918ba67a68a7307184f5a91158f21a931b1cde9f6b4fbfafd1b03f"
+    },
+    {
+      "ruta": "/configuracion",
       "tema": "dark",
       "ancho": 390,
-      "sha256_despues": "44984882ce92dc26dfed6d7fbd5fc9ebe85517ecf146a06c14ec4da85b11e1bd"
+      "sha256_despues": "a029b9fb90bac02b9e69b4ada577d1de843b0f228fbb5ab831ed1f34501a28f2"
     },
     {
-      "ruta": "/m/dev/sistema",
+      "ruta": "/configuracion",
       "tema": "dark",
       "ancho": 768,
-      "sha256_despues": "31655496dfdbc7049a65a5d6eab6ed6728c850c52fb8b175ee25c215547c4839"
+      "sha256_despues": "05e0e8c3e558535f2e3d279161046996eb0953d4aa5470fb4d49b3b485f7a9ff"
+    },
+    {
+      "ruta": "/configuracion",
+      "tema": "dark",
+      "ancho": 1280,
+      "sha256_despues": "862521e80dcbf4801167d32683abea7bc6918b580cf2d925adea150e5a7f8a3a"
+    },
+    {
+      "ruta": "/m/perfil",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "52cd0f4646cab0c0dae43495afa84d2aed43228ecde5e5d01b774372f8a06dcf"
+    },
+    {
+      "ruta": "/m/perfil",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "7f930dd2cd3bc34026cf059f01f619d8057c5fb07b03eaa0449f31ed565cb771"
+    },
+    {
+      "ruta": "/m/perfil",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "2177c96b7024033bbf7e833eb94710f0bdae112efb1c89e212f5bdb28974e81c"
+    },
+    {
+      "ruta": "/m/perfil",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "8b90731bbb0efdc4423c82d0d8441d02fa3705016a1f478a1e3dc9d35c4cf928"
     }
   ]
 }
