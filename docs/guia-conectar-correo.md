@@ -45,7 +45,7 @@ en **0** (o el más bajo que te permita) para que avise de todo.
 ## Paso 1 · Copiá tu dirección de ingesta
 
 1. Abrí CARTERA+ y entrá a **Configuración → Correos del banco**.
-2. Vas a ver **tu dirección de ingesta**. Se ve así: `u2g5zmfs5w2@in.aitechumbrella.com`.
+2. Vas a ver **tu dirección de ingesta**. Se ve así: `ubcdfgh2345@in.aitechumbrella.com`.
 3. Tocá **Copiar**.
 
 > **No la teclees a mano: copiala.** Un carácter cambiado manda tus avisos a un buzón que no existe y
@@ -165,7 +165,7 @@ Un aviso reenviado dos veces **no se duplica**: lo reconocemos por su referencia
 **¿Y si ya lo habías registrado a mano, por recibo o por chat?** Tampoco se duplica. Si el aviso del
 banco se parece a un movimiento que ya tenés (mismo monto, misma moneda, misma fecha o un día de
 diferencia, comercio parecido), la fila lo dice antes de confirmar: «Parece el mismo que Subway ·
-₡5.150 · 4 sep que ya registraste». Tocás **Sí, es el mismo** y se unen: queda **un solo**
+₡4.720 · 4 oct que ya registraste». Tocás **Sí, es el mismo** y se unen: queda **un solo**
 movimiento, ahora con la referencia del banco y la tarjeta. Si es otro gasto igual (dos cafés el
 mismo día), tocás **No, es otro**. Y al revés también: si registrás algo a mano y el aviso del banco
 ya estaba esperando en Por revisar, se une solo y te lo avisa.
