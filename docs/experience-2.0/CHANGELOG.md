@@ -7,6 +7,17 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 26-dic-2026 · M2 y M3
+
+- **M2 · Skills & Tooling cerrado 7/7.** Entraron a `main` con el PR #1155 (merge por rebase, `d84e9cfb`) la gobernanza, las skills, los revisores, la cadena mínima de herramientas y los controles automáticos.
+- **M3 · Marco NeuroUX (doc 08 v2):**
+  - la postura científica, con su escala de evidencia de A a D;
+  - la neurociencia de la satisfacción: error de predicción de la recompensa, querer frente a disfrutar, anticipación de la ganancia y el efecto de las recompensas externas;
+  - las cinco palancas de satisfacción, el ciclo de 7 pasos y 16 fichas de 11 puntos;
+  - las barandas, el plan de validación, las oportunidades N-1 a N-9 y 50 referencias.
+  - También se actualizaron `cartera-neuroux`, `revisor-neuroux`, la regla `neuroux-y-retencion-etica`, `cartera-retention` y el doc 12.
+  - Sin cambios en la app.
+
 ## 25-dic-2026 · M1
 
 - **Control de calidad automatizado (doc 16).**

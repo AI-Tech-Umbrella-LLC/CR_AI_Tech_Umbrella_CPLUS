@@ -32,7 +32,18 @@ Abrir la app no cuenta. La definición exacta se valida en M2 con lo que ya se g
 - A servicios externos no van montos, saldos, descripciones, credenciales ni datos personales sensibles.
 - Instalar un servicio de analítica externo requiere aprobación.
 
+## Métricas de baranda
+
+Se miden siempre junto a la métrica de interés. Si una empeora, el cambio no se da por bueno (doc 08, sección 4):
+- avisos apagados;
+- bajas del plan;
+- deshacer y ediciones correctivas;
+- quejas a soporte;
+- una pregunta opcional de confianza o tranquilidad.
+
 ## Palancas de retención aceptadas
+
+- Las cinco palancas de satisfacción del doc 08, sección 1.1: sorpresa positiva verdadera, anticipación de la ganancia, logro y dominio, cierre que se siente y respuesta sensorial inmediata. Las celebraciones son proporcionales al logro.
 
 - Avisos útiles y que se pueden apagar: ritmo diario y vencimientos.
 - Celebraciones de avances reales.
@@ -46,3 +57,5 @@ Abrir la app no cuenta. La definición exacta se valida en M2 con lo que ya se g
 - Avisos para reenganchar sin un dato útil.
 - Valores por defecto que favorecen al negocio.
 - Ocultar la baja.
+- Recompensas variables o al azar, insignias o puntos sin correlato financiero, y progreso regalado.
+- Comparar a la persona con otras, y la culpa o la vergüenza en los estados negativos.

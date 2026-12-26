@@ -8,11 +8,9 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 | | |
 |---|---|
-| Etapa | **M1 · Gobernanza de IA**: gate 5/5 verificado el 25-dic, esperando la aprobación de Memo para pasar a M2. M0 cerrado 8/8. |
-| Siguiente etapa | M2 · Red de seguridad y medición, cuando Memo la apruebe. |
-| Rama de trabajo | `experience-2.0` en el worktree `~/ca-elsa/experience-2.0` (Mac de Memo), rebasada sobre `main`. No tiene seguimiento remoto y no está subida. |
-| Producción | `dpl_66sGfBMmvJ7sCfGwGjygKSUwThmi` (`4281c47e`). Línea base para rollback: `dpl_4qbhaRNFz1Lp31RSoZaBwKZRPAVj` (`21a9fb8c`). |
-| Respaldo | `~/ca-respaldos/2026-12-25-pre-experience-2.0/` (bundles verificados, `LEEME.txt`). |
+| Etapa | **M3 · Marco NeuroUX**: el doc 08 v2, las skills, el agente y la regla, en revisión de Memo. **M2 · Skills & Tooling** cerrado 7/7 el 26-dic: PR #1155 mergeado (`d84e9cfb`). M1 cerrado 5/5 y M0, 8/8 |
+| Rama de trabajo | `docs/experience-2.0-m3-neuroux`, sobre `main`, en el worktree `~/ca-elsa/experience-2.0` |
+| Respaldo | `~/ca-respaldos/2026-12-25-pre-experience-2.0/` (bundles verificados, `LEEME.txt`) |
 
 ## Gate M0 · Fundación del proyecto (cerrado 8/8)
 
