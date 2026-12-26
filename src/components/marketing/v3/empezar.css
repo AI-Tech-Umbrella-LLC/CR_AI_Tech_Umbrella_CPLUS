@@ -786,7 +786,15 @@
   font-size: 14px;
   line-height: 1.45;
 }
-.lp .emp-con-codigo {
+/* La página es siempre blanca: el «?» no toma los colores del tema oscuro de la app, que al
+   enfocarlo lo dejaban en negro sobre negro. */
+.lp .help-btn {
+  --surface: #fff;
+  --muted: var(--mut);
+  --info: var(--green);
+}
+.lp .emp-con-codigo,
+.lp .emp-cobro-usd {
   margin-top: 8px;
   color: var(--mut);
 }

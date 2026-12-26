@@ -1127,7 +1127,8 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
             <PlanesLanding />
 
             <p className="fine reveal" style={{ marginTop: "26px", textAlign: "center" }}>
-              Precios de referencia en dólares. Impuestos según tu país.
+              Cobramos en dólares; si tu tarjeta es en otra moneda, tu banco hace la conversión.
+              Impuestos según tu país.
             </p>
 
             {/* La última objeción: «no tengo mis finanzas en orden como para empezar». */}

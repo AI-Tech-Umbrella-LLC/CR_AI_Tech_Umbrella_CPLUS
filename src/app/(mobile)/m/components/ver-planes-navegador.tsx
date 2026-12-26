@@ -1,24 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 
-import { isCapacitor } from "@/lib/capacitor/native";
+import { useEnNavegador } from "@/lib/capacitor/use-en-navegador";
 
 import { MContentCard, MDataRow, MSectionHeader } from "./content-kit";
 
 const RUTA_DEL_PLAN = "/suscripcion";
-
-/**
- * ¿Se abrió en un navegador, y no dentro de la app? La app es un WebView de este mismo `/m`, así
- * que solo se sabe en el cliente. Arranca en `false`: lo que pinta el servidor y el primer render
- * no llevan ningún enlace al plan de la web (Apple 3.1.1), y dentro de la app nunca aparece.
- */
-function useEnNavegador(): boolean {
-  const [enNavegador, setEnNavegador] = useState(false);
-  useEffect(() => setEnNavegador(!isCapacitor()), []);
-  return enNavegador;
-}
 
 /**
  * «Ver planes» del panel bloqueado y de `/m/sin-plan`, para quien no paga en la tienda. En la app
