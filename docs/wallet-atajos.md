@@ -66,8 +66,9 @@ Se pregunta solo si hay **un** candidato de cada lado. Con dos cafés del mismo 
 
 - **«Sí, es el mismo»** une el aviso al pago y no crea ningún gasto. El pago queda con el nombre del
   banco, y con la tarjeta si le faltaba. Si le faltaba el monto, recibe el del aviso y pasa a Por revisar.
-- **«No, son dos»** quita la pregunta en esa visita. No se guarda: si el aviso sigue sin confirmar,
-  la pregunta vuelve al abrir la pantalla otra vez.
+- **«No, son dos»** se recuerda: por ese aviso y ese pago no se vuelve a preguntar, ni se unen solos al
+  confirmar el pago. Si aparece otro pago que podría ser ese aviso, por ese sí se pregunta. Lo ve todo el
+  hogar.
 - «Todos» no marca las filas con pregunta: se resuelven una por una.
 
 ## Cómo llegó cada movimiento
@@ -172,5 +173,12 @@ en el encabezado: `Authorization` = `Bearer cpw_…`.
   y al final se marca el aviso; si esa marca falla, el pago vuelve a como estaba. Al confirmar un
   pago de Apple Pay, la unión automática no junta otra tarjeta, otro pago de Apple Pay ni un
   segundo aviso.
+- **«No, son dos»:** se guarda en la fila del aviso (`ingest_proposals.pagos_distintos`, migración
+  `20261226000003_correo_vigilancia.sql`), con sesión y RLS, después de comprobar que el aviso y el pago
+  son de la misma cuenta. Guarda la referencia del pago (`external_ref`), que es la misma cuando el
+  pago se confirma y cambia de id. Se borra con el aviso, a los 30 días. Si no se puede leer, se vuelve
+  a preguntar y no se une nada solo. Sin la migración, la pregunta vuelve al abrir la pantalla.
+- **Pago sin su aviso:** si pasan 30 minutos y no llega ningún correo de ese banco, Transacciones avisa
+  que puede no estar llegando. Ver «Cuando el correo se queda callado» en `docs/ingesta-correo.md`.
 - **Rate-limit:** 20 pagos por minuto por llave y 60 intentos por minuto por IP (Upstash).
 - **Plan:** el mismo gate que la lectura de correo (`email_ingest`, Pro+).
