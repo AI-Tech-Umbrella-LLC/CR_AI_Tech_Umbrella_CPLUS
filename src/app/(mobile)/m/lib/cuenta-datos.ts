@@ -8,6 +8,7 @@
  */
 import "server-only";
 
+import { textoDeCancelacion } from "@/lib/billing/subscription-detail-rules";
 import { currencySymbol } from "@/lib/format";
 import { PLAN_LABEL } from "@/lib/plan";
 import { getAccountInfo } from "@/modules/account/services/account-service";
@@ -44,6 +45,7 @@ export async function getCuentaV2(): Promise<CuentaDatos> {
       heredado: cuenta.heredadoDe !== null,
       periodo: detalle?.periodo ?? null,
       termina: detalle?.alVencer.tipo === "termina",
+      cancelacion: detalle ? `${textoDeCancelacion(detalle.renuevaEl, detalle.origen)}.` : null,
       moneda: { codigo: cuenta.currency, simbolo: currencySymbol(cuenta.currency) },
       avisos,
     }),

@@ -20,14 +20,20 @@ import "server-only";
  *
  * Las reglas que implementa:
  *  · Alta o subida de plan → se aplica de una.
- *  · Cancelación (`cancel_at_period_end`) → NO se corta hoy: se programa la
- *    bajada a `ninguno` para el fin del período ya pagado.
+ *  · Cancelación (`bajaProgramada`) → NO se corta hoy: se programa la bajada a `ninguno` para
+ *    la fecha que dice Stripe. Si la persona reactiva, el evento llega sin baja y el pendiente
+ *    se borra.
  *  · Cambio a un plan menor → misma historia: se programa, no se aplica.
  *  · Suscripción muerta → se aplica `ninguno` y con eso corre la orfandad.
  *  · Salvo que la cuenta tenga una suscripción viva en la tienda
  *    (`store_subscription_active`): entonces el plan lo da App Store / Google Play y Stripe
- *    no la baja a `ninguno` ni hoy ni programado. Espejo del «doble canal» de
- *    `store-fulfillment.ts`.
+ *    no la baja a `ninguno` ni hoy ni programado; cuando Stripe termina queda el plan de la
+ *    tienda. Espejo del «doble canal» de `store-fulfillment.ts`.
+ *  · Una suscripción muerta que no es la guardada en la cuenta no toca nada: es un evento viejo
+ *    (o reintentado) de una anterior.
+ *
+ * Si la base falla, TIRA: el webhook responde error y Stripe reintenta. Seguir de largo dejaba la
+ * cuenta a medias con el evento dado por bueno.
  *
  * Si un evento no se puede mapear a un plan nuestro, NO se toca la cuenta:
  * dejarla como está es mejor que degradarla por un evento que no entendimos.
@@ -36,9 +42,25 @@ import type Stripe from "stripe";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { logger } from "@/lib/logger";
 import { getStripe, planDeSuscripcion, suscripcionDaAcceso, aIso } from "@/lib/billing/stripe";
+import { bajaProgramada } from "@/lib/billing/baja-programada";
+import { planDeProducto } from "@/lib/billing/store-products";
+import { pendienteEsDeLaTienda } from "@/lib/billing/subscription-source";
+import { AppError, errorDetail } from "@/lib/errors";
 import { aplicarPlan } from "@/modules/account/services/subscription-service";
 import { isDowngrade, type Plan } from "@/lib/plan";
 import { enviarBienvenidaUnaVez } from "@/modules/account/services/correo-bienvenida";
+
+/** Un error de la base corta el cumplimiento, con el paso en el log. */
+function exigir(error: { message: string } | null | undefined, paso: string): void {
+  if (error)
+    throw new AppError("INTERNAL", undefined, `suscripción de Stripe, ${paso}: ${error.message}`);
+}
+
+/** `aplicarPlan` avisa con `ok: false`; acá también tiene que cortar. */
+async function aplicar(...args: Parameters<typeof aplicarPlan>): Promise<void> {
+  const r = await aplicarPlan(...args);
+  if (!r.ok) throw new AppError("INTERNAL", undefined, "suscripción de Stripe, aplicar el plan");
+}
 
 /** Del cliente de Stripe a nuestro usuario. Primero la metadata, después la tabla. */
 async function usuarioDe(sub: Stripe.Subscription): Promise<string | null> {
@@ -48,11 +70,12 @@ async function usuarioDe(sub: Stripe.Subscription): Promise<string | null> {
   const customer = typeof sub.customer === "string" ? sub.customer : sub.customer?.id;
   if (!customer) return null;
 
-  const { data } = await createServiceRoleClient()
+  const { data, error } = await createServiceRoleClient()
     .from("profiles")
     .select("id")
     .eq("stripe_customer_id", customer)
     .maybeSingle();
+  exigir(error, "buscar la cuenta");
   return (data?.id as string | undefined) ?? null;
 }
 
@@ -86,9 +109,31 @@ export async function manejarSuscripcion(sub: Stripe.Subscription): Promise<void
   const finPeriodo = aIso(item?.current_period_end);
   const finPrueba = aIso(sub.trial_end);
 
+  const plan = planDeSuscripcion(sub);
+  const viva = suscripcionDaAcceso(sub.status);
+
+  const { data: actual, error: errorLectura } = await db
+    .from("profiles")
+    .select(
+      "plan, plan_pending, plan_effective_at, stripe_subscription_id, store_subscription_active, store_product_id, store_period_end",
+    )
+    .eq("id", userId)
+    .maybeSingle();
+  exigir(errorLectura, "leer la cuenta");
+  const anterior = ((actual?.plan as Plan | undefined) ?? "ninguno") as Plan;
+  const pagaEnTienda = actual?.store_subscription_active === true;
+
+  // Murió una suscripción que ya no es la de la cuenta: la persona tiene otra.
+  if (!viva && actual?.stripe_subscription_id && actual.stripe_subscription_id !== sub.id) {
+    logger.info("webhook stripe: terminó una suscripción anterior, no se toca la cuenta", {
+      estado: sub.status,
+    });
+    return;
+  }
+
   // El id de la suscripción y las fechas se guardan siempre: son el reloj del
   // que depende la bajada programada.
-  await db
+  const { error: errorFechas } = await db
     .from("profiles")
     .update({
       stripe_subscription_id: sub.id,
@@ -96,27 +141,36 @@ export async function manejarSuscripcion(sub: Stripe.Subscription): Promise<void
       trial_ends_at: finPrueba,
     })
     .eq("id", userId);
+  exigir(errorFechas, "guardar las fechas");
 
-  const plan = planDeSuscripcion(sub);
-  const viva = suscripcionDaAcceso(sub.status);
-
-  const { data: actual } = await db
-    .from("profiles")
-    .select("plan, plan_pending, plan_effective_at, store_subscription_active")
-    .eq("id", userId)
-    .maybeSingle();
-  const anterior = ((actual?.plan as Plan | undefined) ?? "ninguno") as Plan;
-  const pagaEnTienda = actual?.store_subscription_active === true;
+  /** Con la tienda activa y Stripe terminando, lo que Stripe dejó pendiente ya no va a pasar. */
+  const borrarPendienteDeStripe = async () => {
+    if (!actual?.plan_pending || pendienteEsDeLaTienda(actual)) return;
+    const { error } = await db
+      .from("profiles")
+      .update({ plan_pending: null, plan_effective_at: null })
+      .eq("id", userId);
+    exigir(error, "borrar el cambio pendiente");
+  };
 
   // Suscripción muerta: sin plan, y con eso corre la orfandad.
   if (!viva) {
     if (pagaEnTienda) {
+      // Desde hoy el plan es el que paga en la tienda. Lo pendiente de Stripe se va con él; una
+      // baja o bajada pedida en la tienda sigue en pie.
+      const deTienda = planDeProducto(actual.store_product_id);
+      if (deTienda) {
+        await aplicar(userId, deTienda, { conservarPendiente: pendienteEsDeLaTienda(actual) });
+      } else {
+        await borrarPendienteDeStripe();
+      }
       logger.info("webhook stripe: suscripción muerta, el plan lo da la tienda", {
         estado: sub.status,
+        plan: deTienda ?? anterior,
       });
       return;
     }
-    await aplicarPlan(userId, "ninguno", { periodEnd: finPeriodo, trialEndsAt: finPrueba });
+    await aplicar(userId, "ninguno", { periodEnd: finPeriodo, trialEndsAt: finPrueba });
     logger.info("webhook stripe: cuenta sin plan", { estado: sub.status });
     return;
   }
@@ -127,16 +181,23 @@ export async function manejarSuscripcion(sub: Stripe.Subscription): Promise<void
   }
 
   // Cancelación pedida: sigue siendo del plan que pagó hasta que venza.
-  if (sub.cancel_at_period_end) {
+  const baja = bajaProgramada(sub);
+  if (baja) {
     if (pagaEnTienda) {
+      await borrarPendienteDeStripe();
       logger.info("webhook stripe: cancelación sin baja, el plan lo da la tienda");
       return;
     }
-    await db
+    // Un alta o una subida que llega ya cancelada: lo que pagó entra hoy, y la baja queda igual.
+    if (plan !== anterior && !isDowngrade(anterior, plan)) {
+      await aplicar(userId, plan, { periodEnd: finPeriodo, trialEndsAt: finPrueba });
+    }
+    const { error } = await db
       .from("profiles")
-      .update({ plan_pending: "ninguno", plan_effective_at: finPeriodo })
+      .update({ plan_pending: "ninguno", plan_effective_at: baja.cuando })
       .eq("id", userId);
-    logger.info("webhook stripe: baja programada", { cuando: finPeriodo });
+    exigir(error, "programar la baja");
+    logger.info("webhook stripe: baja programada", { cuando: baja.cuando });
     return;
   }
 
@@ -146,20 +207,21 @@ export async function manejarSuscripcion(sub: Stripe.Subscription): Promise<void
     // nuevo ya empezó), entra hoy. Sin esto, el evento de la renovación la reprogramaba para el
     // FIN del período nuevo y la persona pagaba el precio bajo con el plan alto un mes más.
     if (bajadaVencida(actual, plan, item?.current_period_start)) {
-      await aplicarPlan(userId, plan, { periodEnd: finPeriodo, trialEndsAt: finPrueba });
+      await aplicar(userId, plan, { periodEnd: finPeriodo, trialEndsAt: finPrueba });
       logger.info("webhook stripe: bajada aplicada al renovar", { plan });
       return;
     }
-    await db
+    const { error } = await db
       .from("profiles")
       .update({ plan_pending: plan, plan_effective_at: finPeriodo })
       .eq("id", userId);
+    exigir(error, "programar la bajada");
     logger.info("webhook stripe: bajada programada", { a: plan, cuando: finPeriodo });
     return;
   }
 
   // Alta o subida: de una.
-  await aplicarPlan(userId, plan, { periodEnd: finPeriodo, trialEndsAt: finPrueba });
+  await aplicar(userId, plan, { periodEnd: finPeriodo, trialEndsAt: finPrueba });
   logger.info("webhook stripe: plan aplicado", { plan });
 }
 
@@ -198,7 +260,12 @@ export async function cumplirCheckout(
       : sesion.subscription;
   if (!sub) return { ok: false, motivo: "checkout sin suscripción" };
 
-  await manejarSuscripcion(sub);
+  // Si la base falla, la página no se cae: devuelve el motivo, y el plan lo aplica el webhook.
+  try {
+    await manejarSuscripcion(sub);
+  } catch (err) {
+    return { ok: false, motivo: errorDetail(err) };
+  }
   await enviarBienvenidaUnaVez({
     sessionId: sesion.id,
     email: sesion.customer_details?.email ?? sesion.customer_email,

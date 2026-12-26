@@ -12,6 +12,8 @@ import { formatDateLong } from "@/lib/format";
 export type AlVencer = { tipo: "renueva" } | { tipo: "termina" } | { tipo: "cambia"; a: PaidPlan };
 
 export type DetalleSuscripcion = {
+  /** Por dónde se paga: cambia cómo se cuenta una baja. */
+  origen: "stripe" | "store";
   periodo: Periodo;
   /** Fin del período pagado: la próxima renovación, el último día o el día del cambio. */
   renuevaEl: string | null;
@@ -58,6 +60,7 @@ export function detalleDeTienda(p: {
   const periodo = productoDeTienda(p.store_product_id)?.periodo;
   if (!periodo) return null;
   return {
+    origen: "store",
     periodo,
     renuevaEl: p.store_period_end,
     alVencer: alVencer({ plan: p.plan, plan_pending: p.plan_pending }),
@@ -73,19 +76,36 @@ export function detalleDeStripe(p: {
   cancelaAlFinal: boolean;
 }): DetalleSuscripcion | null {
   if (!p.periodo) return null;
-  return { periodo: p.periodo, renuevaEl: p.finDePeriodo, alVencer: alVencer(p) };
+  return {
+    origen: "stripe",
+    periodo: p.periodo,
+    renuevaEl: p.finDePeriodo,
+    alVencer: alVencer(p),
+  };
 }
 
 /**
- * «Se renueva el 12 de noviembre de 2026» / «Termina el …» / «Cambia a Esencial+ el …», o null
- * si no hay fecha.
+ * Lo que se le dice a quien no sigue, igual en `/suscripcion` y en Cuenta: qué pasó y hasta
+ * cuándo conserva el plan. En la tienda no se dice «cancelaste»: RevenueCat manda la misma baja
+ * cuando falla un cobro. No dice cómo reactivar: Cuenta también se ve en la app, y ahí no se puede
+ * mandar a pagar afuera (Apple 3.1.1).
+ */
+export function textoDeCancelacion(hasta: string | null, origen: OrigenSuscripcion): string {
+  const que = origen === "store" ? "Tu plan no se renueva" : "Cancelaste tu plan";
+  return `${que}: lo conservás hasta ${
+    hasta ? `el ${formatDateLong(hasta)}` : "que termine tu período actual"
+  }`;
+}
+
+/**
+ * «Se renueva el 12 de noviembre de 2026» / «Cancelaste tu plan: …» («Tu plan no se renueva: …» en la tienda) /
+ * «Cambia a Esencial+ el …», o null si no hay fecha y no canceló.
  */
 export function lineaDeRenovacion(d: DetalleSuscripcion): string | null {
+  if (d.alVencer.tipo === "termina") return textoDeCancelacion(d.renuevaEl, d.origen);
   if (!d.renuevaEl) return null;
   const fecha = formatDateLong(d.renuevaEl);
   switch (d.alVencer.tipo) {
-    case "termina":
-      return `Termina el ${fecha}`;
     case "cambia":
       return `Cambia a ${PLAN_LABEL[d.alVencer.a]} el ${fecha}`;
     case "renueva":

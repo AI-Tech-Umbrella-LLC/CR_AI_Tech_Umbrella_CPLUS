@@ -145,6 +145,58 @@ describe("subir de plan", () => {
   });
 });
 
+describe("subir, con el cobro hecho y nuestra base caída", () => {
+  it("no pide intentar de nuevo: se cobraría dos veces", async () => {
+    retrieve.mockResolvedValue(sub("carteraplus_essplus_mensual"));
+    update.mockResolvedValue(sub("carteraplus_progrupo_mensual"));
+    manejarSuscripcion.mockRejectedValueOnce(new Error("base caída"));
+    const r = await cambiarPlanStripe({ ...BASE, planActual: "essplus", destino: "progrupo" });
+    expect(r.ok).toBe(true);
+    expect(r.message).toContain("quedó hecho. Si todavía no lo ves, esperá unos minutos");
+    expect(r.message).not.toContain("de nuevo");
+  });
+
+  it("si igual vuelve a tocar el botón, se aplica sin cobrar otra vez", async () => {
+    // Stripe ya tiene el plan nuevo; nuestra base sigue con el viejo.
+    retrieve.mockResolvedValue(sub("carteraplus_progrupo_mensual"));
+    const r = await cambiarPlanStripe({ ...BASE, planActual: "essplus", destino: "progrupo" });
+    expect(r.ok).toBe(true);
+    expect(r.message).toMatch(/^Listo: ya tenés /);
+    expect(update).not.toHaveBeenCalled();
+    expect(manejarSuscripcion).toHaveBeenCalledTimes(1);
+  });
+
+  it("si elige otro plan más alto, la diferencia parte de lo que ya pagó", async () => {
+    retrieve.mockResolvedValue(sub("carteraplus_progrupo_mensual"));
+    update.mockResolvedValue(sub("carteraplus_wealth_mensual"));
+    const r = await cambiarPlanStripe({ ...BASE, planActual: "essplus", destino: "wealth" });
+    expect(r.ok).toBe(true);
+    // Un solo cambio de precio: nunca vuelve al del plan viejo.
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0]![1]).toMatchObject({
+      items: [{ price: "price_carteraplus_wealth_mensual" }],
+      proration_behavior: "always_invoice",
+    });
+  });
+
+  it("si elige uno más bajo que el pagado, se programa: no pierde lo que pagó", async () => {
+    retrieve.mockResolvedValue(sub("carteraplus_wealth_mensual"));
+    const r = await cambiarPlanStripe({ ...BASE, planActual: "ess", destino: "progrupo" });
+    expect(r.ok).toBe(true);
+    expect(programarBajada).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0]![1]).toMatchObject({ proration_behavior: "none" });
+  });
+
+  it("con la base todavía caída no toca ningún precio", async () => {
+    retrieve.mockResolvedValue(sub("carteraplus_progrupo_mensual"));
+    manejarSuscripcion.mockRejectedValueOnce(new Error("base caída"));
+    const r = await cambiarPlanStripe({ ...BASE, planActual: "essplus", destino: "wealth" });
+    expect(r.message).toContain("quedó hecho");
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
 describe("bajar de plan", () => {
   it("cambia el precio sin prorrateo y programa la bajada para el fin del período", async () => {
     retrieve.mockResolvedValue(sub("carteraplus_progrupo_mensual"));
@@ -179,6 +231,40 @@ describe("bajar de plan", () => {
     });
     expect(cancelarBajada).toHaveBeenCalled();
   });
+});
+
+describe("con la suscripción cancelada desde el portal", () => {
+  const CANCELADA = [
+    ["modo flexible", { cancel_at: FIN, cancel_at_period_end: false }],
+    ["modo clásico", { cancel_at: FIN, cancel_at_period_end: true }],
+  ] as const;
+
+  it.each(CANCELADA)("%s: deshacer no toca nada y manda a Facturación", async (_m, baja) => {
+    retrieve.mockResolvedValue(sub("carteraplus_essplus_mensual", baja));
+    const r = await deshacerBajadaStripe({ ...BASE, planActual: "essplus" });
+    expect(r).toEqual({
+      ok: false,
+      message:
+        "Cancelaste tu plan: lo conservás hasta el 15 de enero de 2027. Para seguir con él, reactivalo en «Facturación y método de pago».",
+    });
+    expect(update).not.toHaveBeenCalled();
+    expect(cancelarBajada).not.toHaveBeenCalled();
+  });
+
+  it.each(["progrupo", "ess", "essplus"] as const)(
+    "elegir %s no cobra, no programa y manda a Facturación",
+    async (destino) => {
+      retrieve.mockResolvedValue(sub("carteraplus_essplus_mensual", { cancel_at: FIN }));
+      const r = await cambiarPlanStripe({ ...BASE, planActual: "essplus", destino });
+      expect(r.ok).toBe(false);
+      expect(r.message).toContain(
+        "Para cambiarlo, primero reactivalo en «Facturación y método de pago».",
+      );
+      expect(update).not.toHaveBeenCalled();
+      expect(programarBajada).not.toHaveBeenCalled();
+      expect(cancelarBajada).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("lo que no se cambia acá", () => {

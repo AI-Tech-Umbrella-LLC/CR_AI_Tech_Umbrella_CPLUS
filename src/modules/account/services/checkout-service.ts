@@ -224,8 +224,8 @@ export const MENSAJE_PRECIO_NO_DISPONIBLE: Record<Periodo, string> = {
 
 /**
  * Portal de facturación de Stripe: cambiar tarjeta, ver facturas, cancelar.
- * Cancelar desde acá deja `cancel_at_period_end` y el webhook programa la
- * bajada a `ninguno` para el fin del período — la misma regla de siempre.
+ * Cancelar desde acá deja una baja programada (`bajaProgramada`) y el webhook programa la
+ * bajada a `ninguno` para esa fecha — la misma regla de siempre.
  */
 export async function crearPortal(input: {
   userId: string;
@@ -246,6 +246,8 @@ export async function crearPortal(input: {
   try {
     const sesion = await stripe.billingPortal.sessions.create({
       customer,
+      // Español latinoamericano, como el checkout: sin esto sale en el idioma del navegador.
+      locale: "es-419",
       return_url: `${input.baseUrl}/suscripcion`,
     });
     return { ok: true, url: sesion.url };

@@ -147,6 +147,41 @@ const ESTADOS: [string, Partial<EstadoSuscripcion>, string | undefined, string[]
     undefined,
     ["se gestiona desde la app", "tu cuenta de Apple", "se renueva el "],
   ],
+  [
+    "canceló en la prueba",
+    {
+      plan: "essplus",
+      planPendiente: "ninguno",
+      cambiaEl: "2027-01-08T12:00:00Z",
+      enPrueba: true,
+      finDePrueba: "2027-01-08T12:00:00Z",
+    },
+    undefined,
+    [
+      "Estás en Essential+",
+      "Cancelaste tu plan: lo conservás hasta el 8 de enero de 2027. Si cambiás de idea, reactivalo en «Facturación y método de pago».",
+    ],
+  ],
+  [
+    "canceló y falta la fecha",
+    { planPendiente: "ninguno" },
+    undefined,
+    ["Cancelaste tu plan: lo conservás hasta que termine tu período actual."],
+  ],
+  [
+    "canceló en la tienda",
+    {
+      origen: "store",
+      planPendiente: "ninguno",
+      cambiaEl: "2027-01-15T12:00:00Z",
+      tienda: { plataforma: "ios", finDePeriodo: "2027-01-15T12:00:00Z" },
+    },
+    undefined,
+    [
+      "Tu plan no se renueva: lo conservás hasta el 15 de enero de 2027.",
+      "Estás en Essential. Para reactivarlo o cambiar de plan, entrá a las suscripciones de tu cuenta de Apple.",
+    ],
+  ],
 ];
 
 describe("bandera apagada", () => {
@@ -234,6 +269,21 @@ describe("bandera encendida: los estados", () => {
       estado.plan !== "ninguno" && estado.origen !== "store",
     );
   });
+
+  it.each(ESTADOS.filter(([n]) => n.startsWith("canceló")))(
+    "%s: no anuncia una prueba, un cobro ni un «cambio», ni ofrece deshacerlo acá",
+    async (_n, estado) => {
+      poner(estado);
+      for (const h of [await pagina(), await anterior()]) {
+        const t = texto(parseDocument(h));
+        expect(t).not.toMatch(/en prueba hasta|próximo cobro|se renueva el|Programado|Sin plan/);
+        expect(t).not.toMatch(/deshacer/i);
+        expect(t.includes("reactivalo")).toBe(estado.origen !== "store");
+        expect(t.includes("Cancelaste")).toBe(estado.origen !== "store");
+        expect(t).not.toContain("cambiar de plan o cancelar");
+      }
+    },
+  );
 
   // Las dos páginas conviven mientras exista la bandera: que no se separen.
   it.each(ESTADOS)("%s: dice todo lo que dice la página de siempre", async (_n, e, plan) => {
