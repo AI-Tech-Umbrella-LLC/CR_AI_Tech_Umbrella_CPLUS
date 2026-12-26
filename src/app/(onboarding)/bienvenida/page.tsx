@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PagoRecibido } from "@/components/marketing/v3/empezar-recibido";
 import { Wizard } from "@/modules/personal-profile";
 import { getDraft } from "@/modules/personal-profile/services/profile-service";
 import { getUser, isSupabaseConfigured } from "@/lib/auth/session";
@@ -20,6 +21,9 @@ export const metadata = { title: "Tu perfil financiero — CARTERA+" };
  * en vez de esperar al webhook, que puede llegar segundos después y dejaría a
  * la persona mirando un muro justo después de pagar. Es idempotente con el
  * webhook: los dos llaman a la misma función y el segundo no cambia nada.
+ *
+ * Si el pago está hecho pero no se pudo guardar, no se la manda a /empezar (le
+ * pediría pagar otra vez): se queda acá, con «Recibimos tu pago».
  */
 export default async function BienvenidaPage({
   searchParams,
@@ -31,17 +35,31 @@ export default async function BienvenidaPage({
     const { session_id: sessionId } = await searchParams;
     const user = await getUser();
 
+    let pagado = false;
     if (user && sessionId) {
       const r = await cumplirCheckout(sessionId, user.id);
       if (!r.ok) logger.warn("bienvenida: checkout no cumplido", { motivo: r.motivo });
+      pagado = r.ok || r.pagado === true;
     }
 
     // Sin plan no hay onboarding que hacer: la cuenta existe pero falta pagar.
     // Es el caso de quien llegó acá sin pasar por Stripe (el alta vieja por
     // /signup) o cuyo checkout no se pudo confirmar.
     if (user) {
-      const estado = await getEstadoSuscripcion(user.id);
-      if (estado.plan === "ninguno") redirect("/empezar?reanudar=1");
+      let sinPlan: boolean;
+      try {
+        sinPlan = (await getEstadoSuscripcion(user.id)).plan === "ninguno";
+      } catch (err) {
+        // La base no responde. A quien acaba de pagar se le dice que espere, no que hubo un error.
+        if (!pagado) throw err;
+        sinPlan = true;
+      }
+      if (sinPlan && pagado && sessionId) {
+        return (
+          <PagoRecibido actualizar={`/bienvenida?session_id=${encodeURIComponent(sessionId)}`} />
+        );
+      }
+      if (sinPlan) redirect("/empezar?reanudar=1");
     }
 
     // Red de seguridad de la atribución: el camino normal es /auth/callback,

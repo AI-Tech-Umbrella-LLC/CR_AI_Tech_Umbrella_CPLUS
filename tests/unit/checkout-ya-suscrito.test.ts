@@ -18,6 +18,7 @@ vi.mock("stripe", () => ({
     prices = { list };
     checkout = { sessions: { create: sessionsCreate } };
     customers = { create: async () => ({ id: "cus_nuevo" }) };
+    subscriptions = { list: async () => ({ data: [], has_more: false }) };
   },
 }));
 let fila: Record<string, unknown> = {};
@@ -58,7 +59,7 @@ describe("crearCheckout con una suscripción web viva", () => {
   it("no abre otro pago", async () => {
     fila = { plan: "ess", stripe_subscription_id: "sub_1", stripe_customer_id: "cus_1" };
     const r = await crearCheckout({ ...BASE, plan: "progrupo" });
-    expect(r).toEqual({ ok: false, message: MENSAJE_YA_SUSCRITO });
+    expect(r).toEqual({ ok: false, motivo: "ya_suscrito", message: MENSAJE_YA_SUSCRITO });
     expect(sessionsCreate).not.toHaveBeenCalled();
   });
 

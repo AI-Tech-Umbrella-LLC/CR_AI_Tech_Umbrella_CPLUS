@@ -22,6 +22,7 @@ import "server-only";
  */
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { logger } from "@/lib/logger";
+import { AppError } from "@/lib/errors";
 import { can, isDowngrade, householdMemberLimit, type Plan } from "@/lib/plan";
 import {
   origenDeSuscripcion,
@@ -53,15 +54,22 @@ export type EstadoSuscripcion = {
   tienda: { plataforma: "ios" | "android" | null; finDePeriodo: string | null } | null;
 };
 
-/** Lo que la interfaz necesita saber para mostrar el estado de la cuenta. */
+/**
+ * Lo que la interfaz necesita saber para mostrar el estado de la cuenta.
+ *
+ * Si la base falla, TIRA. Devolver «ninguno» hacía pasar a quien ya paga por alguien sin plan: se
+ * lo mandaba a pagar otra vez, y una bajada no sacaba a nadie del hogar.
+ */
 export async function getEstadoSuscripcion(userId: string): Promise<EstadoSuscripcion> {
-  const { data } = await db()
+  const { data, error } = await db()
     .from("profiles")
     .select(
       "plan, plan_pending, plan_effective_at, period_end, trial_ends_at, stripe_subscription_id, store_subscription_active, store_platform, store_period_end",
     )
     .eq("id", userId)
     .maybeSingle();
+  if (error)
+    throw new AppError("INTERNAL", undefined, `estado de la suscripción: ${error.message}`);
 
   const finDePrueba = (data?.trial_ends_at as string | null) ?? null;
   const origen = origenDeSuscripcion({
