@@ -8,6 +8,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { AyudaV2 } from "@/app/(mobile)/m/components/v2/ayuda-v2";
+import { AYUDA_DEL_COBRO, CobroEnDolares } from "@/components/shared/cobro-en-dolares";
 import { tiersV2Enabled } from "@/lib/flags";
 import {
   AGENT_LEVEL,
@@ -140,6 +142,10 @@ export function TarjetasDePlanV2({ actual }: { actual: Plan }) {
           );
         })}
       </div>
+      <CobroEnDolares
+        className="mk-sub"
+        ayuda={<AyudaV2 titulo={AYUDA_DEL_COBRO.titulo}>{AYUDA_DEL_COBRO.texto}</AyudaV2>}
+      />
       <Aviso>{nota}</Aviso>
       <Aviso error>{error}</Aviso>
       <p className="mk-sub">

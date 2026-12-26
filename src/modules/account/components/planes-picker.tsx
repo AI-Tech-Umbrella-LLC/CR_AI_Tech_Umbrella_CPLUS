@@ -11,7 +11,9 @@
  * haya tope) y nunca «tokens» (lenguaje técnico interno).
  */
 import { useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { AYUDA_DEL_COBRO, CobroEnDolares } from "@/components/shared/cobro-en-dolares";
 import { tiersV2Enabled } from "@/lib/flags";
 import { notaSinCrecimiento, planDestacado } from "@/lib/planes/vitrina";
 import {
@@ -26,6 +28,9 @@ import {
   type Plan,
 } from "@/lib/plan";
 import { elegirPlanAction } from "@/modules/account/api/subscription-actions";
+
+// Aparte: trae @floating-ui, y el «?» no se necesita para arrancar la página.
+const HelpTip = dynamic(() => import("@/components/shared/help-tip").then((m) => m.HelpTip));
 
 export function PlanesPicker({ actual }: { actual: Plan }) {
   const router = useRouter();
@@ -131,6 +136,12 @@ export function PlanesPicker({ actual }: { actual: Plan }) {
           );
         })}
       </div>
+
+      <CobroEnDolares
+        className="muted"
+        style={{ fontSize: 13.5, margin: "14px 0 0" }}
+        ayuda={<HelpTip label={AYUDA_DEL_COBRO.titulo} text={AYUDA_DEL_COBRO.texto} />}
+      />
 
       {nota ? <p style={{ marginTop: 14, color: "var(--pos)", fontSize: 13.5 }}>{nota}</p> : null}
       {error ? <p style={{ marginTop: 14, color: "var(--neg)", fontSize: 13.5 }}>{error}</p> : null}

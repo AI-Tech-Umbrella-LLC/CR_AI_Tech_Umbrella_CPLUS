@@ -1,3 +1,5 @@
+import { AYUDA_DEL_COBRO, CobroEnDolares } from "@/components/shared/cobro-en-dolares";
+import { HelpTip } from "@/components/shared/help-tip";
 import { tiersV2Enabled } from "@/lib/flags";
 import { ahorroDelPlan, resumenDelPlan } from "@/lib/planes/vitrina";
 import {
@@ -68,6 +70,10 @@ export function PeriodoYPlanes({
           </label>
         ))}
       </div>
+      <CobroEnDolares
+        className="fine emp-cobro-usd"
+        ayuda={<HelpTip label={AYUDA_DEL_COBRO.titulo} text={AYUDA_DEL_COBRO.texto} />}
+      />
       {conCodigo ? <p className="fine emp-con-codigo">Precios con tu código de referido.</p> : null}
     </>
   );

@@ -1213,8 +1213,8 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                   <summary>¿Los precios están en dólares o en colones?</summary>
                   <div className="lp-r">
                     <p>
-                      Los precios de referencia se muestran en dólares. Los impuestos aplican según
-                      tu país.
+                      Cobramos en dólares; si tu tarjeta es en otra moneda, tu banco hace la
+                      conversión. Los impuestos aplican según tu país.
                     </p>
                   </div>
                 </details>
