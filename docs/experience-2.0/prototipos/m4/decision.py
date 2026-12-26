@@ -26,6 +26,6 @@ def lamina(celdas, cols, sc, size, titulo, nombre):
     can.save(B / nombre, quality=88); print(nombre, can.size)
 movil = [(f'{p}-{o}-{t}.png', f'{n} · {"actual" if o == "act" else "C elegida"} · {t}')
          for t in ("claro", "oscuro") for p, n in (("hoy", "Hoy"), ("patrimonio", "Patrimonio")) for o in ("act", "c")]
-lamina(movil, 4, .6, (780, 1688), 'CARTERA+ · M4 · Dirección C sin serif, con vidrio líquido (1 px, 15 %)', 'm4-direccion-c-movil.jpg')
+lamina(movil, 4, .6, (780, 1688), 'CARTERA+ · M4 · Dirección C sin serif, con vidrio líquido (1 px; 15 % en claro, 10 % en oscuro)', 'm4-direccion-c-movil.jpg')
 esc = [(f'escritorio-{o}-{t}.png', f'{"Actual" if o == "act" else "C elegida"} · {t}') for t in ("claro", "oscuro") for o in ("act", "c")]
 lamina(esc, 2, .45, (2560, 1600), 'CARTERA+ · M4 · Hoy en escritorio: actual frente a C elegida', 'm4-direccion-c-escritorio.jpg')

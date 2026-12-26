@@ -276,9 +276,9 @@ sc-if,sc-for{display:contents}
 .opt-c.desk .dk-main{padding-top:28px;gap:14px}
 
 /* Vidrio líquido (decisión de Memo, 25-dic): gráficos y filas de libro mayor sobre un panel con
-   desenfoque de 1 px y 15 % de opacidad. Un solo panel por bloque para no multiplicar capas. */
+   desenfoque de 1 px y 15 % de opacidad (10 % en oscuro, 26-dic). Un solo panel por bloque para no multiplicar capas. */
 .opt-c{--lq:rgba(255,255,255,.15);--lq-b:rgba(255,255,255,.55);--lq-h:inset 0 1px 0 rgba(255,255,255,.6)}
-.opt-c.dark{--lq:rgba(255,255,255,.15);--lq-b:rgba(255,255,255,.12);--lq-h:inset 0 1px 0 rgba(255,255,255,.08)}
+.opt-c.dark{--lq:rgba(255,255,255,.10);--lq-b:rgba(255,255,255,.12);--lq-h:inset 0 1px 0 rgba(255,255,255,.08)}
 .opt-c .lq{background:var(--lq);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);border:1px solid var(--lq-b);box-shadow:var(--lq-h);border-radius:22px;padding:10px 14px}
 .opt-c .ledger.lq{border-top:1px solid var(--lq-b);padding:2px 14px}
 .opt-c .ledger.lq .lr:last-child{border-bottom:0}

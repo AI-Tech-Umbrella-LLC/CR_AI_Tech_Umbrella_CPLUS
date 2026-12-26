@@ -8,7 +8,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 | | |
 |---|---|
-| Etapa | **M4 · paso 13 · Evolución visual**: Memo eligió el 25-dic la **opción C sin serif, con vidrio líquido** (gráficos y libro mayor con desenfoque de 1 px y 15 % de opacidad). Doc 18 y prototipos en `prototipos/m4/`, por PR. Falta portar la dirección al lienzo de mockups (E2-02 y E2-04) y su aprobación. **M3** cerrado 6/6 (PR #1157, `ceb66f26`). **M2** cerrado 7/7 (PR #1155). M1 cerrado 5/5 y M0, 8/8 |
+| Etapa | **M4 · paso 13 · Evolución visual**: Memo eligió el 25-dic la **opción C sin serif, con vidrio líquido** (gráficos y libro mayor con desenfoque de 1 px; 15 % de opacidad en claro y 10 % en oscuro). Doc 18 y prototipos en `prototipos/m4/`, por PR. Falta portar la dirección al lienzo de mockups (E2-02 y E2-04) y su aprobación. **M3** cerrado 6/6 (PR #1157, `ceb66f26`). **M2** cerrado 7/7 (PR #1155). M1 cerrado 5/5 y M0, 8/8 |
 | Rama de trabajo | `docs/experience-2.0-m4-visual`, en `~/ca-elsa/exp2-m4-visual` |
 | Respaldo | `~/ca-respaldos/2026-12-25-pre-experience-2.0/` (bundles verificados, `LEEME.txt`) |
 

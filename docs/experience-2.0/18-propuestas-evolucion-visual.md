@@ -9,13 +9,13 @@ Memo eligió la **opción C** con tres condiciones:
 
 1. **Sin Newsreader.** Se mantiene la tipografía actual. Los títulos pasan a Sora 400 (40 px en móvil, 48 px en escritorio, interletrado −0,045 em) y los encabezados de sección a Sora 500 (16 px). No se agrega ninguna fuente: se evitan los ~47 KB de Newsreader, y C además retira Space Mono de cejas y ejes (~9 KB en el subconjunto latino de Google Fonts).
 2. **Rendimiento intacto.** No se mide antes de decidir. La condición es no degradar el rendimiento actual; se vigila en la implementación (ver «Salvaguardas de rendimiento»).
-3. **Vidrio líquido en gráficos y libro mayor:** los gráficos sin tarjeta y las filas tipo libro mayor van sobre un panel con **desenfoque de 1 px y opacidad de 15 %**.
+3. **Vidrio líquido en gráficos y libro mayor:** los gráficos sin tarjeta y las filas tipo libro mayor van sobre un panel con **desenfoque de 1 px y opacidad de 15 %** en claro. En oscuro, Memo fijó el **10 %** el 26-dic, después de comparar 8, 10 y 15 %.
 
 ### Especificación del vidrio líquido
 
 | Propiedad | Claro | Oscuro |
 |---|---|---|
-| Fondo | `rgba(255,255,255,.15)` | `rgba(255,255,255,.15)` |
+| Fondo | `rgba(255,255,255,.15)` | `rgba(255,255,255,.10)` |
 | Desenfoque | `backdrop-filter: blur(1px)` | igual |
 | Borde | 1 px `rgba(255,255,255,.55)` | 1 px `rgba(255,255,255,.12)` |
 | Brillo superior | `inset 0 1px 0 rgba(255,255,255,.6)` | `inset 0 1px 0 rgba(255,255,255,.08)` |
@@ -25,8 +25,8 @@ Memo eligió la **opción C** con tres condiciones:
 - Dónde se aplica: «Ritmo del mes», «Cómo ha crecido», las tres cifras en libro mayor, «De qué está hecho», y en escritorio «Tus metas» y «Últimos movimientos».
 - **Un panel por bloque:** las filas del libro mayor comparten un solo vidrio separado por reglas finas, en lugar de un vidrio por fila, para no multiplicar las capas con desenfoque.
 - La cifra principal, la próxima acción y la barra inferior conservan el vidrio de C (más opaco), porque la cifra grande necesita fondo estable.
-- Contraste sobre el vidrio líquido (calculado): texto 14,8 / secundario 6,1 / positivo 5,0 / negativo 5,4 en claro; texto 10,3 / secundario 5,1 / positivo 5,7 / negativo 4,8 en oscuro. Todo el texto supera AA. La línea «Ideal» (no texto) queda en 3,9 en oscuro y también cumple el mínimo de 3:1.
-- En oscuro, el 15 % de blanco vuelve los paneles gris cálido (~`#333331`). Es la lectura literal de la especificación; si se prefiere más profundidad, bajar al 8–10 % es una variante a validar con Memo, no un cambio implícito.
+- Contraste sobre el vidrio líquido (calculado): texto 14,8 / secundario 6,1 / positivo 5,0 / negativo 5,4 en claro; texto 12,2 / secundario 6,0 / positivo 6,8 / negativo 5,6 en oscuro. Todo el texto supera AA. La línea «Ideal» (no texto) queda en 4,7 en oscuro.
+- Oscuro al 10 % (decisión del 26-dic): el panel queda en ~`#272725`, con más profundidad que al 15 % (~`#333331`) y sin fundirse con el lienzo como al 8 % (~`#222220`). Láminas de la comparación: `prototipos/m4/evidencia/m4-oscuro-opacidad.jpg`.
 
 ### Salvaguardas de rendimiento (para M5)
 
