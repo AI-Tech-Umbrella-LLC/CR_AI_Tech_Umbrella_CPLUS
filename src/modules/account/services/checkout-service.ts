@@ -135,6 +135,9 @@ export async function crearCheckout(input: {
       mode: "subscription",
       customer,
       line_items: [{ price, quantity: 1 }],
+      // Cobramos solo en dólares. Sin esto manda el ajuste del panel de Stripe (Adaptive
+      // Pricing), que convierte el precio a la moneda local de la persona, con su propio cambio.
+      adaptive_pricing: { enabled: false },
       // Sin esto, Stripe omite la tarjeta cuando hay prueba y el día 15 no hay
       // método de pago: la suscripción se cae sola.
       payment_method_collection: "always",
