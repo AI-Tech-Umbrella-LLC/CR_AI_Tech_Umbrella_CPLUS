@@ -8,8 +8,8 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 | | |
 |---|---|
-| Etapa | **M5 · paso 14 · Sistema de diseño 2.0**: plan aprobado el 26-dic (doc 19, 5 PR). PR 1 mergeado (#1163, `ffc83f29`): tokens semánticos y dirección C generados desde los mockups, y la bandera `NEXT_PUBLIC_DIRECCION_C`; el diff visual del CI confirmó que producción no cambia. En curso el PR 2: estados con token (foco visible, presionado, deshabilitado y cargando). **M4** cerrado el 26-dic (E2-04 y E2-05). **M3** cerrado 6/6. **M2** cerrado 7/7. M1 cerrado 5/5 y M0, 8/8 |
-| Rama de trabajo | `feat/sistema-2-0-estados`, en `~/ca-elsa/exp2-m5-estados` |
+| Etapa | **M5 · paso 14 · Sistema de diseño 2.0**: plan aprobado el 26-dic (doc 19, 5 PR). PR 1 (#1163) y PR 2 (#1166, estados con token) mergeados; el diff visual del CI pasó en los dos. En curso el PR 3: los diez componentes nuevos (solo los usa la vitrina). **M4** cerrado el 26-dic (E2-04 y E2-05). **M3** cerrado 6/6. **M2** cerrado 7/7. M1 cerrado 5/5 y M0, 8/8 |
+| Rama de trabajo | `feat/sistema-2-0-componentes`, en `~/ca-elsa/exp2-m5-componentes` |
 | Respaldo | `~/ca-respaldos/2026-12-25-pre-experience-2.0/` (bundles verificados, `LEEME.txt`) |
 
 ## Gate M0 · Fundación del proyecto (cerrado 8/8)
