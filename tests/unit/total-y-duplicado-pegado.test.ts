@@ -150,19 +150,19 @@ describe("4 · el mismo movimiento repetido en el pegado no se registra dos vece
   // El caso REAL: el pegado traía POPS en formato limpio Y en formato sucio (fecha de posteo +
   // ruido del banco). Dos filas correctas del mismo consumo → la segunda salía "falta" y se
   // registraba, duplicando un POPS de ₡4.100.
-  const PEGADO = `226316	2026-07-25	POPS LAGUNILLA HEREDIA	4,100.00	COL	D
-2026-07-17	SUBWAY LAGUNILLA	3,900.00	COL	D`;
+  const PEGADO = `100150	2026-07-25	POPS MONTELUNA CARTAGO	4,100.00	COL	D
+2026-07-17	SUBWAY MONTELUNA	3,900.00	COL	D`;
 
   const POPS_LIMPIO = parseStatement(PEGADO).filas[0]!;
   // La misma compra, como la deja el extractor desde la fila sucia: limpia la ubicación.
-  const POPS_SUCIO = { ...POPS_LIMPIO, ref: null, comercio: "POPS LAGUNILLA" };
+  const POPS_SUCIO = { ...POPS_LIMPIO, ref: null, comercio: "POPS MONTELUNA" };
 
   it("colapsa las dos grafías del mismo comercio en el mismo día y monto", () => {
     const { filas, colapsadas } = dedupeFilas([POPS_LIMPIO, POPS_SUCIO]);
     expect(filas).toHaveLength(1);
     expect(colapsadas).toHaveLength(1);
     // Se queda la grafía más larga: tiene más señal para conciliar.
-    expect(filas[0]?.comercio).toBe("POPS LAGUNILLA HEREDIA");
+    expect(filas[0]?.comercio).toBe("POPS MONTELUNA CARTAGO");
   });
 
   it("y así NO se re-registra lo que ya estaba", () => {
@@ -171,7 +171,7 @@ describe("4 · el mismo movimiento repetido en el pegado no se registra dos vece
       amount: 4100,
       currency: "CRC",
       occurredOn: "2026-07-25",
-      merchantOrSource: "POPS LAGUNILLA HEREDIA",
+      merchantOrSource: "POPS MONTELUNA CARTAGO",
       description: null,
       kind: "gasto",
     };
@@ -187,7 +187,7 @@ describe("4 · el mismo movimiento repetido en el pegado no se registra dos vece
   });
 
   it("NO colapsa dos consumos REALES: misma grafía exacta = dos compras", () => {
-    // El caso Namore: dos cafés el mismo día por el mismo monto existen de verdad.
+    // El caso Cafeto: dos cafés el mismo día por el mismo monto existen de verdad.
     const { filas, colapsadas } = dedupeFilas([POPS_LIMPIO, { ...POPS_LIMPIO }]);
     expect(filas).toHaveLength(2);
     expect(colapsadas).toHaveLength(0);

@@ -85,6 +85,6 @@ describe("normalizarMontoTexto: entradas largas", () => {
 
   it("mantiene la notación contable y el recorte de separadores finales", () => {
     expect(normalizarMontoTexto("(1.234,56)")).toBe("-1234.56");
-    expect(normalizarMontoTexto("12,444.00,")).toBe("12444.00");
+    expect(normalizarMontoTexto("13,575.00,")).toBe("13575.00");
   });
 });

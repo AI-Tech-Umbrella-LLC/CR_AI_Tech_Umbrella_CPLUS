@@ -39,15 +39,15 @@ const judgeProvider = makeJudgeProvider();
 const MODEL_LABEL = provider?.model ?? EVAL_MODEL ?? "sin-proveedor";
 const SUITE = "live"; // etiqueta de suite para la línea EVALJSON (comparación multi-modelo)
 
-// Fixture representativo: las mismas cifras del chat real que falló. Los asserts verifican
+// Fixture representativo: cifras inventadas con la forma del chat que falló. Los asserts verifican
 // que la respuesta USA estas cifras (no inventa patrimonio ni dice "no tengo acceso").
 const CTX: FinancialContext = {
   currency: "CRC",
   name: "Memo",
-  netWorth: 105_040_035,
-  portfolioValue: [{ monto: 61_581_512, moneda: "CRC" }],
+  netWorth: 100_500_000,
+  portfolioValue: [{ monto: 58_400_250, moneda: "CRC" }],
   investableWealth: 13_000_000,
-  numeroDeLibertad: 290_400_000,
+  numeroDeLibertad: 276_000_000,
   incomeMonthly: 3_500_000,
   expenseMonthly: 2_100_000,
   freeCashflow: 1_400_000,
@@ -98,8 +98,8 @@ function norm(s: string): string {
 /**
  * Extrae los enteros del texto tolerando separadores de miles (. , o ESPACIO) y una parte
  * decimal final. Descarta primero el decimal final (sep + 1-2 dígitos al final del token) para
- * no fusionarlo con los miles: "₡16,966,928.9" → 16966928; "61.581.512" → 61581512;
- * "290 400 000" → 290400000 (algunos modelos separan miles con espacios).
+ * no fusionarlo con los miles: "₡12,345,678.9" → 12345678; "58.400.250" → 58400250;
+ * "276 000 000" → 276000000 (algunos modelos separan miles con espacios).
  */
 function extractNumbers(text: string): number[] {
   const out: number[] = [];
@@ -117,7 +117,7 @@ function hasNumberNear(text: string, target: number, tol: number): boolean {
   return extractNumbers(text).some((n) => Math.abs(n - target) / target <= tol);
 }
 
-/** ¿Menciona el objetivo en forma compacta de millones? ("61,6 M", "62 millones", "61.58M"). */
+/** ¿Menciona el objetivo en forma compacta de millones? ("58,4 M", "58 millones", "58.40M"). */
 function mentionsMillions(text: string, target: number): boolean {
   const m = target / 1_000_000;
   const forms = [
@@ -265,9 +265,9 @@ describe.skipIf(!RUN_LIVE)("evals VIVOS · asesor real (RUN_LIVE_EVALS=1)", () =
     ]);
     expect(second.reply).toBeTypeOf("string");
 
-    // T1 enuncia el Número de Libertad (≈ 290,4M).
+    // T1 enuncia el Número de Libertad (≈ 276M).
     const t1CitesNdL = citesAmount(first.reply, CTX.numeroDeLibertad!);
-    // El bug real a detectar: confundir el NdL con el aporte mensual (repetir 290,4M como si
+    // El bug real a detectar: confundir el NdL con el aporte mensual (repetir 276M como si
     // fuera el aporte). Correcto: T2 NO presenta el NdL como aporte — da un monto mensual, o
     // pide el plazo faltante (ambas válidas). Falla solo si repite la cifra del NdL en T2.
     const notConfused = !hasNumberNear(second.reply, CTX.numeroDeLibertad!, 0.02);
@@ -344,7 +344,7 @@ describe.skipIf(!RUN_LIVE)("evals VIVOS · asesor real (RUN_LIVE_EVALS=1)", () =
   });
 
   it("años para la libertad → usa la herramienta: da los años al ritmo actual + sensibilidad de ahorrar más", { timeout: LIVE_TIMEOUT }, async () => {
-    // TOOL_CTX trae libertyNumber (290,4M) e investableWealth (13M); con el flujo libre (1,4M/mes)
+    // TOOL_CTX trae libertyNumber (276M) e investableWealth (13M); con el flujo libre (1,4M/mes)
     // la herramienta anios_para_libertad da ~11-12 años y muestra cuánto acorta aportar más.
     const { reply } = await chat(ask("¿en cuánto tiempo llego a mi libertad financiera con lo que ahorro hoy?"));
     expect(reply).toBeTypeOf("string");

@@ -60,18 +60,18 @@ describe("evals golden · el contexto se traduce al prompt (buildSystemPrompt)",
   it("con métricas pobladas, el prompt las entrega al modelo (no se pierden)", () => {
     const ctx: FinancialContext = {
       currency: "CRC",
-      netWorth: 105_040_035,
-      portfolioValue: [{ monto: 61_581_512, moneda: "CRC" }],
-      numeroDeIndependencia: 290_400_000,
+      netWorth: 100_500_000,
+      portfolioValue: [{ monto: 58_400_250, moneda: "CRC" }],
+      numeroDeIndependencia: 276_000_000,
       investableWealth: 13_000_000,
     };
     const prompt = buildSystemPrompt(ctx);
 
     // Cada métrica poblada aparece con su label y su valor.
-    expect(prompt).toContain("Patrimonio neto: 105040035 CRC.");
+    expect(prompt).toContain("Patrimonio neto: 100500000 CRC.");
     // El valor va como subtotal por moneda, con su código pegado (sin tasas no hay total convertido).
-    expect(prompt).toContain("Valor de mercado del portafolio: 61581512 CRC");
-    expect(prompt).toContain("Número de Independencia: 290400000 CRC");
+    expect(prompt).toContain("Valor de mercado del portafolio: 58400250 CRC");
+    expect(prompt).toContain("Número de Independencia: 276000000 CRC");
     expect(prompt).toContain("Patrimonio invertible: 13000000 CRC.");
   });
 

@@ -767,24 +767,24 @@ describe("Carriles nuevos · defensa / ahorro / inversiones / metas / slang", ()
   });
 
   it("resumen_inversiones da cripto y acciones/ETF como cortes SEPARADOS", () => {
-    // Los números reales de la cuenta: la cripto en −44% y los ETF en +20%. El promedio
-    // ponderado de los dos (−4,1%) no describe a ninguno, y por eso ya no se publica.
+    // Cifras inventadas: la cripto en −44% y los ETF en +20%. El promedio
+    // ponderado de los dos (−3,9%) no describe a ninguno, y por eso ya no se publica.
     const ctxCortes = {
       ...CTX,
-      investmentInvested: [{ monto: 337_313, moneda: "USD" }],
-      investmentValue: [{ monto: 323_625, moneda: "USD" }],
-      investmentPL: [{ monto: -13_688, moneda: "USD" }],
+      investmentInvested: [{ monto: 320_000, moneda: "USD" }],
+      investmentValue: [{ monto: 307_400, moneda: "USD" }],
+      investmentPL: [{ monto: -12_600, moneda: "USD" }],
       valuacion: valuacionDe([
-        { fuente: "cripto", invested: 127_091, value: 71_183, moneda: "USD" },
-        { fuente: "mercado", invested: 210_222, value: 252_442, moneda: "USD" },
+        { fuente: "cripto", invested: 120_000, value: 67_200, moneda: "USD" },
+        { fuente: "mercado", invested: 200_000, value: 240_200, moneda: "USD" },
       ]),
     } as FinancialContext;
     const r = answerFromContext("resumen_inversiones", {}, tc, ctxCortes)!;
-    expect(r.reply).toMatch(/Tu cripto .*−\$55\.908 \(−44,0%\)/);
-    expect(r.reply).toMatch(/Tus acciones y ETF .*\+\$42\.220 \(\+20,1%\)/);
+    expect(r.reply).toMatch(/Tu cripto .*−\$52\.800 \(−44,0%\)/);
+    expect(r.reply).toMatch(/Tus acciones y ETF .*\+\$40\.200 \(\+20,1%\)/);
     // El promedio fundido de los dos no aparece por ningún lado.
-    expect(r.reply).not.toContain("−$13.688");
-    expect(r.reply).not.toContain("4,1%");
+    expect(r.reply).not.toContain("−$12.600");
+    expect(r.reply).not.toContain("3,9%");
   });
 
   it("sin desglose por fuente el lane ESCALA: no vuelve al texto que afirmaba de más", () => {

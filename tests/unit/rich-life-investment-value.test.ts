@@ -76,12 +76,12 @@ describe("invariancia de moneda · netWorth y añosDeLibertad", () => {
   );
 
   const assets: A[] = [
-    { cls: "inversion", value: 238_000, ccy: "USD" }, // activo de inversión explícito en USD
+    { cls: "inversion", value: 210_000, ccy: "USD" }, // activo de inversión explícito en USD
     { cls: "inversion", value: inv1.value, ccy: inv1.currency },
     { cls: "inversion", value: inv2.value, ccy: inv2.currency },
     { cls: "inversion", value: inv3.value, ccy: inv3.currency }, // USD → convertida por el motor
     { cls: "inversion", value: market._standalone, ccy: PRIMARY }, // standalone contado UNA vez
-    { cls: "liquido", value: 35_800_000, ccy: "CRC" },
+    { cls: "liquido", value: 30_000_000, ccy: "CRC" },
     { cls: "uso_personal", value: 70_000, ccy: "USD" },
   ];
   // Pasivos en monedas MIXTAS (deudas etiquetadas con su moneda real, Bug C).
@@ -90,7 +90,7 @@ describe("invariancia de moneda · netWorth y añosDeLibertad", () => {
     { balance: 50_000_000, ccy: "CRC" }, // hipoteca en CRC
     { balance: 40_000, ccy: "USD" }, // tarjeta en USD
   ];
-  const trueMonthlyExpenseCRC = 2_575_128;
+  const trueMonthlyExpenseCRC = 2_500_000;
 
   const reportFor = (display: string) => {
     const norm = (v: number, ccy: string) => convertCurrency(v, ccy, display, rates);

@@ -52,11 +52,11 @@ beforeEach(() => {
 
 describe("cards-service · resolveCardLabel (puro)", () => {
   const cards: AccountCard[] = [
-    { last4: "2062", label: "Mastercard personal", holderName: "Memo" },
+    { last4: "1470", label: "Mastercard personal", holderName: "Memo" },
     { last4: "1234", label: "Visa negocio", holderName: null },
   ];
   it("devuelve la etiqueta del último-4 registrado", () => {
-    expect(resolveCardLabel(cards, "2062")).toBe("Mastercard personal");
+    expect(resolveCardLabel(cards, "1470")).toBe("Mastercard personal");
   });
   it("último-4 desconocido o nulo -> null", () => {
     expect(resolveCardLabel(cards, "9999")).toBeNull();
@@ -69,12 +69,12 @@ describe("cards-service · registerCard + listAccountCards", () => {
   const account = { userId: "u1", householdId: "h1" };
 
   it("registra una tarjeta y luego la resuelve por último-4", async () => {
-    const res = await registerCard({ ...account, last4: "2062", label: "Mastercard personal" });
+    const res = await registerCard({ ...account, last4: "1470", label: "Mastercard personal" });
     expect(res.ok).toBe(true);
 
     const cards = await listAccountCards(account);
-    expect(cards).toEqual([{ last4: "2062", label: "Mastercard personal", holderName: null }]);
-    expect(resolveCardLabel(cards, "2062")).toBe("Mastercard personal");
+    expect(cards).toEqual([{ last4: "1470", label: "Mastercard personal", holderName: null }]);
+    expect(resolveCardLabel(cards, "1470")).toBe("Mastercard personal");
     expect(resolveCardLabel(cards, "0000")).toBeNull();
   });
 

@@ -10,7 +10,7 @@ import type { StatementRow } from "@/lib/ai/statement-parse";
 const fila = (o: Partial<StatementRow> = {}): StatementRow => ({
   ref: null,
   fecha: "2026-07-17",
-  comercio: "SUBWAY LAGUNILLA",
+  comercio: "SUBWAY MONTELUNA",
   monto: 3900,
   moneda: "CRC",
   tipo: "gasto",
@@ -70,7 +70,7 @@ describe("match básico", () => {
 });
 
 describe("el comercio es CONFIANZA, no condición", () => {
-  it('el banco escribe distinto y aun así matchea ("SUBWAY LAGUNILLA" vs "Subway")', () => {
+  it('el banco escribe distinto y aun así matchea ("SUBWAY MONTELUNA" vs "Subway")', () => {
     const r = conciliar([fila()], [txn({ merchantOrSource: "Subway" })]);
     expect(r.filas[0]?.estado).toBe("registrada");
     expect(r.filas[0]?.comercioCoincide).toBe(true);

@@ -99,7 +99,7 @@ test("axe limpio, y en el teléfono nada desborda", async ({ browser }) => {
 
 /**
  * La cuenta sembrada tiene comercios de nombre corto («Maxi Palí»), y con ellos la pantalla nunca
- * desbordó. Un banco escribe «COMPASS*PARQUEO MULTIPLAZA ESCAZU SAN JOSE CR»: con eso la tarjeta
+ * desbordó. Un banco escribe «EJEMPLO*PARQUEO PLAZANORTE MODELO SAN JOSE CR»: con eso la tarjeta
  * —hija de una grilla— tomaba el ancho del texto y ensanchaba TODA la página en el teléfono. Acá
  * se le pone ese nombre a una fila real y se mide.
  */
@@ -109,7 +109,7 @@ test("un nombre de comercio larguísimo se recorta: no ensancha la página", asy
   await expect(fila.locator(".gan-nombre")).toBeVisible();
   await fila.evaluate((li) => {
     li.querySelector(".gan-nombre")!.textContent =
-      "COMPASS*PARQUEO MULTIPLAZA ESCAZU SAN JOSE CR — Corporación de Supermercados Unidos, S.A.";
+      "EJEMPLO*PARQUEO PLAZANORTE MODELO SAN JOSE CR — Corporación de Supermercados Unidos, S.A.";
     // Y el detalle, con una referencia sin un solo espacio donde partir.
     li.querySelector(".gan-sub")!.textContent =
       "TRANSFERENCIASINPE-MOVIL-88889999-REFERENCIA-20261203-000123456789-ABCDEFGHIJ";

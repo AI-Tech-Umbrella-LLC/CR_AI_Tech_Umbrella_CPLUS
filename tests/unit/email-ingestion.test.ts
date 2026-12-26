@@ -16,17 +16,17 @@ import { parseNotification } from "@/lib/ingestion/sources";
 import { buildNotice, isGmailForwardingConfirmation } from "@/lib/ingestion/email/notices";
 import type { RawMovement } from "@/lib/ingestion/types";
 
-// Muestra real de notificación de compra con tarjeta de BAC (la usa el parser).
-const BAC_CARD = `Hola GUILLERMO, BAC Credomatic le informa.
+// Muestra sintética de notificación de compra con tarjeta de BAC (la usa el parser).
+const BAC_CARD = `Hola FLORENCIO, BAC Credomatic le informa.
 A continuación le detallamos la transacción realizada:
-Comercio: AUTO MERCADO SANTA ANA  Ciudad y país: SAN JOSE, Costa Rica
-Fecha: Jun 11, 2026, 20:31  MASTER ***2062  Autorización: 425613
-Referencia: 35689751  Tipo de Transacción: COMPRA  Monto: CRC 11,490.00`;
+Comercio: AUTO MERCADO VILLA SOL  Ciudad y país: SAN JOSE, Costa Rica
+Fecha: Jul 13, 2026, 17:05  MASTER ***1470  Autorización: 400600
+Referencia: 30004000  Tipo de Transacción: COMPRA  Monto: CRC 12,380.00`;
 
 const BANK_FROM = "notificacion@notificacionesbaccr.com"; // con auto-forward, el From es del banco
 const FLAT_INBOX = "communications@aitechumbrella.com"; // dirección plana del buzón
 const FORWARDER = "usuario@ejemplo.test"; // remitente humano de un reenvío manual
-const MY_ADDR = "u2g5zmfs5w2@in.aitechumbrella.com"; // dirección de ingesta de la cuenta
+const MY_ADDR = "ubcdfgh2345@in.aitechumbrella.com"; // dirección de ingesta de la cuenta
 
 /** Cliente IMAP falso: devuelve los correos dados, registra los marcados leídos. */
 function fakeClient(raw: RawImapMessage[]): ImapClient & { seen: number[] } {
@@ -126,7 +126,7 @@ describe("email ingestion · fetchUnseen", () => {
         recipients: [`Comms <${FLAT_INBOX}>`, "USUARIO@ejemplo.test", FLAT_INBOX],
         subject: "Compra",
         text: "cuerpo",
-        receivedAt: "2026-06-11T20:31:00.000Z",
+        receivedAt: "2026-07-13T17:05:00.000Z",
       },
     ]);
     const [m] = await fetchUnseen(client);
@@ -138,7 +138,7 @@ describe("email ingestion · fetchUnseen", () => {
     expect(m!.recipients).toEqual([FLAT_INBOX, FORWARDER]);
     expect(m!.senderCandidates).toEqual([]);
     expect(m!.uid).toBe(7);
-    expect(m!.receivedAt).toBe("2026-06-11T20:31:00.000Z"); // envelope.date llega hasta el mensaje
+    expect(m!.receivedAt).toBe("2026-07-13T17:05:00.000Z"); // envelope.date llega hasta el mensaje
   });
 
   it("reenvío manual AUTENTICADO: el From vale como candidato, aparte de los destinatarios", async () => {
@@ -386,7 +386,7 @@ describe("email ingestion · fecha faltante (fallback a la fecha de recepción)"
   // porque ingest_proposals.occurred_on es NOT NULL (bug: "invalid input syntax for type date").
   const movimientoSinFecha: RawMovement = {
     kind: "gasto",
-    amount: 11490,
+    amount: 12380,
     currency: "CRC",
     occurredOn: "",
     merchant: "AUTO MERCADO",
@@ -468,7 +468,7 @@ describe("email ingestion · fecha faltante (fallback a la fecha de recepción)"
     });
     const conFecha: RawMovement = {
       ...movimientoSinFecha,
-      occurredOn: "2026-06-11",
+      occurredOn: "2026-07-13",
       externalRef: "ref-con-fecha",
     };
     await processInboundEmails(
@@ -476,7 +476,7 @@ describe("email ingestion · fecha faltante (fallback a la fecha de recepción)"
       (): RawMovement[] => [conFecha],
       deps,
     );
-    expect(capturado[0]!.occurredOn).toBe("2026-06-11"); // la fecha extraída manda
+    expect(capturado[0]!.occurredOn).toBe("2026-07-13"); // la fecha extraída manda
   });
 });
 
@@ -710,7 +710,7 @@ describe("email ingestion · confirmación de reenvío de Gmail", () => {
     id: "<conf@google>",
     from: "forwarding-noreply@google.com",
     recipients: [FLAT_INBOX],
-    envelopeTo: ["u2g5zmfs5w2@in.aitechumbrella.com"],
+    envelopeTo: ["ubcdfgh2345@in.aitechumbrella.com"],
     senderCandidates: [],
     subject: "(#123456789) Gmail Forwarding Confirmation - Receive Mail from usuario@ejemplo.test",
     text: [

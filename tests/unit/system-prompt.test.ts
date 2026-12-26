@@ -247,23 +247,23 @@ describe("buildSystemPrompt · perfil conductual", () => {
   it("con métricas patrimoniales: rinde los facts y las reglas de uso directo", () => {
     const prompt = buildSystemPrompt({
       currency: "CRC",
-      netWorth: 253650941,
-      expenseMonthly: 2575128,
+      netWorth: 245000000,
+      expenseMonthly: 2500000,
       indicePatrimonial: 39,
       nivelPatrimonial: "Estabilidad inicial",
       numeroDeSeguridad: 300000000,
-      numeroDeIndependencia: 772538304,
+      numeroDeIndependencia: 750000000,
       añosDeLibertad: 6,
       mesesDeColchon: 34,
       coberturaPasivaPct: 35,
       calidadPatrimonio: 0,
-      investableWealth: 199244964,
+      investableWealth: 190000000,
       patrimonioDiagnosis: ["deuda_mala_alta"],
     });
     // (i) Los facts patrimoniales aparecen — los TRES números, distintos.
     expect(prompt).toContain("Índice Patrimonial: 39/100 (nivel: Estabilidad inicial).");
     expect(prompt).toContain("Número de Seguridad: 300000000 CRC");
-    expect(prompt).toContain("Número de Independencia: 772538304 CRC");
+    expect(prompt).toContain("Número de Independencia: 750000000 CRC");
     // Sin numeroDeLibertad → invita a definirlo, no inventa la cifra.
     expect(prompt).toContain(
       "Número de Libertad: el usuario AÚN NO definió su estilo de vida deseado",

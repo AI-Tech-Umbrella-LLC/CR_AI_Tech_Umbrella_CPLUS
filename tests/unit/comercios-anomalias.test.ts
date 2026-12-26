@@ -73,7 +73,7 @@ describe("los comercios del periodo", () => {
   it("la cadena absorbe a sus sucursales, y se muestra con el nombre de la cadena", () => {
     const r = agregarComercios([
       g("Subway", 4_000),
-      g("SUBWAY LAGUNILLA", 5_000),
+      g("SUBWAY MONTELUNA", 5_000),
       g("Subway Escazú", 6_000),
     ]);
     expect(r.comercios).toHaveLength(1);
@@ -94,7 +94,7 @@ describe("los comercios del periodo", () => {
   });
 
   it("dos sucursales sin la cadena suelta siguen siendo dos: no se inventa una cadena", () => {
-    const r = agregarComercios([g("Subway Lagunilla", 5_000), g("Subway Escazú", 6_000)]);
+    const r = agregarComercios([g("Subway Monteluna", 5_000), g("Subway Escazú", 6_000)]);
     expect(r.comercios).toHaveLength(2);
   });
 

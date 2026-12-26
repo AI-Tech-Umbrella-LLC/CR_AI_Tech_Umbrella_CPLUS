@@ -151,7 +151,7 @@ describe("aPayload", () => {
   /** El punto del cambio: se registra lo EDITADO, no lo que trajo el parser. */
   it("manda los valores editados, no los originales", () => {
     const editada = fila({
-      description: "  Automercado  ", // el usuario le sacó el ruido "OCN00PHEREDIA"
+      description: "  Automercado  ", // el usuario le sacó el ruido "OCN00PCARTAGO"
       amountText: "3.900,50", // y corrigió el monto que se había leído como saldo
       currency: "USD",
       occurredOn: "2026-07-06",

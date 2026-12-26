@@ -11,9 +11,9 @@ import { conciliar } from "@/lib/ai/statement-reconcile";
 import { parseStatement } from "@/lib/ai/statement-parse";
 import { matchIntent } from "@/lib/ai/router";
 
-const BLOQUE = `246276  2026-07-17  SUBWAY LAGUNILLA  3,900.00  COL  D
-246277  2026-07-18  FRESH MARKET ESCAZU  24,150.00  COL  D
-246281  2026-07-20  OLIVE GARDEN  18,700.00  COL  D`;
+const BLOQUE = `100201  2026-07-17  SUBWAY MONTELUNA  3,900.00  COL  D
+100202  2026-07-18  FRESH MARKET MODELO  24,150.00  COL  D
+100205  2026-07-20  OLIVE GARDEN  18,700.00  COL  D`;
 
 const { filas } = parseStatement(BLOQUE);
 // Solo la primera está registrada.
@@ -41,8 +41,8 @@ describe("renderReporte · tabla y resumen", () => {
   });
 
   it("marca cuál está y cuáles faltan", () => {
-    expect(md).toMatch(/SUBWAY LAGUNILLA.*✓ registrada/);
-    expect(md).toMatch(/FRESH MARKET ESCAZU.*falta/);
+    expect(md).toMatch(/SUBWAY MONTELUNA.*✓ registrada/);
+    expect(md).toMatch(/FRESH MARKET MODELO.*falta/);
     expect(md).toMatch(/OLIVE GARDEN.*falta/);
   });
 

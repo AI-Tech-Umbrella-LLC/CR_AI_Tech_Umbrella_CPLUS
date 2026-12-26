@@ -27,7 +27,7 @@ const NOMBRES: Record<string, string> = {
 const TXNS = [
   { id: "a", kind: "gasto", amount: 45_300, currency: "CRC", occurredOn: "2026-07-05", merchantOrSource: "WALMART", description: null, categoryId: "sup-1" },
   { id: "b", kind: "gasto", amount: 18_750, currency: "CRC", occurredOn: "2026-07-12", merchantOrSource: "MAXIPALI", description: null, categoryId: "sup-1" },
-  { id: "c", kind: "gasto", amount: 32_400, currency: "CRC", occurredOn: "2026-07-19", merchantOrSource: "KETOTICO", description: null, categoryId: "sup-2" },
+  { id: "c", kind: "gasto", amount: 32_400, currency: "CRC", occurredOn: "2026-07-19", merchantOrSource: "SUPERSOL", description: null, categoryId: "sup-2" },
   { id: "d", kind: "gasto", amount: 12_000, currency: "CRC", occurredOn: "2026-07-11", merchantOrSource: "STARBUCKS", description: null, categoryId: "rest" },
 ];
 
@@ -78,7 +78,7 @@ describe("la consulta trae los movimientos de AMBOS sobres", () => {
   it("los tres movimientos, de los dos sobres, sin preguntar", async () => {
     const r = await consultar();
     expect(r.conteo).toBe(3);
-    for (const c of ["WALMART", "MAXIPALI", "KETOTICO"]) expect(r.resumen_md, c).toContain(c);
+    for (const c of ["WALMART", "MAXIPALI", "SUPERSOL"]) expect(r.resumen_md, c).toContain(c);
     expect(r.resumen_md).not.toContain("STARBUCKS"); // Restaurantes queda fuera
     expect(r.resumen_md).not.toMatch(/¿Cuál querés ver\?/);
   });

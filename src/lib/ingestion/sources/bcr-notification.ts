@@ -1,14 +1,14 @@
 /**
  * Fuente de ingesta: avisos del Banco de Costa Rica (BCR), calibrada con correos
- * REALES (sep 2026). Dos plantillas:
+ * REALES (sep 2026); los valores de los ejemplos son inventados. Dos plantillas:
  *
- *  1. «Transacciones en su tarjeta BCR: ****-****-****-5269» + tabla
+ *  1. «Transacciones en su tarjeta BCR: ****-****-****-2468» + tabla
  *     «Fecha | Autorización | No.Referencia | Monto | Moneda | Comercio | Estado»
- *     con una fila «03/09/2026 07:34:40 00704612 624613517122 19,800.00
- *     COLON COSTA RICA HOSPITAL CLINICA BIBLICA SAN JOSE CR Aprobada».
+ *     con una fila «08/10/2026 09:15:20 00100200 600200300400 14,600.00
+ *     COLON COSTA RICA LIBRERIA CENTRAL EJEMPLO SAN JOSE CR Aprobada».
  *  2. «Informe de transferencia entre cuentas BCR»: Fecha, Documento, Cuenta origen
- *     (IBAN + nombre), Cuenta destino (IBAN + nombre), Monto debitado ₡137.400,00,
- *     Monto transferido $300,00, Motivo. OJO: «entre cuentas BCR» NO significa
+ *     (IBAN + nombre), Cuenta destino (IBAN + nombre), Monto debitado ₡102.800,00,
+ *     Monto transferido $200,00, Motivo. OJO: «entre cuentas BCR» NO significa
  *     cuentas propias: es cualquier cuenta del BCR. Es propia solo si el nombre
  *     de origen y destino coinciden.
  *
