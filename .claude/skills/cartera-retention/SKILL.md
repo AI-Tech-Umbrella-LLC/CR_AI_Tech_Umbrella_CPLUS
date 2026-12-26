@@ -26,6 +26,11 @@ Que la persona vuelva porque CARTERA+ le sirve, y poder medirlo sin exponer su i
 
 - `.claude/rules/neuroux-y-retencion-etica.md`.
 - `docs/experience-2.0/12-retencion-etica.md`: la métrica norte y las de apoyo.
+- `docs/experience-2.0/08-marco-neuroux.md`:
+  - el ciclo de regreso voluntario (sección 2);
+  - las cinco palancas de satisfacción (sección 1.1);
+  - las barandas (sección 4);
+  - la validación (sección 5).
 - `eventos-y-metricas.md`, en esta carpeta.
 - `src/lib/product-events/`.
 
@@ -34,6 +39,8 @@ Que la persona vuelva porque CARTERA+ le sirve, y poder medirlo sin exponer su i
 - Se mide el avance financiero con sentido, no la actividad.
 - La privacidad viene por diseño: identificadores del catálogo, nunca contenido.
 - Todo aviso es útil y se puede apagar.
+- La persona vuelve contenta porque cada visita le deja algo: una buena noticia verdadera, un avance visible o un cierre (doc 08, sección 1.1).
+- Toda métrica de interés se lee junto con su baranda: avisos apagados, bajas, deshacer, quejas y confianza.
 
 ## Flujo de trabajo
 
