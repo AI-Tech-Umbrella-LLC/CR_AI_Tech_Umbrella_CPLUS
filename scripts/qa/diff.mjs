@@ -550,6 +550,11 @@ async function main() {
   const aprobacion = prActual ? await leerAprobacion(".") : null;
   const hashes = new Map();
   for (const f of reprobadasCrudas) hashes.set(f.imagen, await sha256De(path.join(dirB, f.imagen)));
+  // Las capturas NUEVAS («solo en B», una ruta recién sumada a routes.json) no tienen base contra
+  // la cual compararse: hasta ahora ponían el diff en rojo sin salida, y como el job es obligatorio
+  // ninguna ruta nueva podía entrar al inventario. Se aprueban igual que una reprobada: su PNG
+  // exacto por sha256, para UN PR, con la aprobación escrita de Memo.
+  for (const img of soloB) hashes.set(img, await sha256De(path.join(dirB, img)));
 
   /**
    * Las capturas tal como quedaron en la corrida de la que salieron los hashes aprobados.
@@ -599,7 +604,7 @@ async function main() {
   let cotejo;
   try {
     cotejo = await cotejar({
-      reprobadas: reprobadasCrudas.map((f) => f.imagen),
+      reprobadas: [...reprobadasCrudas.map((f) => f.imagen), ...soloB],
       aprobacion,
       hashes,
       pr: prActual,
@@ -615,6 +620,8 @@ async function main() {
   const porToleranciaPorImagen = new Map(porTolerancia.map((t) => [t.imagen, t.detalle]));
   const aprobadasSet = new Set(aprobadas);
   const reprobadas = reprobadasCrudas.filter((f) => !aprobadasSet.has(f.imagen));
+  const nuevasSinAprobar = soloB.filter((img) => !aprobadasSet.has(img));
+  const nuevasAprobadas = soloB.length - nuevasSinAprobar.length;
 
   if (aprobacion && !prOk)
     console.log(
@@ -661,6 +668,13 @@ async function main() {
     );
     for (const f of reprobadas) console.log(`  ${f.imagen}  ·  ${hashes.get(f.imagen) ?? "?"}`);
   }
+  if (nuevasSinAprobar.length) {
+    console.log(
+      `\nsha256 de las NUEVAS sin aprobar (corrida ${process.env.GITHUB_RUN_ID ?? "local"}), ` +
+        "para qa/visual-aprobado.json — solo con aprobación escrita de Memo:",
+    );
+    for (const img of nuevasSinAprobar) console.log(`  ${img}  ·  ${hashes.get(img) ?? "?"}`);
+  }
 
   // ¿Se comparó TODO el inventario, o solo un trozo?
   //
@@ -668,7 +682,8 @@ async function main() {
   // El riesgo es que un diff parcial se presente como evidencia de un PR, y a simple vista los
   // dos se ven igual — una lista de imágenes y un «sin diferencias». Así que se dice, y se sale
   // con un código distinto de 0: la evidencia de un PR es el inventario completo.
-  const parcial = faltanRutas(comunes.length);
+  // Una captura nueva aprobada cuenta como mirada: es parte del inventario de esta rama.
+  const parcial = faltanRutas(comunes.length + nuevasAprobadas);
   if (parcial) {
     console.log(
       `\nPARCIAL: ${parcial.comparadas} de ${parcial.esperadas} capturas del inventario ` +
@@ -684,7 +699,7 @@ async function main() {
     reprobadas.length > 0 ||
     caducadas.length > 0 ||
     soloA.length > 0 ||
-    soloB.length > 0 ||
+    nuevasSinAprobar.length > 0 ||
     Boolean(parcial);
 
   /**

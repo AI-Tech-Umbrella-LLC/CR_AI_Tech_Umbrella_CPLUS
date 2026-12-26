@@ -56,6 +56,9 @@ export function imagenDeEntrada(e) {
 /**
  * Compara lo que el diff reprobó contra lo aprobado.
  *
+ * «Reprobadas» incluye las capturas NUEVAS (solo en la rama, de una ruta recién sumada a
+ * `routes.json`): no tienen base, así que el diff las trata como una reprobada que hay que mirar.
+ *
  * Devuelve las listas que importan, y ninguna es un detalle:
  *   - `aprobadas`: reprobadas cubiertas por una aprobación. Salen del veredicto.
  *   - `sinAprobar`: reprobadas que nadie aprobó. Hacen fallar.

@@ -182,6 +182,44 @@ describe("aprobación visual", () => {
  * diff la reprobó igual, porque leía un campo que ya nadie escribía. Nada falló: simplemente dejó
  * de proteger, que es la forma más cara de romper una guarda.
  */
+describe("capturas nuevas (solo en la rama)", () => {
+  const NUEVA = "light/390/m_dev_sistema.png";
+  const diff = readFileSync(path.join(RAIZ_SCRIPTS, "diff.mjs"), "utf8");
+
+  it("la ruta de la entrada da el nombre del PNG nuevo", () => {
+    expect(imagenDeEntrada(entrada("/m/dev/sistema", "light", 390, HASH))).toBe(NUEVA);
+  });
+
+  it("una nueva aprobada con su hash sale del veredicto; sin aprobar, sigue haciendo fallar", async () => {
+    const aprobada = await cotejar({
+      reprobadas: [NUEVA],
+      aprobacion: aprobacionDe(1181, [entrada("/m/dev/sistema", "light", 390, HASH)]),
+      hashes: new Map([[NUEVA, HASH]]),
+      pr: 1181,
+    });
+    expect(aprobada.aprobadas).toEqual([NUEVA]);
+    expect(aprobada.caducadas).toEqual([]);
+    const sinAprobar = await cotejar({
+      reprobadas: [NUEVA],
+      aprobacion: aprobacionDe(1181, []),
+      hashes: new Map([[NUEVA, HASH]]),
+      pr: 1181,
+    });
+    expect(sinAprobar.sinAprobar).toEqual([NUEVA]);
+  });
+
+  it("el diff pasa las nuevas por el mismo cotejo y solo falla por las que nadie aprobó", () => {
+    expect(diff).toContain("reprobadas: [...reprobadasCrudas.map((f) => f.imagen), ...soloB],");
+    expect(diff).toContain(
+      "const nuevasSinAprobar = soloB.filter((img) => !aprobadasSet.has(img));",
+    );
+    expect(diff).toMatch(/nuevasSinAprobar\.length > 0 \|\|\s+Boolean\(parcial\)/);
+    expect(diff).not.toMatch(/soloB\.length > 0 \|\|/);
+    // Una nueva aprobada cuenta como mirada para el inventario completo.
+    expect(diff).toContain("faltanRutas(comunes.length + nuevasAprobadas)");
+  });
+});
+
 describe("el marcado de inestables usa un solo nombre", () => {
   const leer = (rel: string) => readFileSync(path.join(RAIZ_SCRIPTS, rel), "utf8");
 
