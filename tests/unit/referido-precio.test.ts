@@ -26,6 +26,7 @@ vi.mock("stripe", () => ({
     prices = { list };
     checkout = { sessions: { create: sessionsCreate } };
     customers = { create: async () => ({ id: "cus_nuevo" }) };
+    subscriptions = { list: async () => ({ data: [], has_more: false }) };
   },
 }));
 vi.mock("@/lib/supabase/service-role", () => ({

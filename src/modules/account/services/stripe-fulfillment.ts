@@ -228,17 +228,22 @@ export async function manejarSuscripcion(sub: Stripe.Subscription): Promise<void
 /**
  * Cumplir un checkout a partir de su `session_id` (el que Stripe pone en la
  * `success_url` como `{CHECKOUT_SESSION_ID}`). Devuelve el plan que quedó
- * aplicado, o null si la sesión no está pagada o no es de este usuario.
+ * aplicado, o el motivo si no se pudo.
+ *
+ * `pagado: true` separa «el pago está hecho pero no quedó guardado» de «no está pagado». Solo
+ * aparece DESPUÉS de comprobar que la sesión es de este usuario, está pagada y su suscripción
+ * sigue dando acceso: quien llama no puede volver a pedirle el pago.
  *
  * `userId` es una defensa: un `session_id` es un dato que viaja por la URL, y
  * nadie debería poder activar una cuenta ajena pegando el id de otro checkout.
  * Con trial, Stripe marca `payment_status = "paid"` cuando la factura de $0 de
- * la prueba se procesó; ése es el estado que se acepta.
+ * la prueba se procesó. Con un cupón del 100 % dice `no_payment_required`, y vale
+ * solo si la sesión se completó.
  */
 export async function cumplirCheckout(
   sessionId: string,
   userId: string,
-): Promise<{ ok: true; plan: Plan } | { ok: false; motivo: string }> {
+): Promise<{ ok: true; plan: Plan } | { ok: false; motivo: string; pagado?: true }> {
   const stripe = getStripe();
   if (!stripe) return { ok: false, motivo: "stripe no configurado" };
 
@@ -251,26 +256,39 @@ export async function cumplirCheckout(
     return { ok: false, motivo: err instanceof Error ? err.message : "sesión inválida" };
   }
   if (sesion.metadata?.userId !== userId) return { ok: false, motivo: "sesión de otro usuario" };
-  if (sesion.payment_status !== "paid")
+  const sinCosto = sesion.payment_status === "no_payment_required" && sesion.status === "complete";
+  if (sesion.payment_status !== "paid" && !sinCosto)
     return { ok: false, motivo: `payment_status=${sesion.payment_status}` };
 
-  const sub =
-    typeof sesion.subscription === "string"
-      ? await stripe.subscriptions.retrieve(sesion.subscription)
-      : sesion.subscription;
-  if (!sub) return { ok: false, motivo: "checkout sin suscripción" };
+  let sub: Stripe.Subscription | null;
+  try {
+    sub =
+      typeof sesion.subscription === "string"
+        ? await stripe.subscriptions.retrieve(sesion.subscription)
+        : sesion.subscription;
+  } catch (err) {
+    return { ok: false, motivo: errorDetail(err), pagado: true };
+  }
+  if (!sub) return { ok: false, motivo: "checkout sin suscripción", pagado: true };
+
+  // El enlace se puede volver a abrir meses después: una suscripción que ya terminó se pone al
+  // día, pero no es un pago a la espera de activarse.
+  const viva = suscripcionDaAcceso(sub.status);
 
   // Si la base falla, la página no se cae: devuelve el motivo, y el plan lo aplica el webhook.
   try {
     await manejarSuscripcion(sub);
   } catch (err) {
-    return { ok: false, motivo: errorDetail(err) };
+    return { ok: false, motivo: errorDetail(err), ...(viva ? { pagado: true } : {}) };
   }
+  if (!viva) return { ok: false, motivo: `suscripción ${sub.status}` };
   await enviarBienvenidaUnaVez({
     sessionId: sesion.id,
     email: sesion.customer_details?.email ?? sesion.customer_email,
     sub,
   });
   const plan = planDeSuscripcion(sub);
-  return plan ? { ok: true, plan } : { ok: false, motivo: "precio sin plan reconocible" };
+  return plan
+    ? { ok: true, plan }
+    : { ok: false, motivo: "precio sin plan reconocible", pagado: true };
 }
