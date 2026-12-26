@@ -1,0 +1,16 @@
+/* A · Refinamiento conservador: mismos tokens, tipografías y bloques. Se corrige lo heredado (E2-02),
+   el ritmo de espacios y la elevación; el resto queda igual al mockup aprobado. */
+.opt-a .sc{gap:14px;padding-bottom:120px}
+.opt-a .seg.prio{height:38px}
+.opt-a .dte{font:600 13px/1.2 Manrope,sans-serif;color:var(--muted)}
+.opt-a .lbl{font:600 12px/1.25 Manrope,sans-serif;color:var(--muted)}
+.opt-a .k .l{font:600 12px/1.2 Manrope,sans-serif;letter-spacing:0;text-transform:none}
+.opt-a .big .cur{font-size:26px;margin-right:2px;color:var(--muted)}
+.opt-a .card,.opt-a .k{box-shadow:0 1px 2px rgba(20,18,14,.05),0 6px 18px -14px rgba(20,18,14,.28)}
+.opt-a.dark .card,.opt-a.dark .k{box-shadow:0 1px 2px rgba(0,0,0,.35),0 6px 18px -14px rgba(0,0,0,.7)}
+.opt-a .seg{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}
+.opt-a .fila{padding:0}
+.opt-a .seg.prio{padding-right:72px}
+.opt-a .seg.prio a{padding:0 12px}
+.opt-a .seg.prio .mas{padding:0 4px}
+.opt-a .mono{font:500 11.5px/1.3 Manrope,sans-serif;font-variant-numeric:tabular-nums}

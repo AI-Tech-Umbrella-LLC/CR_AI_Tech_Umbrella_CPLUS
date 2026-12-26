@@ -1,0 +1,53 @@
+/* C · Elevación ambiciosa: composición editorial. Títulos con una serif de lectura, la cifra principal
+   sobre un vidrio translúcido, gráficos sin caja, cifras como un libro mayor y una sola luz ambiental. */
+.opt-c{--canvas:#efece4;--surface:#fffdf8;--s2:#f7f4ec;--s3:#e7e2d6;--muted:#5d5950;--line:rgba(30,28,22,.09);
+  --vidrio:rgba(255,253,248,.62);--vidrio-b:rgba(255,255,255,.75);--e1:0 0 0 1px rgba(30,28,22,.05),0 18px 40px -30px rgba(20,18,14,.45);
+  background:radial-gradient(130% 55% at 50% -8%,#fbf9f4 0%,rgba(251,249,244,0) 62%),var(--canvas)}
+.opt-c.dark{--canvas:#0f0f0d;--surface:#1a1915;--s2:#151410;--s3:#29271f;--muted:#aaa498;--line:rgba(236,232,221,.09);
+  --vidrio:rgba(30,29,24,.62);--vidrio-b:rgba(255,255,255,.07);--e1:0 0 0 1px rgba(236,232,221,.06),0 18px 40px -30px rgba(0,0,0,.9);
+  background:radial-gradient(130% 55% at 50% -8%,#24221c 0%,rgba(36,34,28,0) 62%),var(--canvas)}
+.opt-c .sc{gap:10px;padding-top:50px;padding-bottom:120px}
+.opt-c .seg.prio{height:36px}
+.opt-c .seg.prio .mas{margin-right:0}
+.opt-c .dte{font:600 12.5px/1.2 Manrope,sans-serif;color:var(--muted);letter-spacing:.01em}
+.opt-c .lbl{font:600 12px/1.25 Manrope,sans-serif;color:var(--muted)}
+.opt-c .h1{font:400 40px/1.02 Sora,sans-serif;letter-spacing:-.045em;margin-top:2px}
+.opt-c .h2{font:500 16px/1.2 Sora,sans-serif;letter-spacing:-.02em}
+.opt-c .seg{gap:0;-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}
+.opt-c .seg a{height:36px;padding:0 2px;margin-right:20px;border-radius:0;font:600 14px Manrope,sans-serif}
+.opt-c .seg a.on{background:none;color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.opt-c .vidrio{background:var(--vidrio);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);border:1px solid var(--vidrio-b);border-radius:26px;box-shadow:var(--e1)}
+.opt-c .hero.vidrio{padding:14px 16px 12px;gap:7px}
+.opt-c .big{font:600 54px/1 Sora,sans-serif;letter-spacing:-.045em}
+.opt-c .big .cur{font-size:22px;font-weight:500;color:var(--muted);vertical-align:1em;margin-right:5px}
+.opt-c .vd,.opt-c .vd.pos{background:none;padding:0;min-height:0;font:600 13.5px Manrope,sans-serif}
+.opt-c .plano{display:flex;flex-direction:column;gap:12px;flex:none}
+.opt-c .mono{font:500 11.5px/1.3 Manrope,sans-serif;font-variant-numeric:tabular-nums}
+.opt-c .ln{stroke-width:2.2}.opt-c .ar{opacity:.08}
+.opt-c .ledger{display:flex;flex-direction:column;border-top:1px solid var(--line);flex:none}
+.opt-c .lr{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.opt-c .lr .l{font:600 14px Manrope,sans-serif}
+.opt-c .lr .d{font:500 12.5px Manrope,sans-serif;color:var(--muted);margin-left:6px}
+.opt-c .lr .v{font:600 17px Sora,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.opt-c .acc{display:flex;gap:12px;padding:12px 14px}
+.opt-c .tb{left:16px;right:86px;bottom:24px;background:var(--vidrio);-webkit-backdrop-filter:blur(32px) saturate(180%);backdrop-filter:blur(32px) saturate(180%);border:1px solid var(--vidrio-b)}
+.opt-c .tb a.on{background:none;box-shadow:none}
+.opt-c .tb a.on::before{content:"";position:absolute;top:4px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.opt-c .fab{right:16px;bottom:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 16px 30px -14px rgba(55,132,81,.7)}
+.opt-c .comp .fila{padding:1px 0;border-top:1px solid var(--line)}
+.opt-c .comp .fila:first-child{border-top:0}
+.opt-c .fd{background:linear-gradient(to top,var(--canvas) 25%,transparent)}
+.opt-c.desk .dk-side{background:transparent}
+.opt-c.desk .big{font-size:72px}
+.opt-c.desk .h1{font-size:48px}
+.opt-c.desk .dk-c1,.opt-c.desk .dk-c2{gap:16px}
+.opt-c.desk .dk-main{padding-top:28px;gap:14px}
+
+/* Vidrio líquido (decisión de Memo, 25-dic): gráficos y filas de libro mayor sobre un panel con
+   desenfoque de 1 px y 15 % de opacidad. Un solo panel por bloque para no multiplicar capas. */
+.opt-c{--lq:rgba(255,255,255,.15);--lq-b:rgba(255,255,255,.55);--lq-h:inset 0 1px 0 rgba(255,255,255,.6)}
+.opt-c.dark{--lq:rgba(255,255,255,.15);--lq-b:rgba(255,255,255,.12);--lq-h:inset 0 1px 0 rgba(255,255,255,.08)}
+.opt-c .lq{background:var(--lq);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);border:1px solid var(--lq-b);box-shadow:var(--lq-h);border-radius:22px;padding:10px 14px}
+.opt-c .ledger.lq{border-top:1px solid var(--lq-b);padding:2px 14px}
+.opt-c .ledger.lq .lr:last-child{border-bottom:0}
+@media (prefers-reduced-transparency:reduce){.opt-c .lq,.opt-c .vidrio{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}

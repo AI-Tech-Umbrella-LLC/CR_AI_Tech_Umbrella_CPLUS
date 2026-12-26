@@ -1,0 +1,27 @@
+/* Armazón de escritorio común a las 4 columnas (mismos bloques que el teléfono, en columnas). */
+.ph.desk{width:1280px;height:800px}
+.dk{position:absolute;inset:0;display:flex}
+.dk-side{width:232px;flex:none;padding:28px 14px 24px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line);background:var(--s2)}
+.dk-marca{font:700 20px/1 Sora,sans-serif;letter-spacing:-.02em;padding:6px 12px 22px}
+.dk-marca i{font-style:normal;color:var(--accent)}
+.dk-nav{display:flex;flex-direction:column;gap:4px}
+.dk-nav a{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:12px;font:600 14px Manrope,sans-serif;color:var(--muted)}
+.dk-nav a.on{background:var(--surface);color:var(--text);box-shadow:var(--e1)}
+.dk-nav a.on .ic{color:var(--accent)}
+.ph .dk-reg{margin-top:auto;height:48px;border-radius:14px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font:700 15px Manrope,sans-serif}
+.ph.dark .dk-reg{color:#0f140f}
+.dk-main{flex:1;min-width:0;padding:34px 44px;display:flex;flex-direction:column;gap:18px;overflow:hidden}
+.dk-main .seg{margin:0;padding:0}
+.dk-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
+.dk-c1,.dk-c2{display:flex;flex-direction:column;gap:16px;min-width:0}
+.mrow{gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.metas .mrow:nth-child(2){border-top:0}
+/* Navegación «prioridad+» (A, B y C): las pestañas que no caben completas pasan a la fila oculta y quedan en «Más». */
+.seg.prio{flex-wrap:wrap;position:relative;padding-right:64px;-webkit-mask-image:none!important;mask-image:none!important}
+.seg.prio .mas{position:absolute;right:20px;top:0;gap:2px;color:var(--text)}
+.seg.prio .mas .ic{width:16px;height:16px}
+.dk-main .seg.prio{padding-right:72px}
+.dk-main .seg.prio .mas{right:0}
+.metas.mh .mh-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.metas.mh .mrow{border-top:0;padding:4px 0}
+.metas{gap:6px}
