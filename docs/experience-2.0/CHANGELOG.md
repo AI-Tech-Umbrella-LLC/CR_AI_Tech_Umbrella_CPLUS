@@ -7,6 +7,14 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 26-dic-2026 · M4
+
+- **M4 · paso 13 · Evolución visual (doc 18).**
+  - Tres propuestas comparables (A, B y C) en los 16 aspectos pedidos, con láminas lado a lado y contraste medido.
+  - Dirección elegida por Memo: C sin serif, con vidrio líquido de 1 px y 15 % en gráficos y libro mayor (E2-04).
+  - Prototipos aislados en `prototipos/m4/` (generador, capas CSS, capturas y láminas). Sin cambios en la app.
+  - Rama `docs/experience-2.0-m4-visual`.
+
 ## 26-dic-2026 · M2 y M3
 
 - **M3 · paso 12 · Mapas de viaje emocional (doc 17).**
