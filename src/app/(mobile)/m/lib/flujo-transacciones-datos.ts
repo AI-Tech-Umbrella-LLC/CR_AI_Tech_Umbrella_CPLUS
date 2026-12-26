@@ -4,7 +4,8 @@
  *  - los movimientos del mes: los de la vista de siempre (`loadBaseView`), con sus nombres de sobre;
  *  - qué le hace cada uno a la liquidez: `describeMoneyFlow`, el mismo que usa la lista anterior;
  *  - los sobres que se pueden asignar: `selectableSobresByFrasco`, el orden único de toda la app;
- *  - lo que espera revisión (lo que llegó por correo): `listMyPendingProposals`.
+ *  - lo que espera revisión (lo que llegó por correo): `listMyPendingProposals`, más los pagos de
+ *    Apple Wallet a los que les falta el monto: `listMisPagosSinMonto`.
  */
 import "server-only";
 
@@ -14,7 +15,10 @@ import { userToday } from "@/lib/time/user-time";
 import { selectableSobresByFrasco } from "@/modules/financial-base/engine/classify";
 import { describeMoneyFlow } from "@/modules/financial-base/engine/money-flow";
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
-import { listMyPendingProposals } from "@/modules/financial-base/services/ingest-proposals-view";
+import {
+  listMisPagosSinMonto,
+  listMyPendingProposals,
+} from "@/modules/financial-base/services/ingest-proposals-view";
 
 import { mesPedido, selectorDeMes, type SelectorDeMes } from "./flujo-resumen-v2";
 import { flujoTransaccionesV2, type FlujoTransaccionesV2 } from "./flujo-transacciones-v2";
@@ -35,7 +39,7 @@ export type FlujoTransaccionesDatos = {
   selector: SelectorDeMes;
   moneda: string;
   sobres: SobreAsignable[];
-  /** Movimientos que llegaron solos (por correo) y esperan que alguien los confirme. */
+  /** Movimientos que llegaron solos y esperan que alguien los confirme o les ponga el monto. */
   porRevisar: number;
   /** La pantalla anterior, en el mismo mes: dividir, cuentas, reglas, importar. */
   hrefAdministrar: string;
@@ -54,10 +58,11 @@ export async function getFlujoTransaccionesV2(
   const mes = mesPedido(pedido, enCurso);
   const esEnCurso = mes === enCurso;
 
-  const [vista, propuestas] = await Promise.all([
+  const [vista, propuestas, sinMonto] = await Promise.all([
     esEnCurso ? vistaActual : loadBaseView(mes).then((v) => v ?? vistaActual),
     // Si la lectura falla, la pantalla no se rompe: solo no avisa de lo que espera revisión.
     listMyPendingProposals().catch(() => []),
+    listMisPagosSinMonto(),
   ]);
   const moneda = vista.currency;
 
@@ -72,7 +77,7 @@ export async function getFlujoTransaccionesV2(
   return {
     moneda,
     selector: selectorDeMes(mes, enCurso, ruta),
-    porRevisar: propuestas.length,
+    porRevisar: propuestas.length + sinMonto.length,
     hrefAdministrar: `${ruta}?administrar=1${esEnCurso ? "" : `&period=${mes}`}`,
     cuentas: vista.accounts.map((a) => ({ id: a.id, nombre: a.name })),
     sobres: selectableSobresByFrasco(vista.categories).map((s) => ({
