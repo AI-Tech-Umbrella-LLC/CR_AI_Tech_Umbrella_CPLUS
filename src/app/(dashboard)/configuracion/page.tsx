@@ -21,6 +21,7 @@ import { NotificationPrefs } from "@/modules/account/components/notification-pre
 import { EmailTester } from "@/modules/account/components/email-tester";
 import { IngestAddressCard } from "@/modules/account/components/ingest-address-card";
 import { getOrCreateIngestAddress } from "@/modules/account/services/ingest-address-service";
+import { getCorreoRegistraSolo } from "@/modules/account/services/correo-solo-service";
 import { IngestNotices } from "@/modules/account/components/ingest-notices";
 import { WalletShortcutCard } from "@/modules/account/components/wallet-shortcut-card";
 import {
@@ -97,6 +98,9 @@ export default async function Page() {
       ingestNotices = EMPTY_NOTICES;
     }
   }
+
+  // Registro automático de los correos: null si la migración no está aplicada o algo falla.
+  const registraSolo = ingestAddress ? await getCorreoRegistraSolo().catch(() => null) : null;
 
   // Pagos con Apple Wallet: null si la migración no está aplicada o algo falla.
   let wallet: WalletSettingsView | null = null;
@@ -268,7 +272,9 @@ export default async function Page() {
           )
         }
       >
-        {ingestAddress ? <IngestAddressCard address={ingestAddress} /> : null}
+        {ingestAddress ? (
+          <IngestAddressCard address={ingestAddress} registraSolo={registraSolo} />
+        ) : null}
         <IngestNotices view={ingestNotices} />
       </SetRow>
 

@@ -86,6 +86,7 @@ export function ConfiguracionManager({
   timezone,
   notifications,
   ingestAddress,
+  registraSolo,
   ingestNotices,
   wallet,
   walletShortcutUrl,
@@ -96,6 +97,8 @@ export function ConfiguracionManager({
   timezone: string | null;
   notifications: NotificationPrefs;
   ingestAddress: string | null;
+  /** Interruptor del registro automático de los correos (null = no se ofrece). */
+  registraSolo: boolean | null;
   ingestNotices: IngestNoticesView;
   wallet: WalletSettingsView | null;
   walletShortcutUrl: string | null;
@@ -209,7 +212,7 @@ export function ConfiguracionManager({
               Reenviá los avisos de tu banco a tu dirección de ingesta. Con eso basta: no hay que
               registrar nada más.
             </p>
-            <IngestAddressCard address={ingestAddress} />
+            <IngestAddressCard address={ingestAddress} registraSolo={registraSolo} />
             <IngestNotices view={ingestNotices} />
           </>
         ) : (

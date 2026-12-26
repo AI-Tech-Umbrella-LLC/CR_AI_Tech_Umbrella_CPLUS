@@ -12,8 +12,20 @@ import { useState, useTransition, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/toast";
 import { pollIngestNowAction } from "@/modules/account/api/actions";
+import { setCorreoRegistraSoloAction } from "@/modules/account/api/correo-solo-actions";
+import { RegistrarSolo } from "@/modules/account/components/registrar-solo";
 
-export function IngestAddressCard({ address }: { address: string }) {
+const TIP_AUTO =
+  "Si ya elegiste a qué sobre va un comercio, la compra entra directo ahí cuando llega el correo de tu banco. Si hay duda, te preguntamos. Podés deshacerlo desde Transacciones.";
+
+export function IngestAddressCard({
+  address,
+  registraSolo,
+}: {
+  address: string;
+  /** Cómo está el interruptor. null = no se pudo leer: no se ofrece. */
+  registraSolo: boolean | null;
+}) {
   const [copiado, setCopiado] = useState(false);
 
   const copiar = async () => {
@@ -60,9 +72,48 @@ export function IngestAddressCard({ address }: { address: string }) {
         Es tuya y solo tuya: cualquier aviso del banco que reenvíes acá entra a tu cuenta, sin que
         tengas que verificar nada. No la compartas.
       </p>
+      {registraSolo === null ? null : <RegistrarSoloRow initial={registraSolo} />}
       <PollNowRow />
       <IngestSetupGuide address={address} />
     </div>
+  );
+}
+
+/** El interruptor del registro automático: el mismo de Apple Wallet, con su propia preferencia. */
+function RegistrarSoloRow({ initial }: { initial: boolean }) {
+  const router = useRouter();
+  const [on, setOn] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  const cambiar = (next: boolean) => {
+    // Sin `disabled`, que suelta el foco del teclado: mientras guarda, no cambia.
+    if (pending) return;
+    // Fuera de la transición: adentro, React lo mostraría recién cuando contesta el servidor.
+    setOn(next);
+    setError(null);
+    start(async () => {
+      const res = await setCorreoRegistraSoloAction(next).catch(() => null);
+      if (!res?.ok) {
+        setOn(!next);
+        setError(res?.message ?? "No pudimos guardar el cambio. Probá de nuevo.");
+        return;
+      }
+      router.refresh();
+    });
+  };
+
+  return (
+    <>
+      <RegistrarSolo ayuda={TIP_AUTO} checked={on} onChange={cambiar} />
+      {/* En la tarjeta y no en un aviso flotante: /m no monta el de la web. */}
+      <p
+        role="alert"
+        style={{ fontSize: 12.5, margin: error ? "6px 0 0" : 0, color: "var(--neg)" }}
+      >
+        {error}
+      </p>
+    </>
   );
 }
 

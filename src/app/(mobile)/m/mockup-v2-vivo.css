@@ -281,6 +281,73 @@ body .m-shell:has(.m-rhythm-nudge) .mk-sc {
   inset: -14px;
 }
 
+/* ── Una tarjeta que se pliega ────────────────────────────────────────────────────────────────
+   El mockup no tiene ninguna. El título es toda la fila (48 px para tocar) y el resto usa los
+   renglones del mockup, con el nombre del comercio entero en vez de cortado. Si el monto no entra
+   al lado, baja con su botón. */
+.m-shell .mk-card.mkv-plegable {
+  gap: 0;
+  padding: 0 16px;
+}
+.m-shell .mk-card.mkv-plegable[open] {
+  padding-bottom: 6px;
+}
+.m-shell .mkv-plegable summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  font:
+    600 14.5px/1.25 var(--font-manrope),
+    Manrope,
+    sans-serif;
+  list-style: none;
+  cursor: pointer;
+}
+.m-shell .mkv-plegable summary::-webkit-details-marker {
+  display: none;
+}
+.m-shell .mkv-plegable summary .mk-ic {
+  color: var(--muted);
+  transition: transform 160ms var(--ease);
+}
+.m-shell .mkv-plegable[open] summary .mk-ic {
+  transform: rotate(90deg);
+}
+.m-shell .mkv-plegable ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.m-shell .mkv-plegable .mk-row {
+  flex-wrap: wrap;
+}
+.m-shell .mkv-plegable .mk-row .mk-t {
+  flex: 1 1 140px;
+  overflow-wrap: break-word;
+}
+.m-shell .mkv-plegable .mk-row .mk-t b {
+  white-space: normal;
+}
+.m-shell .mkv-plegable .mk-row .mk-a {
+  gap: 6px;
+  margin-left: auto;
+}
+/* En el escritorio sobra ancho: el monto queda en la línea del comercio. */
+@media (min-width: 900px) {
+  .m-shell .mkv-plegable .mk-row .mk-a {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-shell .mkv-plegable summary .mk-ic {
+    transition: none;
+  }
+}
+
 /* ── La hoja y el aviso ───────────────────────────────────────────────────────────────────────
    En el mockup son hijos del marco del teléfono y se clavan a él. Acá el marco es la ventana: una
    capa fija que la ocupa entera, sin fondo y sin atajar los toques (los ataja lo que lleva

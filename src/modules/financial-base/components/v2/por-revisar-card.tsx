@@ -35,6 +35,7 @@ import {
   categoryMatchesKind,
   type SelectableCategory,
 } from "@/modules/financial-base/engine/classify";
+import { ofreceRecordar } from "@/modules/financial-base/engine/recordar-comercio";
 import type { Account } from "@/modules/financial-base/types";
 import type { PendingProposalView } from "@/modules/financial-base/services/ingest-proposals-view";
 import type { DuplicateHint } from "@/modules/financial-base/services/reconcile-service";
@@ -68,11 +69,6 @@ function draftFrom(p: PendingProposalView): Draft {
  */
 export function leerMontoPropuesta(amount: string): number | undefined {
   return parseMonto(amount);
-}
-
-/** Pago de Apple Wallet con sobre elegido: se ofrece crear la regla del comercio. */
-function ofreceRecordar(p: PendingProposalView, categoryId: string | null | undefined): boolean {
-  return p.sourceKind === "apple_wallet" && Boolean(categoryId) && Boolean(p.merchant);
 }
 
 /** «Sí, es el mismo»: con un gasto que ya está, o con el pago de Apple Pay por el que se preguntó. */
@@ -120,7 +116,7 @@ export function PorRevisarCard({
   const [ignorarDup, setIgnorarDup] = useState<Set<string>>(() => new Set());
   // Sobre elegido por fila (sin desplegar la edición) y borrador de edición abierto.
   const [sobre, setSobre] = useState<Record<string, string>>({});
-  // «Recordar este comercio» (pagos de Apple Wallet): marcado salvo que lo desmarquen.
+  // «Recordar este comercio»: marcado salvo que lo desmarquen.
   const [olvidar, setOlvidar] = useState<Set<string>>(() => new Set());
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -437,7 +433,16 @@ export function PorRevisarCard({
                   {p.occurredOn}
                 </span>
                 <span className="muted">{origenDeLoPendiente(p.sourceKind, p.bankCode)}</span>
-                <span style={{ display: "inline-flex", gap: 6, marginLeft: "auto", flex: "none" }}>
+                <span
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent: "flex-end",
+                    alignItems: "center",
+                    gap: 6,
+                    marginLeft: "auto",
+                  }}
+                >
                   {sobres.length > 0 ? (
                     <select
                       className="sel"

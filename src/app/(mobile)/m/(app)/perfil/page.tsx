@@ -13,6 +13,7 @@ import { SuscripcionTienda } from "./suscripcion-tienda";
 import { isEmailConfigured } from "@/lib/email/send";
 import { listHouseholdMembers, type HouseholdMembersView } from "@/modules/personal-profile";
 import { getOrCreateIngestAddress } from "@/modules/account/services/ingest-address-service";
+import { getCorreoRegistraSolo } from "@/modules/account/services/correo-solo-service";
 import {
   getWalletSettings,
   type WalletSettingsView,
@@ -109,6 +110,8 @@ export default async function MobilePerfil({
       household = null;
     }
   }
+  // Registro automático de los correos: null si la migración no está aplicada o algo falla.
+  const registraSolo = ingestAddress ? await getCorreoRegistraSolo().catch(() => null) : null;
   // Pagos con Apple Wallet: null si la migración no está aplicada o algo falla.
   const wallet: WalletSettingsView | null = isSupabaseConfigured()
     ? await getWalletSettings().catch(() => null)
@@ -296,6 +299,7 @@ export default async function MobilePerfil({
           timezone={savedTz}
           notifications={acc.notifications}
           ingestAddress={ingestAddress}
+          registraSolo={registraSolo}
           ingestNotices={ingestNotices}
           wallet={wallet}
           walletShortcutUrl={process.env.NEXT_PUBLIC_WALLET_SHORTCUT_URL || null}
