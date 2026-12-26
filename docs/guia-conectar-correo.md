@@ -2,7 +2,8 @@
 
 Tu banco ya te manda un correo cada vez que pasás la tarjeta, te llega un SINPE o hacés una
 transferencia. CARTERA+ lee ese correo y arma el movimiento por vos: comercio, monto, fecha y con cuál
-tarjeta fue. **Vos solo confirmás con un toque.** Nada entra a tus números sin tu visto bueno.
+tarjeta fue. **Vos solo confirmás con un toque.** Nada entra a tus números sin tu visto bueno, salvo que
+enciendas vos el registro automático (está más abajo y viene apagado).
 
 Se configura **una sola vez**, toma entre 5 y 10 minutos, y no hay que darle a nadie la clave del
 banco: no existe ese campo en la app.
@@ -170,6 +171,29 @@ movimiento, ahora con la referencia del banco y la tarjeta. Si es otro gasto igu
 mismo día), tocás **No, es otro**. Y al revés también: si registrás algo a mano y el aviso del banco
 ya estaba esperando en Por revisar, se une solo y te lo avisa.
 
+### Para que no te preguntemos lo que ya sabemos (opcional)
+
+Al confirmar un gasto con su sobre, dejá marcado **Recordar este comercio**: la próxima vez ya sabemos a
+qué sobre va. Y si no querés ni confirmarlo, en **Configuración → Correos del banco** encendé
+**Registrar solo cuando ya conozco el comercio**. Viene apagado.
+
+Con eso encendido, la compra entra directo a su sobre cuando llega el correo de tu banco. Solo pasa
+cuando no hay dudas:
+
+- es una compra con tarjeta de **BAC, BCR, Banco Nacional, Davivienda o Promerica**;
+- ya elegiste a qué sobre va ese comercio;
+- no hay otro gasto del mismo monto en esos días, ni un pago de Apple Pay que pueda ser el mismo.
+
+Los SINPE, las transferencias, los retiros, los pagos de tarjeta y los ingresos **siempre** esperan en
+Por revisar.
+
+Lo que entró así aparece en **Transacciones → Entraron solos** durante 7 días. Si algo no va, tocá
+**Deshacer**: el gasto se borra y el aviso vuelve a Por revisar. Después de esos días lo podés editar o
+borrar como cualquier otro movimiento.
+
+> Si vas a cargar tu historial (Paso 5) y preferís revisarlo, hacelo **antes** de encenderlo: también
+> se aplica a los avisos viejos.
+
 ---
 
 ## Paso 5 · Cargá tu historial (los avisos de antes de hoy)
@@ -233,7 +257,8 @@ No. Tu dirección de ingesta es única e irrepetible. Lo que llega a ella entra 
 familia, si compartís una) y a ninguna otra. Un correo que no llegue a una dirección conocida se ignora.
 
 **¿Se registra algo sin que yo lo apruebe?**
-No. Todo llega como propuesta y espera tu confirmación.
+No, salvo que vos lo enciendas. De entrada, todo espera tu confirmación en Por revisar. En el Paso 4 está
+cómo hacer que las compras en comercios que ya conocés entren solas, y cómo deshacerlas.
 
 **¿Y las compras en efectivo, o lo que el banco avisa solo por SMS?**
 Para eso está la foto del recibo y el registro por chat («gasté ₡4.500 en el taxi»). Y estamos

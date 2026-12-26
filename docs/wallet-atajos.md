@@ -8,7 +8,7 @@ CARTERA+ (`POST /api/ingest/wallet`). No hace falta un build nuevo de la app de 
 | Situación | Respuesta (`estado`) | Qué hace CARTERA+ |
 |---|---|---|
 | El comercio tiene regla con sobre y «Registrar solo cuando ya conozco el comercio» está encendido | `registrado` | Crea la transacción confirmada (origen `apple_wallet`). |
-| Cualquier otro caso | `por-revisar` | Deja una propuesta en **Transacciones → Por revisar**. Al confirmarla con un sobre, «Recordar este comercio» crea la regla. |
+| Cualquier otro caso | `por-revisar` | Deja una propuesta en **Transacciones → Por revisar**. Al confirmarla con un sobre, «Recordar este comercio» crea la regla (también en los avisos de gasto del banco). |
 | El pago trae comercio pero no monto | `monto-pendiente` | Lo anota aparte, en **Transacciones → Falta el monto**. Ver «Cuando falta el monto». |
 | El mismo pago ya entró (reintento del atajo, disparador que corrió dos veces, o el aviso del banco llegó antes) | `duplicado` | Nada. |
 | Importación apagada en Configuración | `desactivado` | Nada. |
@@ -46,6 +46,10 @@ el monto.
 mismo: monto, moneda y fecha iguales, comercio parecido y sin tarjetas distintas. Cada gasto recibe
 un solo aviso, así que dos cafés iguales esperan dos avisos. Ante la duda, el aviso queda en
 **Por revisar**.
+
+**Si los correos del banco se registran solos** (tienen su propio interruptor, en «Correos del banco»),
+un aviso no entra directo mientras haya un pago de Apple Pay que pueda ser el mismo y espere el suyo:
+mismo monto y moneda a un día o menos, o uno sin monto de esa fecha.
 
 ## Cuando no está claro si es el mismo pago
 

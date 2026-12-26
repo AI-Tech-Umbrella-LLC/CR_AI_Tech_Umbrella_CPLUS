@@ -19,6 +19,8 @@ Leyenda: ✔ igual · ◐ igual con otra forma · ✖ no está · L hecho en loc
 | Registrar con teclado | ✔ | ✔ | ✔ | — |
 | Asesor y escaneo de recibos | ✔ (archivo) | ✔ (cámara) | ✔ (cámara) | — |
 | Ingesta por correo | ✔ | ✔ | ✔ | — |
+| Registrar solas las compras del correo del banco (interruptor en Configuración o Perfil) | ✔ | ✔ | ✔ | — |
+| Entraron solos y «Deshacer» (Transacciones) | ✔ | ✔ | ✔ | — |
 | Atajo de Apple Wallet | ◐ (QR para el iPhone) | ✔ | ✖ (no aplica) | — |
 | Completar un pago de Wallet sin monto | ✔ | ✔ | ✔ | El pago nace en el iPhone; el monto se completa desde cualquier plataforma, en Transacciones |
 | Ver cómo llegó un movimiento y decidir si el aviso del banco y el pago de Apple Pay son el mismo | ✔ | ✔ | ✔ | La pregunta está en Transacciones, «Por revisar». En `/m` v2 se llega con «Por revisar · N», que abre la bandeja anterior (E-03) |
