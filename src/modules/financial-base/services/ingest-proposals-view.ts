@@ -17,6 +17,7 @@ import {
   buscarDudas,
   type DuplicateHint,
 } from "@/modules/financial-base/services/reconcile-service";
+import { leerParesDistintos } from "@/modules/financial-base/services/pares-distintos-service";
 
 /** Propuesta lista para la UI (forma plana, etiqueta de tarjeta resuelta). */
 export interface PendingProposalView {
@@ -98,7 +99,11 @@ export async function listMyPendingProposals(): Promise<PendingProposalView[]> {
     r.amount === null ? [] : [mapProposalRow({ ...r, amount: r.amount }, cards)],
   );
   // Conciliador: marca las que parecen un movimiento ya registrado por otra puerta.
-  const [hints, dudas] = await Promise.all([attachDuplicateHints(views), buscarDudas(data)]);
+  const respondidos = views.length > 0 ? leerParesDistintos(supabase) : Promise.resolve(null);
+  const [hints, dudas] = await Promise.all([
+    attachDuplicateHints(views, respondidos),
+    buscarDudas(data, respondidos),
+  ]);
   return views.map((v) => {
     const parecido = hints.get(v.id);
     const duda = dudas.get(v.id);

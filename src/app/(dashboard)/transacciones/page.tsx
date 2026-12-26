@@ -4,9 +4,11 @@ import {
   listMyPendingProposals,
   type PendingProposalView,
 } from "@/modules/financial-base/services/ingest-proposals-view";
+import { listBancosCallados } from "@/modules/financial-base/services/correo-callado-service";
 import { listRegistradosSolos } from "@/modules/financial-base/services/registro-solo-service";
 import { BaseHeader } from "@/modules/financial-base/components/v2/base-header";
 import { TransaccionesSection } from "@/modules/financial-base/components/v2/sections";
+import { CorreoCalladoCard } from "@/modules/financial-base/components/v2/correo-callado-card";
 import { EntraronSolosCard } from "@/modules/financial-base/components/v2/entraron-solos-card";
 import { FaltaMontoCard } from "@/modules/financial-base/components/v2/falta-monto-card";
 import { PorRevisarCard } from "@/modules/financial-base/components/v2/por-revisar-card";
@@ -36,7 +38,11 @@ export default async function Page({
   } catch {
     proposals = [];
   }
-  const [sinMonto, solos] = await Promise.all([listMisPagosSinMonto(), listRegistradosSolos()]);
+  const [sinMonto, solos, callados] = await Promise.all([
+    listMisPagosSinMonto(),
+    listRegistradosSolos(),
+    listBancosCallados(),
+  ]);
 
   return (
     <div className="grid">
@@ -45,6 +51,7 @@ export default async function Page({
         sub="Todos tus movimientos del periodo."
         period={view.period}
       />
+      <CorreoCalladoCard bancos={callados} piel="web" />
       <FaltaMontoCard pagos={sinMonto} />
       <PorRevisarCard
         proposals={proposals}
