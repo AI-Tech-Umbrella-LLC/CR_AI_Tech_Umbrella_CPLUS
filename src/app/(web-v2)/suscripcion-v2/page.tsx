@@ -126,7 +126,8 @@ function EstadoDeCuenta({ e }: { e: EstadoSuscripcion }) {
               {!cancelo && e.tienda?.finDePeriodo
                 ? ` · se renueva el ${formatDateLong(e.tienda.finDePeriodo)}`
                 : ""}
-              . Para cambiar de plan o cancelar, entrá a las suscripciones de{" "}
+              . {cancelo ? "Para reactivarlo o cambiar de plan" : "Para cambiar de plan o cancelar"}
+              , entrá a las suscripciones de{" "}
               {e.tienda?.plataforma === "android"
                 ? "Google Play"
                 : e.tienda?.plataforma === "ios"
@@ -149,7 +150,7 @@ function EstadoDeCuenta({ e }: { e: EstadoSuscripcion }) {
         )}
         {cancelo ? (
           <p className="mk-sub">
-            {textoDeCancelacion(e.cambiaEl)}.
+            {textoDeCancelacion(e.cambiaEl, e.origen)}.
             {e.origen === "stripe"
               ? " Si cambiás de idea, reactivalo en «Facturación y método de pago»."
               : ""}

@@ -19,3 +19,18 @@ export function origenDeSuscripcion(p: {
   if (p.stripe_subscription_id && p.plan && p.plan !== "ninguno") return "stripe";
   return "ninguna";
 }
+
+/**
+ * ¿El cambio pendiente lo pidió la tienda? Una baja o bajada de la tienda se programa para el fin
+ * de lo que se pagó ahí (`store_period_end`), así que las dos fechas coinciden; una de Stripe va
+ * con la suya. Un minuto de holgura por el redondeo.
+ */
+export function pendienteEsDeLaTienda(p: {
+  store_subscription_active?: boolean | null;
+  store_period_end?: string | null;
+  plan_effective_at?: string | null;
+}): boolean {
+  if (p.store_subscription_active !== true || !p.store_period_end || !p.plan_effective_at)
+    return false;
+  return Math.abs(Date.parse(p.plan_effective_at) - Date.parse(p.store_period_end)) <= 60_000;
+}

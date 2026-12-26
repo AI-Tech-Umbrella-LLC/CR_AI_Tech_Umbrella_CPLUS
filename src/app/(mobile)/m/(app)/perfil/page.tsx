@@ -241,7 +241,8 @@ export default async function MobilePerfil({
             subtitle={
               renovacion ? (
                 <>
-                  <span style={{ display: "block" }}>{renovacion}</span>
+                  {/* `.m-ds` es de un renglón: acá baja, para que la fecha se vea entera. */}
+                  <span style={{ display: "block", whiteSpace: "normal" }}>{renovacion}</span>
                   Uso de IA este mes
                 </>
               ) : (

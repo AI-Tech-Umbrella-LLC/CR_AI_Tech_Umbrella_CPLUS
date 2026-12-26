@@ -167,7 +167,7 @@ const ESTADOS: [string, Partial<EstadoSuscripcion>, string | undefined, string[]
     "canceló y falta la fecha",
     { planPendiente: "ninguno" },
     undefined,
-    ["Cancelaste tu plan: lo conservás hasta que termine el período que ya pagaste."],
+    ["Cancelaste tu plan: lo conservás hasta que termine tu período actual."],
   ],
   [
     "canceló en la tienda",
@@ -178,7 +178,10 @@ const ESTADOS: [string, Partial<EstadoSuscripcion>, string | undefined, string[]
       tienda: { plataforma: "ios", finDePeriodo: "2027-01-15T12:00:00Z" },
     },
     undefined,
-    ["Cancelaste tu plan: lo conservás hasta el 15 de enero de 2027."],
+    [
+      "Tu plan no se renueva: lo conservás hasta el 15 de enero de 2027.",
+      "Estás en Essential. Para reactivarlo o cambiar de plan, entrá a las suscripciones de tu cuenta de Apple.",
+    ],
   ],
 ];
 
@@ -284,9 +287,11 @@ describe("bandera encendida: los estados", () => {
       poner(estado);
       for (const h of [await pagina(), await anterior()]) {
         const t = texto(parseDocument(h));
-        expect(t).not.toMatch(/en prueba hasta|próximo cobro|se renueva|Programado|Sin plan/);
+        expect(t).not.toMatch(/en prueba hasta|próximo cobro|se renueva el|Programado|Sin plan/);
         expect(t).not.toMatch(/deshacer/i);
         expect(t.includes("reactivalo")).toBe(estado.origen !== "store");
+        expect(t.includes("Cancelaste")).toBe(estado.origen !== "store");
+        expect(t).not.toContain("cambiar de plan o cancelar");
       }
     },
   );

@@ -85,7 +85,7 @@ function rechazoPorBaja(sub: Stripe.Subscription, para: string): ResultadoCambio
   if (!baja) return null;
   return {
     ok: false,
-    message: `${textoDeCancelacion(baja.cuando)}. ${para} reactivalo en «Facturación y método de pago».`,
+    message: `${textoDeCancelacion(baja.cuando, "stripe")}. ${para} reactivalo en «Facturación y método de pago».`,
   };
 }
 

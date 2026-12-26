@@ -23,7 +23,11 @@ import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { logger } from "@/lib/logger";
 import { can, isDowngrade, householdMemberLimit, type Plan } from "@/lib/plan";
-import { origenDeSuscripcion, type OrigenSuscripcion } from "@/lib/billing/subscription-source";
+import {
+  origenDeSuscripcion,
+  pendienteEsDeLaTienda,
+  type OrigenSuscripcion,
+} from "@/lib/billing/subscription-source";
 
 type Db = ReturnType<typeof createServiceRoleClient>;
 
@@ -136,21 +140,32 @@ export async function cancelarBajada(userId: string): Promise<{ ok: boolean }> {
  * orfandad. El orden importa: primero se escribe el plan y después se sacan los
  * miembros, para que un fallo a mitad de camino deje al titular con su plan
  * correcto y no un hogar deshecho sin razón.
+ *
+ * `conservarPendiente` deja el cambio programado como está: cuando muere Stripe y el plan pasa a
+ * ser el de la tienda, una baja pedida en la tienda tiene que seguir en pie.
  */
 export async function aplicarPlan(
   userId: string,
   destino: Plan,
-  extra: { periodEnd?: string | null; trialEndsAt?: string | null } = {},
+  extra: {
+    periodEnd?: string | null;
+    trialEndsAt?: string | null;
+    conservarPendiente?: boolean;
+  } = {},
 ): Promise<{ ok: boolean; huerfanos: number }> {
   const anterior = (await getEstadoSuscripcion(userId)).plan;
 
   const patch: {
     plan: Plan;
-    plan_pending: null;
-    plan_effective_at: null;
+    plan_pending?: null;
+    plan_effective_at?: null;
     period_end?: string | null;
     trial_ends_at?: string | null;
-  } = { plan: destino, plan_pending: null, plan_effective_at: null };
+  } = { plan: destino };
+  if (!extra.conservarPendiente) {
+    patch.plan_pending = null;
+    patch.plan_effective_at = null;
+  }
   if (extra.periodEnd !== undefined) patch.period_end = extra.periodEnd;
   if (extra.trialEndsAt !== undefined) patch.trial_ends_at = extra.trialEndsAt;
 
@@ -221,18 +236,29 @@ async function desalojarSiNoCabe(ownerId: string, anterior: Plan, destino: Plan)
  *
  * Tolera fallos por usuario — que una cuenta rompa no puede dejar a las demás
  * pagando un plan que ya no usan.
+ *
+ * Con una suscripción viva en la tienda, un «ninguno» solo entra si lo pidió la tienda. Uno que
+ * quedó de Stripe no le quita el plan a quien está pagando en App Store / Google Play.
  */
 export async function aplicarCambiosVencidos(): Promise<{ aplicados: number; huerfanos: number }> {
   const ahora = new Date().toISOString();
   const { data } = await db()
     .from("profiles")
-    .select("id, plan_pending")
+    .select("id, plan_pending, plan_effective_at, store_subscription_active, store_period_end")
     .not("plan_pending", "is", null)
     .lte("plan_effective_at", ahora);
 
   let aplicados = 0;
   let huerfanos = 0;
   for (const fila of data ?? []) {
+    if (
+      fila.plan_pending === "ninguno" &&
+      fila.store_subscription_active === true &&
+      !pendienteEsDeLaTienda(fila)
+    ) {
+      logger.info("cambio de plan vencido: no se aplica, el plan lo da la tienda");
+      continue;
+    }
     try {
       const r = await aplicarPlan(fila.id as string, fila.plan_pending as Plan);
       if (r.ok) {
