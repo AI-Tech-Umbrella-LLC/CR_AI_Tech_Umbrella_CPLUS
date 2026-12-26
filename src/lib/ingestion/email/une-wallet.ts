@@ -166,7 +166,7 @@ export function enriquecimientoDesdeAviso(
 
 /** Los dos traen tarjeta y no es la misma: es la compra de otra persona del hogar o de otra tarjeta.
  *  Si a uno le falta, no se puede saber y mandan las demás condiciones. */
-function esOtraTarjeta(a: string | null | undefined, b: string | null | undefined): boolean {
+export function esOtraTarjeta(a: string | null | undefined, b: string | null | undefined): boolean {
   return Boolean(a && b && a !== b);
 }
 
