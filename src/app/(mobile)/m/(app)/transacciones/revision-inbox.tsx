@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { formatDayMonthTiny, formatMoney } from "@/lib/format";
 import {
+  completarMontoAction,
   confirmIngestProposalAction,
   discardIngestProposalAction,
   mergeIngestProposalAction,
@@ -13,7 +14,7 @@ import {
   assignCategoryAction,
   linkTransactionAction,
   markReviewedAction,
-  type ActionResult,
+  type MontoResult,
 } from "@/modules/financial-base/api/v2-actions";
 import {
   categoryMatchesKind,
@@ -23,7 +24,10 @@ import type {
   UnlinkedCandidate,
   EntityAlert,
 } from "@/modules/financial-base/engine/reconciliation";
-import type { PendingProposalView } from "@/modules/financial-base/services/ingest-proposals-view";
+import type {
+  PagoSinMontoView,
+  PendingProposalView,
+} from "@/modules/financial-base/services/ingest-proposals-view";
 import { MContentCard, MSectionHeader, MChip, MEmptyState } from "../../components/content-kit";
 import type { LinkableEntities } from "@/modules/financial-base/services/linkable-entities-service";
 import type { Transaction } from "@/modules/financial-base/types";
@@ -39,10 +43,12 @@ import {
   Toggle,
   CUR_OPTS,
 } from "../../components/form-kit";
+import { FaltaMonto } from "./falta-monto";
 import type { ProposalOverrides } from "@/modules/financial-base/api/v2-actions";
 
 /**
  * Bandeja "Por ordenar" de /m/transacciones — paridad con la web:
+ *  · Falta el monto: pagos de Apple Wallet sin importe (escribirlo / no fue una compra).
  *  · Por revisar: propuestas de ingesta (confirmar / descartar).
  *  · Por clasificar: movimientos sin sobre (asignar categoría).
  *  · Conciliar: movimientos sin vínculo (vincular a deuda/meta/inversión/póliza/alquiler)
@@ -129,6 +135,7 @@ function ofreceRecordar(p: PendingProposalView, categoryId: string): boolean {
 }
 
 export function RevisionInbox({
+  sinMonto,
   proposals,
   uncategorized,
   categories,
@@ -136,6 +143,7 @@ export function RevisionInbox({
   linkables,
   alerts,
 }: {
+  sinMonto: PagoSinMontoView[];
   proposals: PendingProposalView[];
   uncategorized: Transaction[];
   categories: SelectableCategory[];
@@ -197,6 +205,17 @@ export function RevisionInbox({
     if (ofreceRecordar(p, draft.categoryId) && draft.recordar) ov.recordarComercio = true;
     return ov;
   }
+  /** Pago sin monto que se está guardando: solo su botón dice «Guardando…». */
+  const [guardandoId, setGuardandoId] = useState<string | null>(null);
+  function guardarMonto(id: string, monto: number, moneda: string) {
+    setGuardandoId(id);
+    run(
+      () => completarMontoAction(id, monto, moneda).finally(() => setGuardandoId(null)),
+      "Listo, gasto guardado",
+      id,
+      "No pudimos guardar el monto. Probá de nuevo.",
+    );
+  }
   const [link, setLink] = useState<UnlinkedCandidate | null>(null);
 
   // Lote: filtro por fecha + selección múltiple (cargar un mes de historial de un toque).
@@ -237,15 +256,22 @@ export function RevisionInbox({
       }
     });
   }
+  const visibleSinMonto = sinMonto.filter((p) => !done.has(p.id));
   const visibleUncat = uncategorized.filter((t) => !done.has(t.id));
   const visibleCandidates = candidates.filter((c) => !done.has(c.transaction.id)).slice(0, 6);
   // Solo las accionables (lo cumplido no requiere atención).
   const visibleAlerts = alerts.filter((a) => a.status !== "cumplido");
 
-  const totalPendiente = todasProposals.length + visibleUncat.length + visibleCandidates.length;
+  const totalPendiente =
+    visibleSinMonto.length + todasProposals.length + visibleUncat.length + visibleCandidates.length;
 
   /** Ejecuta una acción, oculta la fila si sale bien y refresca. Toast en español. */
-  function run(fn: () => Promise<ActionResult>, okMsg: string, hideId?: string) {
+  function run(
+    fn: () => Promise<MontoResult>,
+    okMsg: string,
+    hideId?: string,
+    errorMsg = "No pudimos completar la acción.",
+  ) {
     startTransition(async () => {
       try {
         const res = await fn();
@@ -254,10 +280,12 @@ export function RevisionInbox({
           toast.show(okMsg, "success");
           router.refresh();
         } else {
-          toast.show(res.message ?? "No pudimos completar la acción.", "error");
+          toast.show(res.message ?? errorMsg, res.guardado ? "info" : "error");
+          // Un pago sin monto pudo completarlo el banco, o quedar en «Por revisar».
+          if (hideId && sinMonto.some((p) => p.id === hideId)) router.refresh();
         }
       } catch {
-        toast.show("No pudimos completar la acción.", "error");
+        toast.show(errorMsg, "error");
       }
     });
   }
@@ -282,6 +310,24 @@ export function RevisionInbox({
         title="Por ordenar"
         action={totalPendiente > 0 ? <MChip tone="warning">{totalPendiente}</MChip> : undefined}
       />
+
+      {/* ── Falta el monto: pagos de Apple Wallet sin importe ───────────── */}
+      {visibleSinMonto.length > 0 && (
+        <FaltaMonto
+          pagos={visibleSinMonto}
+          pending={pending}
+          guardandoId={guardandoId}
+          onGuardar={guardarMonto}
+          onDescartar={(id) =>
+            run(
+              () => discardIngestProposalAction(id),
+              "Aviso quitado",
+              id,
+              "No pudimos quitar el aviso. Probá de nuevo.",
+            )
+          }
+        />
+      )}
 
       {/* ── Por revisar: propuestas de ingesta ─────────────────────────── */}
       {todasProposals.length > 0 && (

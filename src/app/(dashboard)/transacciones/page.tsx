@@ -1,10 +1,12 @@
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
 import {
+  listMisPagosSinMonto,
   listMyPendingProposals,
   type PendingProposalView,
 } from "@/modules/financial-base/services/ingest-proposals-view";
 import { BaseHeader } from "@/modules/financial-base/components/v2/base-header";
 import { TransaccionesSection } from "@/modules/financial-base/components/v2/sections";
+import { FaltaMontoCard } from "@/modules/financial-base/components/v2/falta-monto-card";
 import { PorRevisarCard } from "@/modules/financial-base/components/v2/por-revisar-card";
 import { selectableCategoryLeaves } from "@/modules/financial-base/engine/classify";
 
@@ -32,6 +34,7 @@ export default async function Page({
   } catch {
     proposals = [];
   }
+  const sinMonto = await listMisPagosSinMonto();
 
   return (
     <div className="grid">
@@ -40,6 +43,7 @@ export default async function Page({
         sub="Todos tus movimientos del periodo."
         period={view.period}
       />
+      <FaltaMontoCard pagos={sinMonto} />
       <PorRevisarCard
         proposals={proposals}
         categories={selectableCategoryLeaves(view.categories)}

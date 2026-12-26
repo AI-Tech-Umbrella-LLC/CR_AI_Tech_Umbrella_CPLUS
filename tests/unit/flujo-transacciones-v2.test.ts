@@ -464,6 +464,8 @@ describe("la pantalla y su cableado", () => {
       "convertCurrency(",
     ])
       expect(datos).toContain(servicio);
+    // Los pagos sin monto también esperan algo de la persona: suman a la misma píldora.
+    expect(datos).toContain("propuestas.length + sinMonto.length");
     expect(datos).not.toMatch(/\.from\("/);
     // Rutas directas: un barrel con gráficos le sumaría peso al teléfono.
     expect(datos).not.toMatch(/from "@\/modules\/[a-z-]+"/);
