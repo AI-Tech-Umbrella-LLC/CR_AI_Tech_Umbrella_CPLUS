@@ -122,6 +122,9 @@ beforeEach(() => {
   db.referral = null;
 });
 
+/** Los «?» de la pantalla. Quien paga su plan solo tiene el del uso del mes, no el del hogar. */
+const ayudas = (html: string) => [...html.matchAll(/data-helptip="([^"]*)"/g)].map((m) => m[1]);
+
 describe("/configuracion · sección del plan", () => {
   it("miembro que hereda Max+: chip Max+, «?» con el hogar y sin UpgradePrompt", async () => {
     db.efectivo = "max";
@@ -131,12 +134,12 @@ describe("/configuracion · sección del plan", () => {
     expect(html).not.toContain(UPSELL);
   });
 
-  it("titular Max+: chip Max+, sin «?», sin UpgradePrompt (igual que hoy)", async () => {
+  it("titular Max+: chip Max+, sin el «?» del hogar, sin UpgradePrompt", async () => {
     db.propio = "max";
     db.efectivo = "max";
     const html = renderToStaticMarkup(await ConfiguracionPage());
     expect(html).toMatch(/class="plan-chip prem"[^>]*>Max\+</);
-    expect(html).not.toContain("data-helptip");
+    expect(ayudas(html)).toEqual([expect.stringMatching(/^Tu plan incluye unas/)]);
     expect(html).not.toContain(UPSELL);
   });
 
@@ -145,7 +148,7 @@ describe("/configuracion · sección del plan", () => {
     db.efectivo = "pro";
     const html = renderToStaticMarkup(await ConfiguracionPage());
     expect(html).toContain(UPSELL);
-    expect(html).not.toContain("data-helptip");
+    expect(ayudas(html)).toEqual([expect.stringMatching(/^Tu plan incluye unas/)]);
   });
 });
 
@@ -158,13 +161,13 @@ describe("/m/perfil · plan", () => {
     expect(html).toContain('data-origen="ninguna"');
   });
 
-  it("titular Max+ por Stripe: «Plan Max+» sin «?», origen stripe (igual que hoy)", async () => {
+  it("titular Max+ por Stripe: «Plan Max+» sin el «?» del hogar, origen stripe", async () => {
     db.propio = "max";
     db.efectivo = "max";
     db.stripe = "sub_123";
     const html = renderToStaticMarkup(await MobilePerfil({ searchParams: Promise.resolve({}) }));
     expect(html).toContain("Plan Max+");
-    expect(html).not.toContain("data-helptip");
+    expect(ayudas(html)).toEqual([expect.stringMatching(/^Tu plan incluye unas/)]);
     expect(html).toContain('data-origen="stripe"');
   });
 });

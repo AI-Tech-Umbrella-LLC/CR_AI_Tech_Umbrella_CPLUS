@@ -46,7 +46,7 @@ import { isEmailConfigured } from "@/lib/email/send";
 import { isSupabaseConfigured } from "@/lib/auth/session";
 import { PLAN_LABEL, isPaidPlan } from "@/lib/plan";
 
-import { formatNumber } from "@/lib/format";
+import { ayudaDelUso, porcentajeUsado } from "@/lib/planes/uso-del-mes";
 /** Fila de la hoja de configuración: encabezado (título + descripción) | cuerpo. */
 function SetRow({
   title,
@@ -78,6 +78,7 @@ export default async function Page() {
   const detalle = await getDetalleSuscripcion(acc);
   const renovacion = detalle ? lineaDeRenovacion(detalle) : null;
   const savedTz = isSupabaseConfigured() ? await getUserTimezone().catch(() => null) : null;
+  const ayudaUso = ayudaDelUso(acc.planEfectivo);
   const usagePct =
     acc.tokenLimit > 0 ? Math.min(100, Math.round((acc.tokensUsed / acc.tokenLimit) * 100)) : 0;
 
@@ -194,10 +195,11 @@ export default async function Page() {
           </div>
         ) : null}
         <div className="usage-lb">
-          <span>Uso de IA este mes</span>
-          <span className="tk">
-            {formatNumber(acc.tokensUsed)} / {formatNumber(acc.tokenLimit)} tokens
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            Uso de My Agent C+ este mes
+            {ayudaUso ? <HelpTip text={ayudaUso} label="Cuánto incluye tu plan" /> : null}
           </span>
+          <span className="tk">{porcentajeUsado(acc.tokensUsed, acc.tokenLimit)}</span>
         </div>
         <div className="bar-track" style={{ height: 9 }}>
           <div
