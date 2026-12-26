@@ -211,6 +211,13 @@ export async function manejarSuscripcion(sub: Stripe.Subscription): Promise<void
       logger.info("webhook stripe: bajada aplicada al renovar", { plan });
       return;
     }
+    // El plan mayor lo da la tienda y nadie pidió bajar: es un evento cualquiera (una renovación, un
+    // cambio de tarjeta) de una suscripción menor. Una bajada que sí se pidió ya está programada y
+    // queda igual.
+    if (pagaEnTienda && planDeProducto(actual?.store_product_id) === anterior) {
+      logger.info("webhook stripe: el plan mayor lo da la tienda, no se programa una bajada");
+      return;
+    }
     const { error } = await db
       .from("profiles")
       .update({ plan_pending: plan, plan_effective_at: finPeriodo })

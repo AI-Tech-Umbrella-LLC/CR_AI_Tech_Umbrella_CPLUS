@@ -18,11 +18,21 @@ import "server-only";
  *  · Si la cuenta paga por Stripe, la tienda NO le toca el plan («doble canal»): se anota la
  *    compra y se avisa en el log. La regla espejo vive en `manejarSuscripcion`. Si en Stripe ya
  *    había cancelado, esa baja se borra: ahora paga acá, y no se queda sin plan.
+ *    Una vez anotada la compra, nuestra fila dice «tienda» aunque Stripe siga cobrando. Por eso,
+ *    antes de quitar o bajar un plan, se le pregunta a Stripe (`stripeVigente`).
  *
  * Un evento que no se puede mapear a un plan nuestro no toca la cuenta.
+ *
+ * Si la base falla, TIRA: la ruta responde error, RevenueCat reintenta y el evento no queda dado
+ * por bueno. Por eso todo se puede repetir desde cualquier paso, y un reintento que llega después
+ * de un evento más nuevo no lo pisa (`compraAtrasada`, `finAtrasado`).
  */
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { logger } from "@/lib/logger";
+import { AppError } from "@/lib/errors";
+import type Stripe from "stripe";
+import { getStripe, planDeSuscripcion, suscripcionDaAcceso } from "@/lib/billing/stripe";
+import { bajaProgramada } from "@/lib/billing/baja-programada";
 import { isDowngrade, type Plan } from "@/lib/plan";
 import {
   cambioDiferido,
@@ -31,6 +41,7 @@ import {
   productoDeTienda,
 } from "@/lib/billing/store-products";
 import { origenDeSuscripcion } from "@/lib/billing/subscription-source";
+import { manejarSuscripcion } from "@/modules/account/services/stripe-fulfillment";
 import { aplicarPlan, programarBajada } from "@/modules/account/services/subscription-service";
 
 /** El evento de RevenueCat, ya validado por la ruta (solo los campos que usamos). */
@@ -43,9 +54,13 @@ export type EventoTienda = {
   new_product_id?: string | null;
   entitlement_ids?: string[] | null;
   expiration_at_ms?: number | null;
+  /** Cuándo se generó el evento. Un reintento trae la misma hora que la primera entrega. */
+  event_timestamp_ms?: number | null;
   store?: string | null;
   environment?: string | null;
   period_type?: string | null;
+  cancel_reason?: string | null;
+  expiration_reason?: string | null;
   transferred_from?: string[] | null;
   transferred_to?: string[] | null;
 };
@@ -119,12 +134,186 @@ function sinLaBajaDeStripe(p: PerfilTienda): { plan_pending?: null; plan_effecti
     : {};
 }
 
+type ErrorBase = { message: string; code?: string } | null | undefined;
+
+/** Un error de la base corta el evento, con el paso en el log. */
+function exigir(error: ErrorBase, paso: string): void {
+  if (error) throw new AppError("INTERNAL", undefined, `tienda, ${paso}: ${error.message}`);
+}
+
+/** `aplicarPlan` avisa con `ok: false`; acá tiene que cortar. */
+async function aplicar(userId: string, plan: Plan): Promise<void> {
+  const r = await aplicarPlan(userId, plan);
+  if (!r.ok) throw new AppError("INTERNAL", undefined, "tienda, aplicar el plan");
+}
+
+/** Programa la bajada. Que el negocio la rechace no es un error; que falle la base, sí. */
+async function programar(
+  ...args: Parameters<typeof programarBajada>
+): ReturnType<typeof programarBajada> {
+  const r = await programarBajada(...args);
+  if (r.falloBase) throw new AppError("INTERNAL", undefined, "tienda, programar la bajada");
+  return r;
+}
+
+type CambiosTienda = Partial<Omit<PerfilTienda, "id" | "plan" | "plan_pending">> & {
+  plan_pending?: null;
+  plan_effective_at?: null;
+};
+
+async function guardar(userId: string, cambios: CambiosTienda, paso: string): Promise<void> {
+  const escribir = (c: CambiosTienda) =>
+    createServiceRoleClient().from("profiles").update(c).eq("id", userId);
+  const { error } = await escribir(cambios);
+  // El id de RevenueCat es único. Si ya lo tiene otra cuenta, un reintento chocaría siempre y la
+  // compra no entraría nunca: se guarda lo demás. Ese id solo sirve para buscar eventos anónimos.
+  if ((error as ErrorBase)?.code === "23505" && cambios.revenuecat_app_user_id) {
+    logger.warn("webhook revenuecat: el id de RevenueCat ya es de otra cuenta, no se guarda");
+    const resto = { ...cambios };
+    delete resto.revenuecat_app_user_id;
+    exigir((await escribir(resto)).error, paso);
+    return;
+  }
+  exigir(error, paso);
+}
+
+/**
+ * La suscripción de Stripe de esta cuenta, si hoy le da acceso. Se consulta solo antes de quitar o
+ * bajar un plan. Si Stripe no contesta, tira: con la duda no se le saca el plan a quien paga, y
+ * RevenueCat reintenta.
+ */
+async function stripeVigente(p: PerfilTienda): Promise<Stripe.Subscription | null> {
+  const stripe = getStripe();
+  if (!stripe || !p.stripe_subscription_id) return null;
+  try {
+    const sub = await stripe.subscriptions.retrieve(p.stripe_subscription_id);
+    return suscripcionDaAcceso(sub.status) ? sub : null;
+  } catch (err) {
+    if ((err as { code?: string } | null)?.code === "resource_missing") return null;
+    throw err;
+  }
+}
+
+/**
+ * Termina la tienda y Stripe sigue. Si el plan de la cuenta salía de la tienda y el que paga en
+ * Stripe es menor, entra HOY: para `manejarSuscripcion` sería una bajada pedida y la programaría
+ * para el fin del período de Stripe, con el plan de la tienda sin pagar hasta entonces. Si ya hay
+ * una bajada a ese plan, la pidió en Stripe y pagó el mayor: esa sí espera su fecha.
+ */
+async function dejarElDeStripe(p: PerfilTienda, sub: Stripe.Subscription): Promise<void> {
+  const plan = planDeSuscripcion(sub);
+  if (
+    plan &&
+    p.plan === planDeProducto(p.store_product_id) &&
+    isDowngrade(p.plan, plan) &&
+    p.plan_pending !== plan
+  )
+    await aplicar(p.id, plan);
+}
+
+/**
+ * ¿El evento es de OTRA compra que la guardada? Otra tienda, otro plan u otro período. Pasa cuando
+ * alguien cancela en una tienda y compra en la otra: las dos conviven hasta que vence la primera.
+ */
+function esOtraCompra(
+  ev: EventoTienda,
+  p: PerfilTienda,
+  productoDelEvento: string | null,
+): boolean {
+  const guardado = productoDeTienda(p.store_product_id);
+  const delEvento = productoDeTienda(productoDelEvento);
+  if (!guardado || !delEvento) return false;
+  const tienda = plataformaDe(ev.store);
+  return (
+    (tienda !== null && p.store_platform !== null && tienda !== p.store_platform) ||
+    guardado.plan !== delEvento.plan ||
+    guardado.periodo !== delEvento.periodo
+  );
+}
+
+/** RevenueCat reintenta por primera vez a los 2,5 minutos. Sin la hora del evento, se supone. */
+const PRIMER_REINTENTO_MS = 2 * 60 * 1000;
+function esReintento(ev: EventoTienda): boolean {
+  return ev.event_timestamp_ms == null || Date.now() - ev.event_timestamp_ms > PRIMER_REINTENTO_MS;
+}
+
+/**
+ * ¿Esta compra o renovación llegó tarde, cuando ya pasó algo más nuevo? Entonces no da acceso ni
+ * pisa fechas: no va a llegar otro vencimiento que se lo quite.
+ *
+ *  · El acceso ya terminó después de que se generó el evento (vencimiento o reembolso). Salvo que
+ *    lo que terminó sea otra compra y esta siga vigente.
+ *  · Lo que compró ya venció.
+ *  · Es un reintento y la cuenta ya tiene un período más nuevo. Una subida no cuenta: puede
+ *    terminar antes que el plan menor que reemplaza.
+ *  · Es un reintento de un plan menor que el vigente: subió mientras tanto. El cambio a un plan
+ *    menor entra al vencer lo pagado, nunca antes.
+ *
+ * Contra el fin guardado se comparan solo los REINTENTOS: al subir de plan en Google Play lo que
+ * quedaba se acredita y el período nuevo puede terminar antes que el guardado, así que la primera
+ * entrega de esa compra es legítima. PRODUCT_CHANGE solo mira lo primero: su `expiration_at_ms` no
+ * es el fin de un período (ver su rama en `manejarEventoTienda`).
+ */
+function compraAtrasada(ev: EventoTienda, p: PerfilTienda, producto: string, plan: Plan): boolean {
+  const ahora = Date.now();
+  const generado = ev.event_timestamp_ms ?? null;
+  const guardado = p.store_period_end ? Date.parse(p.store_period_end) : null;
+  const fin = ev.expiration_at_ms ?? null;
+  const otraVigente =
+    ev.type !== "PRODUCT_CHANGE" && fin !== null && fin > ahora && esOtraCompra(ev, p, producto);
+
+  if (
+    !otraVigente &&
+    !p.store_subscription_active &&
+    guardado !== null &&
+    guardado <= ahora &&
+    generado !== null &&
+    generado < guardado
+  )
+    return true;
+  if (ev.type === "PRODUCT_CHANGE") return false;
+
+  if (fin !== null && fin <= ahora) return true;
+  if (guardado === null || !esReintento(ev)) return false;
+
+  // Terminó antes de tiempo y con una fecha por delante: solo cuenta si es ese mismo período.
+  if (!p.store_subscription_active)
+    return producto === p.store_product_id && fin !== null && fin <= guardado;
+  const vigente = planDeProducto(p.store_product_id);
+  if (vigente !== null && isDowngrade(plan, vigente)) return false;
+  if (fin !== null && fin < guardado) return true;
+  return (
+    vigente !== null &&
+    isDowngrade(vigente, plan) &&
+    producto !== p.store_product_pending &&
+    (generado === null || generado < guardado)
+  );
+}
+
+/** Un reembolso o una revocación corta el acceso antes del fin guardado: no es un evento viejo. */
+const CORTAN_ANTES = new Set(["CUSTOMER_SUPPORT", "DEVELOPER_INITIATED"]);
+
+/**
+ * Lo mismo para una cancelación, un problema de cobro o un vencimiento que habla de un período
+ * anterior al guardado. Si es de otra compra, terminó la vieja y la vigente sigue: no se toca nada,
+ * ni en la primera entrega ni por un reembolso. Si es de la misma, solo un reintento es viejo.
+ */
+function finAtrasado(ev: EventoTienda, p: PerfilTienda): boolean {
+  if (!p.store_period_end || ev.expiration_at_ms == null) return false;
+  if (ev.expiration_at_ms >= Date.parse(p.store_period_end)) return false;
+  if (p.store_subscription_active && esOtraCompra(ev, p, ev.product_id ?? null)) return true;
+  return esReintento(ev) && !CORTAN_ANTES.has(ev.expiration_reason ?? ev.cancel_reason ?? "");
+}
+
+const ATRASADO: ResultadoTienda = { status: "ignored", motivo: "evento atrasado" };
+
 async function perfil(userId: string): Promise<PerfilTienda | null> {
-  const { data } = await createServiceRoleClient()
+  const { data, error } = await createServiceRoleClient()
     .from("profiles")
     .select(COLUMNAS)
     .eq("id", userId)
     .maybeSingle();
+  exigir(error, "leer la cuenta");
   return (data as PerfilTienda | null) ?? null;
 }
 
@@ -140,11 +329,12 @@ export async function usuarioDeTienda(
   if (appUserId && UUID.test(appUserId)) return appUserId;
   const buscado = originalAppUserId ?? appUserId;
   if (!buscado) return null;
-  const { data } = await createServiceRoleClient()
+  const { data, error } = await createServiceRoleClient()
     .from("profiles")
     .select("id")
     .eq("revenuecat_app_user_id", buscado)
     .maybeSingle();
+  exigir(error, "buscar la cuenta");
   return (data?.id as string | undefined) ?? null;
 }
 
@@ -152,7 +342,6 @@ export async function manejarEventoTienda(
   ev: EventoTienda,
   userId: string,
 ): Promise<ResultadoTienda> {
-  const db = createServiceRoleClient();
   const fin = aIso(ev.expiration_at_ms);
   const actual = await perfil(userId);
   if (!actual) {
@@ -170,6 +359,10 @@ export async function manejarEventoTienda(
         producto,
       });
       return { status: "ignored", motivo: "producto desconocido" };
+    }
+    if (compraAtrasada(ev, actual, producto ?? "", plan)) {
+      logger.warn("webhook revenuecat: compra atrasada, no se aplica", { tipo: ev.type, plan });
+      return ATRASADO;
     }
 
     if (ev.type === "PRODUCT_CHANGE" && producto && !productoDeTienda(actual.store_product_id)) {
@@ -200,27 +393,40 @@ export async function manejarEventoTienda(
         ev.original_app_user_id ?? actual.revenuecat_app_user_id ?? ev.app_user_id ?? null,
       ...sinLaBajaDeStripe(actual),
     };
-    await db
-      .from("profiles")
-      .update(
-        diferido
-          ? { ...cuenta, store_product_pending: producto }
-          : // Compra, renovación o subida: este producto es el vigente, y un cambio diferido
-            // que esperaba ya entró (o se descartó).
-            // Caso conocido, aceptado: si el pedido diferido llega segundos antes de una
-            // renovación que todavía trae el producto viejo, el cambio entra el ciclo siguiente
-            // pero acá el pendiente se pierde. El plan queda correcto (lo aplica la compra que
-            // confirma el cambio) y un segundo cambio en ese ciclo cae en CAMBIO_RECHAZADO.
-            {
-              ...cuenta,
-              store_product_id: producto,
-              store_product_pending: null,
-              ...(ev.type === "PRODUCT_CHANGE" ? {} : { store_period_end: fin }),
-            },
-      )
-      .eq("id", userId);
+    await guardar(
+      userId,
+      diferido
+        ? { ...cuenta, store_product_pending: producto }
+        : // Compra, renovación o subida: este producto es el vigente, y un cambio diferido
+          // que esperaba ya entró (o se descartó).
+          // Caso conocido, aceptado: si el pedido diferido llega segundos antes de una
+          // renovación que todavía trae el producto viejo, el cambio entra el ciclo siguiente
+          // pero acá el pendiente se pierde. El plan queda correcto (lo aplica la compra que
+          // confirma el cambio) y un segundo cambio en ese ciclo cae en CAMBIO_RECHAZADO.
+          {
+            ...cuenta,
+            store_product_id: producto,
+            store_product_pending: null,
+            ...(ev.type === "PRODUCT_CHANGE" ? {} : { store_period_end: fin }),
+          },
+      "guardar la compra",
+    );
 
-    if (origen === "stripe") {
+    // Ya anotada la compra, `origen` dice «store» aunque Stripe siga cobrando un plan mayor.
+    let stripePagaMas = false;
+    if (origen === "store" && isDowngrade(actual.plan, plan)) {
+      const enStripe = await stripeVigente(actual);
+      const planStripe = enStripe && planDeSuscripcion(enStripe);
+      // Con una bajada pedida en Stripe, el precio ya es el menor, pero el período pagado es el del
+      // plan que tiene la cuenta.
+      const pagadoEnStripe =
+        actual.plan_pending === planStripe &&
+        actual.plan !== planDeProducto(actual.store_product_id)
+          ? actual.plan
+          : planStripe;
+      stripePagaMas = enStripe !== null && (!pagadoEnStripe || isDowngrade(pagadoEnStripe, plan));
+    }
+    if (origen === "stripe" || stripePagaMas) {
       logger.warn("webhook revenuecat: doble canal, la cuenta ya paga por Stripe", {
         tipo: ev.type,
         plan,
@@ -244,50 +450,78 @@ export async function manejarEventoTienda(
         logger.warn("webhook revenuecat: bajada sin fecha de fin, no se programa", { a: plan });
         return { status: "ignored", motivo: "bajada sin fecha de fin" };
       }
-      const r = await programarBajada(userId, plan, cuando);
+      const r = await programar(userId, plan, cuando);
       logger.info("webhook revenuecat: bajada programada", { a: plan, cuando: r.cambiaEl });
       return r.ok ? { status: "scheduled" } : { status: "ignored", motivo: r.message };
     }
 
-    await aplicarPlan(userId, plan);
+    await aplicar(userId, plan);
     logger.info("webhook revenuecat: plan aplicado", { tipo: ev.type, plan });
     return { status: "applied" };
   }
 
   switch (ev.type) {
     case "CANCELLATION": {
+      if (finAtrasado(ev, actual)) return ATRASADO;
       // Sin renovación no entra ningún cambio diferido.
-      await db
-        .from("profiles")
-        .update({ store_product_pending: null, ...(fin ? { store_period_end: fin } : {}) })
-        .eq("id", userId);
-      if (origen !== "store") return { status: "ignored", motivo: "el plan no viene de la tienda" };
-      const r = await programarBajada(userId, "ninguno", fin ?? actual.store_period_end);
+      await guardar(
+        userId,
+        { store_product_pending: null, ...(fin ? { store_period_end: fin } : {}) },
+        "guardar la cancelación",
+      );
+      // Si Stripe sigue más allá de esta fecha, la cuenta no se queda sin plan ese día.
+      const enStripe = await stripeVigente(actual);
+      const finEnStripe = enStripe && bajaProgramada(enStripe)?.cuando;
+      const terminaAntes =
+        finEnStripe && Date.parse(finEnStripe) <= Date.parse(fin ?? actual.store_period_end ?? "");
+      if (origen !== "store" || (enStripe && !terminaAntes))
+        return { status: "ignored", motivo: "el plan no viene de la tienda" };
+      const r = await programar(userId, "ninguno", fin ?? actual.store_period_end);
       logger.info("webhook revenuecat: baja programada", { cuando: r.cambiaEl });
       return r.ok ? { status: "scheduled" } : { status: "ignored", motivo: r.message };
     }
 
     case "EXPIRATION": {
-      await db
-        .from("profiles")
-        .update({
+      if (finAtrasado(ev, actual)) return ATRASADO;
+      const sigueEnStripe = await stripeVigente(actual);
+      // El plan primero y la tienda después: al revés, un fallo en el medio dejaba la cuenta sin
+      // origen «tienda», y el reintento ya no le quitaba el plan.
+      if (sigueEnStripe) await dejarElDeStripe(actual, sigueEnStripe);
+      else if (origen === "store") await aplicar(userId, "ninguno");
+      await guardar(
+        userId,
+        {
           store_subscription_active: false,
+          // Qué compra terminó: con esto una atrasada se distingue de una compra nueva.
+          ...(ev.product_id
+            ? {
+                store_product_id: ev.product_id,
+                store_platform: plataformaDe(ev.store) ?? actual.store_platform,
+              }
+            : {}),
           store_product_pending: null,
           store_period_end: fin ?? actual.store_period_end,
-        })
-        .eq("id", userId);
+        },
+        "guardar el vencimiento",
+      );
+      if (sigueEnStripe) {
+        // Con la tienda apagada, el plan lo vuelve a dar Stripe.
+        await manejarSuscripcion(sigueEnStripe);
+        logger.info("webhook revenuecat: venció la tienda, el plan lo da Stripe");
+        return { status: "updated" };
+      }
       if (origen !== "store") {
         logger.info("webhook revenuecat: vencimiento sin efecto en el plan", { origen });
         return { status: "updated" };
       }
-      await aplicarPlan(userId, "ninguno");
       logger.info("webhook revenuecat: cuenta sin plan");
       return { status: "applied" };
     }
 
     case "BILLING_ISSUE": {
       logger.warn("webhook revenuecat: problema de cobro en la tienda", { cuando: fin });
-      if (fin) await db.from("profiles").update({ store_period_end: fin }).eq("id", userId);
+      if (finAtrasado(ev, actual)) return ATRASADO;
+      if (fin) await guardar(userId, { store_period_end: fin }, "guardar el problema de cobro");
       return { status: "updated" };
     }
 
@@ -296,15 +530,32 @@ export async function manejarEventoTienda(
   }
 }
 
+/** RevenueCat manda varios ids de la misma cuenta, alias incluidos: el primero que sea nuestro. */
+async function primeraCuenta(ids: string[] | null | undefined): Promise<string | null> {
+  for (const id of ids ?? []) {
+    const cuenta = await usuarioDeTienda(id);
+    if (cuenta) return cuenta;
+  }
+  return null;
+}
+
 /**
  * TRANSFER: la compra pasó de una cuenta de RevenueCat a otra (la persona restauró
  * compras con otra cuenta). Se mueven las columnas de tienda; el origen queda sin plan
  * SOLO si su plan venía de la tienda, y el destino recibe el plan del producto salvo que
  * ya pague por Stripe.
+ *
+ * El origen se vacía al FINAL, cuando todo lo demás ya está: es lo que hay que copiar, y si algo
+ * falla antes, el reintento lo vuelve a encontrar.
+ *
+ * Con el origen sin una compra activa no se pisa el destino. Si el destino ya tiene una, está
+ * terminado; si no, la compra del origen puede estar esperando su propio reintento: se responde
+ * error para que esta transferencia vuelva después. Darla por hecha dejaba el plan en la cuenta
+ * equivocada.
  */
 export async function transferirTienda(ev: EventoTienda): Promise<ResultadoTienda> {
-  const desdeId = await usuarioDeTienda(ev.transferred_from?.[0] ?? null);
-  const haciaId = await usuarioDeTienda(ev.transferred_to?.[0] ?? null);
+  const desdeId = await primeraCuenta(ev.transferred_from);
+  const haciaId = await primeraCuenta(ev.transferred_to);
   if (!desdeId || !haciaId || desdeId === haciaId) {
     logger.warn("webhook revenuecat: transferencia sin cuentas reconocibles", {
       desde: Boolean(desdeId),
@@ -317,41 +568,81 @@ export async function transferirTienda(ev: EventoTienda): Promise<ResultadoTiend
   const hacia = await perfil(haciaId);
   if (!desde || !hacia) return { status: "ignored", motivo: "sin perfil" };
 
-  const db = createServiceRoleClient();
-  const origenDesde = origenDeSuscripcion(desde);
-  const origenHacia = origenDeSuscripcion(hacia);
+  if (!desde.store_subscription_active) {
+    if (!hacia.store_subscription_active)
+      throw new AppError("CONFLICT", undefined, "tienda, transferencia antes que la compra");
+    logger.info("webhook revenuecat: transferencia sin compra en el origen, no se toca el destino");
+    return { status: "ignored", motivo: "origen sin compra" };
+  }
 
-  // Primero se libera el origen: `revenuecat_app_user_id` es único.
-  await db
-    .from("profiles")
-    .update({
+  const plan = planDeProducto(desde.store_product_id);
+  const origenDesde = origenDeSuscripcion(desde);
+  const finDesde = desde.store_period_end ? Date.parse(desde.store_period_end) : null;
+  const finHacia = hacia.store_period_end ? Date.parse(hacia.store_period_end) : null;
+
+  // En un reintento, el período que se iba a pasar pudo vencer: los eventos que siguieron ya fueron
+  // al destino, y copiarlo le daría un plan que nadie le va a quitar.
+  const vencida = esReintento(ev) && finDesde !== null && finDesde <= Date.now();
+  // El destino ya recibió esta compra (un intento anterior) o tiene una renovación más nueva.
+  const yaLaTiene =
+    hacia.store_product_id !== null &&
+    hacia.store_product_id === desde.store_product_id &&
+    finDesde !== null &&
+    finHacia !== null &&
+    finHacia >= finDesde;
+  // Con la compra ya copiada, la cuenta parece de tienda aunque pague por Stripe.
+  const pagaStripe =
+    origenDeSuscripcion(hacia) === "stripe" ||
+    (yaLaTiene && hacia.stripe_subscription_id !== null && hacia.plan !== "ninguno");
+
+  if (!vencida) {
+    if (!yaLaTiene) {
+      const idNuevo = ev.transferred_to?.[0] ?? desde.revenuecat_app_user_id;
+      // `revenuecat_app_user_id` es único: se libera de quien lo tenga antes de escribirlo. El resto
+      // del origen queda como está, también su propio id: con él lo encuentra el reintento.
+      if (idNuevo) {
+        const { error } = await createServiceRoleClient()
+          .from("profiles")
+          .update({ revenuecat_app_user_id: null })
+          .eq("revenuecat_app_user_id", idNuevo)
+          .neq("id", haciaId);
+        exigir(error, "liberar el id de RevenueCat");
+      }
+      await guardar(
+        haciaId,
+        {
+          store_subscription_active: true,
+          store_platform: desde.store_platform,
+          store_product_id: desde.store_product_id,
+          store_product_pending: desde.store_product_pending,
+          store_period_end: desde.store_period_end,
+          revenuecat_app_user_id: idNuevo,
+          ...sinLaBajaDeStripe(hacia),
+        },
+        "pasar la compra al destino",
+      );
+    }
+    const activa = !yaLaTiene || hacia.store_subscription_active;
+    if (plan && activa && !pagaStripe) await aplicar(haciaId, plan);
+  }
+
+  const sigueEnStripe = await stripeVigente(desde);
+  if (sigueEnStripe) await dejarElDeStripe(desde, sigueEnStripe);
+  else if (origenDesde === "store") await aplicar(desdeId, "ninguno");
+  await guardar(
+    desdeId,
+    {
       store_subscription_active: false,
       store_platform: null,
       store_product_id: null,
       store_product_pending: null,
       store_period_end: null,
       revenuecat_app_user_id: null,
-    })
-    .eq("id", desdeId);
-  await db
-    .from("profiles")
-    .update({
-      store_subscription_active: desde.store_subscription_active,
-      store_platform: desde.store_platform,
-      store_product_id: desde.store_product_id,
-      store_product_pending: desde.store_product_pending,
-      store_period_end: desde.store_period_end,
-      revenuecat_app_user_id: ev.transferred_to?.[0] ?? desde.revenuecat_app_user_id,
-      ...(desde.store_subscription_active ? sinLaBajaDeStripe(hacia) : {}),
-    })
-    .eq("id", haciaId);
-
-  if (origenDesde === "store") await aplicarPlan(desdeId, "ninguno");
-
-  const plan = planDeProducto(desde.store_product_id);
-  if (desde.store_subscription_active && plan && origenHacia !== "stripe") {
-    await aplicarPlan(haciaId, plan);
-  }
+    },
+    "vaciar el origen",
+  );
+  // El origen también paga por Stripe: sin la tienda, su plan vuelve a salir de ahí.
+  if (sigueEnStripe) await manejarSuscripcion(sigueEnStripe);
   logger.info("webhook revenuecat: transferencia aplicada", { plan });
   return { status: "applied" };
 }

@@ -24,12 +24,8 @@ vi.mock("@/lib/rate-limit", () => ({
 
 const vistos = vi.hoisted(() => new Set<string>());
 vi.mock("@/lib/security/idempotency", () => ({
-  alreadyProcessed: vi.fn(async (provider: string, id: string) => {
-    const k = `${provider}:${id}`;
-    if (vistos.has(k)) return true;
-    vistos.add(k);
-    return false;
-  }),
+  yaProcesado: async (provider: string, id: string) => vistos.has(`${provider}:${id}`),
+  marcarProcesado: async (provider: string, id: string) => void vistos.add(`${provider}:${id}`),
 }));
 
 const sus = vi.hoisted(() => ({
@@ -59,8 +55,14 @@ function tabla() {
     select: () => consulta([]),
     update: (patch: Record<string, unknown>) => ({
       eq(col: string, val: unknown) {
-        for (const f of perfiles) if (f[col] === val) Object.assign(f, patch);
-        return Promise.resolve({ error: null });
+        const aplicar = (salvo?: unknown) => {
+          for (const f of perfiles) if (f[col] === val && f.id !== salvo) Object.assign(f, patch);
+          return { error: null };
+        };
+        return {
+          neq: async (_id: string, salvo: unknown) => aplicar(salvo),
+          then: (ok: (v: unknown) => unknown) => Promise.resolve(aplicar()).then(ok),
+        };
       },
     }),
   };
@@ -122,14 +124,22 @@ function pedir(cuerpo: unknown, auth: string | null = SECRETO) {
   );
 }
 
+// Las fechas de los eventos son fijas: el reloj también. Una compra que ya venció no da acceso.
+const HOY = Date.parse("2026-10-30T12:00:00.000Z");
+const FIN_PRUEBA_MS = HOY + 14 * 24 * 60 * 60 * 1000;
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: HOY });
   vi.stubEnv("REVENUECAT_WEBHOOK_SECRET", SECRETO);
   vi.stubEnv("REVENUECAT_ACCEPT_SANDBOX", "");
   perfiles = [perfilBase()];
   vistos.clear();
   vi.clearAllMocks();
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 describe("webhook revenuecat · la puerta", () => {
   it("autorización inválida → 403 y no toca nada", async () => {
@@ -534,7 +544,6 @@ describe("webhook revenuecat · cambio de producto", () => {
 describe("webhook revenuecat · prueba gratis de Apple", () => {
   // «Free · 2 weeks» de App Store Connect: la compra inicial llega con period_type TRIAL y la
   // expiración en el fin de la prueba. No hay rama propia para la prueba: es una compra más.
-  const FIN_PRUEBA_MS = Date.now() + 14 * 24 * 60 * 60 * 1000;
   const FIN_PRUEBA = new Date(FIN_PRUEBA_MS).toISOString();
   const deLaPrueba = (tipo: string) =>
     evento(tipo, {
