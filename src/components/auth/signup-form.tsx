@@ -67,9 +67,9 @@ export function SignupForm({
         </div>
       ) : null}
       <Field
-        label="¿Cómo quieres que te llamemos?"
+        label="¿Cómo querés que te llamemos?"
         name="displayName"
-        placeholder="Memo, Caro…"
+        placeholder="David, Ale o Familia Castro"
         autoComplete="name"
         defaultValue={state.values?.displayName}
         error={state.fieldErrors?.displayName}

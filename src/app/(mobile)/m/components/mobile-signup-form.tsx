@@ -42,13 +42,13 @@ export function MobileSignupForm() {
       ) : null}
 
       <label className="m-field">
-        <span className="m-field-l">¿Cómo quieres que te llamemos?</span>
+        <span className="m-field-l">¿Cómo querés que te llamemos?</span>
         <input
           className="m-inp"
           name="displayName"
           type="text"
           autoComplete="name"
-          placeholder="Memo, Caro…"
+          placeholder="David, Ale o Familia Castro"
           maxLength={80}
           required
         />

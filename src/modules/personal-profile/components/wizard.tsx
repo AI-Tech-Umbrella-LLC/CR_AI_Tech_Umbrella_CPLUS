@@ -58,12 +58,12 @@ const STEPS: Step[] = [
       <div className="field-row">
         <div className="field-row two">
           <div className="fld">
-            <label className="fld-label">¿Cómo quieres que te llamemos?</label>
+            <label className="fld-label">¿Cómo querés que te llamemos?</label>
             <input
               className="inp"
               value={d.displayName ?? ""}
               onChange={(e) => set({ displayName: e.target.value })}
-              placeholder="Memo, Caro…"
+              placeholder="David, Ale o Familia Castro"
             />
           </div>
           <div className="fld">
