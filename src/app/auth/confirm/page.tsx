@@ -37,7 +37,7 @@ export default async function ConfirmarEnlacePage({
         title={vencido ? "Este enlace venció o ya se usó" : "Este enlace no es válido"}
         subtitle={
           vencido
-            ? "Por seguridad, cada enlace sirve una sola vez y por tiempo limitado. Pedí otro y te lo enviamos a tu correo."
+            ? "Por seguridad, cada enlace sirve una sola vez y por tiempo limitado. Pedí otro y te lo enviamos a tu correo. Si pediste más de uno, abrí el correo más nuevo."
             : "Puede que se haya copiado incompleto. Abrilo de nuevo desde el correo o pedí otro."
         }
         showTrust={false}
