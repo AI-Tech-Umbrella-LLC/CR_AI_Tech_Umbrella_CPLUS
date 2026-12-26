@@ -1,0 +1,145 @@
+/* Movimiento firma de /m v2 (Experience 2.0, M5 · paso 15 · PR 2, doc 21).
+   Hecho a mano y todo dentro de `.m-shell`. Solo usa los tokens --mov-*: con «Reducir movimiento»
+   (la del sistema o el ajuste de la app) valen 0 y cada cosa queda en su estado final, sin animar.
+   Solo transform, opacity, filter, color y clip-path: nada que recalcule el diseño en cada cuadro,
+   salvo el contenido que se expande, que cambia la altura a propósito. */
+
+/* ── Presionar: baja enseguida y sube con resorte ───────────────────────────────────────────── */
+.m-shell :is(.mk-ib, .mk-seg a, .mk-per button) {
+  transition: transform var(--mov-presion-sube);
+}
+.m-shell .mk-pl {
+  transition:
+    transform var(--mov-presion-sube),
+    background var(--mov-color),
+    color var(--mov-color);
+}
+.m-shell .mk-btn {
+  transition:
+    transform var(--mov-presion-sube),
+    filter var(--mov-hover);
+}
+.m-shell .mk-fab {
+  transition: transform var(--mov-boton-flotante);
+}
+.m-shell :is(.mk-btn, .mk-ib, .mk-seg a, .mk-per button, .mk-fab):active {
+  transition: transform var(--mov-presion-baja);
+}
+.m-shell .mk-pl:active {
+  transition:
+    transform var(--mov-presion-baja),
+    background var(--mov-color),
+    color var(--mov-color);
+}
+
+/* ── Pasar el mouse: solo con un puntero que de verdad pasa por encima (escritorio) ─────────── */
+@media (hover: hover) and (pointer: fine) {
+  .m-shell :is(.mk-ib, .mkv-ayuda) {
+    transition:
+      transform var(--mov-presion-sube),
+      filter var(--mov-hover);
+  }
+  .m-shell .mk-pl {
+    transition:
+      transform var(--mov-presion-sube),
+      background var(--mov-color),
+      color var(--mov-color),
+      filter var(--mov-hover);
+  }
+  .m-shell :is(.mk-btn, .mk-ib, .mk-pl, .mkv-ayuda):hover:not(:disabled, [aria-disabled="true"]) {
+    filter: brightness(1.06);
+  }
+  .m-shell :is(a.mk-row, button.mk-row) {
+    transition: background-color var(--mov-hover);
+  }
+  .m-shell :is(a.mk-row, button.mk-row):hover {
+    background-color: color-mix(in srgb, var(--texto) 5%, transparent);
+  }
+  /* La tarjeta que lleva a otro lado se levanta un píxel: `translate` no pisa el `transform` del presionado. */
+  .m-shell a.mk-card {
+    transition: translate var(--mov-hover);
+  }
+  .m-shell a.mk-card:hover {
+    translate: 0 -1px;
+  }
+  .m-shell .mks-menu [role="menuitem"] {
+    transition: background-color var(--mov-hover);
+  }
+}
+
+/* ── Foco: el anillo aparece con un fundido corto; su lugar no se anima ─────────────────────── */
+.m-shell :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  animation: mkm-foco var(--mov-foco);
+}
+@keyframes mkm-foco {
+  from {
+    outline-color: transparent;
+  }
+}
+
+/* ── Validación: el error aparece sin temblor, y el borde cambia de color ───────────────────── */
+.m-shell .mk-fld :is(input, select, textarea) {
+  transition:
+    border-color var(--mov-validacion),
+    box-shadow var(--mov-validacion);
+}
+.m-shell .mks-error {
+  animation: mkm-aparece var(--mov-validacion) both;
+}
+@keyframes mkm-aparece {
+  from {
+    opacity: 0;
+    translate: 0 -2px;
+  }
+}
+
+/* ── Acción exitosa: el ícono de la confirmación, con el `pop` del mockup ──────────────────── */
+.m-shell .mks-estado[data-tipo="confirmacion"] .mks-icono {
+  animation: pop var(--mov-exito) both;
+}
+
+/* ── Carga: lo que llega reemplaza al esqueleto con un fundido, sin cambiar la altura ───────── */
+.m-shell .mks-aparece {
+  animation: mkm-funde var(--mov-carga) both;
+}
+@keyframes mkm-funde {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── Progreso: la barra se llena recortándose, no cambiando su ancho ────────────────────────────
+   El `grow` del mockup anima `width`, que recalcula el diseño en cada cuadro. El recorte se ve igual
+   (las puntas redondeadas incluidas) y solo repinta. El cambio de valor con la pantalla abierta
+   sigue siendo la transición de ancho del mockup: pasa poco y el ancho lo pone cada pantalla. */
+.m-shell .mk-bar i {
+  animation: mkm-llena-redonda var(--mov-progreso) both;
+}
+.m-shell .mk-stk i {
+  animation: mkm-llena var(--mov-progreso) both;
+}
+@keyframes mkm-llena-redonda {
+  from {
+    clip-path: inset(0 100% 0 0 round 999px);
+  }
+}
+@keyframes mkm-llena {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* ── Interruptor: la perilla se corre con `transform`, no con `left` ────────────────────────── */
+.m-shell .mk-sw::after {
+  transition: transform var(--mov-interruptor);
+}
+.m-shell .mk-sw.mk-off::after {
+  left: 23px;
+  transform: translateX(-20px);
+}
+
+/* ── Vidrio líquido (dirección C): al presionarlo, su brillo sube un poco ───────────────────── */
+[data-direccion="c"] .m-shell :is(.mk-lq, a.mk-card, .mk-card.mk-vidrio):active {
+  filter: brightness(1.04);
+  transition: filter var(--mov-presion-baja);
+}
