@@ -1,28 +1,38 @@
-# Principios NeuroUX aplicados a CARTERA+
+# Principios NeuroUX: índice rápido
 
-| Principio | Evidencia (fuente) | Aplicación en CARTERA+ | Antipatrón |
+El detalle de cada uno está en las fichas de `docs/experience-2.0/08-marco-neuroux.md`, sección 3: fundamento, evidencia, web, móvil, ejemplo, lo prohibido, la hipótesis y la validación.
+
+| Principio | Evidencia | Uso en CARTERA+ | Antipatrón |
 |---|---|---|---|
-| Carga cognitiva | Sweller, *Cognitive Load Theory* (1988) | Una pregunta por pantalla y el detalle en la hoja | Grilla de 4 KPI repetida en cada pantalla |
-| Ley de Hick | Hick (1952), Hyman (1953) | Una recomendación principal en Hoy; 3–5 píldoras como máximo | Diez sobres para elegir sin sugerencia |
-| Ley de Fitts | Fitts (1954) | El «+» y la acción principal grandes y al alcance del pulgar, con 44 px o más | Acción principal en la esquina superior |
-| Ley de Jakob | Nielsen (2000) | Hoja inferior, deslizar para acciones, pestañas | Gesto inventado sin pista |
-| Reconocer antes que recordar | Nielsen, 10 heurísticas (1994) | Comercios, sobres y montos recientes sugeridos | Campo vacío para algo que ya se registró |
-| Gradiente de meta | Hull (1932); Kivetz, Urminsky y Zheng (2006) | El anillo de la meta, «te faltan ₡X», «llegás en may 2027» | Barra que no se mueve con un aporte |
-| Autoeficacia | Bandura (1977) | Mostrar el efecto antes de confirmar («así quedan tus sobres») | Confirmar a ciegas |
-| Autodeterminación | Deci y Ryan (1985) | La persona decide y el Asesor propone; se puede posponer o descartar | Acciones automáticas sin consentimiento |
-| Respuesta inmediata | Card, Moran y Newell (1983); Nielsen (1993): 0,1 s, 1 s y 10 s | Respuesta visual en menos de 100 ms y háptica con el «ok» del servidor | Un botón que no cambia mientras espera |
-| Pico-final | Kahneman et al. (1993) | Cerrar cada flujo con su resultado visible («Repartido») | Terminar en un formulario vacío |
-| Gestalt | Wertheimer (1923) | Agrupar por proximidad; un color siempre significa lo mismo | Rojo para «negativo» y también para «acción» |
+| Fluidez cognitiva (3.1) | B | Cifra principal con veredicto en palabras; números tabulares; voseo y glosario | Usar la facilidad para que una proyección parezca un hecho |
+| Menos carga (3.2) | B | Una pregunta por pantalla y el detalle en la hoja | Esconder lo que hace falta para decidir |
+| Reconocer antes que recordar (3.3) | A / D | Sobre, medio y comercio sugeridos y editables | Precargar lo que conviene al negocio |
+| Hick (3.4) | B | Una recomendación principal; ⌘K para lo infrecuente | Recortar opciones para empujar una |
+| Fitts (3.5) | A | Lo frecuente en la zona del pulgar, 44 px o más; lo destructivo, lejos | Achicar «cancelar» o «bajar de plan» |
+| Jakob (3.6) | D | Hoja inferior, deslizar, atrás de Android, Enter y Escape | Imitar a un banco para ganar confianza |
+| Gestalt (3.7) | A / B | Un color, un significado; proyección punteada | Mezclar lo pago con lo gratis |
+| Progreso hacia la meta (3.8) | B | Anillo, «llegás en…» y la fecha que adelanta un aporte | Progreso regalado o barras por abrir la app |
+| Pico-final (3.9) | B | Cada flujo cierra con su resultado y el paso siguiente | Inflar un final malo |
+| Autoeficacia (3.10) | B | Vista previa del efecto antes de confirmar | Prometer resultados |
+| Autonomía (3.11) | B | «Ahora no» y «No sugerir esto» al mismo nivel; avisos que se apagan | Confirmación con vergüenza, acciones automáticas |
+| Respuesta inmediata (3.12) | A / B | Menos de 100 ms visual; vibración con el «ok» | Éxito falso, animaciones que demoran |
+| Prevención de errores (3.13) | B | `MoneyField`, guarda de duplicados, deshacer, validación que conserva lo escrito | Fricción para frenar lo que conviene a la persona |
+| Divulgación progresiva (3.14) | D / C | Fórmula a un toque («?»), hojas por niveles | Costos o baja dentro de lo «avanzado» |
+| Modelos mentales (3.15) | B / C | 5 núcleos, sobres, real, estimado y proyectado; la misma acción en el mismo lugar | «Esto no cuenta para tu presupuesto» |
+| Emociones positivas (3.16) | C | Tono sereno; estados negativos con la acción al lado | Miedo, envidia o comparación para vender |
 
-## Plantilla de nota NeuroUX
+Evidencia: **A** robusta, **B** buena con límites, **C** limitada, **D** heurística de práctica (doc 08, sección 1).
+
+## Plantilla de la nota NeuroUX
 
 ```
 Objetivo de la persona:
-Momento del ciclo:
+Paso del ciclo (1–7):
 Costo base (pasos / decisiones / campos / esperas):
-Fricciones encontradas → principio → cambio mínimo:
+Fricción → principio (nivel de evidencia) → cambio mínimo web / móvil:
 Clase (PRESERVE/REFINE/ELEVATE/REBUILD/EXTEND):
-Ética: ¿algún patrón prohibido? (sí/no, cuál)
-Métrica y cómo se mide (sin datos sensibles):
+Prohibido revisado (ficha + barandas): sí/no, cuál
+Hipótesis: si <cambio>, entonces <métrica> <sube/baja>; baranda: <métrica que no debe empeorar>
+Validación: revisión experta / prueba moderada (5) + SEQ / E2E / eventos del catálogo
 Costo esperado:
 ```
