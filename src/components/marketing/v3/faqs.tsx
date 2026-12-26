@@ -1,6 +1,6 @@
 import "./faqs.css";
 import Link from "next/link";
-import { tiersV2Enabled } from "@/lib/flags";
+import { altasAbiertas, tiersV2Enabled } from "@/lib/flags";
 import { hrefEmpezar } from "@/lib/planes/vitrina";
 import { FaqsMotion } from "./faqs-motion";
 import {
@@ -8,6 +8,7 @@ import {
   ConsultasPorPlan,
   DiferenciaEntrePlanes,
   PreguntaCompartirPlan,
+  PreguntasCerradas,
   RegistroPorPlan,
 } from "./faqs-planes";
 
@@ -23,6 +24,8 @@ import {
  * landing —nombres genéricos que ya existen en globals.css—.
  */
 export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
+  // Cerradas: ninguna respuesta nombra planes, precios ni la prueba (ver `altasAbiertas`).
+  const abiertas = altasAbiertas();
   return (
     <div className="lp">
       {/* El isotipo, el mismo símbolo de la landing. */}
@@ -89,9 +92,11 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                 <a href="/login" className="lp-btn lp-btn-ghost">
                   Iniciar sesión
                 </a>
-                <a href={hrefEmpezar(tiersV2Enabled())} className="lp-btn btn-green">
-                  Probá 14 días
-                </a>
+                {abiertas ? (
+                  <a href={hrefEmpezar(tiersV2Enabled())} className="lp-btn btn-green">
+                    Probá 14 días
+                  </a>
+                ) : null}
               </>
             )}
           </nav>
@@ -203,22 +208,24 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                   </div>
                 </details>
 
-                <details className="qa">
-                  <summary>¿Puedo probar sin poner mis datos reales?</summary>
-                  <div className="lp-r">
-                    <p>
-                      Sí. Durante los <strong>14 días de prueba</strong> usás la aplicación como
-                      querás: con tus números reales, con cifras inventadas para ver cómo se
-                      comporta, o con una mezcla de las dos. Nadie te obliga a cargar nada antes de
-                      tiempo, y lo que pongás de prueba lo podés borrar o corregir después.
-                    </p>
-                    <p>
-                      Para abrir la cuenta sí se registra una tarjeta de débito o crédito.{" "}
-                      <strong>No se cobra nada durante los 14 días</strong>: el primer cobro se hace
-                      al vencer la prueba, y si cancelás antes, no se cobra.
-                    </p>
-                  </div>
-                </details>
+                {abiertas ? (
+                  <details className="qa">
+                    <summary>¿Puedo probar sin poner mis datos reales?</summary>
+                    <div className="lp-r">
+                      <p>
+                        Sí. Durante los <strong>14 días de prueba</strong> usás la aplicación como
+                        querás: con tus números reales, con cifras inventadas para ver cómo se
+                        comporta, o con una mezcla de las dos. Nadie te obliga a cargar nada antes
+                        de tiempo, y lo que pongás de prueba lo podés borrar o corregir después.
+                      </p>
+                      <p>
+                        Para abrir la cuenta sí se registra una tarjeta de débito o crédito.{" "}
+                        <strong>No se cobra nada durante los 14 días</strong>: el primer cobro se
+                        hace al vencer la prueba, y si cancelás antes, no se cobra.
+                      </p>
+                    </div>
+                  </details>
+                ) : null}
 
                 <details className="qa">
                   <summary>¿Sirve si soy independiente y mis ingresos varían?</summary>
@@ -292,7 +299,7 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                         automática de los avisos de tu banco donde esté disponible.
                       </li>
                     </ul>
-                    <RegistroPorPlan />
+                    {abiertas ? <RegistroPorPlan /> : null}
                   </div>
                 </details>
 
@@ -1077,12 +1084,14 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                   </div>
                 </details>
 
-                <details className="qa">
-                  <summary>¿Cuántas veces puedo preguntarle al mes?</summary>
-                  <div className="lp-r">
-                    <ConsultasPorPlan />
-                  </div>
-                </details>
+                {abiertas ? (
+                  <details className="qa">
+                    <summary>¿Cuántas veces puedo preguntarle al mes?</summary>
+                    <div className="lp-r">
+                      <ConsultasPorPlan />
+                    </div>
+                  </details>
+                ) : null}
 
                 <details className="qa">
                   <summary>¿Puede hacer cambios en mi cuenta sin que yo sepa?</summary>
@@ -1164,60 +1173,76 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
             {/* ══════════════════════════════════════════════════════════════════════ */}
             <section className="grupo" id="planes">
               <h2>Planes, pagos y cuenta</h2>
-              <p className="lp-sub">Qué cambia entre planes y cómo se cancela.</p>
+              <p className="lp-sub">
+                {abiertas
+                  ? "Qué cambia entre planes y cómo se cancela."
+                  : "Cuándo abrimos y qué pasa con tu cuenta."}
+              </p>
               <div className="lista">
-                <details className="qa">
-                  <summary>¿Cuál es la diferencia real entre los planes?</summary>
-                  <div className="lp-r">
-                    <DiferenciaEntrePlanes />
-                  </div>
-                </details>
+                {abiertas ? (
+                  <details className="qa">
+                    <summary>¿Cuál es la diferencia real entre los planes?</summary>
+                    <div className="lp-r">
+                      <DiferenciaEntrePlanes />
+                    </div>
+                  </details>
+                ) : null}
 
-                <details className="qa">
-                  <summary>¿Me van a cobrar sin avisar?</summary>
-                  <div className="lp-r">
-                    <p>
-                      Tenés 14 días de prueba y cancelás desde tu configuración, sin escribirle a
-                      nadie. No hay permanencia ni penalización por salir.
-                    </p>
-                  </div>
-                </details>
+                {abiertas ? (
+                  <details className="qa">
+                    <summary>¿Me van a cobrar sin avisar?</summary>
+                    <div className="lp-r">
+                      <p>
+                        Tenés 14 días de prueba y cancelás desde tu configuración, sin escribirle a
+                        nadie. No hay permanencia ni penalización por salir.
+                      </p>
+                    </div>
+                  </details>
+                ) : null}
 
-                <details className="qa">
-                  <summary>¿Necesito tarjeta para probar?</summary>
-                  <div className="lp-r">
-                    <p>
-                      Sí. Para abrir la cuenta se registra una tarjeta de débito o crédito, pero{" "}
-                      <strong>durante los 14 días no se cobra nada</strong>. El primer cobro se hace
-                      al vencer la prueba, y si cancelás antes, no se cobra.
-                    </p>
-                  </div>
-                </details>
+                {abiertas ? (
+                  <details className="qa">
+                    <summary>¿Necesito tarjeta para probar?</summary>
+                    <div className="lp-r">
+                      <p>
+                        Sí. Para abrir la cuenta se registra una tarjeta de débito o crédito, pero{" "}
+                        <strong>durante los 14 días no se cobra nada</strong>. El primer cobro se
+                        hace al vencer la prueba, y si cancelás antes, no se cobra.
+                      </p>
+                    </div>
+                  </details>
+                ) : null}
 
-                <details className="qa">
-                  <summary>¿Puedo cambiar de plan después?</summary>
-                  <div className="lp-r">
-                    <p>Sí, para arriba o para abajo, cuando querás.</p>
-                    <p>
-                      <strong>Al subir</strong>, el cambio entra de una y se cobra la diferencia.{" "}
-                      <strong>Al bajar</strong>, seguís con todo lo de tu plan actual hasta que
-                      venza el mes que ya pagaste — y ahí entra el nuevo.
-                    </p>
-                    <AlCambiarDePlan />
-                  </div>
-                </details>
+                {abiertas ? (
+                  <details className="qa">
+                    <summary>¿Puedo cambiar de plan después?</summary>
+                    <div className="lp-r">
+                      <p>Sí, para arriba o para abajo, cuando querás.</p>
+                      <p>
+                        <strong>Al subir</strong>, el cambio entra de una y se cobra la diferencia.{" "}
+                        <strong>Al bajar</strong>, seguís con todo lo de tu plan actual hasta que
+                        venza el mes que ya pagaste — y ahí entra el nuevo.
+                      </p>
+                      <AlCambiarDePlan />
+                    </div>
+                  </details>
+                ) : null}
 
-                <PreguntaCompartirPlan />
+                {abiertas ? <PreguntaCompartirPlan /> : null}
 
-                <details className="qa">
-                  <summary>¿Los precios están en dólares o en colones?</summary>
-                  <div className="lp-r">
-                    <p>
-                      Cobramos en dólares; si tu tarjeta es en otra moneda, tu banco hace la
-                      conversión. Los impuestos aplican según tu país.
-                    </p>
-                  </div>
-                </details>
+                {abiertas ? (
+                  <details className="qa">
+                    <summary>¿Los precios están en dólares o en colones?</summary>
+                    <div className="lp-r">
+                      <p>
+                        Cobramos en dólares; si tu tarjeta es en otra moneda, tu banco hace la
+                        conversión. Los impuestos aplican según tu país.
+                      </p>
+                    </div>
+                  </details>
+                ) : null}
+
+                {abiertas ? null : <PreguntasCerradas />}
 
                 <details className="qa">
                   <summary>Si cancelo, ¿qué pasa con mi información?</summary>
@@ -1314,7 +1339,7 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
             <a className="lp-btn btn-green btn-lg" href="/dashboard">
               Ir a mi panel
             </a>
-          ) : (
+          ) : abiertas ? (
             <a className="lp-btn btn-green btn-lg" href={hrefEmpezar(tiersV2Enabled())}>
               Probar{" "}
               <span className="cw cw-inv">
@@ -1322,10 +1347,12 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
               </span>{" "}
               14 días
             </a>
-          )}
-          <p className="fine">
-            14 días de prueba · No se cobra hasta el día 15 · Cancelás cuando querás
-          </p>
+          ) : null}
+          {abiertas ? (
+            <p className="fine">
+              14 días de prueba · No se cobra hasta el día 15 · Cancelás cuando querás
+            </p>
+          ) : null}
         </div>
       </section>
 

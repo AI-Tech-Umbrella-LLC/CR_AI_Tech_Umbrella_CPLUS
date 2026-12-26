@@ -24,6 +24,7 @@ describe.each(CASOS)("consultas al mes, bandera «$bandera»", ({ bandera, cifra
   for (const [plan, n] of Object.entries(cifras)) {
     it(`${plan}: ${n} en plan.ts, la landing y el FAQ`, () => {
       vi.stubEnv("NEXT_PUBLIC_TIERS_V2", bandera);
+      vi.stubEnv("NEXT_PUBLIC_ALTAS_ABIERTAS", "1");
       expect(AGENT_LEVEL[plan as keyof typeof AGENT_LEVEL].detalle).toContain(
         `Unas ${n} consultas al mes`,
       );
@@ -34,6 +35,7 @@ describe.each(CASOS)("consultas al mes, bandera «$bandera»", ({ bandera, cifra
 
   it("nadie vuelve al copy vago", () => {
     vi.stubEnv("NEXT_PUBLIC_TIERS_V2", bandera);
+    vi.stubEnv("NEXT_PUBLIC_ALTAS_ABIERTAS", "1");
     expect(landing()).not.toMatch(/Uso limitado|Mayor uso|Máxima capacidad/);
   });
 });
