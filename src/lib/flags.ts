@@ -48,6 +48,18 @@ export function tiersV2Enabled(): boolean {
 }
 
 /**
+ * ¿Se aceptan cuentas y suscripciones nuevas? Cerradas (decisión de Memo y David, dic-2026), a una
+ * cuenta sin plan no se le muestran planes, precios ni «Suscribirme» en ningún lado: ve la pantalla
+ * «Primera vez». Vale igual para todos, también para quien revisa la app en una tienda.
+ *
+ * Al revés que las demás: sin declarar está CERRADO, para que abrir sea siempre un acto explícito.
+ * Antes de enviar la app a revisión hay que abrir (Apple 2.1: las compras se ven y funcionan).
+ */
+export function altasAbiertas(): boolean {
+  return process.env.NEXT_PUBLIC_ALTAS_ABIERTAS === "1";
+}
+
+/**
  * Avisos push en la app (serie Hábito, D-7): pedir el permiso, registrar el teléfono y abrir la
  * pantalla del aviso al tocarlo. Apagada, en el navegador o en un binario sin el plugin no cambia
  * nada: ni un botón, ni una consulta, ni una llamada nativa.

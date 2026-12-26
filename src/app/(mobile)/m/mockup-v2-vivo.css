@@ -766,6 +766,31 @@ html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-am {
   padding: max(24px, env(safe-area-inset-top, 0px)) 24px
     calc(34px + env(safe-area-inset-bottom, 0px));
 }
+/* La primera pantalla de una cuenta sin plan: el mismo marco que el Acceso, con los botones al pie. */
+.m-shell [data-primera-vez] > .mk-sc {
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+}
+/* En escritorio las pantallas son una grilla de dos columnas; esta es una sola, centrada. */
+.m-shell[data-web-v2] .mk-app[data-primera-vez] > .mk-sc {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+body:has(.legal-accept-bar) .m-shell [data-primera-vez] > .mk-sc {
+  padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+}
+/* Un enlace de texto que se toca: 44 px de alto, sin aspecto de botón. */
+.m-shell .mkv-enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
 /* El botón de Google en el navegador va dentro de su formulario: que mida lo que los demás. */
 .m-shell [data-acceso-v2] form > .mk-btn {
   width: 100%;
