@@ -24,6 +24,12 @@ import WebKit
  pero sí mutar sus propiedades, que es lo único que hace falta.
  */
 class CarteraBridgeViewController: CAPBridgeViewController {
+    /// Los plugins propios del binario, que no vienen de npm. Van en este fichero por la misma razón
+    /// que esta clase: no se toca project.pbxproj.
+    override open func capacitorDidLoad() {
+        bridge?.registerPluginInstance(AccesibilidadCarteraPlugin())
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         aplicarFondoDelTema()
@@ -48,6 +54,49 @@ class CarteraBridgeViewController: CAPBridgeViewController {
         webView?.scrollView.backgroundColor = fondo
         // isOpaque se deja como está: volverlo transparente deja ver lo que hay debajo
         // durante la carga y eso es cambiar un destello por otro.
+    }
+}
+
+/**
+ «Reducir transparencia» del iPhone, para la web (Experience 2.0, M5 · PR 5).
+
+ WebKit no soporta la media query `prefers-reduced-transparency`, así que la web no tiene forma
+ de saber que la persona pidió menos transparencia en Ajustes › Accesibilidad › Pantalla y
+ tamaño del texto. Este plugin la lee y avisa cuando cambia; la web la deja en `<html>`
+ (`data-sistema-sin-transparencia`) y las hojas de estilo pasan el vidrio a superficies opacas.
+
+ Solo lee: no guarda nada ni cambia ningún ajuste del teléfono.
+ */
+@objc(AccesibilidadCarteraPlugin)
+public class AccesibilidadCarteraPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AccesibilidadCarteraPlugin"
+    public let jsName = "AccesibilidadCartera"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "estado", returnType: CAPPluginReturnPromise)
+    ]
+
+    override public func load() {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(cambioDeTransparencia),
+            name: UIAccessibility.reduceTransparencyStatusDidChangeNotification,
+            object: nil
+        )
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc func estado(_ call: CAPPluginCall) {
+        // UIAccessibility se lee en el hilo principal.
+        DispatchQueue.main.async {
+            call.resolve(["reducirTransparencia": UIAccessibility.isReduceTransparencyEnabled])
+        }
+    }
+
+    @objc private func cambioDeTransparencia() {
+        notifyListeners("cambio", data: ["reducirTransparencia": UIAccessibility.isReduceTransparencyEnabled])
     }
 }
 

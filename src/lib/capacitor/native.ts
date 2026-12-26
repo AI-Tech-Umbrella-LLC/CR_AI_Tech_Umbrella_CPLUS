@@ -253,6 +253,27 @@ export type HapticsPlugin = {
   notification(options: { type: "SUCCESS" }): Promise<void>;
 };
 
+/**
+ * El puente propio de accesibilidad (`AccesibilidadCarteraPlugin`, en AppDelegate.swift). Solo
+ * iOS: lee «Reducir transparencia» de Ajustes › Accesibilidad, que WebKit no expone como media
+ * query, y avisa cuando cambia.
+ */
+export type AccesibilidadPlugin = {
+  estado(): Promise<{ reducirTransparencia: boolean }>;
+  addListener(
+    eventName: "cambio",
+    listener: (event: { reducirTransparencia: boolean }) => void,
+  ): Promise<PluginListenerHandle>;
+};
+
+/**
+ * Subconjunto de @capacitor/status-bar: el color del texto de la barra de estado. `DARK` es para
+ * fondos oscuros (texto claro) y `LIGHT` para fondos claros (texto oscuro).
+ */
+export type StatusBarPlugin = {
+  setStyle(options: { style: "DARK" | "LIGHT" }): Promise<void>;
+};
+
 type CapacitorBridge = {
   isNativePlatform?: () => boolean;
   getPlatform?: () => string;
@@ -266,6 +287,8 @@ type CapacitorBridge = {
     Purchases?: PurchasesPlugin;
     PushNotifications?: PushNotificationsPlugin;
     Haptics?: HapticsPlugin;
+    AccesibilidadCartera?: AccesibilidadPlugin;
+    StatusBar?: StatusBarPlugin;
   };
 };
 
@@ -341,4 +364,23 @@ export function capacitorHaptics(): HapticsPlugin | null {
   if (b?.isNativePlatform?.() !== true) return null;
   if (b.isPluginAvailable && !b.isPluginAvailable("Haptics")) return null;
   return b.Plugins?.Haptics ?? null;
+}
+
+/**
+ * El puente de accesibilidad de iOS. null fuera del iPhone y en un binario que no lo trae (los
+ * que ya están en los teléfonos): ahí manda solo el ajuste de la app.
+ */
+export function capacitorAccesibilidad(): AccesibilidadPlugin | null {
+  const b = bridge();
+  if (b?.isNativePlatform?.() !== true || b.getPlatform?.() !== "ios") return null;
+  if (b.isPluginAvailable && !b.isPluginAvailable("AccesibilidadCartera")) return null;
+  return b.Plugins?.AccesibilidadCartera ?? null;
+}
+
+/** Plugin StatusBar. null fuera de la app nativa y en un binario que no lo trae, como `capacitorPush`. */
+export function capacitorStatusBar(): StatusBarPlugin | null {
+  const b = bridge();
+  if (b?.isNativePlatform?.() !== true) return null;
+  if (b.isPluginAvailable && !b.isPluginAvailable("StatusBar")) return null;
+  return b.Plugins?.StatusBar ?? null;
 }

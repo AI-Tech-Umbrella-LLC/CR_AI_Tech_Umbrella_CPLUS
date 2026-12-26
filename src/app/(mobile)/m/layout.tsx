@@ -19,6 +19,7 @@ import { GUION_DE_PREFERENCIAS } from "./lib/cuenta-v2";
 import { ToastProvider } from "./components/form-kit/toast";
 import { AndroidBackHandler } from "./components/android-back-handler";
 import { TecladoApp } from "./components/teclado-app";
+import { SistemaDelTelefono } from "./components/sistema-del-telefono";
 
 /**
  * Layout raíz del grupo móvil (mobile)/m. NO hereda el shell de escritorio
@@ -60,8 +61,8 @@ export default function MobileRootLayout({ children }: { children: React.ReactNo
   // aquí obligaba a sincronizar dos atributos y dejaba el portal desincronizado.
   return (
     <div className="m-shell" data-mobile data-web-v2={webV2Enabled() ? "" : undefined}>
-      {/* Shell v2: las dos preferencias del teléfono (Cuenta · «Reducir movimiento» y «Ocultar
-          montos al abrir») se aplican antes de pintar, para que no haya un parpadeo. */}
+      {/* Shell v2: las preferencias del teléfono (Cuenta · «Reducir movimiento», «Reducir
+          transparencia» y «Ocultar montos al abrir») se aplican antes de pintar, sin parpadeo. */}
       {mShellV2Enabled() ? (
         <script dangerouslySetInnerHTML={{ __html: GUION_DE_PREFERENCIAS }} />
       ) : null}
@@ -74,6 +75,8 @@ export default function MobileRootLayout({ children }: { children: React.ReactNo
         <AndroidBackHandler />
         {/* Que el teclado del teléfono no tape el campo que se escribe. Acá, para todo /m. */}
         <TecladoApp />
+        {/* «Reducir transparencia» del iPhone y la barra de estado con el tema. Solo en la app. */}
+        <SistemaDelTelefono />
         {children}
       </ToastProvider>
     </div>
