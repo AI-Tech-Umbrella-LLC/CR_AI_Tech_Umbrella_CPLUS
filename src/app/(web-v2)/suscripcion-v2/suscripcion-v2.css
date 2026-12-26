@@ -106,11 +106,14 @@
     max-width: none;
   }
 }
-.m-shell .sus2-facturacion {
-  align-self: flex-start;
+.m-shell .sus2-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 .m-shell :is(.sus2-planes, .sus2-elegido) .mk-btn:disabled,
-.m-shell .sus2-facturacion:disabled {
+.m-shell .sus2-botones .mk-pl:disabled {
   opacity: 0.6;
   cursor: default;
 }

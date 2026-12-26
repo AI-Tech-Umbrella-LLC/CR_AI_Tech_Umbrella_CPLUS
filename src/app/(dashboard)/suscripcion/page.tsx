@@ -16,6 +16,7 @@ import { stripeConfigurado } from "@/lib/billing/stripe";
 import { textoDeCancelacion } from "@/lib/billing/subscription-detail-rules";
 import { PlanesPicker } from "@/modules/account/components/planes-picker";
 import { FacturacionButton } from "@/modules/account/components/facturacion-button";
+import { SeguirEnPlanButton } from "@/modules/account/components/seguir-en-plan-button";
 import { ContinuarPago } from "@/modules/account/components/continuar-pago";
 import { esPlanEnVenta, PLAN_LABEL, TRIAL_DAYS, type PaidPlan } from "@/lib/plan";
 import { tiersV2Enabled } from "@/lib/flags";
@@ -126,6 +127,9 @@ export default async function SuscripcionPage({
               {fecha(e.cambiaEl)}. Hasta entonces conservás todo lo de tu plan actual.
             </p>
           ) : null}
+          {cancelo ? null : (
+            <SeguirEnPlanButton actual={e.plan} programado={e.planPendiente != null} />
+          )}
           <div style={{ marginTop: 14 }}>
             <FacturacionButton />
           </div>
@@ -133,7 +137,7 @@ export default async function SuscripcionPage({
       ) : null}
 
       {enTienda ? null : stripeConfigurado() ? (
-        <PlanesPicker actual={e.plan} />
+        <PlanesPicker actual={e.plan} programado={e.planPendiente != null} />
       ) : (
         <div className="card card-pad">
           <p style={{ margin: 0 }}>
