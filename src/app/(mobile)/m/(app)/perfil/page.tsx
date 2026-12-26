@@ -30,7 +30,7 @@ import { ReferralCard } from "@/components/referrals/referral-card";
 import { getMyReferral, getMyReferralsList } from "@/lib/referrals/service";
 import { MemoryPanel } from "@/components/memory/memory-panel";
 import { listMyMemoryAction, type MemoryItem } from "@/modules/assistant";
-import { formatDecimal } from "@/lib/format";
+import { ayudaDelUso, fraccionUsada, porcentajeUsado } from "@/lib/planes/uso-del-mes";
 import { mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { CuentaV2 } from "../../components/v2/cuenta-v2";
@@ -45,11 +45,6 @@ import { quienPaga } from "../../lib/quien-paga";
  * Piel del diseño (data-screen="configuracion"), es-MX tono "tú", tema claro.
  */
 export const dynamic = "force-dynamic"; // datos por sesión
-
-/** Compacta enteros grandes tipo "128k" (para el uso de tokens de IA). */
-function tk(n: number): string {
-  return n >= 1000 ? `${formatDecimal(n / 1000, n % 1000 === 0 ? 0 : 1)}k` : formatDecimal(n, 0);
-}
 
 export default async function MobilePerfil({
   searchParams,
@@ -143,7 +138,13 @@ export default async function MobilePerfil({
   const paga = await quienPaga();
 
   const initials = (acc.name || acc.email || "CA").slice(0, 2).toUpperCase();
-  const usePct = acc.tokenLimit > 0 ? Math.min(1, acc.tokensUsed / acc.tokenLimit) : 0;
+  const ayudaUso = ayudaDelUso(acc.planEfectivo);
+  const usoDelMes = (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+      Uso de My Agent C+ este mes
+      {ayudaUso ? <HelpTip text={ayudaUso} label="Cuánto incluye tu plan" /> : null}
+    </span>
+  );
 
   return (
     <div className="m-scroll">
@@ -243,14 +244,20 @@ export default async function MobilePerfil({
                 <>
                   {/* `.m-ds` es de un renglón: acá baja, para que la fecha se vea entera. */}
                   <span style={{ display: "block", whiteSpace: "normal" }}>{renovacion}</span>
-                  Uso de IA este mes
+                  {usoDelMes}
                 </>
               ) : (
-                "Uso de IA este mes"
+                usoDelMes
               )
             }
-            value={`${tk(acc.tokensUsed)} / ${tk(acc.tokenLimit)}`}
-            slot={<MProgress value={usePct} tone="success" height={8} />}
+            value={porcentajeUsado(acc.tokensUsed, acc.tokenLimit)}
+            slot={
+              <MProgress
+                value={fraccionUsada(acc.tokensUsed, acc.tokenLimit)}
+                tone="success"
+                height={8}
+              />
+            }
           />
         </MContentCard>
 
