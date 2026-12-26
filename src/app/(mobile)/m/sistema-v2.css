@@ -88,6 +88,12 @@
   position: relative;
   display: inline-flex;
 }
+/* Una tarjeta con vidrio es su propio contexto de apilado: sin esto, el popover abierto quedaba
+   DEBAJO de la tarjeta siguiente, y desenfocado por su vidrio. La que lo contiene sube. */
+.m-shell :is(.mk-card, .mk-row, .mk-hero, .mk-lq):has(.mks-popover) {
+  position: relative;
+  z-index: 30;
+}
 .m-shell .mks-popover {
   position: absolute;
   z-index: 30;
@@ -96,10 +102,10 @@
   max-width: min(300px, calc(100vw - 2 * var(--esp-6)));
   padding: var(--esp-3);
   border-radius: var(--radio-tarjeta);
-  background: var(--material-vidrio);
-  -webkit-backdrop-filter: blur(var(--blur-vidrio)) saturate(150%);
-  backdrop-filter: blur(var(--blur-vidrio)) saturate(150%);
-  border: 1px solid var(--glass-b);
+  /* Opaco a propósito. Dentro de una tarjeta de vidrio (dirección C), el desenfoque del popover
+     solo ve hasta la tarjeta: lo que asoma de la tarjeta de abajo se leía nítido detrás del texto. */
+  background: var(--color-superficie);
+  border: 1px solid var(--linea);
   box-shadow: var(--elev-3);
   color: var(--texto);
   font: var(--cuerpo);
@@ -236,13 +242,20 @@
   flex-direction: column;
   gap: var(--esp-4);
 }
+/* El hueso es el texto al 9 %: se ve sobre cualquier superficie, también sobre el vidrio de la
+   dirección C oscura, donde --color-superficie-3 quedaba casi del mismo tono que la tarjeta. */
 .m-shell .mks-hueso {
   border-radius: var(--radio-campo);
   background: var(--color-superficie-3);
+  background: color-mix(in srgb, var(--texto) 9%, transparent);
   animation: mks-late 1.4s var(--curva-salida) infinite;
 }
+/* El alto sale de la cifra principal (`1lh` con su misma letra): 46 px hoy y 54 px en la
+   dirección C. Con un alto escrito, en C el esqueleto quedaba 8 px corto y la pantalla saltaba. */
 .m-shell .mks-hueso[data-forma="cifra"] {
+  font: var(--cifra-principal);
   height: 46px;
+  height: 1lh;
   width: 62%;
 }
 .m-shell .mks-hueso[data-forma="linea"] {
@@ -253,7 +266,12 @@
   height: 168px;
   border-radius: var(--radio-tarjeta);
 }
+/* Una fila del libro (`.mk-row`): 58 px de mínimo hoy y 46 px en la dirección C. */
 .m-shell .mks-hueso[data-forma="fila"] {
+  height: 58px;
+}
+[data-direccion="c"] .m-shell .mks-hueso[data-forma="fila"],
+.m-shell .mk-ph.mk-dirc .mks-hueso[data-forma="fila"] {
   height: 46px;
 }
 @keyframes mks-late {
@@ -308,11 +326,10 @@
     animation: none;
   }
 }
+/* El popover ya es opaco. Lo único translúcido es el hueso del esqueleto: vuelve a su superficie. */
 @media (prefers-reduced-transparency: reduce) {
-  .m-shell .mks-popover {
-    background: var(--color-superficie);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  .m-shell .mks-hueso {
+    background: var(--color-superficie-3);
   }
 }
 
