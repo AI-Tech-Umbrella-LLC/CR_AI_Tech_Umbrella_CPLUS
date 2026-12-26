@@ -16,7 +16,7 @@ import type Stripe from "stripe";
 import { rateLimit, clientIp, RATE_LIMITS } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 import { toSafeResponse, AppError } from "@/lib/errors";
-import { alreadyProcessed } from "@/lib/security/idempotency";
+import { marcarProcesado, yaProcesado } from "@/lib/security/idempotency";
 import { getStripe } from "@/lib/billing/stripe";
 import { manejarSuscripcion } from "@/modules/account/services/stripe-fulfillment";
 import { enviarBienvenidaUnaVez } from "@/modules/account/services/correo-bienvenida";
@@ -47,17 +47,23 @@ export async function POST(req: Request) {
       throw new AppError("FORBIDDEN", "Firma inválida.");
     }
 
-    // Stripe reintenta; un reintento no puede volver a aplicar el cambio.
-    if (await alreadyProcessed("stripe", evento.id)) {
+    // Un evento terminado no se repite. La marca se pone al FINAL: si algo falla, se responde
+    // error, Stripe reintenta y ese reintento sí se aplica.
+    if (await yaProcesado("stripe", evento.id)) {
       return NextResponse.json({ ok: true, deduped: true });
     }
 
     switch (evento.type) {
       case "customer.subscription.created":
       case "customer.subscription.updated":
-      case "customer.subscription.deleted":
-        await manejarSuscripcion(evento.data.object as Stripe.Subscription);
+      case "customer.subscription.deleted": {
+        // Stripe no garantiza el orden de los eventos: el que llega puede traer una copia vieja
+        // (una cancelación que ya se deshizo). Se aplica lo que Stripe dice AHORA. Si la lectura
+        // falla no se usa la copia: el error sube y Stripe reintenta.
+        const { id } = evento.data.object as Stripe.Subscription;
+        await manejarSuscripcion(await stripe.subscriptions.retrieve(id));
         break;
+      }
 
       case "checkout.session.completed": {
         // El checkout confirma el alta; el estado real viene en la suscripción.
@@ -83,6 +89,7 @@ export async function POST(req: Request) {
         break;
     }
 
+    await marcarProcesado("stripe", evento.id);
     return NextResponse.json({ ok: true });
   } catch (err) {
     const { status, body } = toSafeResponse(err);

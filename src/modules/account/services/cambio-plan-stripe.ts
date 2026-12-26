@@ -40,6 +40,7 @@ import { conCodigoDeReferido } from "@/modules/account/services/checkout-service
 import { manejarSuscripcion } from "@/modules/account/services/stripe-fulfillment";
 import { programarBajada, cancelarBajada } from "@/modules/account/services/subscription-service";
 
+import { errorDetail } from "@/lib/errors";
 import { formatDateLong } from "@/lib/format";
 
 export type ResultadoCambio = {
@@ -88,6 +89,27 @@ function rechazoPorBaja(sub: Stripe.Subscription, para: string): ResultadoCambio
   };
 }
 
+/**
+ * Pone la cuenta al día con una subida que Stripe ya cobró. Si nuestra base falla, devuelve qué
+ * decir: el cobro está hecho, así que no se pide intentar de nuevo. Lo aplica el webhook, que
+ * reintenta. null si quedó aplicada.
+ */
+async function aplicarLoCobrado(
+  sub: Stripe.Subscription,
+  nombre: string,
+): Promise<ResultadoCambio | null> {
+  try {
+    await manejarSuscripcion(sub);
+    return null;
+  } catch (err) {
+    logger.error("cambio de plan web: cobrado, falta aplicarlo", { message: errorDetail(err) });
+    return {
+      ok: true,
+      message: `Listo: tu cambio a ${nombre} quedó hecho. Si todavía no lo ves, esperá unos minutos: se actualiza solo.`,
+    };
+  }
+}
+
 /** Precio de un plan en el período de la suscripción, con código si a la cuenta le corresponde. */
 async function precioPara(userId: string, plan: PaidPlan, periodo: Periodo): Promise<string> {
   return precioDe(plan, periodo, await conCodigoDeReferido(userId, plan));
@@ -123,8 +145,20 @@ export async function cambiarPlanStripe(input: {
     const destinoPrecio = await precioPara(input.userId, input.destino, periodo);
     const nombre = PLAN_LABEL[input.destino];
 
+    // Stripe tiene un plan MÁS ALTO que la cuenta: se cobró una subida y nuestra base no la guardó
+    // (una bajada programada lo deja más bajo). Se aplica antes de tocar precios: partir del plan
+    // viejo cobraría otra vez lo ya pagado.
+    let planActual = input.planActual;
+    const enStripe = planDeSuscripcion(sub);
+    if (enStripe && isDowngrade(enStripe, planActual)) {
+      const pendiente = await aplicarLoCobrado(sub, PLAN_LABEL[enStripe]);
+      if (pendiente) return pendiente;
+      if (enStripe === input.destino) return { ok: true, message: `Listo: ya tenés ${nombre}.` };
+      planActual = enStripe;
+    }
+
     // ── BAJAR (o volver a un plan menor que el pagado) ──────────────────────
-    if (isDowngrade(input.planActual, input.destino)) {
+    if (isDowngrade(planActual, input.destino)) {
       if (item.price.id !== destinoPrecio) {
         await stripe.subscriptions.update(sub.id, {
           items: [{ id: item.id, price: destinoPrecio }],
@@ -145,18 +179,18 @@ export async function cambiarPlanStripe(input: {
     }
 
     // ── MISMO PLAN ──────────────────────────────────────────────────────────
-    if (input.destino === input.planActual) {
+    if (input.destino === planActual) {
       // Si había una bajada programada, elegir el plan actual la deshace.
-      if (item.price.id !== destinoPrecio) return deshacerBajadaStripe(input);
+      if (item.price.id !== destinoPrecio) return deshacerBajadaStripe({ ...input, planActual });
       return { ok: true, message: `Ya estás en ${nombre}.` };
     }
 
     // ── SUBIR ───────────────────────────────────────────────────────────────
     // Con una bajada programada, la suscripción tiene el precio bajo: primero se vuelve al precio
     // del plan pagado, sin prorrateo, para que la diferencia se cobre desde lo que de verdad pagó.
-    if (input.planActual !== "ninguno") {
+    if (planActual !== "ninguno") {
       try {
-        const pagado = await precioPara(input.userId, input.planActual as PaidPlan, periodo);
+        const pagado = await precioPara(input.userId, planActual as PaidPlan, periodo);
         if (item.price.id !== pagado) {
           await stripe.subscriptions.update(sub.id, {
             items: [{ id: item.id, price: pagado }],
@@ -185,7 +219,8 @@ export async function cambiarPlanStripe(input: {
     }
 
     // El webhook hace lo mismo; aplicarlo acá evita que la persona vea el plan viejo al volver.
-    await manejarSuscripcion(actualizada);
+    const pendiente = await aplicarLoCobrado(actualizada, nombre);
+    if (pendiente) return pendiente;
     logger.info("cambio de plan web: subida aplicada", { a: input.destino });
     return {
       ok: true,
