@@ -1,8 +1,5 @@
 import { formatDayMonthTiny, formatMoney } from "@/lib/format";
-import type {
-  DuplicateHint,
-  PagoEnDuda,
-} from "@/modules/financial-base/services/reconcile-service";
+import type { PagoEnDuda } from "@/modules/financial-base/services/reconcile-service";
 
 /** Lo que se dice al unirlos: si el pago todavía no es un gasto, falta confirmarlo. */
 export function unidoConApplePay(pago: PagoEnDuda): string {
