@@ -9,7 +9,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 | | |
 |---|---|
 | Etapa | **M3 · paso 12 · Mapas de viaje emocional**: el doc 17, con 12 flujos en 16 dimensiones, y el backlog con el grupo F (B-27 a B-44), en revisión de Memo. **M3 · paso 11 · Marco NeuroUX**: el doc 08 v2, las skills, el agente y la regla, en revisión de Memo. **M2 · Skills & Tooling** cerrado 7/7 el 26-dic: PR #1155 mergeado (`d84e9cfb`). M1 cerrado 5/5 y M0, 8/8 |
-| Ramas de trabajo | - `docs/experience-2.0-m3-neuroux` (PR #1156), en `~/ca-elsa/experience-2.0`.<br>- `docs/experience-2.0-m3-viajes`, sobre la anterior, en `~/ca-elsa/exp2-m3-viajes`. |
+| Rama de trabajo | `docs/experience-2.0-m3-viajes`, en `~/ca-elsa/exp2-m3-viajes`. El PR #1156 del Marco NeuroUX ya está mergeado |
 | Respaldo | `~/ca-respaldos/2026-12-25-pre-experience-2.0/` (bundles verificados, `LEEME.txt`) |
 
 ## Gate M0 · Fundación del proyecto (cerrado 8/8)
@@ -34,6 +34,29 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 | 3 | Directiva maestra incorporada | ✅ El texto original y el mapa sección por sección están en `13-directiva-maestra.md` |
 | 4 | Documentación persistente creada | ✅ `docs/experience-2.0/` del `00` al `15`, `ESTADO.md` y `CHANGELOG.md`; 7 reglas, 15 skills (12 `cartera-*` y 3 de proceso) y 7 agentes revisores |
 | 5 | Prueba de memoria exitosa desde una sesión nueva | ✅ Sesión nueva de Claude Code 2.1.174 en el worktree del Mac, en modo plan y sin herramientas (25-dic, 19:12 UTC). Citó el título de la sección de `CLAUDE.md` y los encabezados de las 4 reglas globales, cargados solos; las 3 reglas por ruta no se cargan hasta tocar interfaz, como está diseñado. Explicó la filosofía, las 5 clases, integridad, paridad, privacidad, gates y aprobaciones. Mejoras aplicadas a partir de la prueba: un resumen del estándar de diseño en la regla siempre cargada y `ESTADO.md` importado desde `CLAUDE.md` |
+
+## Gate M2 · Skills & Tooling (cerrado 7/7 el 26-dic)
+
+| # | Punto | Estado |
+|---|---|---|
+| 1 | Herramientas existentes auditadas | ✅ Doc 14 |
+| 2 | Frontend Design verificado | ✅ Instalado y apagado en el repo (H-01); lo reemplaza `cartera-design` |
+| 3 | Dependencias compatibles aprobadas | ✅ Sale Tabler, entra Lighthouse CI; las opcionales tienen sus disparadores |
+| 4 | Skills personalizados creados o reutilizados | ✅ 12 `cartera-*` y 3 `exp2-*` (doc 15) |
+| 5 | Subagentes configurados | ✅ 7 revisores |
+| 6 | Invocación de skills probada | ✅ En una sesión nueva: descubrimiento, invocación explícita, selección automática y revisor |
+| 7 | Controles automáticos funcionando | ✅ Hooks, `npm run calidad` y CI; PR #1155 mergeado con los 7 checks requeridos en verde (doc 16) |
+
+## Gate M3 · NeuroUX
+
+| # | Punto | Estado |
+|---|---|---|
+| 1 | Marco fundamentado en evidencia | ✅ Doc 08 v2: escala A–D, la neurociencia de la satisfacción (1.1) y 50 referencias (PR #1156, mergeado) |
+| 2 | Principios traducidos en decisiones concretas | ✅ 16 fichas con web, móvil y ejemplo; «En una mirada»; las mejoras mínimas de cada mapa |
+| 3 | Recorrido emocional documentado | ✅ Doc 17: 12 flujos en 16 dimensiones |
+| 4 | Oportunidades priorizadas | ✅ N-1 a N-9 y el grupo F del backlog (B-27 a B-44), con orden sugerido |
+| 5 | Hipótesis medibles definidas | ✅ Una por ficha y una validación por mapa, cada una con su baranda. La línea base se mide con B-43 y B-44 |
+| 6 | Diseño ético y no manipulativo | ✅ Barandas (sección 4), lista cerrada de momentos distintivos y revisor que bloquea los patrones oscuros. Parte se controla sola: el chequeo de texto bloquea festejos y emojis |
 
 ## Decisiones del 25-dic
 
