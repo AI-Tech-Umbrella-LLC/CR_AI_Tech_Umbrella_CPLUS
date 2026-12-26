@@ -73,7 +73,7 @@ El ciclo es de **regreso voluntario**: la persona vuelve porque le sirvió, no p
 |---|---|---|---|---|---|
 | 1. Anticipación | Que la persona sepa qué va a encontrar y para qué le sirve | Modelos mentales consistentes, autonomía | «Libre para gastar» siempre en el mismo lugar, al abrir; el aviso diario del ritmo dice el dato, no «entrá ya» | Avisos abiertos que terminan en una acción del plan | Avisos sin dato, conteos regresivos, «te estás perdiendo algo» |
 | 2. Fluidez cognitiva | Entender en segundos | Fluidez, carga, Gestalt, divulgación progresiva | Una cifra con su veredicto en palabras; el detalle en la hoja | Tiempo hasta la primera acción; respuestas correctas a «¿cuánto podés gastar hoy?» en pruebas | Cifras sin contexto, jerga, grillas de KPI |
-| 3. Acción sin esfuerzo | Que hacer lo correcto cueste poco | Hick, Fitts, Jakob, reconocer antes que recordar | Registrar con sobre, fecha y medio sugeridos y editables | Toques y tiempo por registro; abandono del formulario | Atajos que deciden por la persona sin mostrarlo |
+| 3. Acción sin esfuerzo | Que hacer lo correcto cueste poco | Hick, Fitts, Jakob, reconocer antes que recordar | Registrar con la fecha de hoy ya puesta y los sobres y medios probables destacados primero, a un toque (sin preselección) | Toques y tiempo por registro; abandono del formulario | Atajos que deciden por la persona sin mostrarlo |
 | 4. Resultado financiero con sentido | Que la acción mueva algo real | Progreso hacia la meta, autoeficacia | El aporte mueve el anillo de la meta y recalcula «llegás en…» | Acciones del plan por semana (métrica norte) | Puntos, insignias o niveles sin correlato financiero |
 | 5. Respuesta inmediata | Saber al instante que funcionó | Respuesta inmediata, prevención de errores | Respuesta en menos de 100 ms, la cifra rueda y vibra con el «ok»; deshacer a mano | Errores, duplicados y deshacer por cada 100 registros | Animaciones que demoran, falsos «guardado» antes del servidor |
 | 6. Recuerdo positivo | Que el cierre deje una sensación de logro y claridad | Pico-final, asociaciones positivas | «Repartido. Cada colón tiene un destino.»; el cierre de mes como ritual corto | Pregunta breve y opcional después de un hito (SEQ, confianza) | Confeti, celebrar que abrió la app, comparar contra otros |
@@ -136,11 +136,11 @@ Cada ficha responde, en este orden:
 | Evidencia y límites | **A** para el fenómeno de memoria. **D** para el tamaño del beneficio en cada interfaz. Las sugerencias equivocadas cuestan corregirlas. |
 | En finanzas | Los movimientos se repiten: mismos comercios, sobres y medios de pago. |
 | Hoy en CARTERA+ | Sugerencias y recientes en registrar y en los formularios (unos 25 archivos), sobre sugerido por la cascada de categorización y plantillas. |
-| Oportunidades | En Registrar v2: sobre, medio y comercio sugeridos, siempre visibles y editables. Recientes al primer toque en el buscador de sobres. |
+| Oportunidades | En Registrar v2: los 3 sobres más probables para ese comercio, destacados primero. Se eligen con un toque y **nada queda elegido sin que la persona lo elija**, decisión del 25-dic (`f37f9851`): el sobre anterior quedaba puesto y un gasto caía ahí sin querer. Recientes al primer toque en el buscador de sobres. |
 | Web | Autocompletar con los recientes primero y atajos de teclado para elegir sugerencias. |
 | Móvil | Píldoras con los 3 sobres más probables para ese comercio y hora. |
-| Ejemplo | Al escribir «Auto Mercado», el sobre «Súper» aparece marcado y el medio «Tarjeta BAC» precargado. Un toque cambia cualquiera. |
-| Prohibido | Precargar opciones que favorecen al negocio (por ejemplo, un plan pago). Ocultar que un valor fue sugerido. |
+| Ejemplo | Al escribir «Auto Mercado», aparecen primero «Súper», «Hogar» y «Ocio», con «Súper» destacado como el más probable. Un toque lo elige. El medio «Tarjeta BAC» se sugiere de la misma forma. |
+| Prohibido | Dejar elegido un valor que la persona no eligió (prevención de errores, 3.13). Precargar opciones que favorecen al negocio. Ocultar que un valor fue sugerido. |
 | Hipótesis | Con sugerencias visibles, los toques por registro bajan de unos 5 a 3, sin más ediciones posteriores del sobre. |
 | Validación | E2E con conteo de toques (determinista). En producción, un evento `registro_guardado` con `{con_sugerencia, editado_despues}` en el catálogo y sin montos. |
 
@@ -399,7 +399,7 @@ Las etapas se nombran por su contenido, porque la numeración de M4 en adelante 
 | # | Oportunidad | Principios | Etapa |
 |---|---|---|---|
 | N-1 | Corregir F-2 (`parseMonto("2 mil")`) y llevar deshacer a todo lo que mueve dinero | Prevención de errores, respuesta inmediata | Activación o entrada sin fricción (requiere aprobación: toca integridad financiera) |
-| N-2 | Sugerencias visibles en Registrar v2 (sobre, medio y comercio) | Reconocer antes que recordar, Hick | Entrada sin fricción |
+| N-2 | Sugerencias destacadas en Registrar v2 (sobre y medio), que se eligen con un toque y sin preselección | Reconocer antes que recordar, Hick | Entrada sin fricción |
 | N-3 | Vista previa del efecto en aportar, pagar y repartir | Autoeficacia, progreso hacia la meta | Activación y conversión |
 | N-4 | Cierre visible en cada flujo; errores que dicen qué hacer | Pico-final, emociones positivas | Coherencia |
 | N-5 | Glosario único, voseo y tono de los estados negativos | Modelos mentales, fluidez | Coherencia |
