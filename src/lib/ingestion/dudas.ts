@@ -6,6 +6,9 @@
  * veces muestra otros dígitos). Ahí se le pregunta a la persona, y solo si hay UN candidato de cada
  * lado: con dos cafés del mismo precio la pregunta confunde más de lo que ayuda.
  *
+ * Si la persona ya contestó «No, son dos», ese par deja de contar: no se pregunta otra vez ni estorba
+ * para preguntar por otro.
+ *
  * PURO y sin "server-only": quien llama trae las filas.
  */
 import { comercioParecido } from "@/lib/ai/duplicate-guard";
@@ -40,6 +43,9 @@ export interface PagoDeApplePay {
   creado: string;
 }
 
+/** ¿La persona ya dijo que estos dos son compras distintas? Recibe el id del aviso y el del pago. */
+export type SonDos = (avisoId: string, pagoId: string) => boolean;
+
 /** Sin monto que comparar, tienen que haber entrado casi juntos. */
 const CASI_JUNTOS_MS = 60 * 60_000;
 
@@ -73,13 +79,15 @@ export function hayDuda(aviso: AvisoPendiente, pago: PagoDeApplePay): boolean {
 export function dudasDeApplePay(
   avisos: AvisoPendiente[],
   pagos: PagoDeApplePay[],
+  sonDos: SonDos = () => false,
 ): Map<string, PagoDeApplePay> {
+  const posibles = (a: AvisoPendiente, p: PagoDeApplePay) => calzan(a, p) && !sonDos(a.id, p.id);
   const out = new Map<string, PagoDeApplePay>();
   for (const aviso of avisos) {
-    const candidatos = pagos.filter((p) => calzan(aviso, p));
+    const candidatos = pagos.filter((p) => posibles(aviso, p));
     const pago = candidatos[0];
     if (!pago || candidatos.length > 1 || !hayDuda(aviso, pago)) continue;
-    if (avisos.filter((a) => calzan(a, pago)).length > 1) continue;
+    if (avisos.filter((a) => posibles(a, pago)).length > 1) continue;
     out.set(aviso.id, pago);
   }
   return out;
