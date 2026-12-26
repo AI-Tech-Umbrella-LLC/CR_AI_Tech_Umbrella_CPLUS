@@ -132,7 +132,7 @@ export function cuentaV2(e: EntradaDeCuenta): CuentaV2 {
   };
 }
 
-// ── Las dos preferencias que viven en el teléfono ─────────────────────────────────────────────
+// ── Las preferencias que viven en el teléfono ─────────────────────────────────────────────────
 //
 // «Reducir movimiento» y «Ocultar montos al abrir» no son de la cuenta: son de ESTE teléfono (no
 // tiene sentido que apagar las animaciones acá las apague en la computadora). Se guardan en el
@@ -141,6 +141,8 @@ export function cuentaV2(e: EntradaDeCuenta): CuentaV2 {
 export const PREFERENCIA = {
   /** `"1"` si la persona pidió menos movimiento. */
   reducirMovimiento: "ca.reducir-movimiento",
+  /** `"1"` si la persona pidió superficies sólidas en vez de vidrio. */
+  reducirTransparencia: "ca.reducir-transparencia",
   /** `"1"` si la persona pidió abrir con los montos ocultos. */
   ocultarMontos: "ca.ocultar-montos-al-abrir",
   /** De la sesión: `"1"` si en esta apertura ya eligió verlos. */
@@ -151,6 +153,13 @@ export const PREFERENCIA = {
 export const ATRIBUTO = {
   reducirMovimiento: "data-reducir-movimiento",
   montosOcultos: "data-montos-ocultos",
+  /** El ajuste de la app. */
+  reducirTransparencia: "data-reducir-transparencia",
+  /**
+   * La preferencia del sistema en el iPhone, que trae el puente nativo: WebKit no soporta
+   * `prefers-reduced-transparency`, así que sin esto la media query nunca llega a iOS.
+   */
+  sistemaSinTransparencia: "data-sistema-sin-transparencia",
 } as const;
 
 /**
@@ -159,5 +168,6 @@ export const ATRIBUTO = {
  */
 export const GUION_DE_PREFERENCIAS = `(function(){var h=document.documentElement;
 try{if(localStorage.getItem(${JSON.stringify(PREFERENCIA.reducirMovimiento)})==="1")h.setAttribute(${JSON.stringify(ATRIBUTO.reducirMovimiento)},"");}catch(e){}
+try{if(localStorage.getItem(${JSON.stringify(PREFERENCIA.reducirTransparencia)})==="1")h.setAttribute(${JSON.stringify(ATRIBUTO.reducirTransparencia)},"");}catch(e){}
 try{if(localStorage.getItem(${JSON.stringify(PREFERENCIA.ocultarMontos)})==="1"&&sessionStorage.getItem(${JSON.stringify(PREFERENCIA.montosALaVista)})!=="1")h.setAttribute(${JSON.stringify(ATRIBUTO.montosOcultos)},"");}catch(e){}
 })();`;

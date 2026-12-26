@@ -152,7 +152,10 @@ describe("sistema-v2.css", () => {
       while (/\([^()]*\)/.test(plano)) plano = plano.replace(/\([^()]*\)/g, "");
       for (const sel of plano.split(",").map((x) => x.trim()))
         // Una marca del <html> delante (la dirección C) sigue siendo dentro del shell.
-        expect(sel, `fuera del shell: «${sel}»`).toMatch(/^(\[data-[a-z-]+="[^"]*"\] )?\.m-shell /);
+        // y también la marca de «Reducir transparencia» de la app (`html:is(…)`, sin paréntesis acá).
+        expect(sel, `fuera del shell: «${sel}»`).toMatch(
+          /^(\[data-[a-z-]+="[^"]*"\] |html:is )?\.m-shell /,
+        );
     }
   });
 });

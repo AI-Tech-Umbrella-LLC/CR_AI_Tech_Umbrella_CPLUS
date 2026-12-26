@@ -60,6 +60,12 @@
     backdrop-filter: none;
   }
 }
+/* Lo mismo con «Reducir transparencia» de la app o del iPhone, donde WebKit no tiene la media query. */
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell .ms2-barra {
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 
 .m-shell .ms2-barra .ms2-item {
   display: flex;

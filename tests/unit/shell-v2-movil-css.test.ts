@@ -20,7 +20,8 @@ function selectores(texto: string): string[] {
     // Los pasos de un `@keyframes` (`from`, `to`, `40%`) no son selectores: no aplican a nada por
     // sí solos. Lo que hay que vigilar de una animación es quién la usa y cómo se llama (abajo).
     if (/^(from|to|\d+(\.\d+)?%)(\s*,\s*(from|to|\d+(\.\d+)?%))*$/.test(cabecera)) continue;
-    for (const s of cabecera.split(",")) salida.push(s.trim());
+    // Las comas de adentro de `:is(…)` no separan selectores.
+    for (const s of cabecera.split(/,(?![^(]*\))/)) salida.push(s.trim());
   }
   return salida;
 }
@@ -37,7 +38,9 @@ describe("shell-v2-movil.css", () => {
   });
 
   it("toda regla vive dentro de `.m-shell`", () => {
-    for (const s of todos) expect(s, `«${s}» sale del móvil`).toMatch(/^\.m-shell\b/);
+    // Con la marca de «Reducir transparencia» del <html> delante, sigue siendo dentro del shell.
+    for (const s of todos)
+      expect(s, `«${s}» sale del móvil`).toMatch(/^(html:is\([^)]*\) )?\.m-shell\b/);
   });
 
   it("no redefine las variables de `mobile.css`", () => {
