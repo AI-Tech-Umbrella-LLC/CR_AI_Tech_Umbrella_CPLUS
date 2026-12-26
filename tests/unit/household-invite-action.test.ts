@@ -60,7 +60,7 @@ vi.mock("@/lib/env", () => ({ getClientEnv: () => ({ NEXT_PUBLIC_APP_URL: "https
 vi.mock("@/lib/logger", () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock("@/lib/revalidation/rutas-espejo", () => ({ revalidarRuta: vi.fn() }));
 vi.mock("@/modules/personal-profile/services/profile-service", () => ({}));
-vi.mock("@/modules/personal-profile/services/demo-template", () => ({}));
+vi.mock("@/modules/personal-profile/services/onboarding-service", () => ({}));
 vi.mock("@/lib/ai/profile-matices", () => ({}));
 vi.mock("@/lib/ai/advisor-knowledge", () => ({ ARCHETYPE_PLAYBOOKS: {} }));
 

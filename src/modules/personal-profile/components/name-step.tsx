@@ -42,7 +42,7 @@ export function NameStep({ defaultName }: { defaultName: string }) {
           className="inp"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Memo, Caro…"
+          placeholder="David, Ale o Familia Castro"
           autoComplete="name"
           maxLength={60}
           required

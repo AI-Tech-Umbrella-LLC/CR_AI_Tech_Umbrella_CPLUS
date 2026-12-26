@@ -54,7 +54,6 @@ const EXCLUDED = new Set([
   "recordTransactionDelta",
   "relinkRentalReceipts",
   "clearAllFinancialData",
-  "seedDemoTemplate",
   "completeProfile",
   "saveDraft",
   "createDividend",
