@@ -104,6 +104,7 @@ import {
 import { logger } from "@/lib/logger";
 import { almacenDescarte, descartarPropuesta } from "@/lib/ingestion/email/une-wallet";
 import {
+  attachDuplicateHints,
   autoMergePendingProposal,
   mergeProposalIntoTransaction,
   type AutoMerged,
@@ -725,7 +726,77 @@ export async function discardIngestProposalsBatchAction(ids: string[]): Promise<
   return { ok: hechas > 0 || fallidas === 0, hechas, fallidas };
 }
 
-/** Descarta una propuesta de ingesta (no crea transacción). Claim atómico. */
+const completarMontoSchema = z.object({
+  id: z.string().uuid(),
+  // Dos decimales guarda la base: menos de un céntimo quedaría en cero.
+  amount: z.number().min(0.01).max(1e12),
+  currency: z.string().trim().length(3).toUpperCase(),
+});
+
+/** `guardado`: el monto quedó, aunque el gasto siga esperando en «Por revisar». No es un error. */
+export type MontoResult = ActionResult & { guardado?: true };
+
+/**
+ * «Falta el monto»: la persona escribe cuánto pagó. Claim atómico (sin_monto → pending con el
+ * monto), así un doble toque o el aviso del banco que llega a la vez no lo registran dos veces ni
+ * se pisan; después sigue por la confirmación de siempre. Si esa confirmación falla, o si ya hay un
+ * movimiento que parece el mismo, el pago queda en «Por revisar» con el monto ya puesto.
+ */
+export async function completarMontoAction(
+  id: string,
+  monto: number,
+  moneda: string,
+): Promise<MontoResult> {
+  const parsed = completarMontoSchema.safeParse({ id, amount: monto, currency: moneda });
+  if (!parsed.success) return { ok: false, message: "Escribí un monto mayor a cero." };
+  if (!isSupabaseConfigured()) {
+    return { ok: false, message: "No pudimos guardar el monto. Probá de nuevo." };
+  }
+  try {
+    await requireUser();
+    const supabase = await createSupabaseServerClient();
+    const { data: reclamado, error } = await supabase
+      .from("ingest_proposals")
+      .update({
+        amount: parsed.data.amount,
+        currency: parsed.data.currency,
+        status: "pending",
+      })
+      .eq("id", parsed.data.id)
+      .eq("status", "sin_monto")
+      .select(PROPOSAL_COLS)
+      .maybeSingle();
+    if (error) throw new Error(error.code);
+    if (!reclamado) return { ok: false, message: "Ese pago ya se completó." };
+
+    // Recién ahora hay monto para comparar: si el gasto ya está (a mano, por el banco), la bandeja
+    // pregunta «¿es el mismo?» en vez de registrarlo dos veces.
+    const pago = mapProposalRow({ ...reclamado, amount: parsed.data.amount }, []);
+    if ((await attachDuplicateHints([pago])).has(pago.id)) {
+      revalidarRuta("/transacciones");
+      return {
+        ok: false,
+        guardado: true,
+        message:
+          "Guardamos el monto. Se parece a un gasto que ya tenés: decinos si es el mismo en «Por revisar».",
+      };
+    }
+
+    const res = await confirmIngestProposalAction(parsed.data.id);
+    if (res.ok) return res;
+    revalidarRuta("/transacciones");
+    return {
+      ok: false,
+      guardado: true,
+      message: "Guardamos el monto, pero falta confirmar el gasto. Está en «Por revisar».",
+    };
+  } catch (err) {
+    logger.error("completarMonto fallido", { message: err instanceof Error ? err.message : "?" });
+    return { ok: false, message: "No pudimos guardar el monto. Probá de nuevo." };
+  }
+}
+
+/** Descarta una propuesta o un pago sin monto (no crea transacción). Claim atómico. */
 export async function discardIngestProposalAction(id: string): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
@@ -734,7 +805,7 @@ export async function discardIngestProposalAction(id: string): Promise<ActionRes
     // Claim atómico (pending → discarded). Si era un pago de Apple Wallet con avisos del banco
     // unidos, esos avisos vuelven a «Por revisar»: el gasto no se pierde.
     const { ok } = await descartarPropuesta(id, almacenDescarte(supabase, logger));
-    if (!ok) return { ok: false, message: "Esa propuesta ya no está disponible." };
+    if (!ok) return { ok: false, message: "Ese movimiento ya no está disponible." };
     revalidarRuta("/transacciones");
     return { ok: true };
   } catch (err) {

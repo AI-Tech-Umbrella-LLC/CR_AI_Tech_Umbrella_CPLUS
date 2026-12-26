@@ -248,6 +248,16 @@ describe("el aviso le pone el monto a un pago sin monto", () => {
     await descartarPropuesta("p-1", almacenDescarte(m.db, { warn: vi.fn() }));
     expect(m.pendientes().map((f) => f.external_ref)).toEqual(["bac:1"]);
   });
+
+  it("un pago sin monto se puede descartar; uno ya confirmado, no", async () => {
+    const m = montar({
+      ingest_proposals: [pago("p-1"), pago("p-2", { status: "confirmed", amount: 1 })],
+    });
+    const descarte = almacenDescarte(m.db, { warn: vi.fn() });
+    expect(await descartarPropuesta("p-1", descarte)).toEqual({ ok: true, liberados: 0 });
+    expect(m.fila("p-1").status).toBe("discarded");
+    expect(await descartarPropuesta("p-2", descarte)).toEqual({ ok: false, liberados: 0 });
+  });
 });
 
 describe("el gasto de Wallet ya está registrado", () => {

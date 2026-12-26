@@ -362,9 +362,9 @@ export async function guardarAvisos(
 // ── Descartar un pago de Wallet que tenía avisos unidos ─────────────────────────────────────────
 
 /**
- * Lo que necesita el descarte. `reclamar` pasa la propuesta de 'pending' a 'discarded' de forma
- * atómica y dice de qué fuente era (null = ya no estaba pendiente). `liberarAvisos` devuelve a
- * 'pending' los avisos 'merged' que apuntaban a ella.
+ * Lo que necesita el descarte. `reclamar` pasa la propuesta de 'pending' (o 'sin_monto') a
+ * 'discarded' de forma atómica y dice de qué fuente era (null = ya no estaba disponible).
+ * `liberarAvisos` devuelve a 'pending' los avisos 'merged' que apuntaban a ella.
  */
 export interface AlmacenDescarte {
   reclamar(id: string): Promise<{ sourceKind: string } | null>;
@@ -397,7 +397,7 @@ export function almacenDescarte(
         .from("ingest_proposals")
         .update({ status: "discarded" })
         .eq("id", id)
-        .eq("status", "pending")
+        .in("status", ["pending", "sin_monto"])
         .select("source_kind")
         .maybeSingle();
       return data ? { sourceKind: data.source_kind } : null;
