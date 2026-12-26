@@ -3,6 +3,8 @@
 // La hoja puede abrirse sobre una pantalla que todavía no es del mockup: trae sus estilos con ella.
 import "../../mockup-v2.css";
 import "../../mockup-v2-vivo.css";
+import "../../tokens-semanticos-v2.css";
+import "../../direccion-c-v2.css";
 
 import { useEffect, useRef, useState, useId } from "react";
 import Link from "next/link";

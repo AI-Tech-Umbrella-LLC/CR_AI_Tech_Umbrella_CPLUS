@@ -28,6 +28,25 @@ export const ORIGEN = "docs/cartera-plus-redesign/mockups/cartera.css";
 export const DESTINO = "src/app/(mobile)/m/mockup-v2.css";
 export const PREFIJO = "mk-";
 
+/**
+ * Experience 2.0 (M5 · paso 14): dos hojas más salen del mismo porte, con los mismos tres cambios.
+ *  - La dirección C (E2-04 y E2-05): la capa aprobada en el lienzo. En el mockup se activa con
+ *    `.ph.dirc`; en la app, con `data-direccion="c"` en `<html>` (bandera NEXT_PUBLIC_DIRECCION_C).
+ *    Sin ese atributo no aplica nada: producción no cambia hasta que se porte cada pantalla.
+ *  - Los tokens semánticos: nombres por función para lo que las hojas escriben suelto, con los
+ *    valores de hoy.
+ */
+export const HOJAS = [
+  {
+    origen: "docs/cartera-plus-redesign/mockups/direccion-c.css",
+    destino: "src/app/(mobile)/m/direccion-c-v2.css",
+  },
+  {
+    origen: "docs/cartera-plus-redesign/mockups/tokens-semanticos.css",
+    destino: "src/app/(mobile)/m/tokens-semanticos-v2.css",
+  },
+];
+
 const FUENTES = [
   [/"Space Mono"/g, 'var(--font-space-mono), "Space Mono"'],
   [/\bManrope\b/g, "var(--font-manrope), Manrope"],
@@ -55,6 +74,32 @@ function prefijarSelector(selector) {
 export const TEMA_MOCKUP = `.${PREFIJO}ph.${PREFIJO}dark`;
 export const TEMAS_APP = [`[data-theme="dark"] .${PREFIJO}ph`, `.${PREFIJO}ph[data-theme="dark"]`];
 
+/**
+ * La dirección C: `.ph.dirc` (y `.ph.dirc.dark`) en el mockup; en la app, el atributo de `<html>`.
+ * Cada selector que dependa de la dirección gana sus formas de la app, sin perder la del mockup.
+ */
+export const DIRECCION_MOCKUP = `.${PREFIJO}ph.${PREFIJO}dirc`;
+export const DIRECCION_OSCURA_MOCKUP = `.${PREFIJO}ph.${PREFIJO}dirc.${PREFIJO}dark`;
+export const DIRECCION_APP = `[data-direccion="c"] .${PREFIJO}ph`;
+export const DIRECCION_OSCURA_APP = [
+  `[data-direccion="c"][data-theme="dark"] .${PREFIJO}ph`,
+  `[data-direccion="c"] .${PREFIJO}ph[data-theme="dark"]`,
+];
+
+function conDireccionDeLaApp(selectores) {
+  if (!selectores.includes(DIRECCION_MOCKUP)) return selectores;
+  return selectores
+    .split(",")
+    .flatMap((sel) => {
+      if (sel.includes(DIRECCION_OSCURA_MOCKUP))
+        return [sel, ...DIRECCION_OSCURA_APP.map((f) => sel.replace(DIRECCION_OSCURA_MOCKUP, f))];
+      if (sel.includes(DIRECCION_MOCKUP))
+        return [sel, sel.replace(DIRECCION_MOCKUP, DIRECCION_APP)];
+      return [sel];
+    })
+    .join(",");
+}
+
 function conTemaDeLaApp(selectores) {
   if (!selectores.includes(TEMA_MOCKUP)) return selectores;
   return selectores
@@ -72,7 +117,7 @@ function conTemaDeLaApp(selectores) {
  * (`@media`, `@keyframes`) no es un selector: se copia tal cual y se sigue adentro. Dentro de
  * `@keyframes` los «selectores» son porcentajes y no llevan clases, así que el prefijado no los toca.
  */
-export function portarMockupCss(css) {
+export function portarMockupCss(css, cabecera = CABECERA) {
   let salida = "";
   let preludio = "";
   let i = 0;
@@ -97,7 +142,7 @@ export function portarMockupCss(css) {
         if (fin === -1) throw new Error("llave sin cerrar en el mockup");
         let declaraciones = css.slice(i, fin + 1);
         for (const [de, a] of FUENTES) declaraciones = declaraciones.replace(de, a);
-        salida += conTemaDeLaApp(prefijarSelector(preludio)) + declaraciones;
+        salida += conDireccionDeLaApp(conTemaDeLaApp(prefijarSelector(preludio))) + declaraciones;
         preludio = "";
         i = fin + 1;
         continue;
@@ -117,7 +162,7 @@ export function portarMockupCss(css) {
     preludio += c;
     i += 1;
   }
-  return CABECERA + salida + preludio;
+  return cabecera + salida + preludio;
 }
 
 /** Las clases que define una hoja (para comprobar que el porte no perdió ninguna). */
@@ -137,15 +182,37 @@ export function clasesDe(css) {
  * del repo (CI exige `prettier --check` sobre `src`). El formato no cambia ni un valor.
  */
 export async function generarMockupV2() {
+  return generarHoja(ORIGEN, DESTINO, CABECERA);
+}
+
+/** La cabecera de una hoja generada que no es cartera.css: dice de dónde sale. */
+export function cabeceraDe(origen) {
+  return `/* GENERADO por scripts/design/portar-mockup.mjs — NO EDITAR A MANO.
+   Es ${origen} con los mismos cambios mecánicos que cartera.css: prefijo «${PREFIJO}», tipografías
+   por variable de next/font, tema oscuro también por data-theme y dirección C también por
+   data-direccion="c". Para cambiar un estilo se cambia el mockup y se vuelve a generar. */
+`;
+}
+
+async function generarHoja(origen, destino, cabecera) {
   const prettier = await import("prettier");
-  const opciones = (await prettier.resolveConfig(DESTINO)) ?? {};
-  return prettier.format(portarMockupCss(readFileSync(ORIGEN, "utf8")), {
+  const opciones = (await prettier.resolveConfig(destino)) ?? {};
+  return prettier.format(portarMockupCss(readFileSync(origen, "utf8"), cabecera), {
     ...opciones,
     parser: "css",
   });
 }
 
+/** Una de las hojas de Experience 2.0, tal como se commitea. */
+export async function generarHojaE2(origen, destino) {
+  return generarHoja(origen, destino, cabeceraDe(origen));
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   writeFileSync(DESTINO, await generarMockupV2());
   console.log(`${DESTINO} generado desde ${ORIGEN}`);
+  for (const { origen, destino } of HOJAS) {
+    writeFileSync(destino, await generarHojaE2(origen, destino));
+    console.log(`${destino} generado desde ${origen}`);
+  }
 }

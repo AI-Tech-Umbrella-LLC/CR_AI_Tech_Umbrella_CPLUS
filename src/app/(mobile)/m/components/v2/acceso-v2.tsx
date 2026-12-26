@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import "../../mockup-v2.css";
 import "../../mockup-v2-vivo.css";
+import "../../tokens-semanticos-v2.css";
+import "../../direccion-c-v2.css";
 
 import { PieLegal } from "@/components/legal/pie-legal";
 

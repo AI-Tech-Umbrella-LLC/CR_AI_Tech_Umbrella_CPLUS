@@ -152,3 +152,81 @@ describe("lo que flota sobre una pantalla de /m v2 no le tapa el final", () => {
     expect(vivo).toMatch(/\.m-shell:has\(\.mk-ph\) \.m-rhythm-nudge \{\s*z-index: 31;/);
   });
 });
+
+describe("Experience 2.0: la dirección C y los tokens semánticos salen del mismo porte", () => {
+  const extra = porte as unknown as {
+    HOJAS: { origen: string; destino: string }[];
+    DIRECCION_APP: string;
+    DIRECCION_MOCKUP: string;
+    DIRECCION_OSCURA_APP: string[];
+    DIRECCION_OSCURA_MOCKUP: string;
+    generarHojaE2: (origen: string, destino: string) => Promise<string>;
+  };
+  const [hojaC, hojaTokens] = extra.HOJAS;
+  const c = readFileSync(hojaC!.destino, "utf8");
+  const tokens = readFileSync(hojaTokens!.destino, "utf8");
+  const sinComentarios = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const selectoresDe = (css: string) =>
+    [...sinComentarios(css).matchAll(/(^|[}{])([^{}@]+)\{/g)]
+      .map((m) => m[2]!.trim())
+      .filter((s) => s && !/^(from|to|\d+%)(\s*,\s*(from|to|\d+%))*$/.test(s))
+      .flatMap((lista) => lista.split(",").map((x) => x.trim()));
+
+  it.each(extra.HOJAS)(
+    "$destino es exactamente la salida del generador",
+    async ({ origen, destino }) => {
+      expect(readFileSync(destino, "utf8")).toBe(await extra.generarHojaE2(origen, destino));
+    },
+  );
+
+  it("con la bandera apagada la dirección C no aplica nada: todo selector depende de ella", () => {
+    const selectores = selectoresDe(c);
+    expect(selectores.length).toBeGreaterThan(80);
+    for (const sel of selectores)
+      expect(
+        sel.includes(extra.DIRECCION_MOCKUP) || sel.includes('[data-direccion="c"]'),
+        `selector que aplicaría sin la bandera: «${sel}»`,
+      ).toBe(true);
+  });
+
+  it("cada selector de la dirección C ganó su forma de la app (y las dos del oscuro)", () => {
+    const cuenta = (aguja: string) => sinComentarios(c).split(aguja).length - 1;
+    const oscuros = cuenta(extra.DIRECCION_OSCURA_MOCKUP);
+    expect(oscuros).toBeGreaterThan(0);
+    for (const forma of extra.DIRECCION_OSCURA_APP) expect(cuenta(forma)).toBe(oscuros);
+    // La forma clara también aparece dentro de la segunda forma oscura («… .mk-ph[data-theme…»),
+    // así que su cuenta es la de todos los selectores de la dirección: claros más oscuros.
+    expect(cuenta(extra.DIRECCION_APP)).toBe(cuenta(extra.DIRECCION_MOCKUP));
+  });
+
+  it("la dirección C respeta «reducir transparencia» y no trae fuentes nuevas", () => {
+    expect(c).toMatch(/@media \(prefers-reduced-transparency: reduce\)/);
+    const plano = sinComentarios(c).replace(/\s+/g, " ");
+    const familias = new Set([...plano.matchAll(/var\(--font-([a-z-]+)\)/g)].map((m) => m[1]));
+    for (const f of familias) expect(["sora", "manrope"]).toContain(f);
+  });
+
+  it("los tokens semánticos valen lo mismo que lo aprobado (nada cambia de valor)", () => {
+    const plano = sinComentarios(tokens).replace(/\s+/g, " ");
+    const base = plano.slice(0, plano.indexOf(".mk-ph.mk-dirc"));
+    const vale = (token: string) => base.match(new RegExp(`--${token}: ([^;]+);`))?.[1];
+    // Anclas contra las reglas del mockup aprobado.
+    const regla = (sel: string) =>
+      mockup.match(new RegExp(`(^|\\n)${sel.replace(".", "\\.")}\\{([^}]*)\\}`))?.[2] ?? "";
+    expect(regla(".card")).toContain(`border-radius:${vale("radio-tarjeta")}`);
+    expect(regla(".big")).toContain("font:700 46px/1 Sora");
+    expect(vale("cifra-principal")).toContain("700 46px/1 var(--font-sora), Sora");
+    expect(regla(".h1")).toContain("font:700 30px/1.1 Sora");
+    expect(vale("titulo-1")).toContain("700 30px/1.1 var(--font-sora), Sora");
+    expect(vale("elev-1")).toBe("var(--e1)");
+    // Toda variable que un token nombra existe en cartera.css o en direccion-c.css.
+    const definidas = new Set(
+      [...(mockup + readFileSync(hojaC!.origen, "utf8")).matchAll(/(--[\w-]+)\s*:/g)].map(
+        (m) => m[1],
+      ),
+    );
+    for (const m of plano.matchAll(/var\((--[\w-]+)\)/g))
+      if (!m[1]!.startsWith("--font-") && !m[1]!.startsWith("--lq-a"))
+        expect(definidas.has(m[1]) || plano.includes(`${m[1]}:`), `${m[1]} no existe`).toBe(true);
+  });
+});

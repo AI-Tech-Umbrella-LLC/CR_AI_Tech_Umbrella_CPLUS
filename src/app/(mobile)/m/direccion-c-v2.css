@@ -1,0 +1,453 @@
+/* GENERADO por scripts/design/portar-mockup.mjs — NO EDITAR A MANO.
+   Es docs/cartera-plus-redesign/mockups/direccion-c.css con los mismos cambios mecánicos que cartera.css: prefijo «mk-», tipografías
+   por variable de next/font, tema oscuro también por data-theme y dirección C también por
+   data-direccion="c". Para cambiar un estilo se cambia el mockup y se vuelve a generar. */
+/* CARTERA+ Experience 2.0 · Dirección C (E2-04, propuesta).
+   Capa sobre cartera.css: solo se activa en artboards con la clase .dirc en .ph.
+   Tipografía actual (Sora y Manrope), sin fuentes nuevas. Vidrio líquido de 1 px en
+   gráficos, filas y libro mayor; vidrio de cifra y acción más opaco para el número grande. */
+.mk-ph.mk-dirc,
+[data-direccion="c"] .mk-ph {
+  --canvas: #efece4;
+  --surface: #fffdf8;
+  --s2: #f7f4ec;
+  --s3: #e7e2d6;
+  --muted: #5d5950;
+  --line: rgba(30, 28, 22, 0.09);
+  --vidrio: rgba(255, 253, 248, 0.62);
+  --vidrio-b: rgba(255, 255, 255, 0.75);
+  --lq: rgba(255, 255, 255, 0.15);
+  --lq-b: rgba(255, 255, 255, 0.55);
+  --lq-h: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --e1: 0 0 0 1px rgba(30, 28, 22, 0.05), 0 18px 40px -30px rgba(20, 18, 14, 0.45);
+  background:
+    radial-gradient(130% 55% at 50% -8%, #fbf9f4 0%, rgba(251, 249, 244, 0) 62%), var(--canvas);
+}
+.mk-ph.mk-dirc.mk-dark,
+[data-direccion="c"][data-theme="dark"] .mk-ph,
+[data-direccion="c"] .mk-ph[data-theme="dark"] {
+  --canvas: #0f0f0d;
+  --surface: #1a1915;
+  --s2: #151410;
+  --s3: #29271f;
+  --muted: #aaa498;
+  --line: rgba(236, 232, 221, 0.09);
+  --vidrio: rgba(30, 29, 24, 0.62);
+  --vidrio-b: rgba(255, 255, 255, 0.07);
+  --lq: rgba(255, 255, 255, var(--lq-a, 0.1));
+  --lq-b: rgba(255, 255, 255, 0.12);
+  --lq-h: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --e1: 0 0 0 1px rgba(236, 232, 221, 0.06), 0 18px 40px -30px rgba(0, 0, 0, 0.9);
+  background:
+    radial-gradient(130% 55% at 50% -8%, #24221c 0%, rgba(36, 34, 28, 0) 62%), var(--canvas);
+}
+
+/* Ritmo y tipografía */
+.mk-ph.mk-dirc .mk-sc,
+[data-direccion="c"] .mk-ph .mk-sc {
+  gap: 10px;
+  padding-top: 50px;
+}
+.mk-ph.mk-dirc .mk-ey,
+[data-direccion="c"] .mk-ph .mk-ey,
+.mk-ph.mk-dirc .mk-dte,
+[data-direccion="c"] .mk-ph .mk-dte {
+  font:
+    600 12px/1.25 var(--font-manrope),
+    Manrope,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+.mk-ph.mk-dirc .mk-h1,
+[data-direccion="c"] .mk-ph .mk-h1 {
+  font:
+    400 40px/1.02 var(--font-sora),
+    Sora,
+    sans-serif;
+  letter-spacing: -0.045em;
+  margin-top: 2px;
+}
+.mk-ph.mk-dirc .mk-h2,
+[data-direccion="c"] .mk-ph .mk-h2 {
+  font:
+    500 16px/1.2 var(--font-sora),
+    Sora,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.mk-ph.mk-dirc .mk-mono,
+[data-direccion="c"] .mk-ph .mk-mono,
+.mk-ph.mk-dirc .mk-per span,
+[data-direccion="c"] .mk-ph .mk-per span {
+  font:
+    500 11.5px/1.3 var(--font-manrope),
+    Manrope,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Vistas: pestañas de texto subrayadas en verde; «prioridad+» cuando no caben */
+.mk-ph.mk-dirc .mk-seg,
+[data-direccion="c"] .mk-ph .mk-seg {
+  gap: 0;
+}
+.mk-ph.mk-dirc .mk-seg a,
+[data-direccion="c"] .mk-ph .mk-seg a {
+  height: 36px;
+  padding: 0 2px;
+  margin-right: 20px;
+  border-radius: 0;
+  font:
+    600 14px var(--font-manrope),
+    Manrope,
+    sans-serif;
+}
+.mk-ph.mk-dirc .mk-seg a.mk-on,
+[data-direccion="c"] .mk-ph .mk-seg a.mk-on {
+  background: none;
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.mk-ph.mk-dirc .mk-seg.mk-prio,
+[data-direccion="c"] .mk-ph .mk-seg.mk-prio {
+  flex-wrap: wrap;
+  height: 36px;
+  position: relative;
+  padding-right: 64px;
+}
+.mk-ph.mk-dirc .mk-seg.mk-prio .mk-mas,
+[data-direccion="c"] .mk-ph .mk-seg.mk-prio .mk-mas {
+  position: absolute;
+  right: 20px;
+  top: 0;
+  margin-right: 0;
+  gap: 2px;
+  color: var(--text);
+}
+.mk-ph.mk-dirc .mk-seg.mk-prio .mk-mas .mk-ic,
+[data-direccion="c"] .mk-ph .mk-seg.mk-prio .mk-mas .mk-ic {
+  width: 16px;
+  height: 16px;
+}
+.mk-ph.mk-dirc .mk-seg.mk-prio .mk-fuera,
+[data-direccion="c"] .mk-ph .mk-seg.mk-prio .mk-fuera {
+  display: none;
+}
+
+/* Cifra principal sobre vidrio */
+.mk-ph.mk-dirc .mk-hero,
+[data-direccion="c"] .mk-ph .mk-hero {
+  background: var(--vidrio);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--vidrio-b);
+  border-radius: 26px;
+  box-shadow: var(--e1);
+  padding: 14px 16px 12px;
+  gap: 7px;
+}
+.mk-ph.mk-dirc .mk-big,
+[data-direccion="c"] .mk-ph .mk-big {
+  font:
+    600 54px/1 var(--font-sora),
+    Sora,
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.mk-ph.mk-dirc .mk-big.mk-m,
+[data-direccion="c"] .mk-ph .mk-big.mk-m {
+  font-size: 44px;
+}
+.mk-ph.mk-dirc .mk-big .mk-cur,
+[data-direccion="c"] .mk-ph .mk-big .mk-cur {
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--muted);
+  vertical-align: 1em;
+  margin-right: 5px;
+}
+.mk-ph.mk-dirc .mk-vd,
+[data-direccion="c"] .mk-ph .mk-vd,
+.mk-ph.mk-dirc .mk-vd.mk-pos,
+[data-direccion="c"] .mk-ph .mk-vd.mk-pos,
+.mk-ph.mk-dirc .mk-vd.mk-neg,
+[data-direccion="c"] .mk-ph .mk-vd.mk-neg,
+.mk-ph.mk-dirc .mk-vd.mk-warn,
+[data-direccion="c"] .mk-ph .mk-vd.mk-warn {
+  background: none;
+  padding: 0;
+  min-height: 0;
+  font:
+    600 13.5px var(--font-manrope),
+    Manrope,
+    sans-serif;
+}
+
+/* Vidrio líquido: gráficos, filas y libro mayor (1 px, 15 % en claro; 8–15 % en oscuro) */
+.mk-ph.mk-dirc .mk-card,
+[data-direccion="c"] .mk-ph .mk-card,
+.mk-ph.mk-dirc .mk-k,
+[data-direccion="c"] .mk-ph .mk-k,
+.mk-ph.mk-dirc .mk-lq,
+[data-direccion="c"] .mk-ph .mk-lq {
+  background: var(--lq);
+  -webkit-backdrop-filter: blur(1px);
+  backdrop-filter: blur(1px);
+  border: 1px solid var(--lq-b);
+  box-shadow: var(--lq-h);
+  border-radius: 22px;
+}
+.mk-ph.mk-dirc .mk-card,
+[data-direccion="c"] .mk-ph .mk-card {
+  padding: 8px 14px;
+}
+.mk-ph.mk-dirc .mk-col,
+[data-direccion="c"] .mk-ph .mk-col {
+  gap: 4px;
+}
+.mk-ph.mk-dirc .mk-row,
+[data-direccion="c"] .mk-ph .mk-row {
+  min-height: 46px;
+  padding: 6px 0;
+}
+.mk-ph.mk-dirc .mk-vb,
+[data-direccion="c"] .mk-ph .mk-vb {
+  max-height: 70px;
+}
+/* Lo que se toca (próxima acción, tarjetas enlace) va sobre el vidrio más opaco */
+.mk-ph.mk-dirc a.mk-card,
+[data-direccion="c"] .mk-ph a.mk-card,
+.mk-ph.mk-dirc .mk-card.mk-vidrio,
+[data-direccion="c"] .mk-ph .mk-card.mk-vidrio {
+  background: var(--vidrio);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--vidrio-b);
+  box-shadow: var(--e1);
+}
+.mk-ph.mk-dirc .mk-ln,
+[data-direccion="c"] .mk-ph .mk-ln {
+  stroke-width: 2.2;
+}
+.mk-ph.mk-dirc .mk-ar,
+[data-direccion="c"] .mk-ph .mk-ar {
+  opacity: 0.08;
+}
+
+/* Libro mayor: las cifras en filas con regla fina, en un solo panel */
+.mk-ph.mk-dirc .mk-ledger,
+[data-direccion="c"] .mk-ph .mk-ledger {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 14px;
+  flex: none;
+}
+.mk-ph.mk-dirc .mk-lr,
+[data-direccion="c"] .mk-ph .mk-lr {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.mk-ph.mk-dirc .mk-lr:last-child,
+[data-direccion="c"] .mk-ph .mk-lr:last-child {
+  border-bottom: 0;
+}
+.mk-ph.mk-dirc .mk-lr .mk-l,
+[data-direccion="c"] .mk-ph .mk-lr .mk-l {
+  font:
+    600 14px var(--font-manrope),
+    Manrope,
+    sans-serif;
+}
+.mk-ph.mk-dirc .mk-lr .mk-d,
+[data-direccion="c"] .mk-ph .mk-lr .mk-d {
+  font:
+    500 12.5px var(--font-manrope),
+    Manrope,
+    sans-serif;
+  color: var(--muted);
+  margin-left: 6px;
+}
+.mk-ph.mk-dirc .mk-lr .mk-v,
+[data-direccion="c"] .mk-ph .mk-lr .mk-v {
+  font:
+    600 17px var(--font-sora),
+    Sora,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.mk-ph.mk-dirc .mk-col > .mk-r.mk-sp + .mk-r.mk-sp,
+[data-direccion="c"] .mk-ph .mk-col > .mk-r.mk-sp + .mk-r.mk-sp {
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+
+/* Barra inferior flotante de vidrio; el destino activo lleva un punto verde */
+.mk-ph.mk-dirc .mk-tb,
+[data-direccion="c"] .mk-ph .mk-tb {
+  left: 16px;
+  right: 86px;
+  bottom: 24px;
+  background: var(--vidrio);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  backdrop-filter: blur(32px) saturate(180%);
+  border: 1px solid var(--vidrio-b);
+}
+.mk-ph.mk-dirc .mk-tb a.mk-on,
+[data-direccion="c"] .mk-ph .mk-tb a.mk-on {
+  background: none;
+  box-shadow: none;
+}
+.mk-ph.mk-dirc .mk-tb a.mk-on::before,
+[data-direccion="c"] .mk-ph .mk-tb a.mk-on::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.mk-ph.mk-dirc .mk-fab,
+[data-direccion="c"] .mk-ph .mk-fab {
+  right: 16px;
+  bottom: 24px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 16px 30px -14px rgba(55, 132, 81, 0.7);
+}
+.mk-ph.mk-dirc .mk-fd,
+[data-direccion="c"] .mk-ph .mk-fd {
+  background: linear-gradient(to top, var(--canvas) 25%, transparent);
+}
+
+/* Sin transparencia: superficies opacas */
+@media (prefers-reduced-transparency: reduce) {
+  .mk-ph.mk-dirc .mk-hero,
+  [data-direccion="c"] .mk-ph .mk-hero,
+  .mk-ph.mk-dirc .mk-card,
+  [data-direccion="c"] .mk-ph .mk-card,
+  .mk-ph.mk-dirc .mk-k,
+  [data-direccion="c"] .mk-ph .mk-k,
+  .mk-ph.mk-dirc .mk-lq,
+  [data-direccion="c"] .mk-ph .mk-lq,
+  .mk-ph.mk-dirc .mk-tb,
+  [data-direccion="c"] .mk-ph .mk-tb {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Etiquetas de cifras y marcas: oración en Manrope, sin mayúsculas monoespaciadas (E2-02) */
+.mk-ph.mk-dirc .mk-k .mk-l,
+[data-direccion="c"] .mk-ph .mk-k .mk-l {
+  font:
+    600 12px/1.2 var(--font-manrope),
+    Manrope,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+.mk-ph.mk-dirc .mk-tag,
+[data-direccion="c"] .mk-ph .mk-tag {
+  font:
+    600 11px var(--font-manrope),
+    Manrope,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Escritorio (Escritorio-App y Escritorio-Acceso): las mismas reglas sobre las piezas dk-* */
+.mk-ph.mk-dirc .mk-dk-h1,
+[data-direccion="c"] .mk-ph .mk-dk-h1 {
+  font:
+    400 38px/1.05 var(--font-sora),
+    Sora,
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.mk-ph.mk-dirc .mk-dk-pt,
+[data-direccion="c"] .mk-ph .mk-dk-pt {
+  font:
+    500 16px/1.3 var(--font-sora),
+    Sora,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.mk-ph.mk-dirc .mk-dk-kv,
+[data-direccion="c"] .mk-ph .mk-dk-kv {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.mk-ph.mk-dirc .mk-dk-p,
+[data-direccion="c"] .mk-ph .mk-dk-p,
+.mk-ph.mk-dirc .mk-dk-kpi,
+[data-direccion="c"] .mk-ph .mk-dk-kpi,
+.mk-ph.mk-dirc .mk-dk-acg,
+[data-direccion="c"] .mk-ph .mk-dk-acg,
+.mk-ph.mk-dirc .mk-dk-conv,
+[data-direccion="c"] .mk-ph .mk-dk-conv,
+.mk-ph.mk-dirc .mk-dk-prev,
+[data-direccion="c"] .mk-ph .mk-dk-prev {
+  background: var(--lq);
+  -webkit-backdrop-filter: blur(1px);
+  backdrop-filter: blur(1px);
+  border: 1px solid var(--lq-b);
+  box-shadow: var(--lq-h);
+  border-radius: 22px;
+}
+.mk-ph.mk-dirc .mk-dk-kpi.mk-lead,
+[data-direccion="c"] .mk-ph .mk-dk-kpi.mk-lead {
+  background: var(--vidrio);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--vidrio-b);
+  box-shadow: var(--e1);
+}
+.mk-ph.mk-dirc .mk-dk-kpi.mk-lead .mk-dk-kv,
+[data-direccion="c"] .mk-ph .mk-dk-kpi.mk-lead .mk-dk-kv {
+  font-size: clamp(22px, 15cqi, 38px);
+}
+.mk-ph.mk-dirc .mk-dk-seg,
+[data-direccion="c"] .mk-ph .mk-dk-seg {
+  background: none;
+  padding: 4px 0;
+}
+.mk-ph.mk-dirc .mk-dk-segi,
+[data-direccion="c"] .mk-ph .mk-dk-segi {
+  background: none;
+  box-shadow: inset 0 -2px 0 var(--accent);
+  border-radius: 0;
+}
+.mk-ph.mk-dirc .mk-dk-pill,
+[data-direccion="c"] .mk-ph .mk-dk-pill {
+  background: var(--vidrio);
+  box-shadow: var(--e1);
+  border: 1px solid var(--vidrio-b);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .mk-ph.mk-dirc .mk-dk-p,
+  [data-direccion="c"] .mk-ph .mk-dk-p,
+  .mk-ph.mk-dirc .mk-dk-kpi,
+  [data-direccion="c"] .mk-ph .mk-dk-kpi,
+  .mk-ph.mk-dirc .mk-dk-acg,
+  [data-direccion="c"] .mk-ph .mk-dk-acg,
+  .mk-ph.mk-dirc .mk-dk-conv,
+  [data-direccion="c"] .mk-ph .mk-dk-conv,
+  .mk-ph.mk-dirc .mk-dk-prev,
+  [data-direccion="c"] .mk-ph .mk-dk-prev {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
