@@ -224,6 +224,11 @@ export function hoyProgresoV2(entrada: {
   cierres: CierreDeMes[];
   /** «Libre para gastar» del mes en curso; `null` si no se pudo leer. */
   libreEnCurso: number | null;
+  /**
+   * El mes en curso todavía no tiene ingresos cargados: su negativo no es «por encima», es lo
+   * gastado y comprometido. La barra no se marca en contra.
+   */
+  enCursoSinIngresos?: boolean;
   fondo: FondoDeProgreso | null;
   deudas: CambioEnElAnio | null;
   patrimonio: CambioEnElAnio | null;
@@ -270,9 +275,24 @@ export function hoyProgresoV2(entrada: {
   const valores = ventana.map((mes) =>
     mes === enCurso ? entrada.libreEnCurso : (porMes.get(mes)?.libre ?? null),
   );
-  const tope = Math.max(0, ...valores.map((v) => Math.abs(v ?? 0)));
+  const tope = Math.max(
+    0,
+    ...valores.map((v, i) =>
+      ventana[i] === enCurso && entrada.enCursoSinIngresos ? 0 : Math.abs(v ?? 0),
+    ),
+  );
   const barras: BarraDeProgreso[] = ventana.map((mes, i) => {
     const v = valores[i] ?? null;
+    if (mes === enCurso && v !== null && entrada.enCursoSinIngresos) {
+      return {
+        mes,
+        etiqueta: mesCorto(mes),
+        alto: 0,
+        enContra: false,
+        enCurso: true,
+        texto: `${mesCorto(mes)} · en curso · sin ingresos cargados`,
+      };
+    }
     return {
       mes,
       etiqueta: mesCorto(mes),

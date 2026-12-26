@@ -8,6 +8,7 @@
  */
 import {
   lecturaDelRitmo,
+  sinIngresos,
   type LibreParaGastar,
   type PuntoDeRitmo,
   type TonoRitmo,
@@ -126,6 +127,8 @@ export function hoyMovil(
   const mes = nombreDelMes(hoyISO);
   const { frase, tono } = lecturaDelRitmo(libre, fmt);
   const negativo = libre.monto < 0;
+  // Sin ingresos cargados el negativo no es «te pasaste»: es todo lo gastado y comprometido.
+  const sinIngreso = sinIngresos(libre);
   const sinPresupuesto = libre.veredicto === "sin_presupuesto";
 
   let pie: string | null = null;
@@ -144,7 +147,11 @@ export function hoyMovil(
   const presupuesto = libre.ritmo[libre.ritmo.length - 1]?.ideal ?? 0;
 
   return {
-    etiqueta: negativo ? "Te pasaste por" : "Libre para gastar",
+    etiqueta: sinIngreso
+      ? "Gastado y comprometido"
+      : negativo
+        ? "Te pasaste por"
+        : "Libre para gastar",
     monto: Math.abs(libre.monto),
     frase,
     tono,
