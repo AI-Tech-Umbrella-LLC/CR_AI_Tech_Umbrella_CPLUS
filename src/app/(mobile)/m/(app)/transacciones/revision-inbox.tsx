@@ -4,12 +4,18 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { formatDayMonthTiny, formatMoney } from "@/lib/format";
+import {
+  PreguntaDeApplePay,
+  unidoConApplePay,
+} from "@/modules/financial-base/components/v2/pregunta-apple-pay";
 import { origenDeLoPendiente } from "@/modules/financial-base/engine/origen-del-gasto";
+import type { DuplicateHint } from "@/modules/financial-base/services/reconcile-service";
 import {
   completarMontoAction,
   confirmIngestProposalAction,
   discardIngestProposalAction,
   mergeIngestProposalAction,
+  unirAvisoConPagoAction,
   confirmIngestProposalsBatchAction,
   discardIngestProposalsBatchAction,
   assignCategoryAction,
@@ -133,6 +139,13 @@ function shortDate(iso: string): string {
 /** Pago de Apple Wallet con sobre elegido: se ofrece crear la regla del comercio. */
 function ofreceRecordar(p: PendingProposalView, categoryId: string): boolean {
   return p.sourceKind === "apple_wallet" && Boolean(categoryId) && Boolean(p.merchant);
+}
+
+/** «Sí, es el mismo»: con un gasto que ya está, o con el pago de Apple Pay por el que se preguntó. */
+function unir(id: string, con: DuplicateHint) {
+  return con.duda
+    ? unirAvisoConPagoAction(id, con.duda.pagoId, con.duda.estado)
+    : mergeIngestProposalAction(id, con.transactionId);
 }
 
 export function RevisionInbox({
@@ -438,13 +451,19 @@ export function RevisionInbox({
                     margin: "6px 0",
                   }}
                 >
-                  Parece el mismo que{" "}
-                  <strong>
-                    {p.possibleDuplicate.description} ·{" "}
-                    {formatMoney(p.possibleDuplicate.amount, p.possibleDuplicate.currency)} ·{" "}
-                    {shortDate(p.possibleDuplicate.occurredOn)}
-                  </strong>{" "}
-                  que ya registraste.
+                  {p.possibleDuplicate.duda ? (
+                    <PreguntaDeApplePay pago={p.possibleDuplicate} />
+                  ) : (
+                    <>
+                      Parece el mismo que{" "}
+                      <strong>
+                        {p.possibleDuplicate.description} ·{" "}
+                        {formatMoney(p.possibleDuplicate.amount, p.possibleDuplicate.currency)} ·{" "}
+                        {shortDate(p.possibleDuplicate.occurredOn)}
+                      </strong>{" "}
+                      que ya registraste.
+                    </>
+                  )}
                   <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                     <button
                       type="button"
@@ -453,9 +472,12 @@ export function RevisionInbox({
                       disabled={pending}
                       onClick={() =>
                         run(
-                          () => mergeIngestProposalAction(p.id, p.possibleDuplicate!.transactionId),
-                          "Unido: un solo movimiento",
-                          p.id,
+                          () => unir(p.id, p.possibleDuplicate!),
+                          p.possibleDuplicate?.duda
+                            ? unidoConApplePay(p.possibleDuplicate)
+                            : "Unido: un solo movimiento",
+                          // Si después descartan ese pago, el aviso vuelve: que se pueda ver.
+                          p.possibleDuplicate?.duda ? undefined : p.id,
                         )
                       }
                     >
@@ -468,7 +490,7 @@ export function RevisionInbox({
                       disabled={pending}
                       onClick={() => setIgnorarDup((prev) => new Set(prev).add(p.id))}
                     >
-                      No, es otro
+                      {p.possibleDuplicate.duda ? "No, son dos" : "No, es otro"}
                     </button>
                   </div>
                 </div>
