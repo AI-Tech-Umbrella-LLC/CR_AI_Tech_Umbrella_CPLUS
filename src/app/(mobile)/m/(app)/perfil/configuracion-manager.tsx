@@ -33,6 +33,8 @@ import type { HouseholdMembersView } from "@/modules/personal-profile";
 import { testEmailAction, type EmailTestResult } from "@/modules/account/api/actions";
 import { updatePasswordAction } from "@/lib/auth/actions";
 import { IngestAddressCard } from "@/modules/account/components/ingest-address-card";
+import { UltimosAvisos } from "@/modules/account/components/ultimos-avisos";
+import type { UltimoAviso } from "@/modules/account/services/ultimos-avisos-service";
 import { IngestNotices } from "@/modules/account/components/ingest-notices";
 import {
   WalletShortcutCard,
@@ -87,6 +89,7 @@ export function ConfiguracionManager({
   notifications,
   ingestAddress,
   registraSolo,
+  ultimosAvisos,
   ingestNotices,
   wallet,
   walletShortcutUrl,
@@ -99,6 +102,8 @@ export function ConfiguracionManager({
   ingestAddress: string | null;
   /** Interruptor del registro automático de los correos (null = no se ofrece). */
   registraSolo: boolean | null;
+  /** Cuándo llegó el último aviso de cada banco. */
+  ultimosAvisos: UltimoAviso[];
   ingestNotices: IngestNoticesView;
   wallet: WalletSettingsView | null;
   walletShortcutUrl: string | null;
@@ -204,7 +209,10 @@ export function ConfiguracionManager({
       </MContentCard>
 
       {/* Correos del banco (ingesta): la dirección única es la única forma. */}
-      <MSectionHeader title="Correos del banco" />
+      {/* El ancla de «Abrir Correos del banco»; el margen, por la cabecera fija. */}
+      <div id="correos-del-banco" style={{ scrollMarginTop: 96 }}>
+        <MSectionHeader title="Correos del banco" />
+      </div>
       <MContentCard style={{ marginBottom: 14 }}>
         {ingestAddress ? (
           <>
@@ -213,6 +221,7 @@ export function ConfiguracionManager({
               registrar nada más.
             </p>
             <IngestAddressCard address={ingestAddress} registraSolo={registraSolo} />
+            <UltimosAvisos avisos={ultimosAvisos} />
             <IngestNotices view={ingestNotices} />
           </>
         ) : (
