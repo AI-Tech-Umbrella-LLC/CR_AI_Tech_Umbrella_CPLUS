@@ -1,0 +1,323 @@
+/* Componentes nuevos del sistema de diseño 2.0 (M5 · PR 3; doc 19 y doc 20).
+
+   Escrita a mano, como estados-v2.css: los artboards aprobados no traen estas piezas. Reglas:
+   todo con tokens semánticos (tokens-semanticos-v2.css) o con la paleta del mockup, ninguna
+   cifra de color escrita; todo dentro del shell; con la dirección C, las superficies toman el
+   material que les toca (doc 19, «Reglas de materiales»). Clases con prefijo `mks-` (sistema). */
+
+/* ── Texto solo para lectores de pantalla ───────────────────────────────────────────────────── */
+.m-shell .mks-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── Campos: ayuda, error y lectura del monto (sobre `.mk-fld` del mockup) ─────────────────── */
+.m-shell .mks-ayuda {
+  font: var(--nota);
+  color: var(--texto-secundario);
+}
+.m-shell .mks-error {
+  font: var(--nota);
+  color: var(--estado-negativo);
+}
+.m-shell .mk-fld :is(input, select)[aria-invalid="true"] {
+  border-color: var(--estado-negativo);
+}
+.m-shell .mks-monto {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.m-shell .mks-monto > span {
+  position: absolute;
+  left: 14px;
+  color: var(--texto-secundario);
+  font: var(--cifra-tabla);
+  pointer-events: none;
+}
+.m-shell .mk-fld .mks-monto input {
+  width: 100%;
+  padding-left: 30px;
+  font: var(--cifra-fila);
+  font-variant-numeric: var(--cifra-numeros);
+}
+.m-shell .mks-lectura {
+  font: var(--nota);
+  color: var(--texto-secundario);
+  font-variant-numeric: var(--cifra-numeros);
+}
+
+/* ── Selector nativo con la cara del mockup ─────────────────────────────────────────────────── */
+.m-shell .mks-select {
+  position: relative;
+  display: flex;
+}
+.m-shell .mks-select select {
+  appearance: none;
+  width: 100%;
+  height: 50px;
+  border-radius: var(--radio-campo);
+  border: 1px solid var(--linea);
+  background: var(--color-superficie);
+  color: var(--texto);
+  padding: 0 40px 0 14px;
+  font: var(--cuerpo);
+  font-size: 15px;
+}
+.m-shell .mks-select .mk-ic {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+  color: var(--texto-secundario);
+}
+.m-shell .mk-fld input[type="date"] {
+  appearance: none;
+  min-height: 50px;
+  width: 100%;
+  font-variant-numeric: var(--cifra-numeros);
+}
+
+/* ── Popover: la base del globo de ayuda y del menú ─────────────────────────────────────────── */
+.m-shell .mks-ancla {
+  position: relative;
+  display: inline-flex;
+}
+.m-shell .mks-popover {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + var(--esp-2));
+  min-width: 200px;
+  max-width: min(300px, calc(100vw - 2 * var(--esp-6)));
+  padding: var(--esp-3);
+  border-radius: var(--radio-tarjeta);
+  background: var(--material-vidrio);
+  -webkit-backdrop-filter: blur(var(--blur-vidrio)) saturate(150%);
+  backdrop-filter: blur(var(--blur-vidrio)) saturate(150%);
+  border: 1px solid var(--glass-b);
+  box-shadow: var(--elev-3);
+  color: var(--texto);
+  font: var(--cuerpo);
+  animation: mks-asoma var(--dur-media) var(--curva-salida) both;
+}
+.m-shell .mks-popover[data-lado="fin"] {
+  right: 0;
+}
+.m-shell .mks-popover[data-lado="inicio"] {
+  left: 0;
+}
+@keyframes mks-asoma {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+/* ── Menú contextual ────────────────────────────────────────────────────────────────────────── */
+.m-shell .mks-menu {
+  display: flex;
+  flex-direction: column;
+  padding: var(--esp-1);
+}
+.m-shell .mks-menu [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: 44px;
+  padding: 0 var(--esp-3);
+  border: 0;
+  border-radius: var(--radio-campo);
+  background: none;
+  color: var(--texto);
+  font: var(--etiqueta);
+  font-size: 14px;
+  text-align: left;
+}
+.m-shell .mks-menu [role="menuitem"]:is(:hover, :focus-visible) {
+  background: var(--color-superficie-3);
+}
+.m-shell .mks-menu [role="menuitem"][data-peligro] {
+  color: var(--estado-negativo);
+}
+
+/* ── Botón de peligro (confirmaciones que no se deshacen) ───────────────────────────────────── */
+.m-shell .mk-btn.mks-peligro {
+  background: var(--estado-negativo);
+  color: var(--color-superficie);
+}
+
+/* ── Tabla financiera ───────────────────────────────────────────────────────────────────────── */
+.m-shell .mks-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--cuerpo);
+  color: var(--texto);
+}
+.m-shell .mks-tabla caption {
+  text-align: left;
+  font: var(--titulo-2);
+  padding-bottom: var(--esp-3);
+}
+.m-shell .mks-tabla th {
+  font: var(--etiqueta);
+  color: var(--texto-secundario);
+  text-align: left;
+  padding: var(--esp-2) var(--esp-3);
+  border-bottom: 1px solid var(--linea);
+}
+.m-shell .mks-tabla td {
+  padding: var(--esp-3);
+  border-bottom: 1px solid var(--linea);
+}
+.m-shell .mks-tabla :is(th, td)[data-tipo="monto"],
+.m-shell .mks-tabla :is(th, td)[data-tipo="porcentaje"] {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: var(--cifra-numeros);
+}
+.m-shell .mks-tabla td[data-tipo="monto"] {
+  font: var(--cifra-tabla);
+}
+.m-shell .mks-tabla td[data-negativo] {
+  color: var(--estado-negativo);
+}
+.m-shell .mks-tabla tfoot td {
+  font-weight: 700;
+  border-bottom: 0;
+  border-top: 2px solid var(--linea);
+}
+/* En un teléfono angosto cada fila se apila: etiqueta a la izquierda, valor a la derecha. */
+@media (max-width: 519px) {
+  .m-shell .mks-tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .m-shell .mks-tabla tr {
+    display: grid;
+    padding: var(--esp-2) 0;
+    border-bottom: 1px solid var(--linea);
+  }
+  .m-shell .mks-tabla td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--esp-4);
+    padding: var(--esp-1) 0;
+    border: 0;
+  }
+  .m-shell .mks-tabla td:empty {
+    display: none;
+  }
+  .m-shell .mks-tabla tfoot td {
+    border-top: 0;
+  }
+  .m-shell .mks-tabla tfoot tr {
+    border-bottom: 0;
+    border-top: 2px solid var(--linea);
+  }
+  .m-shell .mks-tabla td::before {
+    content: attr(data-etiqueta);
+    font: var(--etiqueta);
+    color: var(--texto-secundario);
+    text-align: left;
+  }
+}
+
+/* ── Esqueleto de carga: reserva el alto final (sin saltos) ─────────────────────────────────── */
+.m-shell .mks-esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+.m-shell .mks-hueso {
+  border-radius: var(--radio-campo);
+  background: var(--color-superficie-3);
+  animation: mks-late 1.4s var(--curva-salida) infinite;
+}
+.m-shell .mks-hueso[data-forma="cifra"] {
+  height: 46px;
+  width: 62%;
+}
+.m-shell .mks-hueso[data-forma="linea"] {
+  height: 14px;
+  width: 44%;
+}
+.m-shell .mks-hueso[data-forma="tarjeta"] {
+  height: 168px;
+  border-radius: var(--radio-tarjeta);
+}
+.m-shell .mks-hueso[data-forma="fila"] {
+  height: 46px;
+}
+@keyframes mks-late {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ── Estados vacío, error y confirmación ────────────────────────────────────────────────────── */
+.m-shell .mks-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-7) var(--esp-6);
+  text-align: center;
+}
+.m-shell .mks-estado .mks-icono {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radio-pildora);
+  background: var(--color-superficie-3);
+  color: var(--texto-secundario);
+}
+.m-shell .mks-estado[data-tipo="error"] .mks-icono {
+  color: var(--estado-negativo);
+}
+.m-shell .mks-estado[data-tipo="confirmacion"] .mks-icono {
+  color: var(--estado-positivo);
+}
+.m-shell .mks-estado h3 {
+  margin: var(--esp-2) 0 0;
+  font: var(--titulo-2);
+  color: var(--texto);
+}
+.m-shell .mks-estado p {
+  margin: 0;
+  max-width: 300px;
+  font: var(--cuerpo);
+  color: var(--texto-secundario);
+}
+.m-shell .mks-estado .mk-btn {
+  margin-top: var(--esp-3);
+  padding: 0 var(--esp-6);
+}
+
+/* ── Menos movimiento y menos transparencia ─────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .m-shell :is(.mks-popover, .mks-hueso) {
+    animation: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .m-shell .mks-popover {
+    background: var(--color-superficie);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.m-shell .mks-ayuda-titulo {
+  display: block;
+  font: var(--titulo-2);
+  margin-bottom: var(--esp-1);
+}
