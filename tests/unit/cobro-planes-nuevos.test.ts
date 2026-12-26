@@ -20,7 +20,12 @@ const sessionsCreate = vi.hoisted(() => vi.fn(async (_p: unknown) => ({ url: "ht
 vi.mock("stripe", () => ({
   default: class {
     prices = { list };
-    checkout = { sessions: { create: sessionsCreate } };
+    checkout = {
+      sessions: {
+        create: sessionsCreate,
+        list: async () => ({ data: [], has_more: false }),
+      },
+    };
     customers = { create: async () => ({ id: "cus_nuevo" }) };
     subscriptions = { list: async () => ({ data: [], has_more: false }) };
   },
@@ -197,6 +202,7 @@ describe("checkout · solo lo que está a la venta", () => {
           metadata: expect.objectContaining({ plan: "essplus", periodo: "anual" }),
         }),
       }),
+      { idempotencyKey: expect.any(String) },
     );
   });
 
