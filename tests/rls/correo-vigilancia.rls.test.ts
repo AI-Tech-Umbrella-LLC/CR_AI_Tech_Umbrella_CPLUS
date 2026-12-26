@@ -34,8 +34,8 @@ describe.skipIf(!ready)("RLS de la vigilancia del correo", () => {
     return { id: data.user!.id, cliente };
   };
   const delAviso = async () =>
-    (await admin.from("ingest_proposals").select("pagos_distintos").eq("id", avisoId).single())
-      .data?.pagos_distintos;
+    (await admin.from("ingest_proposals").select("pagos_distintos").eq("id", avisoId).single()).data
+      ?.pagos_distintos;
   const cerrado = async () =>
     (
       await admin
