@@ -77,9 +77,9 @@ Las capas de las hojas son fijas, del tamaño de la ventana, y **nunca llevan fo
 | Menos transparencia | Con la preferencia del sistema, el vidrio líquido es opaco y sin desenfoque | El mismo spec, emulado por CDP |
 | Capas | Ninguna capa de hoja tiene fondo; en escritorio, el globo de ayuda queda encima de la tarjeta siguiente | El mismo spec |
 | Estilos | Solo tokens, todo dentro del shell, salida para menos movimiento y menos transparencia | `tests/unit/sistema-v2.test.tsx` |
-| Visual | Capturas de las cuatro combinaciones para revisión de Memo | En el PR |
+| Visual | Capturas en claro y oscuro, a 390 y 768 px, en el diff visual del CI | `scripts/qa/routes.json` |
 
-**Pendiente para después del merge:** sumar `/m/dev/sistema` a `scripts/qa/routes.json`. Si entra en este PR, el diff visual reprueba por «solo en la rama», porque `main` todavía no tiene la ruta. Lighthouse sigue en `npm run perf:lighthouse`. La vitrina no suma JavaScript a ninguna otra ruta, y el presupuesto de peso del CI lo vigila.
+**Diff visual:** `/m/dev/sistema` está en `scripts/qa/routes.json` desde el PR que siguió al PR 4: se captura a 390 y 768 px en claro y oscuro, como el resto de `/m`. Lighthouse sigue en `npm run perf:lighthouse`; el presupuesto de peso del CI vigila el JavaScript de cada ruta.
 
 ## 5. Hallazgos al armar la vitrina
 

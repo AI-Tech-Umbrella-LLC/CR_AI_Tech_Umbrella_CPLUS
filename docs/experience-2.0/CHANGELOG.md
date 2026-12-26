@@ -17,6 +17,7 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 26-dic-2026 · M5
 
+- **M5 · vitrina en el diff visual:** `/m/dev/sistema` entra a `scripts/qa/routes.json` (390 y 768 px, claro y oscuro).
 - **M5 · PR 5 · «Reducir transparencia» y barra de estado.** Ajuste nuevo en Cuenta › Preferencias (`data-reducir-transparencia`, guardado en el teléfono y aplicado antes de pintar). Puente iOS `AccesibilidadCarteraPlugin` en `AppDelegate.swift` (sin tocar `project.pbxproj`) que lee Ajustes › Accesibilidad (`data-sistema-sin-transparencia`); si el iPhone lo pide, el interruptor se ve prendido y quieto. Cada regla de `prefers-reduced-transparency` tiene su gemela colgada de las dos marcas (el portador la genera en `direccion-c-v2.css`). `@capacitor/status-bar` hace que la barra de estado siga al tema de la app. El puente y la barra llegan con la próxima versión en las tiendas.
 
 - **M5 · PR 4 · vitrina `/m/dev/sistema` y doc 20.** Cada token y componente nuevo con sus variantes y estados, en la dirección actual o la C y en claro u oscuro; 404 en producción. `tests/a11y/vitrina-sistema.spec.ts` la audita (WCAG 2.2 AA con las capas abiertas, teclado, 320/390/1280 px, esqueleto sin saltos, menos transparencia). Corrige H-5: en C oscuro, la capa de cada hoja montada tapaba la pantalla; H-6 y H-7, el alto y el tono del esqueleto; y H-8, el popover que en C quedaba debajo de la tarjeta siguiente.

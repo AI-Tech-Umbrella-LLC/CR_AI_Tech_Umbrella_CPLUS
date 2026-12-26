@@ -170,5 +170,10 @@
     "path": "/dev/ui",
     "auth": true,
     "superficie": "dev"
+  },
+  {
+    "path": "/m/dev/sistema",
+    "auth": false,
+    "superficie": "m"
   }
 ]
