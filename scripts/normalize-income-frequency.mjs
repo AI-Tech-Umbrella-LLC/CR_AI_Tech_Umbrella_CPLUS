@@ -3,9 +3,9 @@
  * existían cuando se unificó la semántica del monto (PR #740).
  *
  * POR QUÉ: hasta #740, `getBudgetTotals` ignoraba la frecuencia y sumaba el
- * monto crudo. Una fuente marcada `quincenal` con monto 1.085.000 contaba
- * 1.085.000 en el mes. Con la semántica única (el monto es lo que se recibe POR
- * PAGO) esa misma fila pasa a contar 2.170.000 — y desde afuera es imposible
+ * monto crudo. Una fuente marcada `quincenal` con monto 1.000.000 contaba
+ * 1.000.000 en el mes. Con la semántica única (el monto es lo que se recibe POR
+ * PAGO) esa misma fila pasa a contar 2.000.000 — y desde afuera es imposible
  * saber si la persona cargó su quincena (el número nuevo es el correcto) o su
  * salario mensual mal etiquetado (el número nuevo la infla al doble).
  *
