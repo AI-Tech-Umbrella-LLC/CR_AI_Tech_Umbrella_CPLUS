@@ -151,7 +151,8 @@ describe("sistema-v2.css", () => {
       let plano = s;
       while (/\([^()]*\)/.test(plano)) plano = plano.replace(/\([^()]*\)/g, "");
       for (const sel of plano.split(",").map((x) => x.trim()))
-        expect(sel, `fuera del shell: «${sel}»`).toMatch(/^\.m-shell /);
+        // Una marca del <html> delante (la dirección C) sigue siendo dentro del shell.
+        expect(sel, `fuera del shell: «${sel}»`).toMatch(/^(\[data-[a-z-]+="[^"]*"\] )?\.m-shell /);
     }
   });
 });
