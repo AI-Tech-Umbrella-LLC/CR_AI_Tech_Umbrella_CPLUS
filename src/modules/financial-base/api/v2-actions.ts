@@ -102,11 +102,13 @@ import {
   proposalToTxnInput,
 } from "@/modules/financial-base/services/ingest-proposals-view";
 import { logger } from "@/lib/logger";
+import { ESTADOS_DE_PAGO, type EstadoDePago } from "@/lib/ingestion/dudas";
 import { almacenDescarte, descartarPropuesta } from "@/lib/ingestion/email/une-wallet";
 import {
   attachDuplicateHints,
   autoMergePendingProposal,
   mergeProposalIntoTransaction,
+  unirAvisoConPago,
   type AutoMerged,
 } from "@/modules/financial-base/services/reconcile-service";
 import { AppError } from "@/lib/errors";
@@ -528,6 +530,9 @@ export async function addTransactionAction(
           currency: created.currency,
           occurredOn: parsed.data.occurredOn,
           merchant: parsed.data.merchantOrSource ?? parsed.data.description ?? null,
+          source: parsed.data.source,
+          cardLast4: parsed.data.cardLast4,
+          bankCode: parsed.data.bankCode,
         })) ?? undefined;
       if (unido) revalidarRuta("/transacciones");
     }
@@ -687,6 +692,36 @@ export async function mergeIngestProposalAction(
       message: err instanceof Error ? err.message : "?",
     });
     return { ok: false, message: "No pudimos unir el movimiento." };
+  }
+}
+
+const unirAvisoSchema = z.object({
+  avisoId: z.string().uuid(),
+  pagoId: z.string().uuid(),
+  estado: z.enum(ESTADOS_DE_PAGO),
+});
+
+/**
+ * Duda resuelta · «Sí, es el mismo»: el aviso del banco se une al pago de Apple Pay. No crea
+ * ningún gasto ni cambia un monto que ya estaba.
+ */
+export async function unirAvisoConPagoAction(
+  avisoId: string,
+  pagoId: string,
+  estado: EstadoDePago,
+): Promise<ActionResult> {
+  const parsed = unirAvisoSchema.safeParse({ avisoId, pagoId, estado });
+  if (!parsed.success) return { ok: false, message: "Datos inválidos." };
+  const fallo = { ok: false, message: "No pudimos unir el pago. Probá de nuevo." };
+  if (!isSupabaseConfigured()) return fallo;
+  try {
+    const res = await unirAvisoConPago(parsed.data.avisoId, parsed.data.pagoId, parsed.data.estado);
+    // También si no se pudo: el pago o el aviso cambiaron y la bandeja está vieja.
+    revalidarRuta("/transacciones");
+    return res;
+  } catch (err) {
+    logger.error("unirAvisoConPago fallido", { message: err instanceof Error ? err.message : "?" });
+    return fallo;
   }
 }
 
