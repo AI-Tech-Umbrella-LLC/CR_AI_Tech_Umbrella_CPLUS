@@ -14,6 +14,11 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Si el gasto de Wallet ya está registrado, el aviso claro del banco se une solo.
   - Migración `20261226000001_wallet_sin_monto.sql`: la aplica David a mano.
   - Rama `feat/wallet-monto-pendiente`. Sin pagos sin monto, ninguna pantalla cambia.
+- **Cómo llegó cada gasto, y preguntar solo cuando hay duda (W-2).**
+  - El detalle del movimiento dice «Cómo llegó» en la web, en la lista anterior de `/m` y en la hoja de edición v2. En «Por revisar», cada fila también.
+  - Si un aviso del banco y un pago de Apple Pay podrían ser el mismo y no es claro, la fila del aviso lo pregunta. Solo con un candidato de cada lado.
+  - Corregir un movimiento en la web o en la lista anterior de `/m` ya no le cambia el origen a «manual».
+  - Sin migración. Rama `feat/gastos-origen-y-dudas`, encima de W-1.
 
 ## 26-dic-2026 · M5
 
