@@ -73,6 +73,10 @@ async function elegirPlan(
       subscriptionId: estado.stripeSubscriptionId,
       planActual: estado.plan,
       destino,
+      pendiente:
+        estado.planPendiente && estado.cambiaEl
+          ? { plan: estado.planPendiente, cuando: estado.cambiaEl }
+          : null,
     });
     // Suscripción muerta: la cuenta ya quedó al día y sigue como alguien que no paga.
     if (r.motivo !== "sin_suscripcion") return { ok: r.ok, message: r.message };
