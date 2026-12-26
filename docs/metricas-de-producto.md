@@ -8,13 +8,13 @@ fuera del repo.
 
 ## Dónde vive cada cosa
 
-| Fuente | Qué guarda |
-|---|---|
-| `product_events` | `dia_activo` (se abrió la app ese día), `aviso_mostrado`, `aviso_respondido`, `push_enviado` y `push_abierto` |
-| `transactions` | cada movimiento, con su `origin` y su `source` |
-| `budget_items` | el presupuesto; `source_kind = 'manual'` es el que la persona armó a mano |
-| `notification_log` | los avisos por correo (`channel = 'email'`), los intentos de push (`channel = 'push'`) y los silencios in-app |
-| `user_settings.timezone` | la zona de cada persona, para llevar `created_at` a su día |
+| Fuente                   | Qué guarda                                                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `product_events`         | `dia_activo` (se abrió la app ese día), `aviso_mostrado`, `aviso_respondido`, `push_enviado`, `push_abierto` y `apertura_pedida` |
+| `transactions`           | cada movimiento, con su `origin` y su `source`                                                                                   |
+| `budget_items`           | el presupuesto; `source_kind = 'manual'` es el que la persona armó a mano                                                        |
+| `notification_log`       | los avisos por correo (`channel = 'email'`), los intentos de push (`channel = 'push'`) y los silencios in-app                    |
+| `user_settings.timezone` | la zona de cada persona, para llevar `created_at` a su día                                                                       |
 
 `product_events` **no guarda contenido**: ni montos, ni descripciones, ni comercios, ni nombres de
 sobres o metas. Solo el nombre del evento, el día en la zona de la persona (`local_day`) y un `props`
@@ -26,6 +26,19 @@ aceptó el aviso para al menos un teléfono. Por eso no cuenta como día activo 
 
 `push_abierto` sí lo es: la persona tocó ese aviso en su teléfono. Cuenta como día activo y como señal
 de vida, también si no tiene plan (`dia_activo`, en cambio, no se registra sin plan).
+
+`apertura_pedida`: una cuenta sin plan tocó «Avisame cuando abra» con las suscripciones cerradas. No es
+una métrica: es una **promesa de un correo, una sola vez, el día que se abran**. La lista para ese día:
+
+```sql
+select distinct u.email
+from public.product_events e join auth.users u on u.id = e.user_id
+where e.name = 'apertura_pedida';
+```
+
+Abrir las suscripciones es declarar `NEXT_PUBLIC_ALTAS_ABIERTAS=1` y volver a desplegar (ver
+`altasAbiertas` en `src/lib/flags.ts`), además de reabrir las cuentas nuevas en Supabase. Hay que
+hacerlo antes de enviar la app a revisión de Apple.
 
 En `aviso_respondido`, `respuesta` es `cta` (botón principal), `descartar` (botón secundario) o
 `cerrar` (la X). En `registro_diario`, `descartar` es **«Hoy no gasté»**: no es un rechazo del aviso.

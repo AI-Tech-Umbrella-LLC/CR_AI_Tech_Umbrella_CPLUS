@@ -39,7 +39,9 @@ export type ProductEvent =
   /** Un cron del ritmo le entregó el aviso por push. No es actividad de la persona. */
   | { kind: "push_enviado"; aviso: RhythmNotificationKind }
   /** La persona tocó ese aviso en su teléfono. Sí es actividad: cuenta como señal de vida. */
-  | { kind: "push_abierto"; aviso: RhythmNotificationKind };
+  | { kind: "push_abierto"; aviso: RhythmNotificationKind }
+  /** Sin plan y con las altas cerradas, la persona pidió que le avisemos cuando abramos. */
+  | { kind: "apertura_pedida" };
 
 /** Fila a insertar, armada SOLO con los campos del tipo. Exportada para los tests. */
 export function filaDeEvento(
@@ -57,6 +59,8 @@ export function filaDeEvento(
       return { ...base, props: { aviso: e.aviso }, once_key: e.aviso };
     case "aviso_respondido":
       return { ...base, props: { aviso: e.aviso, respuesta: e.respuesta }, once_key: e.aviso };
+    case "apertura_pedida":
+      return { ...base, props: {}, once_key: "apertura" };
   }
 }
 
