@@ -19,7 +19,7 @@ import {
   type EstadoSuscripcion,
 } from "@/modules/account/services/subscription-service";
 
-import { ContinuarPagoV2, FacturacionV2, TarjetasDePlanV2 } from "./acciones-v2";
+import { ContinuarPagoV2, FacturacionV2, SeguirEnPlanV2, TarjetasDePlanV2 } from "./acciones-v2";
 import { leerPlanEfectivo } from "./plan-efectivo";
 import "./suscripcion-v2.css";
 
@@ -161,7 +161,14 @@ function EstadoDeCuenta({ e }: { e: EstadoSuscripcion }) {
             {formatDateLong(e.cambiaEl)}. Hasta entonces conservás todo lo de tu plan actual.
           </p>
         ) : null}
-        {enTienda ? null : <FacturacionV2 />}
+        {enTienda ? null : (
+          <div className="sus2-botones">
+            {cancelo ? null : (
+              <SeguirEnPlanV2 actual={e.plan} programado={e.planPendiente != null} />
+            )}
+            <FacturacionV2 />
+          </div>
+        )}
       </div>
     </section>
   );

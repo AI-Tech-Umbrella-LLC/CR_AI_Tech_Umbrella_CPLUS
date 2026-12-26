@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Lo que se toca en `/suscripcion` v2: elegir plan, continuar al pago y abrir la facturación.
- * Mismas acciones y mismos textos que `PlanesPicker`, `ContinuarPago` y `FacturacionButton`; lo
- * que cambia es el marcado. Reglas de texto: nunca «ilimitado» y nunca «tokens».
+ * Lo que se toca en `/suscripcion` v2: elegir plan, deshacer un cambio, continuar al pago y abrir
+ * la facturación. Mismas acciones y mismos textos que `PlanesPicker`, `SeguirEnPlanButton`,
+ * `ContinuarPago` y `FacturacionButton`; lo que cambia es el marcado. Reglas de texto: nunca «ilimitado» y nunca «tokens».
  */
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -26,6 +26,7 @@ import {
 import { notaSinCrecimiento, planDestacado } from "@/lib/planes/vitrina";
 import {
   abrirFacturacionAction,
+  cancelarBajadaAction,
   elegirPlanAction,
 } from "@/modules/account/api/subscription-actions";
 
@@ -193,6 +194,46 @@ export function ContinuarPagoV2({ plan }: { plan: PaidPlan }) {
   );
 }
 
+/**
+ * Deshace un cambio a un plan menor antes de que entre. La página lo monta siempre que pueda haber
+ * uno, no solo cuando lo hay: al deshacerlo el botón se va, y el «Listo» tiene que quedar a la vista.
+ */
+export function SeguirEnPlanV2({ actual, programado }: { actual: Plan; programado: boolean }) {
+  const router = useRouter();
+  const [pendiente, empezar] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [listo, setListo] = useState<string | null>(null);
+
+  return (
+    <>
+      {programado ? (
+        <button
+          type="button"
+          className="mk-pl"
+          disabled={pendiente}
+          onClick={() =>
+            empezar(async () => {
+              setError(null);
+              setListo(null);
+              const r = await cancelarBajadaAction();
+              if (!r.ok) {
+                setError(r.message ?? "No pudimos deshacer el cambio. Intentá de nuevo.");
+                return;
+              }
+              setListo(r.message ?? `Listo: seguís en ${PLAN_LABEL[actual]}.`);
+              router.refresh();
+            })
+          }
+        >
+          {pendiente ? "Deshaciendo…" : `Seguir en ${PLAN_LABEL[actual]}`}
+        </button>
+      ) : null}
+      <Aviso>{programado ? null : listo}</Aviso>
+      <Aviso error>{error}</Aviso>
+    </>
+  );
+}
+
 /** Abre el portal de Stripe: tarjeta, facturas y cancelación. */
 export function FacturacionV2() {
   const [pendiente, empezar] = useTransition();
@@ -202,7 +243,7 @@ export function FacturacionV2() {
     <>
       <button
         type="button"
-        className="mk-pl sus2-facturacion"
+        className="mk-pl"
         disabled={pendiente}
         onClick={() =>
           empezar(async () => {
