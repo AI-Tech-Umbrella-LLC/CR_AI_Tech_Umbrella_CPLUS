@@ -74,6 +74,7 @@ describe("elegirPlanAction", () => {
       subscriptionId: "sub_1",
       planActual: "ess",
       destino: "progrupo",
+      pendiente: null,
     });
     expect(crearCheckout).not.toHaveBeenCalled();
     expect(programarBajada).not.toHaveBeenCalled();
