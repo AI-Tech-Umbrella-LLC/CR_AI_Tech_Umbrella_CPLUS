@@ -73,6 +73,39 @@
   --dur-entrada: 0.8s;
   --curva-salida: var(--ease);
   --curva-resorte: var(--spring);
+  /* Movimiento firma (21-movimiento-firma): duración y curva por interacción, para usar en
+     transition y animation («transform var(--mov-presion-sube)»). Valen lo mismo que el mockup. */
+  --mov-hover: 120ms var(--ease);
+  --mov-foco: 100ms var(--ease);
+  --mov-presion-baja: 90ms var(--ease);
+  --mov-presion-sube: 200ms var(--spring);
+  --mov-seleccion: 200ms var(--spring);
+  --mov-seleccion-vistas: 0.5s var(--spring);
+  --mov-menu-abre: 160ms var(--ease);
+  --mov-menu-cierra: 110ms var(--ease);
+  --mov-navegacion: 0.42s var(--push);
+  --mov-subvista: 0.2s var(--ease);
+  --mov-tooltip: 150ms var(--ease);
+  --mov-popover: 180ms var(--ease);
+  --mov-modal: 220ms var(--spring);
+  --mov-velo: 0.3s var(--ease);
+  --mov-hoja: 0.55s var(--spring);
+  --mov-boton-flotante: 0.25s var(--spring);
+  --mov-aviso: 0.55s var(--spring);
+  --mov-validacion: 150ms var(--ease);
+  --mov-exito: 0.5s var(--spring);
+  --mov-progreso: 0.9s var(--ease);
+  --mov-progreso-cambio: 0.7s var(--spring);
+  --mov-columnas: 0.8s var(--ease);
+  --mov-trazo: 1s var(--ease);
+  --mov-carga: 200ms var(--ease);
+  --mov-carga-pulso: 1.4s var(--ease);
+  --mov-expandir: 220ms var(--ease);
+  --mov-arrastre-suelta: 350ms var(--spring);
+  --mov-interruptor: 0.3s var(--spring);
+  --mov-color: 0.2s var(--ease);
+  --mov-desenfoque: 0.3s var(--ease);
+  --mov-tooltip-espera: 300ms;
   /* Estados interactivos */
   --foco-color: var(--accent);
   --foco-ancho: 2px;
@@ -112,4 +145,73 @@
 [data-direccion="c"][data-theme="dark"] .mk-ph,
 [data-direccion="c"] .mk-ph[data-theme="dark"] {
   --alfa-liquido: 0.1;
+}
+/* Con «Reducir movimiento» (la del sistema y el ajuste de la app) ningún token dura: estado final de una vez. */
+@media (prefers-reduced-motion: reduce) {
+  .mk-ph {
+    --mov-hover: 0s linear;
+    --mov-foco: 0s linear;
+    --mov-presion-baja: 0s linear;
+    --mov-presion-sube: 0s linear;
+    --mov-seleccion: 0s linear;
+    --mov-seleccion-vistas: 0s linear;
+    --mov-menu-abre: 0s linear;
+    --mov-menu-cierra: 0s linear;
+    --mov-navegacion: 0s linear;
+    --mov-subvista: 0s linear;
+    --mov-tooltip: 0s linear;
+    --mov-popover: 0s linear;
+    --mov-modal: 0s linear;
+    --mov-velo: 0s linear;
+    --mov-hoja: 0s linear;
+    --mov-boton-flotante: 0s linear;
+    --mov-aviso: 0s linear;
+    --mov-validacion: 0s linear;
+    --mov-exito: 0s linear;
+    --mov-progreso: 0s linear;
+    --mov-progreso-cambio: 0s linear;
+    --mov-columnas: 0s linear;
+    --mov-trazo: 0s linear;
+    --mov-carga: 0s linear;
+    --mov-carga-pulso: 0s linear;
+    --mov-expandir: 0s linear;
+    --mov-arrastre-suelta: 0s linear;
+    --mov-interruptor: 0s linear;
+    --mov-color: 0s linear;
+    --mov-desenfoque: 0s linear;
+    --mov-tooltip-espera: 0s;
+  }
+}
+html[data-reducir-movimiento] .mk-ph {
+  --mov-hover: 0s linear;
+  --mov-foco: 0s linear;
+  --mov-presion-baja: 0s linear;
+  --mov-presion-sube: 0s linear;
+  --mov-seleccion: 0s linear;
+  --mov-seleccion-vistas: 0s linear;
+  --mov-menu-abre: 0s linear;
+  --mov-menu-cierra: 0s linear;
+  --mov-navegacion: 0s linear;
+  --mov-subvista: 0s linear;
+  --mov-tooltip: 0s linear;
+  --mov-popover: 0s linear;
+  --mov-modal: 0s linear;
+  --mov-velo: 0s linear;
+  --mov-hoja: 0s linear;
+  --mov-boton-flotante: 0s linear;
+  --mov-aviso: 0s linear;
+  --mov-validacion: 0s linear;
+  --mov-exito: 0s linear;
+  --mov-progreso: 0s linear;
+  --mov-progreso-cambio: 0s linear;
+  --mov-columnas: 0s linear;
+  --mov-trazo: 0s linear;
+  --mov-carga: 0s linear;
+  --mov-carga-pulso: 0s linear;
+  --mov-expandir: 0s linear;
+  --mov-arrastre-suelta: 0s linear;
+  --mov-interruptor: 0s linear;
+  --mov-color: 0s linear;
+  --mov-desenfoque: 0s linear;
+  --mov-tooltip-espera: 0s;
 }
