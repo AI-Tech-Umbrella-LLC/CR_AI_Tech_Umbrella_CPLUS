@@ -4,30 +4,24 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { BrandMark } from "@/components/layout/brand-mark";
-import { startWithDemoAction, startManualAction } from "@/modules/personal-profile/api/actions";
+import { startManualAction } from "@/modules/personal-profile/api/actions";
 import { cn } from "@/lib/utils";
 
-type Choice = "guided" | "manual" | "demo";
+type Choice = "guided" | "manual";
 
 const OPTIONS: { id: Choice; icon: IconName; title: string; desc: string; badge?: string }[] = [
   {
     id: "guided",
     icon: "spark",
-    title: "Guíame paso a paso",
-    desc: "Un asistente conversacional corto que arma tu perfil financiero y te da un diagnóstico personalizado.",
+    title: "Guiame paso a paso",
+    desc: "Unas preguntas cortas para armar tu perfil y darte un diagnóstico.",
     badge: "Recomendado",
   },
   {
     id: "manual",
     icon: "budget",
-    title: "Quiero cargarlo manualmente",
-    desc: "Ve directo a la app y agrega tus ingresos, gastos, metas y deudas a tu ritmo, cuando quieras.",
-  },
-  {
-    id: "demo",
-    icon: "invest",
-    title: "Crear ejemplo y editarlo",
-    desc: "Cargamos una plantilla realista lista para que la edites. La forma más rápida de ver la app llena.",
+    title: "Prefiero cargarlo yo",
+    desc: "Vas directo a la app y agregás tus ingresos, gastos, metas y deudas a tu ritmo.",
   },
 ];
 
@@ -43,13 +37,13 @@ export function StartChoice({ onGuided }: { onGuided: () => void }) {
       return;
     }
     setBusy(id);
-    const res = id === "demo" ? await startWithDemoAction() : await startManualAction();
+    const res = await startManualAction();
     if (res.ok) {
       router.push("/dashboard");
       router.refresh();
     } else {
       setBusy(null);
-      setError(res.message ?? "Algo salió mal. Inténtalo de nuevo.");
+      setError(res.message ?? "Algo salió mal. Intentá de nuevo.");
     }
   };
 
@@ -65,13 +59,12 @@ export function StartChoice({ onGuided }: { onGuided: () => void }) {
         <div className="wiz-brand-sub">Tu asesor financiero personal</div>
 
         <div style={{ textAlign: "center" }}>
-          <div className="step-eyebrow">Bienvenido</div>
+          <div className="step-eyebrow">Te damos la bienvenida</div>
           <h1 className="step-title">
-            ¿Cómo quieres <span className="it">empezar</span>?
+            ¿Cómo querés <span className="it">empezar</span>?
           </h1>
           <p className="step-sub" style={{ marginInline: "auto", maxWidth: 460 }}>
-            Elige la forma que más te acomode. Puedes cambiar de opinión cuando quieras: todo es
-            editable.
+            Elegí la forma que más te sirva. Podés cambiar de opinión cuando quieras.
           </p>
         </div>
 
@@ -97,7 +90,7 @@ export function StartChoice({ onGuided }: { onGuided: () => void }) {
                 <span className="opt-desc">{o.desc}</span>
                 {busy === o.id ? (
                   <span className="muted" style={{ display: "block", fontSize: 12, marginTop: 6 }}>
-                    {o.id === "demo" ? "Creando tu ejemplo…" : "Preparando…"}
+                    Preparando…
                   </span>
                 ) : null}
               </span>
@@ -110,8 +103,8 @@ export function StartChoice({ onGuided }: { onGuided: () => void }) {
             <Icon name="defense" width={2.4} />
           </div>
           <div className="callout-text">
-            <strong>Tu información es privada.</strong> Solo tú puedes verla y editarla. Nada se
-            comparte ni se ejecuta sin tu confirmación.
+            <strong>Tu información es privada.</strong> Nada se comparte ni se ejecuta sin tu
+            confirmación.
           </div>
         </div>
       </section>
