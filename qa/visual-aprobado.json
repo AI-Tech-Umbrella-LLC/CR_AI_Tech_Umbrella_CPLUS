@@ -1,42 +1,30 @@
 {
-  "pr": 1179,
-  "corrida": 51971457692,
+  "pr": 1181,
+  "corrida": 51986274813,
   "capturas": [
     {
-      "ruta": "/faqs",
+      "ruta": "/m/dev/sistema",
       "tema": "light",
       "ancho": 390,
-      "sha256_despues": "618843b8e6006eb2ee9484abf1715b996ce25214d3ff690ab21cfe627b998fac"
+      "sha256_despues": "343c4891932476082459a4b10d93446f6b226de82ac530fad96e33132ac6b28b"
     },
     {
-      "ruta": "/faqs",
+      "ruta": "/m/dev/sistema",
       "tema": "light",
       "ancho": 768,
-      "sha256_despues": "4a88d29813a97b8c6fc646dd354287116cf444a16cb6ea714fa0b876872647ee"
+      "sha256_despues": "b64eb2de8e3bfe4c1a9d83d25e34050cfb152513404bbf12037d2d72788e86dd"
     },
     {
-      "ruta": "/faqs",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "eaec055295ae3931a00bf8e9042a2831f6afc8859130e5500c5b9fa84a6e59ce"
-    },
-    {
-      "ruta": "/faqs",
+      "ruta": "/m/dev/sistema",
       "tema": "dark",
       "ancho": 390,
-      "sha256_despues": "618843b8e6006eb2ee9484abf1715b996ce25214d3ff690ab21cfe627b998fac"
+      "sha256_despues": "44984882ce92dc26dfed6d7fbd5fc9ebe85517ecf146a06c14ec4da85b11e1bd"
     },
     {
-      "ruta": "/faqs",
+      "ruta": "/m/dev/sistema",
       "tema": "dark",
       "ancho": 768,
-      "sha256_despues": "4a88d29813a97b8c6fc646dd354287116cf444a16cb6ea714fa0b876872647ee"
-    },
-    {
-      "ruta": "/faqs",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "eaec055295ae3931a00bf8e9042a2831f6afc8859130e5500c5b9fa84a6e59ce"
+      "sha256_despues": "31655496dfdbc7049a65a5d6eab6ed6728c850c52fb8b175ee25c215547c4839"
     }
   ]
 }
