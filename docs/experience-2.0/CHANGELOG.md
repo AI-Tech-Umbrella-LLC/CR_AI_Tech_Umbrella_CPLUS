@@ -9,6 +9,8 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 26-dic-2026 · M4
 
+- **E2-04 · vidrio líquido en oscuro al 10 %.** Memo comparó 8, 10 y 15 % y fijó el 10 %. Se actualizan el doc 18, la decisión, la capa `opt-c.css`, el comparador y las láminas de la decisión. Sin cambios en la app.
+
 - **M4 · paso 13 · Evolución visual (doc 18).**
   - Tres propuestas comparables (A, B y C) en los 16 aspectos pedidos, con láminas lado a lado y contraste medido.
   - Dirección elegida por Memo: C sin serif, con vidrio líquido de 1 px y 15 % en gráficos y libro mayor (E2-04).
