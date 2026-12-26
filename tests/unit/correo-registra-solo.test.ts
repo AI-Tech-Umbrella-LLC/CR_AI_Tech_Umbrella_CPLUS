@@ -231,6 +231,15 @@ describe("la compra en un comercio conocido entra sola", () => {
     expect(h.crear).toHaveBeenCalledTimes(1);
   });
 
+  it("apagarlo vale desde el siguiente correo, como dice la política de privacidad", async () => {
+    const m = montar();
+    const otro = leer(BAC.replace("900000000001", "900000000055").replace("2,500.00", "7,700.00"));
+    expect(await m.guardar(leer(BAC))).toMatchObject({ registrados: 1 });
+    m.base.tablas.user_settings![0]!.email_auto_confirm = false;
+    expect(await m.guardar(otro)).toMatchObject({ inserted: 1, registrados: 0 });
+    expect(h.crear).toHaveBeenCalledTimes(1);
+  });
+
   it("un pago de Apple Pay que ya recibió su aviso no la frena", async () => {
     const m = montar({ transactions: [gasto({ origin: "apple_wallet", bank_code: "BCR" })] });
     expect(await m.guardar(leer(BAC))).toMatchObject({ registrados: 1 });
