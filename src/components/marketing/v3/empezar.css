@@ -317,9 +317,14 @@
 .lp .emp-campo input[aria-invalid="true"] {
   border-color: #d0463c;
 }
+/* Alto mínimo y no fijo: un correo largo pasa a otro renglón en vez de salirse de la caja. */
 .lp .emp-fijo {
   display: flex;
   align-items: center;
+  height: auto;
+  min-height: 48px;
+  padding-block: 10px;
+  overflow-wrap: anywhere;
   background: var(--soft);
   color: var(--mut);
 }
@@ -696,8 +701,10 @@
   .lp .emp-main {
     padding-block: 28px 56px;
   }
+  /* `minmax(0, …)`: un `1fr` no baja del mínimo de su contenido, y la fila del código de
+     referido estiraba la columna más que la pantalla. */
   .lp .emp-cols {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
   .lp .emp-oferta {
@@ -796,4 +803,28 @@
   font-weight: 400;
   text-decoration: line-through;
   color: var(--mut);
+}
+
+/* ── Teléfonos de menos de 390 px ──────────────────────────────────────────
+   Lo que no entra en la columna angosta. Va al final porque pisa reglas de la misma
+   especificidad. */
+@media (max-width: 389.98px) {
+  /* Con código, el precio de lista va arriba y el nuevo abajo: cada monto en su renglón. */
+  .lp .emp-plan-precio {
+    text-align: right;
+  }
+  .lp .emp-lista {
+    display: block;
+    margin-right: 0;
+  }
+  /* Menos relleno a los lados: el botón de enviar queda en un renglón y el código se lee entero. */
+  .lp .emp-enviar {
+    padding-inline: 12px;
+  }
+  .lp .emp-codigo-fila input {
+    padding-inline: 10px;
+  }
+  .lp .emp-codigo-btn {
+    padding-inline: 12px;
+  }
 }
