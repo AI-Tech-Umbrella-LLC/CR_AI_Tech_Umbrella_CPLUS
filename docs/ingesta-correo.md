@@ -67,13 +67,52 @@ Banco → bandeja del usuario → (reenvío) → communications@aitechumbrella.c
 
 Lo que **sí** está bien resuelto y conviene no tocar:
 
-- **Nada se confirma solo.** El poller deja propuestas; la transacción la crea el usuario. Un correo
-  malicioso o mal parseado no ensucia las cifras sin que alguien lo apruebe.
+- **Nada se confirma solo, salvo que la persona lo encienda.** El poller deja propuestas; la transacción
+  la crea el usuario. Un correo malicioso o mal parseado no ensucia las cifras sin que alguien lo apruebe.
+  La excepción, apagada por defecto, está en «Registro automático».
 - **Doble idempotencia:** por `messageId` (`processed_events`) y por `(cuenta, external_ref)` (índice único).
   Reenviar dos veces el mismo aviso no duplica el gasto.
 - **RLS real** en `ingest_proposals`: sin policy de INSERT para usuarios (solo el poller con service-role),
   y lectura acotada a dueño + hogar.
 - **La allowlist es la única puerta.** Un correo de un remitente desconocido no se procesa jamás.
+
+### Registro automático (26 dic 2026)
+
+`user_settings.email_auto_confirm`, apagado por defecto. Lo enciende cada persona en Configuración →
+Correos del banco. La regla está en `src/lib/ingestion/email/registra-solo.ts` y corre al final de
+`guardarAvisos`, si el aviso no se unió a ningún pago de Apple Pay. Se tiene que cumplir todo:
+
+| Condición | Cómo se comprueba |
+| --- | --- |
+| Encendido por la persona dueña del correo | `email_auto_confirm`; lo de otra persona del hogar no cuenta |
+| Es una compra con tarjeta | Plantilla exacta (0,95 o más) y el texto del correo lo dice: BAC «Tipo de Transacción: COMPRA», Banco Nacional «comprobante de Compra», BCR la tabla de la tarjeta, Davivienda «transacción realizada en … con su tarjeta … fue aprobada», Promerica un rubro que no sea cajero ni giro. En todos, el comercio no puede sonar a cajero, retiro, SINPE, transferencia o reverso, ni el correo decir que se reversó, se anuló o no se aprobó |
+| Se puede identificar | Trae banco, referencia, últimos 4 de la tarjeta y su propia fecha (la del correo no alcanza) |
+| Comercio conocido | Regla de esa persona con sobre. Si la regla además vincula con una deuda o una meta, no |
+| No hay otro igual | Ningún gasto ni aviso del hogar con el mismo monto y moneda a un día o menos, **se llame como se llame el comercio** (a mano se anota «Almuerzo»): `movimientosDelHogar` y `buscarCandidato` sin comercio |
+| No puede ser un pago de Apple Pay | Ninguno del hogar sin aviso, con el mismo monto y moneda a un día o menos, ni uno sin monto de esa fecha |
+
+Ante la duda o cualquier error queda en Por revisar. El orden protege el dinero: el aviso se guarda
+`pending`, se reclama (`pending` → `confirmed`, con `registrado_solo_at` como marca de esa corrida), se
+crea el gasto y se anota en `merged_into`. Si crear falla, se busca el gasto por su referencia (pudo
+guardarse y cortarse la respuesta); si no está, el aviso vuelve a `pending`.
+
+**Deshacer** (`registro-solo-service.ts`, sesión y RLS): quita `registrado_solo_at` (reclamo atómico),
+borra el gasto con `deleteTransaction` y devuelve el aviso a `pending` solo si `merged_into` quedó en
+null, que lo hace la base al borrarse el gasto. Si el gasto no se pudo borrar, la marca se repone.
+
+Migración `20261226000002_correo_registra_solo.sql`. Sin ella, el interruptor no aparece y todo entra a
+Por revisar.
+
+Límites conocidos:
+
+- BCR y Davivienda no dicen en el correo si fue compra o retiro. Si el nombre de un cajero no lo delata y
+  la persona le creó una regla con sobre, ese retiro se registraría.
+- Si el proceso muere justo entre el reclamo y el alta, el aviso queda `confirmed` sin gasto (es el mismo
+  hueco de confirmar a mano). Al deshacer pasa lo mismo entre el borrado y la vuelta a `pending`.
+- Si el correo se registra solo y **después** entra el pago de Apple Pay con otro nombre de comercio, no
+  se pregunta si es el mismo: esa pregunta solo mira avisos pendientes. Es raro, porque Apple Pay avisa al
+  instante.
+- Dividir un gasto que entró solo lo saca de «Entraron solos»: el original deja de existir.
 
 ---
 

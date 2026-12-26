@@ -332,10 +332,11 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                       tarjeta.
                     </p>
                     <p>
-                      <strong>Se propone, no se registra solo.</strong> Te espera en «Por revisar»:
-                      confirmás con un toque, o editás ahí mismo monto, moneda, fecha, comercio,
-                      sobre, cuenta y nota antes de confirmar. Un aviso reenviado dos veces no se
-                      duplica, y una compra rechazada no se propone.
+                      <strong>Vos decidís qué entra.</strong> Te espera en «Por revisar»: confirmás
+                      con un toque, o editás ahí mismo monto, moneda, fecha, comercio, sobre, cuenta
+                      y nota antes de confirmar. Si preferís, podés encender que las compras en
+                      comercios que ya conocés se registren solas, y deshacerlas. Un aviso reenviado
+                      dos veces no se duplica, y una compra rechazada no se propone.
                     </p>
                     <p>
                       La guía paso a paso, clic por clic, está en{" "}
