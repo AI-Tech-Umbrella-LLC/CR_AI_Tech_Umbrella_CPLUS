@@ -47,6 +47,32 @@ mismo: monto, moneda y fecha iguales, comercio parecido y sin tarjetas distintas
 un solo aviso, así que dos cafés iguales esperan dos avisos. Ante la duda, el aviso queda en
 **Por revisar**.
 
+## Cuando no está claro si es el mismo pago
+
+A veces el aviso del banco y el pago de Apple Pay podrían ser la misma compra, pero no es claro: el
+comercio no se parece, la tarjeta es otra o el pago llegó sin monto. Ahí no se unen solos: la fila
+del aviso, en **Por revisar**, pregunta «¿Es el mismo pago?».
+
+| El pago de Apple Pay | Cuándo se pregunta |
+|---|---|
+| Tiene monto (espera en Por revisar o ya es un gasto) y no recibió su aviso | Mismo monto y moneda, un día o menos de diferencia, y comercio que no se parece o tarjeta distinta |
+| Le falta el monto | Misma fecha, y los dos entraron con 60 minutos o menos de diferencia |
+
+Se pregunta solo si hay **un** candidato de cada lado. Con dos cafés del mismo precio no se pregunta.
+
+- **«Sí, es el mismo»** une el aviso al pago y no crea ningún gasto. El pago queda con el nombre del
+  banco, y con la tarjeta si le faltaba. Si le faltaba el monto, recibe el del aviso y pasa a Por revisar.
+- **«No, son dos»** quita la pregunta en esa visita. No se guarda: si el aviso sigue sin confirmar,
+  la pregunta vuelve al abrir la pantalla otra vez.
+- «Todos» no marca las filas con pregunta: se resuelven una por una.
+
+## Cómo llegó cada movimiento
+
+El detalle de un movimiento dice **Cómo llegó**: «Apple Pay», «Correo de BAC», «Apple Pay y correo
+de BAC», «A mano y correo de BAC» o «Recibo y correo de BAC». Sin aviso del banco, lo anotado a
+mano, con un recibo o desde un archivo no dice nada. Corregir un movimiento no cambia ese dato. En
+**Por revisar**, cada fila también lo muestra.
+
 ## Activarlo (un minuto, sin armar nada en Atajos)
 
 Todo se hace desde **Configuración → Pagos con Apple Wallet** (web o la app en el iPhone):
@@ -137,5 +163,10 @@ en el encabezado: `Authorization` = `Bearer cpw_…`.
   en `sin_monto` y `discarded`). El aviso del banco se guarda **antes** de reclamar el pago: si
   algo se corta, queda un pendiente de más, nunca un gasto perdido. Sin la migración, el pago sin
   monto responde `sin-monto` y lo demás sigue igual.
+- **Dudas:** la regla está en `src/lib/ingestion/dudas.ts` y la unión en
+  `reconcile-service.unirAvisoConPago`, con el cliente de sesión (RLS). Primero se reclama el pago
+  y al final se marca el aviso; si esa marca falla, el pago vuelve a como estaba. Al confirmar un
+  pago de Apple Pay, la unión automática no junta otra tarjeta, otro pago de Apple Pay ni un
+  segundo aviso.
 - **Rate-limit:** 20 pagos por minuto por llave y 60 intentos por minuto por IP (Upstash).
 - **Plan:** el mismo gate que la lectura de correo (`email_ingest`, Pro+).
