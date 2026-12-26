@@ -50,8 +50,8 @@ vi.mock("@/app/(mobile)/m/components/mobile-header", () => ({ MobileHeader: () =
 vi.mock("@/app/(mobile)/m/components/cerrar-sesion-form", () => ({
   CerrarSesionForm: ({ children }: { children: React.ReactNode }) => <form>{children}</form>,
 }));
-vi.mock("@/app/(mobile)/m/(app)/sin-plan/paywall", () => ({
-  Paywall: () => <i data-paywall="" />,
+vi.mock("@/app/(mobile)/m/(app)/sin-plan/usar-compra-de-tienda", () => ({
+  useCompraDeTienda: () => ({ fase: "cargando", ofertas: [], ocupado: false }),
 }));
 
 import MobileSinPlan from "@/app/(mobile)/m/(app)/sin-plan/page";
@@ -84,7 +84,7 @@ describe("/m/sin-plan con las suscripciones cerradas", () => {
     expect(html).toContain("Avisame cuando abra");
     expect(html).toContain("Cerrar sesión");
     expect(html).toContain('href="/m/perfil"');
-    expect(html).not.toMatch(/data-paywall|USD|\$\d|suscri|ver planes|essential|esencial/i);
+    expect(html).not.toMatch(/data-elegir-plan|USD|\$\d|suscri|ver planes|essential|esencial/i);
   });
 
   it("a quien ya lo pidió se le dice que quedó", async () => {
@@ -94,9 +94,9 @@ describe("/m/sin-plan con las suscripciones cerradas", () => {
     expect(html).not.toContain("Avisame cuando abra");
   });
 
-  it("abiertas, vuelve el paywall", async () => {
+  it("abiertas, se elige el plan", async () => {
     vi.stubEnv("NEXT_PUBLIC_ALTAS_ABIERTAS", "1");
-    expect(renderToStaticMarkup(await MobileSinPlan())).toContain("data-paywall");
+    expect(renderToStaticMarkup(await MobileSinPlan())).toContain("data-elegir-plan");
   });
 });
 

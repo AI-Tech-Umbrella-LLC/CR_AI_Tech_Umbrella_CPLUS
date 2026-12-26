@@ -111,7 +111,6 @@ export default async function MobileCambiarPlan() {
         ) : (
           <Paywall
             userId={user.id}
-            modo="cambio"
             actual={{
               productId: data.store_product_id,
               plan: producto.plan,

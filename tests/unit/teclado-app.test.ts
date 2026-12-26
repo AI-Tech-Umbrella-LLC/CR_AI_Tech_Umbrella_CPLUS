@@ -126,6 +126,7 @@ describe("vale para todo /m y sigue valiendo", () => {
     ".ms2-barra", // la navegación
     ".ms2-cuenta", // solo en escritorio
     ".m-rhythm-nudge", // un aviso sin campos
+    ".mkv-pie-plan", // elegir plan: la pantalla no tiene campos
   ];
 
   it("todo lo clavado abajo con contenido propio sube con el teclado", () => {

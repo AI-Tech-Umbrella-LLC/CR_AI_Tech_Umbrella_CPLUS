@@ -10,10 +10,15 @@ const leer = (p: string) => readFileSync(`src/app/(mobile)/m/${p}`, "utf8");
 
 describe("/m/sin-plan, despejada", () => {
   it("la barra de Términos va al pie y la página le deja su lugar", () => {
-    expect(leer("(app)/sin-plan/page.tsx")).toContain("data-sin-plan");
+    for (const p of ["elegir-plan-v2", "primera-vez-v2"])
+      expect(leer(`components/v2/${p}.tsx`)).toContain("data-sin-plan");
     const css = leer("legal-movil.css");
     expect(css).toMatch(/body:has\(\[data-sin-plan\]\) \.legal-accept-bar \{\s*bottom: 0;/);
-    expect(css).toMatch(/\.m-scroll\[data-sin-plan\] \{\s*padding-bottom:/);
+    const v2 = leer("mockup-v2-vivo.css");
+    expect(v2).toMatch(
+      /legal-accept-bar\) \.m-shell \[data-primera-vez\] > \.mk-sc \{\s*padding-bottom:/,
+    );
+    expect(v2).toMatch(/legal-accept-bar\) \.m-shell \.mkv-pie-plan \{\s*padding-bottom:/);
   });
 
   it("sin plan no se pregunta por los gastos de hoy", () => {
@@ -24,6 +29,6 @@ describe("/m/sin-plan, despejada", () => {
   });
 
   it("la cabecera no ofrece Asesor, campana ni menú", () => {
-    expect(leer("(app)/sin-plan/page.tsx")).toContain("acciones={false}");
+    expect(leer("(app)/sin-plan/page.tsx")).not.toContain("MobileHeader");
   });
 });

@@ -11,7 +11,7 @@
  *
  * Y NO es el mismo muro: la web manda a `/empezar` (checkout de Stripe), y la app
  * nativa no puede dirigir a comprar fuera de la tienda (Apple 3.1.1, Google Payments).
- * La compra dentro de la app es el paywall nativo de `/m/sin-plan` (`sin-plan/paywall.tsx`),
+ * La compra dentro de la app es el paywall nativo de `/m/sin-plan` (`components/v2/elegir-plan-v2.tsx`),
  * que solo se renderiza dentro de Capacitor. En un navegador, y solo ahí, esa pantalla ofrece
  * «Ver planes» hacia `/suscripcion` (`components/ver-planes-navegador.tsx`).
  */
