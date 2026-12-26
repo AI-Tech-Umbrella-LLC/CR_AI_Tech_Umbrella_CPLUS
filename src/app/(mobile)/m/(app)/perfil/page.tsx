@@ -210,7 +210,7 @@ export default async function MobilePerfil({
               </svg>
             }
             title="Tu ADN financiero"
-            subtitle="Completa o edita tu perfil"
+            subtitle="Completá o editá tu perfil"
             chevron
           />
           {/* Acceso a los cuatro asistentes (paridad con Ajustes web): Configuración
@@ -271,7 +271,7 @@ export default async function MobilePerfil({
           <>
             {/* `#invitar`: el ancla de la fila «Invitar y referidos» de Cuenta v2. */}
             <div id="invitar">
-              <MSectionHeader title="Invita a alguien" />
+              <MSectionHeader title="Invitá a alguien" />
             </div>
             <MContentCard style={{ marginBottom: 14 }}>
               <ReferralCard code={referral.code} count={referral.count} skin="mobile" />
@@ -282,7 +282,7 @@ export default async function MobilePerfil({
 
         {/* Lo que el asesor recuerda de su vida: mismo MemoryPanel de la web con skin="mobile".
             Va acá, junto al resto de sus datos, y no escondido dentro del chat. */}
-        <MSectionHeader title="Lo que recuerdo de ti" />
+        <MSectionHeader title="Lo que recuerdo de vos" />
         <MContentCard style={{ marginBottom: 14 }}>
           <p className="mem-empty" style={{ marginBottom: 10 }}>
             Lo que le contaste al asesor sobre tu vida y recuerda entre conversaciones. Nunca guarda
