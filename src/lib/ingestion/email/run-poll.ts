@@ -31,8 +31,11 @@ import {
 } from "@/lib/ingestion/email/une-wallet";
 import {
   ajustesWallet,
+  correoRegistraSolo,
   crearTransaccion,
+  gastoDelAviso,
   movimientosDelHogar,
+  pagosDeApplePaySinAviso,
   reglaPara,
 } from "@/lib/ingestion/wallet/registro";
 import { readEffectivePlan } from "@/lib/auth/effective-plan";
@@ -280,7 +283,7 @@ export function almacenPropuestas(
         try {
           return await crearTransaccion(supabase, userId, pago, regla);
         } catch (err) {
-          logger.warn("email-ingest: no se pudo registrar un pago completado", {
+          logger.warn("email-ingest: no se pudo registrar un gasto", {
             message: err instanceof Error ? err.message : "?",
           });
           throw err;
@@ -296,6 +299,69 @@ export function almacenPropuestas(
         if (error) {
           logger.error("email-ingest: un pago sin registrar no volvió a pendiente", {
             code: error.code,
+          });
+        }
+        return !error;
+      },
+    },
+
+    avisos: {
+      encendido: (userId) => correoRegistraSolo(supabase, userId),
+      pagosDeApplePaySinAviso: (userId, desde, hasta) =>
+        pagosDeApplePaySinAviso(supabase, userId, desde, hasta),
+
+      async reclamar(avisoId) {
+        // La marca es propia de esta corrida: si la respuesta se corta, se devuelve solo lo que
+        // tomó ella, nunca lo que la persona confirmó a mano en el medio.
+        const marca = new Date().toISOString();
+        const { data, error } = await supabase
+          .from("ingest_proposals")
+          .update({ status: "confirmed", registrado_solo_at: marca })
+          .eq("id", avisoId)
+          .eq("status", "pending")
+          .select("id")
+          .maybeSingle();
+        if (!error) return Boolean(data);
+        const { error: errVuelta } = await supabase
+          .from("ingest_proposals")
+          .update({ status: "pending", registrado_solo_at: null })
+          .eq("id", avisoId)
+          .eq("registrado_solo_at", marca);
+        logger.warn("email-ingest: no se pudo tomar un aviso para registrarlo", {
+          code: error.code,
+          vuelta: errVuelta?.code ?? "ok",
+        });
+        return false;
+      },
+
+      async devolver(avisoId) {
+        const { error } = await supabase
+          .from("ingest_proposals")
+          .update({ status: "pending", registrado_solo_at: null })
+          .eq("id", avisoId)
+          .eq("status", "confirmed")
+          .is("merged_into", null);
+        if (error) {
+          logger.error("email-ingest: un aviso sin registrar no volvió a pendiente", {
+            code: error.code,
+            avisoId,
+          });
+        }
+        return !error;
+      },
+
+      gastoCreado: (userId, m) => gastoDelAviso(supabase, userId, m),
+
+      async anotarGasto(avisoId, gastoId) {
+        const { error } = await supabase
+          .from("ingest_proposals")
+          .update({ merged_into: gastoId })
+          .eq("id", avisoId)
+          .eq("status", "confirmed");
+        if (error) {
+          logger.error("email-ingest: un gasto que entró solo quedó sin poder deshacerse", {
+            code: error.code,
+            avisoId,
           });
         }
         return !error;

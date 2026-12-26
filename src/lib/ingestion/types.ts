@@ -19,6 +19,8 @@ export interface RawMovement {
   amount: number; // > 0
   currency: string; // ISO (CRC, USD)
   occurredOn: string; // YYYY-MM-DD
+  /** El aviso no traía fecha y se puso la del correo: la persona la tiene que ver. */
+  fechaEstimada?: true;
   merchant: string | null;
   description: string;
   sourceKind: IngestionSourceKind;

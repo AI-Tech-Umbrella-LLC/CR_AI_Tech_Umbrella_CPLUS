@@ -246,6 +246,7 @@ describe("email ingestion · processInboundEmails", () => {
       propuestos: 1,
       unidosWallet: 0,
       completadosWallet: 0,
+      registradosSolos: 0,
       ignorados: 0,
       duplicados: 1,
       ambiguos: 0,
@@ -292,6 +293,7 @@ describe("email ingestion · processInboundEmails", () => {
       propuestos: 1,
       unidosWallet: 0,
       completadosWallet: 0,
+      registradosSolos: 0,
       ignorados: 0,
       duplicados: 0,
       ambiguos: 0,
@@ -318,6 +320,7 @@ describe("email ingestion · processInboundEmails", () => {
       propuestos: 0,
       unidosWallet: 0,
       completadosWallet: 0,
+      registradosSolos: 0,
       ignorados: 1,
       duplicados: 0,
       ambiguos: 0,
@@ -339,6 +342,7 @@ describe("email ingestion · processInboundEmails", () => {
       propuestos: 0,
       unidosWallet: 0,
       completadosWallet: 0,
+      registradosSolos: 0,
       ignorados: 0,
       duplicados: 1,
       ambiguos: 0,
@@ -366,6 +370,7 @@ describe("email ingestion · processInboundEmails", () => {
       propuestos: 0,
       unidosWallet: 0,
       completadosWallet: 0,
+      registradosSolos: 0,
       ignorados: 0,
       duplicados: 0,
       ambiguos: 0,
@@ -446,6 +451,7 @@ describe("email ingestion · fecha faltante (fallback a la fecha de recepción)"
     expect(summary.propuestos).toBe(1);
     expect(capturado).toHaveLength(1);
     expect(capturado[0]!.occurredOn).toBe("2026-08-25"); // fecha del email en Tokyo, NUNCA ""
+    expect(capturado[0]!.fechaEstimada).toBe(true); // esa fecha la confirma la persona
   });
 
   it("sin tz guardada -> fecha del email en la zona por defecto (CR), tampoco vacía", async () => {
@@ -477,6 +483,7 @@ describe("email ingestion · fecha faltante (fallback a la fecha de recepción)"
       deps,
     );
     expect(capturado[0]!.occurredOn).toBe("2026-06-11"); // la fecha extraída manda
+    expect(capturado[0]!.fechaEstimada).toBeUndefined();
   });
 });
 
