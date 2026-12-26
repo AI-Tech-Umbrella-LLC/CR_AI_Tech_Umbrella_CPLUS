@@ -15,14 +15,14 @@ Referencia: 30004000  Tipo de Transacción: COMPRA  Monto: CRC 12,380.00`;
 
 const CARD_USD = `Hola FLORENCIO, le detallamos la transacción realizada:
 Comercio: Adobe  Ciudad y país: SAN JOSE, Costa Rica
-Fecha: Jul 21, 2026, 10:40  VISA ***1234  Autorización: 998877
+Fecha: Jul 21, 2026, 10:40  VISA ***2580  Autorización: 500600
 Referencia: 600500600700  Tipo de Transacción: COMPRA  Monto: USD 17.49`;
 
 const SINPE_IN_DIVISA = `BAC Credomatic le comunica que recibió una transferencia SINPE con el número de referencia 20260709000000000000001 23 a su cuenta IBAN CR0001XXXX2345 por un monto de 4,000.00 Dólares por concepto ABC-PAGO-CAMBIO DE DIVISA, la cual se aplicó correctamente el día 9/7/2026 a las 7:30 AM.`;
 
-const SINPE_IN_NORMAL = `BAC Credomatic le comunica que recibió una transferencia SINPE con el número de referencia 20260708123456789 a su cuenta IBAN CR0001XXXX2345 por un monto de 650.00 Dólares por concepto ABONO MUEBLE Y SILLA 10203040, la cual se aplicó correctamente el día 8/7/2026 a las 5:20 PM.`;
+const SINPE_IN_NORMAL = `BAC Credomatic le comunica que recibió una transferencia SINPE con el número de referencia 20260708000000456 a su cuenta IBAN CR0001XXXX2345 por un monto de 650.00 Dólares por concepto ABONO MUEBLE Y SILLA 10203040, la cual se aplicó correctamente el día 8/7/2026 a las 5:20 PM.`;
 
-const SINPE_OUT = `BAC le comunica que la transferencia SINPE con el número de referencia 2026071510099887766 se aplicó con éxito en el ciclo del día 15/07/2026, debitando su cuenta IBAN CR0001XXXX2345 un monto de 84.00 Dolares, por concepto de Pago del Talleres Ejemplo. Día y hora 15/07/2026 08:12:30 p.m.`;
+const SINPE_OUT = `BAC le comunica que la transferencia SINPE con el número de referencia 2026071510050060066 se aplicó con éxito en el ciclo del día 15/07/2026, debitando su cuenta IBAN CR0001XXXX2345 un monto de 84.00 Dolares, por concepto de Pago del Talleres Ejemplo. Día y hora 15/07/2026 08:12:30 p.m.`;
 
 // Layout del correo: etiqueta y valor en LÍNEAS SEPARADAS (no inline).
 const CARD_EMAIL_LUNA = `Comercio:
