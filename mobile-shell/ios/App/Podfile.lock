@@ -31,6 +31,8 @@ PODS:
     - Capacitor
   - CapacitorSplashScreen (8.0.2):
     - Capacitor
+  - CapacitorStatusBar (8.0.5):
+    - Capacitor
   - CapgoCapacitorSocialLogin (7.20.0):
     - Alamofire (~> 5.10.2)
     - Capacitor
@@ -75,6 +77,7 @@ DEPENDENCIES:
   - "CapacitorPreferences (from `../../node_modules/@capacitor/preferences`)"
   - "CapacitorPushNotifications (from `../../node_modules/@capacitor/push-notifications`)"
   - "CapacitorSplashScreen (from `../../node_modules/@capacitor/splash-screen`)"
+  - "CapacitorStatusBar (from `../../node_modules/@capacitor/status-bar`)"
   - "CapgoCapacitorSocialLogin (from `../../node_modules/@capgo/capacitor-social-login`)"
   - "RevenuecatPurchasesCapacitor (from `../../node_modules/@revenuecat/purchases-capacitor`)"
 
@@ -114,6 +117,8 @@ EXTERNAL SOURCES:
     :path: "../../node_modules/@capacitor/push-notifications"
   CapacitorSplashScreen:
     :path: "../../node_modules/@capacitor/splash-screen"
+  CapacitorStatusBar:
+    :path: "../../node_modules/@capacitor/status-bar"
   CapgoCapacitorSocialLogin:
     :path: "../../node_modules/@capgo/capacitor-social-login"
   RevenuecatPurchasesCapacitor:
@@ -133,6 +138,7 @@ SPEC CHECKSUMS:
   CapacitorPreferences: cca2021f386efb75947c850334447d9ff22b14f1
   CapacitorPushNotifications: ca46cab259f9e92e1f7caa863929b64e3c333641
   CapacitorSplashScreen: 7bf61c2001557ff9e195e601c6b87344480d3c65
+  CapacitorStatusBar: 111816ac592abad38ee462226c04f0956ff133f8
   CapgoCapacitorSocialLogin: 27bccb5e6c6f8aaa54af8189dcc9d9fb56073c29
   GoogleSignIn: 6833f07f101074e6d9f58b1ae0daad4b25ed0339
   GoogleUtilities: 766ace00c6b10d8148408f329d10c4f051931850
@@ -145,6 +151,6 @@ SPEC CHECKSUMS:
   RevenueCat: 6c1a2275cb24de3701c8d038fa2d3026b93f7c52
   RevenuecatPurchasesCapacitor: 0f91defcfd1fcb904117fc8d245f6f03bc237aea
 
-PODFILE CHECKSUM: 2e022f2cda48f247fadca95a606f1bc0d6d9b630
+PODFILE CHECKSUM: 91815c12b229333d1be24eb34d7bf37e8536ac23
 
-COCOAPODS: 1.17.0
+COCOAPODS: 1.16.2
