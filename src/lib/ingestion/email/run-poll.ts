@@ -61,7 +61,10 @@ export function almacenPropuestas(
         });
         return [];
       }
-      const filas = data ?? [];
+      // Lo pendiente siempre tiene monto (check de la base); el filtro es para el tipo.
+      const filas = (data ?? []).flatMap((f) =>
+        f.amount === null ? [] : [{ ...f, amount: f.amount }],
+      );
       if (filas.length === 0) return [];
 
       // Las que ya recibieron su aviso no vuelven a ser candidatas (dos cafés iguales).
