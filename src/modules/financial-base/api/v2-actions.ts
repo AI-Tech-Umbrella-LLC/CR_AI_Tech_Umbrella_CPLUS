@@ -613,10 +613,14 @@ export async function confirmIngestProposalAction(
       .maybeSingle();
     if (!claimed) return { ok: false, message: "Esa propuesta ya no está disponible." };
 
+    // No pasa: la base no deja confirmar una fila sin monto (ingest_proposals_monto_chk).
+    const { amount } = claimed;
+    if (amount === null) return { ok: false, message: "A ese pago le falta el monto." };
+
     const { data: cardRows } = await supabase
       .from("account_cards")
       .select("last4, label, holder_name");
-    const view = mapProposalRow(claimed, cardRows ?? []);
+    const view = mapProposalRow({ ...claimed, amount }, cardRows ?? []);
 
     const base = proposalToTxnInput(view);
     const res = await addTransactionAction({
