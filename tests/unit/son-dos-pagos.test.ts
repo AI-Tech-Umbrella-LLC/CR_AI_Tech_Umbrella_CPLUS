@@ -147,8 +147,8 @@ describe("se recuerda el par", () => {
     expect(await preguntaEn(AVISO)).toBeNull();
   });
 
-  it("ni del otro lado: confirmado el aviso, la fila del pago no pregunta por él", async () => {
-    montar([aviso({ merchant: null }), pagoEnCola()]);
+  it.each(["bac:1", null])("ni del otro lado, confirmado el aviso (referencia %s)", async (ref) => {
+    montar([aviso({ merchant: null, external_ref: ref }), pagoEnCola()]);
     await sonDosPagosAction(AVISO, PAGO, "pendiente");
     expect(await confirmIngestProposalAction(AVISO)).toEqual({ ok: true });
     expect(await preguntaEn(PAGO)).toBeNull();
@@ -226,6 +226,16 @@ describe("no se unen solos después de «No, son dos»", () => {
 });
 
 describe("lo que no se guarda", () => {
+  it("si la base falla, lo dice y no queda respondido", async () => {
+    montar([aviso()], [gasto()]);
+    base.fallar = () => ({ code: "57014", message: "corte" });
+    expect(await sonDosPagosAction(AVISO, PAGO, "registrado")).toEqual({
+      ok: false,
+      message: "No pudimos guardar tu respuesta. Probá de nuevo.",
+    });
+    expect(await preguntaEn(AVISO)).toMatchObject({ duda: { pagoId: PAGO } });
+  });
+
   it.each([
     ["un pago de otra cuenta", {}, { household_id: "hogar-2" }],
     ["un aviso de otra cuenta", { household_id: "hogar-2" }, {}],
@@ -256,13 +266,11 @@ describe("sin la migración 20261226000003", () => {
     expect(await preguntaEn(AVISO)).toMatchObject({ duda: { pagoId: PAGO } });
   });
 
-  it("contestar avisa que puede volver a preguntar", async () => {
+  it("contestar vale por esa visita, como antes", async () => {
     montar([aviso()], [gasto()]);
     sinColumna();
-    expect(await sonDosPagosAction(AVISO, PAGO, "registrado")).toEqual({
-      ok: false,
-      message: "No pudimos guardar tu respuesta. Puede que te lo volvamos a preguntar.",
-    });
+    expect(await sonDosPagosAction(AVISO, PAGO, "registrado")).toEqual({ ok: true });
+    expect(enCola(AVISO).pagos_distintos).toBeNull();
   });
 
   it("la unión automática de siempre sigue", async () => {

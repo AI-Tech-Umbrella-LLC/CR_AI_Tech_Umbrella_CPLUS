@@ -4,7 +4,7 @@ import { baseEnMemoria, type BaseEnMemoria, type FilaMem } from "../stubs/base-e
 
 /** «Puede que el correo de tu banco no esté llegando»: cuándo sale, cuándo se va y cómo se cierra. */
 
-const h = vi.hoisted(() => ({ base: null as unknown }));
+const h = vi.hoisted(() => ({ base: null as unknown, hogar: ["u-1"] }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -14,6 +14,7 @@ vi.mock("@/lib/auth/session", () => ({
   requireUser: async () => ({ id: "u-1" }),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => h.base }));
+vi.mock("@/lib/household/active", () => ({ householdMemberIds: async () => h.hogar }));
 
 import { bancoDeLaTarjeta } from "@/lib/ingestion/correo-callado";
 import { CR_BANKS } from "@/lib/ingestion/sources/common";
@@ -84,7 +85,10 @@ function montar(tablas: {
 }
 const callados = async (ahora = AHORA) => (await listBancosCallados(ahora)).map((b) => b.codigo);
 
-beforeEach(() => montar({}));
+beforeEach(() => {
+  h.hogar = ["u-1"];
+  montar({});
+});
 
 describe("cuándo avisa", () => {
   it.each(["pending", "sin_monto"])("un pago en la cola (%s) sin su aviso", async (status) => {
@@ -153,6 +157,23 @@ describe("cuándo no", () => {
     expect(await callados()).toEqual([]);
   });
 
+  it("en un hogar, el nombre de la tarjeta no alcanza: el correo puede ser de otra persona", async () => {
+    const porNombre = [pago({ card_last4: null, wallet_card: "BAC Visa" }), correo()];
+    montar({ cola: porNombre });
+    expect(await callados()).toEqual(["BAC"]);
+    h.hogar = ["u-1", "u-2"];
+    expect(await callados()).toEqual([]);
+    montar({ cola: [pago(), correo({ user_id: "u-2" })] });
+    expect(await callados()).toEqual(["BAC"]);
+  });
+
+  it("el correo le ganó al pago por unos minutos", async () => {
+    montar({ cola: [pago(), correo({ created_at: hace(HORA + 29 * MIN) })] });
+    expect(await callados()).toEqual([]);
+    montar({ cola: [pago(), correo({ created_at: hace(HORA + 30 * MIN) })] });
+    expect(await callados()).toEqual(["BAC"]);
+  });
+
   it("un pago viejo: hasta tres días", async () => {
     montar({ cola: [pago({ created_at: hace(3 * DIA) }), correo()] });
     expect(await callados()).toEqual(["BAC"]);
@@ -205,7 +226,13 @@ describe("se va cuando llega un correo de ese banco", () => {
       cola: [
         pago(),
         correo({ created_at: hace(2 * HORA) }),
-        correo({ id: "a-2", external_ref: "x", bank_code: "BCR", card_last4: null, created_at: hace(MIN) }),
+        correo({
+          id: "a-2",
+          external_ref: "x",
+          bank_code: "BCR",
+          card_last4: null,
+          created_at: hace(MIN),
+        }),
       ],
     });
     expect(await callados()).toEqual(["BAC"]);
@@ -214,7 +241,7 @@ describe("se va cuando llega un correo de ese banco", () => {
   it("también uno del banco que todavía no sabemos leer", async () => {
     const sinLeer = {
       kind: "unparsed",
-      from_address: "avisos@notificacionesbaccr.com",
+      from_address: "avisos@example.com",
       created_at: hace(MIN),
     };
     montar({ cola: [pago(), correo()], sinLeer: [sinLeer] });
@@ -257,13 +284,13 @@ describe("cerrarlo", () => {
     expect(await callados()).toEqual(["BAC"]);
   });
 
-  it.each([["un banco que no existe", "NADIE"], ["otra cosa", { BAC: 1 }]])(
-    "no guarda %s",
-    async (_n, banco) => {
-      expect(await cerrarCorreoCalladoAction(banco)).toEqual({ ok: false });
-      expect(base.tablas.user_settings![0]!.correo_callado_cerrado).toEqual({});
-    },
-  );
+  it.each([
+    ["un banco que no existe", "NADIE"],
+    ["otra cosa", { BAC: 1 }],
+  ])("no guarda %s", async (_n, banco) => {
+    expect(await cerrarCorreoCalladoAction(banco)).toEqual({ ok: false });
+    expect(base.tablas.user_settings![0]!.correo_callado_cerrado).toEqual({});
+  });
 });
 
 describe("en Costa Rica", () => {

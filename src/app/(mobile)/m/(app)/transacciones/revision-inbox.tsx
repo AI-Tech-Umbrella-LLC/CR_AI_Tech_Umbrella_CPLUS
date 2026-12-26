@@ -5,20 +5,11 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 
 import { formatDayMonthTiny, formatMoney } from "@/lib/format";
-import {
-  clavePregunta,
-  PreguntaDeApplePay,
-  unidoConApplePay,
-} from "@/modules/financial-base/components/v2/pregunta-apple-pay";
 import { origenDeLoPendiente } from "@/modules/financial-base/engine/origen-del-gasto";
-import type { DuplicateHint } from "@/modules/financial-base/services/reconcile-service";
 import {
   completarMontoAction,
   confirmIngestProposalAction,
   discardIngestProposalAction,
-  mergeIngestProposalAction,
-  sonDosPagosAction,
-  unirAvisoConPagoAction,
   confirmIngestProposalsBatchAction,
   discardIngestProposalsBatchAction,
   assignCategoryAction,
@@ -30,6 +21,7 @@ import {
   categoryMatchesKind,
   type SelectableCategory,
 } from "@/modules/financial-base/engine/classify";
+import { clavePregunta } from "@/modules/financial-base/engine/clave-pregunta";
 import { ofreceRecordar } from "@/modules/financial-base/engine/recordar-comercio";
 import type {
   UnlinkedCandidate,
@@ -56,8 +48,10 @@ import {
 } from "../../components/form-kit";
 import type { ProposalOverrides } from "@/modules/financial-base/api/v2-actions";
 
-/** Aparte: casi nunca hay pagos sin monto, y esta pantalla está al borde de su tope de peso. */
+/** Aparte: casi nunca hay pagos sin monto ni algo que preguntar, y esta pantalla está al borde de su
+ *  tope de peso. */
 const FaltaMonto = dynamic(() => import("./falta-monto").then((m) => m.FaltaMonto));
+const PreguntaDelPar = dynamic(() => import("./pregunta-del-par").then((m) => m.PreguntaDelPar));
 
 /**
  * Bandeja "Por ordenar" de /m/transacciones — paridad con la web:
@@ -140,13 +134,6 @@ function txnLabel(t: Transaction): string {
 function shortDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
   return formatDayMonthTiny(d);
-}
-
-/** «Sí, es el mismo»: con un gasto que ya está, o con el pago de Apple Pay por el que se preguntó. */
-function unir(id: string, con: DuplicateHint) {
-  return con.duda
-    ? unirAvisoConPagoAction(id, con.duda.pagoId, con.duda.estado)
-    : mergeIngestProposalAction(id, con.transactionId);
 }
 
 export function RevisionInbox({
@@ -305,13 +292,6 @@ export function RevisionInbox({
     });
   }
 
-  /** «No»: la pregunta se va enseguida. Si era por un pago de Apple Pay, además se recuerda. */
-  function noEsElMismo(id: string, con: DuplicateHint) {
-    setIgnorarDup((prev) => new Set(prev).add(clavePregunta(id, con)));
-    const { duda } = con;
-    if (duda) run(() => sonDosPagosAction(id, duda.pagoId, duda.estado), "Listo, son dos pagos");
-  }
-
   // Nada pendiente y sin alertas → estado vacío celebratorio (no una nota seca).
   if (totalPendiente === 0 && visibleAlerts.length === 0) {
     return (
@@ -408,7 +388,7 @@ export function RevisionInbox({
             ) : null}
           </div>
           {visibleProposals.map((p) => (
-            <div key={p.id} style={ROW}>
+            <div key={p.id} data-fila tabIndex={-1} style={{ ...ROW, outline: "none" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <input
                   type="checkbox"
@@ -448,60 +428,17 @@ export function RevisionInbox({
                 {origenDeLoPendiente(p.sourceKind, p.bankCode)}
               </div>
               {p.possibleDuplicate && !respondida(p) ? (
-                <div
-                  role="note"
-                  style={{
-                    fontSize: 12,
-                    lineHeight: 1.45,
-                    padding: "8px 10px",
-                    borderRadius: 10,
-                    background: "var(--warn-soft, rgba(190,140,40,.12))",
-                    margin: "6px 0",
-                  }}
-                >
-                  {p.possibleDuplicate.duda ? (
-                    <PreguntaDeApplePay pago={p.possibleDuplicate} />
-                  ) : (
-                    <>
-                      Parece el mismo que{" "}
-                      <strong>
-                        {p.possibleDuplicate.description} ·{" "}
-                        {formatMoney(p.possibleDuplicate.amount, p.possibleDuplicate.currency)} ·{" "}
-                        {shortDate(p.possibleDuplicate.occurredOn)}
-                      </strong>{" "}
-                      que ya registraste.
-                    </>
-                  )}
-                  <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-                    <button
-                      type="button"
-                      className="m-btn m-btn-primary"
-                      style={SM_BTN}
-                      disabled={pending}
-                      onClick={() =>
-                        run(
-                          () => unir(p.id, p.possibleDuplicate!),
-                          p.possibleDuplicate?.duda
-                            ? unidoConApplePay(p.possibleDuplicate)
-                            : "Unido: un solo movimiento",
-                          // Si después descartan ese pago, el aviso vuelve: que se pueda ver.
-                          p.possibleDuplicate?.duda ? undefined : p.id,
-                        )
-                      }
-                    >
-                      Sí, es el mismo
-                    </button>
-                    <button
-                      type="button"
-                      className="m-btn m-btn-secondary"
-                      style={SM_BTN}
-                      disabled={pending}
-                      onClick={() => noEsElMismo(p.id, p.possibleDuplicate!)}
-                    >
-                      {p.possibleDuplicate.duda ? "No, son dos" : "No, es otro"}
-                    </button>
-                  </div>
-                </div>
+                <PreguntaDelPar
+                  id={p.id}
+                  con={p.possibleDuplicate}
+                  pending={pending}
+                  run={run}
+                  onContestada={() =>
+                    setIgnorarDup((prev) =>
+                      new Set(prev).add(clavePregunta(p.id, p.possibleDuplicate)),
+                    )
+                  }
+                />
               ) : null}
               <div style={ACTIONS}>
                 <button

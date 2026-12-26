@@ -18,10 +18,11 @@ import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { formatMoney } from "@/lib/format";
 import {
-  clavePregunta,
   PreguntaDeApplePay,
   unidoConApplePay,
+  volverALaFila,
 } from "@/modules/financial-base/components/v2/pregunta-apple-pay";
+import { clavePregunta } from "@/modules/financial-base/engine/clave-pregunta";
 import { origenDeLoPendiente } from "@/modules/financial-base/engine/origen-del-gasto";
 import {
   confirmIngestProposalAction,
@@ -190,16 +191,25 @@ export function PorRevisarCard({
     });
   };
 
-  /** «No»: la pregunta se va enseguida. Si era por un pago de Apple Pay, además se recuerda. */
-  const noEsElMismo = (id: string, con: DuplicateHint) => {
-    setIgnorarDup((prev) => new Set(prev).add(clavePregunta(id, con)));
+  /** «No»: si era por un pago de Apple Pay se recuerda, y la pregunta se va cuando quedó guardado. */
+  const noEsElMismo = (id: string, con: DuplicateHint, boton: HTMLElement) => {
+    const listo = () => {
+      volverALaFila(boton);
+      setIgnorarDup((prev) => new Set(prev).add(clavePregunta(id, con)));
+    };
     const { duda } = con;
-    if (!duda) return;
+    if (!duda) return listo();
+    setBusy(id);
     // Sin `run`: cerraría lo que se esté editando.
     startTransition(async () => {
       const res = await sonDosPagosAction(id, duda.pagoId, duda.estado).catch(() => null);
-      if (res?.ok) toast("Listo, son dos pagos");
-      else toast(res?.message ?? "No pudimos guardar tu respuesta. Probá de nuevo.", "error");
+      setBusy(null);
+      if (res?.ok) {
+        listo();
+        toast("Listo, son dos pagos");
+      } else {
+        toast(res?.message ?? "No pudimos guardar tu respuesta. Probá de nuevo.", "error");
+      }
       router.refresh();
     });
   };
@@ -390,7 +400,10 @@ export function PorRevisarCard({
             return (
               <div
                 key={p.id}
+                data-fila
+                tabIndex={-1}
                 style={{
+                  outline: "none",
                   display: "flex",
                   alignItems: "center",
                   gap: 8,
@@ -585,7 +598,7 @@ export function PorRevisarCard({
                         className="btn btn-ghost"
                         style={{ fontSize: 11, padding: "4px 10px" }}
                         disabled={rowBusy}
-                        onClick={() => noEsElMismo(p.id, p.possibleDuplicate!)}
+                        onClick={(e) => noEsElMismo(p.id, p.possibleDuplicate!, e.currentTarget)}
                       >
                         {p.possibleDuplicate.duda ? "No, son dos" : "No, es otro"}
                       </button>
