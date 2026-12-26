@@ -1,42 +1,42 @@
 {
-  "pr": 1167,
-  "corrida": 51899319867,
+  "pr": 1179,
+  "corrida": 51971457692,
   "capturas": [
     {
-      "ruta": "/empezar",
+      "ruta": "/faqs",
       "tema": "light",
       "ancho": 390,
-      "sha256_despues": "feacd59703c8d01b20196d7d27fa88c7dcf3130bb9f680a8131cd422ebe15fea"
+      "sha256_despues": "618843b8e6006eb2ee9484abf1715b996ce25214d3ff690ab21cfe627b998fac"
     },
     {
-      "ruta": "/empezar",
+      "ruta": "/faqs",
       "tema": "light",
       "ancho": 768,
-      "sha256_despues": "0e7b1389a6cb754d442c374a5eb8b7549952bc292af57658b259b9af145fe230"
+      "sha256_despues": "4a88d29813a97b8c6fc646dd354287116cf444a16cb6ea714fa0b876872647ee"
     },
     {
-      "ruta": "/empezar",
+      "ruta": "/faqs",
       "tema": "light",
       "ancho": 1280,
-      "sha256_despues": "aa6049ea6e7ab82e715bc068c0384618ef2db70c629cecf530064c80e4a5837f"
+      "sha256_despues": "eaec055295ae3931a00bf8e9042a2831f6afc8859130e5500c5b9fa84a6e59ce"
     },
     {
-      "ruta": "/empezar",
+      "ruta": "/faqs",
       "tema": "dark",
       "ancho": 390,
-      "sha256_despues": "ec12fe782b7a4bd5ad013ea5521e542d990931946d9a219218f413f7b155815b"
+      "sha256_despues": "618843b8e6006eb2ee9484abf1715b996ce25214d3ff690ab21cfe627b998fac"
     },
     {
-      "ruta": "/empezar",
+      "ruta": "/faqs",
       "tema": "dark",
       "ancho": 768,
-      "sha256_despues": "185aab21fa00e7ac94a5235b19e63cace8bac3b43f382e82baf85788d39f6c0c"
+      "sha256_despues": "4a88d29813a97b8c6fc646dd354287116cf444a16cb6ea714fa0b876872647ee"
     },
     {
-      "ruta": "/empezar",
+      "ruta": "/faqs",
       "tema": "dark",
       "ancho": 1280,
-      "sha256_despues": "e69a09622377337a06e8e52b8b24b1672fb4cd791157e82227da9a60c0c7181c"
+      "sha256_despues": "eaec055295ae3931a00bf8e9042a2831f6afc8859130e5500c5b9fa84a6e59ce"
     }
   ]
 }
