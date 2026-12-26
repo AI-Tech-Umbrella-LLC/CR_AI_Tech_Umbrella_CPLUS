@@ -6,7 +6,8 @@
  *  - los sobres que se pueden asignar: `selectableSobresByFrasco`, el orden único de toda la app;
  *  - lo que espera revisión (lo que llegó por correo): `listMyPendingProposals`, más los pagos de
  *    Apple Wallet a los que les falta el monto: `listMisPagosSinMonto`;
- *  - lo que el correo registró sin pasar por ahí, para deshacerlo: `listRegistradosSolos`.
+ *  - lo que el correo registró sin pasar por ahí, para deshacerlo: `listRegistradosSolos`;
+ *  - los bancos cuyo correo se quedó callado: `listBancosCallados`.
  */
 import "server-only";
 
@@ -21,6 +22,10 @@ import {
   listMisPagosSinMonto,
   listMyPendingProposals,
 } from "@/modules/financial-base/services/ingest-proposals-view";
+import {
+  listBancosCallados,
+  type BancoCallado,
+} from "@/modules/financial-base/services/correo-callado-service";
 import {
   listRegistradosSolos,
   type RegistradoSolo,
@@ -49,6 +54,8 @@ export type FlujoTransaccionesDatos = {
   porRevisar: number;
   /** Compras que entraron solas desde el correo del banco en los últimos días. */
   solos: RegistradoSolo[];
+  /** Bancos cuyo correo puede no estar llegando. */
+  callados: BancoCallado[];
   /** La pantalla anterior, en el mismo mes: dividir, cuentas, reglas, importar. */
   hrefAdministrar: string;
   /** Las cuentas, para mover un movimiento de una a otra en su hoja. */
@@ -66,12 +73,13 @@ export async function getFlujoTransaccionesV2(
   const mes = mesPedido(pedido, enCurso);
   const esEnCurso = mes === enCurso;
 
-  const [vista, propuestas, sinMonto, solos] = await Promise.all([
+  const [vista, propuestas, sinMonto, solos, callados] = await Promise.all([
     esEnCurso ? vistaActual : loadBaseView(mes).then((v) => v ?? vistaActual),
     // Si la lectura falla, la pantalla no se rompe: solo no avisa de lo que espera revisión.
     listMyPendingProposals().catch(() => []),
     listMisPagosSinMonto(),
     listRegistradosSolos(),
+    listBancosCallados(),
   ]);
   const moneda = vista.currency;
 
@@ -88,6 +96,7 @@ export async function getFlujoTransaccionesV2(
     selector: selectorDeMes(mes, enCurso, ruta),
     porRevisar: propuestas.length + sinMonto.length,
     solos,
+    callados,
     hrefAdministrar: `${ruta}?administrar=1${esEnCurso ? "" : `&period=${mes}`}`,
     cuentas: vista.accounts.map((a) => ({ id: a.id, nombre: a.name })),
     sobres: selectableSobresByFrasco(vista.categories).map((s) => ({

@@ -111,6 +111,7 @@ import {
   unirAvisoConPago,
   type AutoMerged,
 } from "@/modules/financial-base/services/reconcile-service";
+import { recordarQueSonDos } from "@/modules/financial-base/services/pares-distintos-service";
 import { deshacerRegistroSolo } from "@/modules/financial-base/services/registro-solo-service";
 import { AppError } from "@/lib/errors";
 import { getCargosRepetidos } from "@/modules/financial-base/services/cargos-repetidos-service";
@@ -534,6 +535,7 @@ export async function addTransactionAction(
           source: parsed.data.source,
           cardLast4: parsed.data.cardLast4,
           bankCode: parsed.data.bankCode,
+          externalRef: parsed.data.externalRef,
         })) ?? undefined;
       if (unido) revalidarRuta("/transacciones");
     }
@@ -726,6 +728,32 @@ export async function unirAvisoConPagoAction(
     return res;
   } catch (err) {
     logger.error("unirAvisoConPago fallido", { message: err instanceof Error ? err.message : "?" });
+    return fallo;
+  }
+}
+
+/** Duda resuelta · «No, son dos»: se recuerda, para no volver a preguntar por ese par ni unirlo solo. */
+export async function sonDosPagosAction(
+  avisoId: string,
+  pagoId: string,
+  estado: EstadoDePago,
+): Promise<ActionResult> {
+  const fallo = {
+    ok: false,
+    message: "No pudimos guardar tu respuesta. Puede que te lo volvamos a preguntar.",
+  };
+  const parsed = unirAvisoSchema.safeParse({ avisoId, pagoId, estado });
+  if (!parsed.success || !isSupabaseConfigured()) return fallo;
+  try {
+    const { ok } = await recordarQueSonDos(
+      parsed.data.avisoId,
+      parsed.data.pagoId,
+      parsed.data.estado,
+    );
+    revalidarRuta("/transacciones");
+    return ok ? { ok } : fallo;
+  } catch (err) {
+    logger.error("sonDosPagos fallido", { message: err instanceof Error ? err.message : "?" });
     return fallo;
   }
 }

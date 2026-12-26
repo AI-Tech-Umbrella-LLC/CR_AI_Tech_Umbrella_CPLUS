@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 
 import { formatDayMonthTiny, formatMoney } from "@/lib/format";
 import {
+  clavePregunta,
   PreguntaDeApplePay,
   unidoConApplePay,
 } from "@/modules/financial-base/components/v2/pregunta-apple-pay";
@@ -16,6 +17,7 @@ import {
   confirmIngestProposalAction,
   discardIngestProposalAction,
   mergeIngestProposalAction,
+  sonDosPagosAction,
   unirAvisoConPagoAction,
   confirmIngestProposalsBatchAction,
   discardIngestProposalsBatchAction,
@@ -171,6 +173,8 @@ export function RevisionInbox({
   // Ocultado optimista: la fila desaparece al resolverse, sin esperar al refresh.
   const [done, setDone] = useState<Set<string>>(new Set());
   const [ignorarDup, setIgnorarDup] = useState<Set<string>>(() => new Set());
+  const respondida = (p: PendingProposalView) =>
+    ignorarDup.has(clavePregunta(p.id, p.possibleDuplicate));
   const [discard, setDiscard] = useState<PendingProposalView | null>(null);
   const [classify, setClassify] = useState<Transaction | null>(null);
   // Edición antes de confirmar: la promesa es «un toque, y si hay que corregir,
@@ -240,9 +244,7 @@ export function RevisionInbox({
     (p) => (!desde || p.occurredOn >= desde) && (!hasta || p.occurredOn <= hasta),
   );
   const seleccionadas = visibleProposals.filter((p) => sel.has(p.id));
-  const seleccionables = visibleProposals.filter(
-    (p) => !p.possibleDuplicate || ignorarDup.has(p.id),
-  );
+  const seleccionables = visibleProposals.filter((p) => !p.possibleDuplicate || respondida(p));
   const todosMarcados = seleccionables.length > 0 && seleccionables.every((p) => sel.has(p.id));
   function lote(
     fn: (ids: string[]) => Promise<{ ok: boolean; hechas: number; fallidas: number }>,
@@ -301,6 +303,13 @@ export function RevisionInbox({
         toast.show(errorMsg, "error");
       }
     });
+  }
+
+  /** «No»: la pregunta se va enseguida. Si era por un pago de Apple Pay, además se recuerda. */
+  function noEsElMismo(id: string, con: DuplicateHint) {
+    setIgnorarDup((prev) => new Set(prev).add(clavePregunta(id, con)));
+    const { duda } = con;
+    if (duda) run(() => sonDosPagosAction(id, duda.pagoId, duda.estado), "Listo, son dos pagos");
   }
 
   // Nada pendiente y sin alertas → estado vacío celebratorio (no una nota seca).
@@ -438,7 +447,7 @@ export function RevisionInbox({
               <div className="muted" style={{ fontSize: 11.5 }}>
                 {origenDeLoPendiente(p.sourceKind, p.bankCode)}
               </div>
-              {p.possibleDuplicate && !ignorarDup.has(p.id) ? (
+              {p.possibleDuplicate && !respondida(p) ? (
                 <div
                   role="note"
                   style={{
@@ -487,7 +496,7 @@ export function RevisionInbox({
                       className="m-btn m-btn-secondary"
                       style={SM_BTN}
                       disabled={pending}
-                      onClick={() => setIgnorarDup((prev) => new Set(prev).add(p.id))}
+                      onClick={() => noEsElMismo(p.id, p.possibleDuplicate!)}
                     >
                       {p.possibleDuplicate.duda ? "No, son dos" : "No, es otro"}
                     </button>

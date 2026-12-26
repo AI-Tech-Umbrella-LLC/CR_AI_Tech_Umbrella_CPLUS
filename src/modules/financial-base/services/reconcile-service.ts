@@ -15,6 +15,9 @@ import "server-only";
  *    recibo / por importación, si hay una propuesta pendiente que parece la misma,
  *    se une sola y se le avisa a la persona.
  *
+ * Lo que la persona ya contestó con «No, son dos» (`pares-distintos-service`) no se vuelve a preguntar
+ * ni se une solo.
+ *
  * Sesión + RLS: solo las filas del hogar. La decisión de "parece el mismo" vive
  * en src/lib/ingestion/reconcile.ts (pura).
  */
@@ -40,6 +43,10 @@ import {
   esOtraTarjeta,
   WALLET_SOURCE_KIND,
 } from "@/lib/ingestion/email/une-wallet";
+import {
+  leerParesDistintos,
+  type YaSonDos,
+} from "@/modules/financial-base/services/pares-distintos-service";
 import type { PendingProposalView } from "@/modules/financial-base/services/ingest-proposals-view";
 import type { IngestProposalRow, TransactionRow } from "@/lib/supabase/database.types";
 
@@ -80,7 +87,7 @@ type TxnLite = {
 const TXN_COLS =
   "id, kind, amount, currency, occurred_on, merchant_or_source, description, external_ref";
 
-function toMovimiento(t: TxnLite): Movimiento & { label: string } {
+function toMovimiento(t: TxnLite): Movimiento & { label: string; ref: string | null } {
   return {
     id: t.id,
     kind: t.kind as "gasto" | "ingreso",
@@ -89,6 +96,7 @@ function toMovimiento(t: TxnLite): Movimiento & { label: string } {
     occurredOn: t.occurred_on,
     merchant: t.merchant_or_source ?? t.description ?? null,
     label: t.merchant_or_source ?? t.description ?? "Movimiento",
+    ref: t.external_ref,
   };
 }
 
@@ -107,15 +115,20 @@ async function movimientosEnVentana(desde: string, hasta: string) {
   return ((data ?? []) as TxnLite[]).map(toMovimiento);
 }
 
-/** Pista de duplicado por propuesta (id → hint). Best-effort: si falla, vacío. */
+/** Pista de duplicado por propuesta (id → hint). Best-effort: si falla, vacío. `respondidos` es lo que
+ *  la persona ya dijo que son dos; sin pasarlo, se lee acá. */
 export async function attachDuplicateHints(
   proposals: PendingProposalView[],
+  respondidos?: Promise<YaSonDos | null>,
 ): Promise<Map<string, MovimientoParecido>> {
   const out = new Map<string, MovimientoParecido>();
   const ventana = ventanaDeFechas(proposals);
   if (!ventana) return out;
   try {
-    const existentes = await movimientosEnVentana(ventana.desde, ventana.hasta);
+    const [existentes, sonDos] = await Promise.all([
+      movimientosEnVentana(ventana.desde, ventana.hasta),
+      respondidos ?? createSupabaseServerClient().then(leerParesDistintos),
+    ]);
     for (const p of proposals) {
       const cand: Movimiento = {
         id: p.id,
@@ -125,7 +138,12 @@ export async function attachDuplicateHints(
         occurredOn: p.occurredOn,
         merchant: p.merchant,
       };
-      const m = buscarCandidato(cand, existentes);
+      const m = buscarCandidato(
+        cand,
+        sonDos
+          ? existentes.filter((e) => !sonDos({ id: p.id, ref: p.externalRef }, e))
+          : existentes,
+      );
       if (m) {
         out.set(p.id, {
           transactionId: m.id,
@@ -191,7 +209,7 @@ export async function mergeProposalIntoTransaction(
 
 /** Lo que hace falta de la cola para comparar. */
 export const COLS_PARA_DUDAS =
-  "id, user_id, household_id, kind, amount, currency, occurred_on, merchant, card_last4, confidence, bank_code, source_kind, status, created_at";
+  "id, user_id, household_id, kind, amount, currency, occurred_on, merchant, card_last4, confidence, bank_code, external_ref, source_kind, status, created_at";
 export type FilaParaDudas = Pick<
   IngestProposalRow,
   | "id"
@@ -205,6 +223,7 @@ export type FilaParaDudas = Pick<
   | "card_last4"
   | "confidence"
   | "bank_code"
+  | "external_ref"
   | "source_kind"
   | "status"
   | "created_at"
@@ -248,7 +267,7 @@ function comoPagoPendiente(f: FilaParaDudas): PagoDeApplePay | null {
 }
 
 const COLS_GASTO =
-  "id, user_id, household_id, amount, currency, occurred_on, merchant_or_source, description, card_last4, created_at";
+  "id, user_id, household_id, amount, currency, occurred_on, merchant_or_source, description, card_last4, external_ref, created_at";
 
 function comoPagoRegistrado(
   t: Pick<
@@ -280,9 +299,13 @@ function comoPagoRegistrado(
 
 /**
  * Por qué pago de Apple Pay hay que preguntar en cada aviso (id del aviso → pago). `pendientes` es
- * lo que ya leyó la bandeja. Best-effort: si algo falla, no se pregunta.
+ * lo que ya leyó la bandeja y `respondidos`, lo que la persona ya dijo que son dos. Best-effort: si
+ * algo falla, no se pregunta.
  */
-export async function buscarDudas(pendientes: FilaParaDudas[]): Promise<Map<string, PagoEnDuda>> {
+export async function buscarDudas(
+  pendientes: FilaParaDudas[],
+  respondidos: Promise<YaSonDos | null>,
+): Promise<Map<string, PagoEnDuda>> {
   const out = new Map<string, PagoEnDuda>();
   const avisos = pendientes.flatMap((f) => comoAviso(f) ?? []);
   const ventana = ventanaDeFechas(avisos.filter((a) => a.kind === "gasto"));
@@ -321,7 +344,18 @@ export async function buscarDudas(pendientes: FilaParaDudas[]): Promise<Map<stri
       ...enCola.filter((p) => !unidos.has(p.id)),
       ...(gastos.data ?? []).map(comoPagoRegistrado),
     ];
-    for (const [avisoId, p] of dudasDeApplePay(avisos, pagos)) {
+    const yaSonDos = await respondidos;
+    const refs = new Map(
+      [...pendientes, ...(sinMonto.data ?? []), ...(gastos.data ?? [])].map((f) => [
+        f.id,
+        f.external_ref,
+      ]),
+    );
+    const conRef = (id: string) => ({ id, ref: refs.get(id) });
+    const dudas = dudasDeApplePay(avisos, pagos, (avisoId, pagoId) =>
+      Boolean(yaSonDos?.(conRef(avisoId), conRef(pagoId))),
+    );
+    for (const [avisoId, p] of dudas) {
       out.set(avisoId, {
         duda: { pagoId: p.id, estado: p.estado },
         description: p.merchant,
@@ -519,6 +553,7 @@ export interface CreatedForReconcile {
   source?: string | null;
   cardLast4?: string | null;
   bankCode?: string | null;
+  externalRef?: string | null;
 }
 
 export interface AutoMerged {
@@ -534,7 +569,8 @@ export interface AutoMerged {
  * silencioso ante errores: nunca hace fallar el alta que ya ocurrió.
  *
  * No une lo que serían dos gastos: otra tarjeta; dos pagos de Apple Pay entre sí (dos cafés
- * iguales); ni un segundo aviso a un pago de Apple Pay que ya recibió el suyo.
+ * iguales); un segundo aviso a un pago de Apple Pay que ya recibió el suyo; ni el par que la persona ya
+ * dijo que son dos. Si eso último no se puede leer, tampoco une: queda la pregunta.
  */
 export async function autoMergePendingProposal(
   created: CreatedForReconcile,
@@ -572,12 +608,18 @@ export async function autoMergePendingProposal(
             },
           ],
     );
-    const match = pendientes.find(
+    const candidatos = pendientes.filter(
       (p) =>
         parecenElMismo(created, p) &&
         !esOtraTarjeta(created.cardLast4, p.card_last4) &&
         !(esDeWallet && p.source_kind === WALLET_SOURCE_KIND),
     );
+    if (candidatos.length === 0) return null;
+    // Solo se pregunta por pagos de Apple Pay: lo demás no tiene respuesta guardada.
+    const sonDos = esDeWallet ? await leerParesDistintos(supabase) : () => false;
+    if (!sonDos) return null;
+    const creado = { id: created.id, ref: created.externalRef };
+    const match = candidatos.find((p) => !sonDos(creado, { id: p.id, ref: p.external_ref }));
     if (!match) return null;
 
     const { data: claimed } = await supabase

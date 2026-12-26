@@ -12,6 +12,8 @@ export interface BaseEnMemoria {
   tablas: Record<string, FilaMem[]>;
   /** Corre antes de cada escritura; si devuelve un error, la escritura falla. */
   fallar: (tabla: string, op: "insert" | "update" | "delete", datos: FilaMem) => Error | null;
+  /** Lo mismo para las lecturas, con las columnas que se piden (por ejemplo, una que no existe). */
+  fallarLectura: (tabla: string, columnas: string) => Error | null;
   from(tabla: string): unknown;
 }
 
@@ -22,11 +24,13 @@ export function baseEnMemoria(tablas: Record<string, FilaMem[]> = {}): BaseEnMem
   const base: BaseEnMemoria = {
     tablas,
     fallar: () => null,
+    fallarLectura: () => null,
     from(tabla) {
       const filas = (tablas[tabla] ??= []);
       const filtros: Filtro[] = [];
       let op: "select" | "insert" | "update" | "delete" = "select";
       let datos: FilaMem = {};
+      let columnas = "";
       let orden: { col: string; asc: boolean } | null = null;
       let tope = Infinity;
 
@@ -39,6 +43,9 @@ export function baseEnMemoria(tablas: Record<string, FilaMem[]> = {}): BaseEnMem
       const correr = (): { data: FilaMem[] | null; error: Error | null } => {
         if (op !== "select") {
           const falla = base.fallar(tabla, op, datos);
+          if (falla) return { data: null, error: falla };
+        } else {
+          const falla = base.fallarLectura(tabla, columnas);
           if (falla) return { data: null, error: falla };
         }
         if (op === "insert") {
@@ -79,7 +86,7 @@ export function baseEnMemoria(tablas: Record<string, FilaMem[]> = {}): BaseEnMem
       };
 
       const q = {
-        select: () => q,
+        select: (c = "") => ((columnas = c), q),
         insert: (d: FilaMem) => ((op = "insert"), (datos = d), q),
         update: (d: FilaMem) => ((op = "update"), (datos = d), q),
         delete: () => ((op = "delete"), q),

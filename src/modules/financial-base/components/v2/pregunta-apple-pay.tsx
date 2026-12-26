@@ -1,5 +1,8 @@
 import { formatDayMonthTiny, formatMoney } from "@/lib/format";
-import type { PagoEnDuda } from "@/modules/financial-base/services/reconcile-service";
+import type {
+  DuplicateHint,
+  PagoEnDuda,
+} from "@/modules/financial-base/services/reconcile-service";
 
 /** Lo que se dice al unirlos: si el pago todavía no es un gasto, falta confirmarlo. */
 export function unidoConApplePay(pago: PagoEnDuda): string {
@@ -7,6 +10,10 @@ export function unidoConApplePay(pago: PagoEnDuda): string {
     ? "Listo, quedó un solo gasto"
     : "Listo, quedó un solo pago. Confirmalo en «Por revisar».";
 }
+
+/** Por qué par se pregunta en una fila. Contestar uno no calla otro que aparezca después. */
+export const clavePregunta = (id: string, con: DuplicateHint | null | undefined): string =>
+  `${id}:${con?.duda ? con.duda.pagoId : con?.transactionId}`;
 
 /** La pregunta de una duda, para la fila del aviso del banco. La usan la web y /m; la piel la pone
  *  cada bandeja. */
