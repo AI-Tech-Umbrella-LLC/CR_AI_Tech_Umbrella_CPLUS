@@ -64,7 +64,7 @@ export interface PagoEnDuda {
   occurredOn: string;
 }
 
-export type DuplicateHint = MovimientoParecido;
+export type DuplicateHint = MovimientoParecido | PagoEnDuda;
 
 type TxnLite = {
   id: string;

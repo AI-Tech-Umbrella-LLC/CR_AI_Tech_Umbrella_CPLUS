@@ -17,11 +17,16 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { formatMoney } from "@/lib/format";
+import {
+  PreguntaDeApplePay,
+  unidoConApplePay,
+} from "@/modules/financial-base/components/v2/pregunta-apple-pay";
 import { origenDeLoPendiente } from "@/modules/financial-base/engine/origen-del-gasto";
 import {
   confirmIngestProposalAction,
   discardIngestProposalAction,
   mergeIngestProposalAction,
+  unirAvisoConPagoAction,
   confirmIngestProposalsBatchAction,
   discardIngestProposalsBatchAction,
   type ProposalOverrides,
@@ -32,6 +37,7 @@ import {
 } from "@/modules/financial-base/engine/classify";
 import type { Account } from "@/modules/financial-base/types";
 import type { PendingProposalView } from "@/modules/financial-base/services/ingest-proposals-view";
+import type { DuplicateHint } from "@/modules/financial-base/services/reconcile-service";
 
 const CURRENCIES = ["CRC", "USD"];
 
@@ -67,6 +73,13 @@ export function leerMontoPropuesta(amount: string): number | undefined {
 /** Pago de Apple Wallet con sobre elegido: se ofrece crear la regla del comercio. */
 function ofreceRecordar(p: PendingProposalView, categoryId: string | null | undefined): boolean {
   return p.sourceKind === "apple_wallet" && Boolean(categoryId) && Boolean(p.merchant);
+}
+
+/** «Sí, es el mismo»: con un gasto que ya está, o con el pago de Apple Pay por el que se preguntó. */
+function unir(id: string, con: DuplicateHint) {
+  return con.duda
+    ? unirAvisoConPagoAction(id, con.duda.pagoId, con.duda.estado)
+    : mergeIngestProposalAction(id, con.transactionId);
 }
 
 /** Solo lo que cambió respecto a la propuesta viaja como override. */
@@ -159,6 +172,7 @@ export function PorRevisarCard({
     id: string,
     action: (id: string) => Promise<{ ok: boolean; message?: string }>,
     okMsg: string,
+    ocultar = true,
   ) => {
     setBusy(id);
     startTransition(async () => {
@@ -166,7 +180,7 @@ export function PorRevisarCard({
       setBusy(null);
       if (res.ok) {
         toast(okMsg);
-        setHidden((prev) => new Set(prev).add(id));
+        if (ocultar) setHidden((prev) => new Set(prev).add(id));
         setEditing(null);
         setDraft(null);
         router.refresh();
@@ -493,7 +507,8 @@ export function PorRevisarCard({
                 </span>
 
                 {/* Conciliador: ya hay un movimiento que parece este (recibo, manual,
-                    importado). Unir = una sola transacción con dos fuentes; no crea nada. */}
+                    importado), o un pago de Apple Pay que podría ser este. Unir = una sola
+                    transacción con dos fuentes; no crea nada. */}
                 {p.possibleDuplicate && !ignorarDup.has(p.id) ? (
                   <div
                     role="note"
@@ -509,15 +524,19 @@ export function PorRevisarCard({
                       background: "var(--warn-soft, rgba(190,140,40,.12))",
                     }}
                   >
-                    <span>
-                      Parece el mismo que{" "}
-                      <strong>
-                        {p.possibleDuplicate.description} ·{" "}
-                        {formatMoney(p.possibleDuplicate.amount, p.possibleDuplicate.currency)} ·{" "}
-                        {p.possibleDuplicate.occurredOn}
-                      </strong>{" "}
-                      que ya registraste.
-                    </span>
+                    {p.possibleDuplicate.duda ? (
+                      <PreguntaDeApplePay pago={p.possibleDuplicate} />
+                    ) : (
+                      <span>
+                        Parece el mismo que{" "}
+                        <strong>
+                          {p.possibleDuplicate.description} ·{" "}
+                          {formatMoney(p.possibleDuplicate.amount, p.possibleDuplicate.currency)} ·{" "}
+                          {p.possibleDuplicate.occurredOn}
+                        </strong>{" "}
+                        que ya registraste.
+                      </span>
+                    )}
                     <span style={{ display: "inline-flex", gap: 6, marginLeft: "auto" }}>
                       <button
                         type="button"
@@ -527,9 +546,12 @@ export function PorRevisarCard({
                         onClick={() =>
                           run(
                             p.id,
-                            (id) =>
-                              mergeIngestProposalAction(id, p.possibleDuplicate!.transactionId),
-                            "Unido: un solo movimiento con la referencia del banco",
+                            (id) => unir(id, p.possibleDuplicate!),
+                            p.possibleDuplicate?.duda
+                              ? unidoConApplePay(p.possibleDuplicate)
+                              : "Unido: un solo movimiento con la referencia del banco",
+                            // Si después descartan ese pago, el aviso vuelve: que se pueda ver.
+                            !p.possibleDuplicate?.duda,
                           )
                         }
                       >
@@ -542,7 +564,7 @@ export function PorRevisarCard({
                         disabled={rowBusy}
                         onClick={() => setIgnorarDup((prev) => new Set(prev).add(p.id))}
                       >
-                        No, es otro
+                        {p.possibleDuplicate.duda ? "No, son dos" : "No, es otro"}
                       </button>
                     </span>
                   </div>

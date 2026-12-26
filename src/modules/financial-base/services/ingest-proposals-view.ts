@@ -14,6 +14,7 @@ import { logger } from "@/lib/logger";
 import { getUserTimezone } from "@/lib/time/user-time";
 import {
   attachDuplicateHints,
+  buscarDudas,
   type DuplicateHint,
 } from "@/modules/financial-base/services/reconcile-service";
 
@@ -32,12 +33,13 @@ export interface PendingProposalView {
   externalRef: string | null;
   /** Puerta por la que entró ('bank_notification', 'apple_wallet', …). */
   sourceKind?: string | null;
-  /** Movimiento ya registrado por otra puerta que parece el mismo (conciliador). */
+  /** Movimiento ya registrado por otra puerta que parece el mismo, o pago de Apple Pay por el que
+   *  hay que preguntar (conciliador). */
   possibleDuplicate?: DuplicateHint | null;
 }
 
 const COLS =
-  "id, kind, amount, currency, occurred_on, merchant, card_last4, confidence, bank_code, external_ref, source_kind";
+  "id, kind, amount, currency, occurred_on, merchant, card_last4, confidence, bank_code, external_ref, source_kind, user_id, household_id, status, created_at";
 
 type ProposalRow = {
   id: string;
@@ -96,8 +98,15 @@ export async function listMyPendingProposals(): Promise<PendingProposalView[]> {
     r.amount === null ? [] : [mapProposalRow({ ...r, amount: r.amount }, cards)],
   );
   // Conciliador: marca las que parecen un movimiento ya registrado por otra puerta.
-  const hints = await attachDuplicateHints(views);
-  return views.map((v) => ({ ...v, possibleDuplicate: hints.get(v.id) ?? null }));
+  const [hints, dudas] = await Promise.all([attachDuplicateHints(views), buscarDudas(data)]);
+  return views.map((v) => {
+    const parecido = hints.get(v.id);
+    const duda = dudas.get(v.id);
+    // Si los dos hablan del mismo gasto, la pregunta sobre Apple Pay dice más. Si no, manda el que
+    // ya se parece en todo.
+    const elMismo = parecido && duda?.duda.pagoId === parecido.transactionId;
+    return { ...v, possibleDuplicate: (elMismo ? duda : (parecido ?? duda)) ?? null };
+  });
 }
 
 /** Pago de Apple Wallet que llegó sin importe: la persona lo escribe o lo completa el banco. */
