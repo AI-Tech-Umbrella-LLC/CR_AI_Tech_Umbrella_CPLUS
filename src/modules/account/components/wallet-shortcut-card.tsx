@@ -31,6 +31,7 @@ import {
   URL_ATAJOS,
   URL_PROBAR,
 } from "@/modules/account/components/wallet-guiado";
+import { Interruptor, RegistrarSolo } from "@/modules/account/components/registrar-solo";
 import { formateadorFecha } from "@/lib/format";
 import {
   activarWalletAction,
@@ -145,31 +146,6 @@ function Tip({ text }: { text: string }) {
     >
       ?
     </span>
-  );
-}
-
-function Interruptor({
-  label,
-  checked,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <label className="sw-toggle">
-      <input
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        aria-label={label}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      <span className="tr" />
-    </label>
   );
 }
 
@@ -524,20 +500,12 @@ export function WalletShortcutCard({
             </>
           ) : null}
 
-          <div className="notif" style={{ marginTop: 12 }}>
-            <div>
-              <div className="nt">
-                Registrar solo cuando ya conozco el comercio
-                <Tip text={TIP_AUTO} />
-              </div>
-            </div>
-            <Interruptor
-              label="Registrar solo cuando ya conozco el comercio"
-              checked={autoConfirm}
-              disabled={pending}
-              onChange={auto}
-            />
-          </div>
+          <RegistrarSolo
+            ayuda={TIP_AUTO}
+            checked={autoConfirm}
+            disabled={pending}
+            onChange={auto}
+          />
 
           <div className="row" style={fila}>
             <button

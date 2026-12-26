@@ -5,6 +5,7 @@ import {
   listMyPendingProposals,
   type PendingProposalView,
 } from "@/modules/financial-base/services/ingest-proposals-view";
+import { listRegistradosSolos } from "@/modules/financial-base/services/registro-solo-service";
 import {
   selectUncategorized,
   selectableCategoryLeaves,
@@ -39,6 +40,7 @@ import { CsvImport } from "./csv-import";
 import { MobileHeader } from "../../components/mobile-header";
 import { mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
+import { EntraronSolos } from "../../components/entraron-solos";
 import { FlujoTransaccionesV2 } from "../../components/v2/flujo-transacciones-v2";
 import { getFlujoTransaccionesV2 } from "../../lib/flujo-transacciones-datos";
 
@@ -133,7 +135,7 @@ export default async function MobileTransacciones({
   } catch {
     proposals = [];
   }
-  const sinMonto = await listMisPagosSinMonto();
+  const [sinMonto, solos] = await Promise.all([listMisPagosSinMonto(), listRegistradosSolos()]);
   const uncategorized = selectUncategorized(transactions);
   const selectableCategories = selectableCategoryLeaves(view.categories);
   // Categorías de ingreso (mismas que el composer web) para exigir categoría en el ingreso manual.
@@ -245,6 +247,9 @@ export default async function MobileTransacciones({
           linkables={view.linkables}
           alerts={alerts}
         />
+
+        {/* Lo que el correo del banco registró sin pasar por la bandeja, para deshacerlo. */}
+        <EntraronSolos filas={solos} />
 
         {/* Reglas de auto-categorización (mismo panel que la web, sin backend nuevo). */}
         <RulesManager rules={view.rules} categories={selectableCategories} />

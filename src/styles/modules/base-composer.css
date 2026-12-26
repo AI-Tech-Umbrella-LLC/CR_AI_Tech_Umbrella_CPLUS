@@ -241,6 +241,27 @@ summary:focus-visible {
   border-radius: 8px;
 }
 
+/* ── Tarjeta que se pliega («Entraron solos»): la flecha del título gira al abrirse ── */
+.plegable > summary {
+  list-style: none;
+}
+.plegable > summary::-webkit-details-marker {
+  display: none;
+}
+.plegable-flecha {
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.plegable[open] .plegable-flecha {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .plegable-flecha {
+    transition: none;
+  }
+}
+
 /* ── Ergonomía de toque + foco de teclado (a11y · revisión F5) ──────────
    Tap targets cómodos (~44px) en el chrome siempre-visible del topbar y en
    los botones del panel del asistente. La base global de .icon-btn se deja
