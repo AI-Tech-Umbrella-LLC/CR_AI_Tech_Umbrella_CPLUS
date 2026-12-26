@@ -12,6 +12,22 @@ Además de satisfacción, el marco busca cuatro resultados:
 
 Las reglas obligatorias están en `.claude/rules/neuroux-y-retencion-etica.md`. Para aplicarlas, la skill `cartera-neuroux`; para revisarlas, el agente `revisor-neuroux`. Este documento da el porqué, el cuánto se sabe y el cómo.
 
+## En una mirada: lo que queremos conseguir
+
+Así lo pidió Memo el 26-dic. Cada fila se cumple con decisiones concretas y se detalla en su ficha.
+
+| Principio | Lo que queremos | Cómo se ve en CARTERA+ | Ficha y mapa |
+|---|---|---|---|
+| Fluidez cognitiva | Entender los números inmediatamente | Una cifra principal con su veredicto en palabras («vas ₡12.000 por debajo del ritmo») y la fórmula detrás del «?» | 3.1 · mapas 4 y 7 |
+| Reconocimiento | Recordar visualmente dónde está cada función | La misma acción, con el mismo nombre, en el mismo lugar en los 5 núcleos: el «+» abajo, editar en la hoja y deshacer en el aviso | 3.3, 3.15 · regla 13 del doc 17 |
+| Ley de Fitts | Botones frecuentes fáciles de alcanzar | Lo frecuente en la zona del pulgar, con 44 px o más; lo destructivo, lejos; el «+» que no tapa contenido (F-12) | 3.5 · mapas 3, 7 y 9 |
+| Ley de Hick | Evitar menús saturados | Una recomendación principal en Hoy y hasta 5 píldoras; Configurar con un «siguiente paso»; ⌘K para lo infrecuente | 3.4 · mapas 1 y 6 |
+| Respuesta inmediata | Respuesta clara al guardar información | Respuesta en menos de 100 ms, vibración con el «ok» del servidor y un aviso con el efecto y deshacer | 3.12 · mapa 3 |
+| Autoeficacia | Sentirse capaz de gestionar sus finanzas | La vista previa del efecto antes de confirmar («así quedan…», «ahorrás ₡46.000 en intereses») | 3.10 · mapas 4, 6 y 9 |
+| Progreso | Visualizar avances reales | El anillo con «llegás en…», hitos reales, la tendencia del neto en palabras y los momentos distintivos por logros | 3.8 · mapas 7 y 9 |
+| Pico-final | Terminar tareas con una sensación satisfactoria | Cada flujo cierra con su resultado y su siguiente paso; el ritual de cierre de mes | 3.9 · mapa 10 |
+| Autonomía | Mantener el control sobre los datos | El Asesor propone y la persona decide; «Ahora no» al mismo nivel; avisos que se apagan; nada queda elegido sin que la persona lo elija; exportar y borrar fáciles de encontrar | 3.11 · mapas 2 y 11 |
+
 ## 1. Postura científica
 
 **Lo que afirmamos:**
