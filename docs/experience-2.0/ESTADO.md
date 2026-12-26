@@ -8,8 +8,8 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 | | |
 |---|---|
-| Etapa | **M5 · paso 14 · Sistema de diseño 2.0**: plan aprobado el 26-dic (doc 19, 5 PR). PR 1 (#1163), PR 2 (#1166) y PR 3 (#1168, los diez componentes) mergeados. En curso el PR 4: la vitrina `/m/dev/sistema`, el doc 20 y sus pruebas en el CI. Falta el PR 5 («Reducir transparencia»). **M4** cerrado el 26-dic (E2-04 y E2-05). **M3** cerrado 6/6. **M2** cerrado 7/7. M1 cerrado 5/5 y M0, 8/8 |
-| Rama de trabajo | `feat/sistema-2-0-vitrina`, en `~/ca-elsa/exp2-m5-vitrina` |
+| Etapa | **M5 · paso 14 · Sistema de diseño 2.0**: plan aprobado el 26-dic (doc 19, 5 PR). PR 1 (#1163), PR 2 (#1166), PR 3 (#1168) y PR 4 (#1180, vitrina y doc 20) mergeados. En curso el PR 5: «Reducir transparencia» (ajuste de la app y puente iOS) y la barra de estado con el tema; el puente y la barra necesitan una versión nueva de la app en las tiendas. **M4** cerrado el 26-dic (E2-04 y E2-05). **M3** cerrado 6/6. **M2** cerrado 7/7. M1 cerrado 5/5 y M0, 8/8 |
+| Rama de trabajo | `feat/sistema-2-0-transparencia`, en `~/ca-elsa/exp2-m5-transparencia` |
 | Respaldo | `~/ca-respaldos/2026-12-25-pre-experience-2.0/` (bundles verificados, `LEEME.txt`) |
 
 ## Gate M0 · Fundación del proyecto (cerrado 8/8)
