@@ -17,6 +17,8 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 26-dic-2026 · M5
 
+- **M5 · paso 15 · PR 1 · tokens de movimiento.** Doc 21 aprobado. `--mov-*` en `tokens-semanticos` (30 interacciones, duración y curva), con los mismos valores que el mockup ya escribía suelto; con «Reducir movimiento» (sistema o ajuste de la app) todos valen 0. `tests/unit/movimiento-tokens.test.ts` ancla cada token a su regla del mockup y vigila los tiempos.
+
 - **M5 · vitrina en el diff visual:** `/m/dev/sistema` entra a `scripts/qa/routes.json` (390 y 768 px, claro y oscuro).
 - **M5 · PR 5 · «Reducir transparencia» y barra de estado.** Ajuste nuevo en Cuenta › Preferencias (`data-reducir-transparencia`, guardado en el teléfono y aplicado antes de pintar). Puente iOS `AccesibilidadCarteraPlugin` en `AppDelegate.swift` (sin tocar `project.pbxproj`) que lee Ajustes › Accesibilidad (`data-sistema-sin-transparencia`); si el iPhone lo pide, el interruptor se ve prendido y quieto. Cada regla de `prefers-reduced-transparency` tiene su gemela colgada de las dos marcas (el portador la genera en `direccion-c-v2.css`). `@capacitor/status-bar` hace que la barra de estado siga al tema de la app. El puente y la barra llegan con la próxima versión en las tiendas.
 
