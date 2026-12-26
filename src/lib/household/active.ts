@@ -90,7 +90,7 @@ export const HOUSEHOLD_READ_ONLY_MESSAGE =
  *  · sincronizaciones automáticas (syncDerivedBudget, ensureMonthlyContributions,
  *    …): corren al cargar la pantalla, y ampliarlas convertiría "abrir una
  *    página" en una escritura sobre los datos del otro;
- *  · operaciones de "mis datos" (clearAllFinancialData, seedDemoTemplate);
+ *  · operaciones de "mis datos" (clearAllFinancialData);
  *  · perfiles personales ni transaction_rules (automatización de cada quien).
  */
 export async function householdWriteScope(

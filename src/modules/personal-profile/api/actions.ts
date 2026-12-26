@@ -14,10 +14,7 @@ import {
   completeProfile,
   getDraft,
 } from "@/modules/personal-profile/services/profile-service";
-import {
-  seedDemoTemplate,
-  markOnboardingStarted,
-} from "@/modules/personal-profile/services/demo-template";
+import { markOnboardingStarted } from "@/modules/personal-profile/services/onboarding-service";
 import { buildDiagnosis } from "@/modules/personal-profile/engine/diagnosis";
 import { buildProfileReading } from "@/modules/personal-profile/engine/profile-reading";
 import { computeArchetype } from "@/modules/personal-profile/engine/archetype-engine";
@@ -35,26 +32,7 @@ import { logger } from "@/lib/logger";
 export type SaveResult = { ok: boolean };
 export type StartResult = { ok: boolean; message?: string };
 
-/** Opción "Crear ejemplo y editarlo": siembra la plantilla demo del usuario. */
-export async function startWithDemoAction(): Promise<StartResult> {
-  if (!isSupabaseConfigured()) {
-    return { ok: false, message: "Conecta Supabase para usar la plantilla de ejemplo." };
-  }
-  try {
-    await seedDemoTemplate();
-    revalidarRuta("/dashboard");
-    revalidarRuta("/mi-base-financiera");
-    revalidarRuta("/control-financiero");
-    revalidarRuta("/patrimonio");
-    revalidarRuta("/mi-rich-life");
-    return { ok: true };
-  } catch (err) {
-    logger.error("startWithDemo fallido", { message: err instanceof Error ? err.message : "?" });
-    return { ok: false, message: "No pudimos crear el ejemplo. Inténtalo de nuevo." };
-  }
-}
-
-/** Opción "Quiero cargarlo manualmente": marca el onboarding y va al panel. */
+/** Opción «Prefiero cargarlo yo»: marca el onboarding y va al panel. */
 export async function startManualAction(): Promise<StartResult> {
   if (!isSupabaseConfigured()) return { ok: true };
   try {
