@@ -31,7 +31,13 @@ vi.mock("stripe", () => ({
     };
     customers = { create: st.crearCliente };
     subscriptions = { list: st.list, retrieve: st.leerSub };
-    checkout = { sessions: { create: st.crearSesion, retrieve: async () => st.sesion } };
+    checkout = {
+      sessions: {
+        create: st.crearSesion,
+        retrieve: async () => st.sesion,
+        list: async () => ({ data: [], has_more: false }),
+      },
+    };
   },
 }));
 

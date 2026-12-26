@@ -16,7 +16,12 @@ const list = vi.hoisted(() =>
 vi.mock("stripe", () => ({
   default: class {
     prices = { list };
-    checkout = { sessions: { create: sessionsCreate } };
+    checkout = {
+      sessions: {
+        create: sessionsCreate,
+        list: async () => ({ data: [], has_more: false }),
+      },
+    };
     customers = { create: async () => ({ id: "cus_nuevo" }) };
     subscriptions = { list: async () => ({ data: [], has_more: false }) };
   },
