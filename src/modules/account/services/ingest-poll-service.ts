@@ -43,7 +43,11 @@ export async function pollIngestNow(): Promise<PollNowResult> {
     };
   }
   const encontrado =
-    out.propuestos > 0 || out.unidosWallet > 0 || out.confirmacionesGmail > 0 || out.sinParsear > 0;
+    out.propuestos > 0 ||
+    out.unidosWallet > 0 ||
+    out.completadosWallet > 0 ||
+    out.confirmacionesGmail > 0 ||
+    out.sinParsear > 0;
   return {
     ok: true,
     encontrado,
