@@ -398,6 +398,8 @@ describe("lo que se pide en la tienda sigue igual", () => {
   });
 
   it("canceló en la tienda y después termina Stripe: la baja de la tienda sigue en pie", async () => {
+    // Stripe ya estaba cancelado: termina el día 14, antes que lo pagado en la tienda.
+    stripe.retrieve.mockResolvedValue(sub(CANCELADA));
     await manejarEventoTienda(compra({ expiration_at_ms: dia(20) }), USER);
     await manejarEventoTienda(compra({ type: "CANCELLATION", expiration_at_ms: dia(20) }), USER);
     await evento("ev_1", "deleted", sub({ status: "canceled" }));

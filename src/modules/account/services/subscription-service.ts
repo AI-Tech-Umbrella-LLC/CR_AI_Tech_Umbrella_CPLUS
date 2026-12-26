@@ -106,12 +106,14 @@ export async function getEstadoSuscripcion(userId: string): Promise<EstadoSuscri
  *
  * `cuando` es la fecha que da otro canal (la tienda, vía RevenueCat): `period_end` es el
  * reloj de Stripe y no sabe cuándo vence lo pagado en App Store / Google Play.
+ *
+ * `falloBase` separa «la base no respondió» (vale la pena reintentar) de un rechazo del negocio.
  */
 export async function programarBajada(
   userId: string,
   destino: Plan,
   cuando?: string | null,
-): Promise<{ ok: boolean; cambiaEl?: string; message?: string }> {
+): Promise<{ ok: boolean; cambiaEl?: string; message?: string; falloBase?: true }> {
   const estado = await getEstadoSuscripcion(userId);
   if (!isDowngrade(estado.plan, destino)) {
     return { ok: false, message: "Ese cambio no es una bajada de plan." };
@@ -127,7 +129,7 @@ export async function programarBajada(
     .eq("id", userId);
   if (error) {
     logger.error("programarBajada falló", { message: error.message });
-    return { ok: false, message: "No pudimos programar el cambio." };
+    return { ok: false, message: "No pudimos programar el cambio.", falloBase: true };
   }
   return { ok: true, cambiaEl };
 }
