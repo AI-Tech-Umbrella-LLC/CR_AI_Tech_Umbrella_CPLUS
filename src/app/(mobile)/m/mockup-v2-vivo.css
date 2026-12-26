@@ -299,6 +299,13 @@ body .m-shell:has(.m-rhythm-nudge) .mk-sc {
 .m-shell .mk-ph.mkv-capa-aviso {
   z-index: 90;
 }
+/* La capa NUNCA lleva fondo, tampoco en la dirección C oscura. Ahí el fondo del marco se declara
+   con `[data-direccion="c"][data-theme="dark"] .mk-ph`, que empata en especificidad con la regla
+   de arriba y gana por venir después: cada hoja montada (cerrada o abierta) tapaba la pantalla
+   entera con un lienzo opaco. El `html` desempata sin depender del orden de las hojas. */
+html .m-shell .mk-ph.mkv-capa {
+  background: none;
+}
 /* Una hoja con muchos sobres no se sale de la ventana: se desplaza por dentro. Abajo suma el
    área segura del teléfono a los 30 px del mockup. */
 .m-shell .mkv-capa .mk-sh {
