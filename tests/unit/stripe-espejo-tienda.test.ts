@@ -78,6 +78,10 @@ describe("manejarSuscripcion · espejo de la tienda", () => {
     perfiles = [{ id: USER, plan: "pro", store_subscription_active: true, plan_pending: null }];
     await manejarSuscripcion(sub("active", { cancel_at_period_end: true }));
     expect(perfiles[0]!.plan_pending).toBeNull();
+    // Igual con la baja como la deja el portal en el modo de cobro flexible.
+    await manejarSuscripcion(sub("active", { cancel_at: 1_790_000_000 }));
+    expect(perfiles[0]!.plan_pending).toBeNull();
+    expect(sus.aplicarPlan).not.toHaveBeenCalled();
   });
 
   it("sin tienda, Stripe muerto → ninguno, como siempre", async () => {

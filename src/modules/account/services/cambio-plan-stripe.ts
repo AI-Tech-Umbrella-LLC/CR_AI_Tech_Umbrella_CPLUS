@@ -13,6 +13,9 @@ import "server-only";
  *    sigue siendo el alto hasta el fin del período (`plan_pending`).
  *  · DESHACER una bajada vuelve a poner el precio del plan actual, también sin prorrateo.
  *
+ * Con la suscripción cancelada no se cambia ni se deshace nada acá: Stripe la termina igual. Se
+ * manda a reactivarla en Facturación, que es donde se canceló.
+ *
  * Mensual ↔ anual no se cambia acá: Stripe reinicia el ciclo al cambiar de intervalo y eso pide
  * otro diseño. La pantalla tampoco lo ofrece; si llega, se rechaza con un mensaje.
  *
@@ -29,6 +32,8 @@ import {
   suscripcionDaAcceso,
   aIso,
 } from "@/lib/billing/stripe";
+import { bajaProgramada } from "@/lib/billing/baja-programada";
+import { textoDeCancelacion } from "@/lib/billing/subscription-detail-rules";
 import { logger } from "@/lib/logger";
 import { isDowngrade, PLAN_LABEL, type PaidPlan, type Periodo, type Plan } from "@/lib/plan";
 import { conCodigoDeReferido } from "@/modules/account/services/checkout-service";
@@ -73,6 +78,16 @@ async function contexto(
   return { ok: true, ctx: { stripe, sub, item, periodo: periodoDeSuscripcion(sub) ?? "mensual" } };
 }
 
+/** Si canceló, a dónde ir a reactivar; null si la suscripción sigue. */
+function rechazoPorBaja(sub: Stripe.Subscription, para: string): ResultadoCambio | null {
+  const baja = bajaProgramada(sub);
+  if (!baja) return null;
+  return {
+    ok: false,
+    message: `${textoDeCancelacion(baja.cuando)}. ${para} reactivalo en «Facturación y método de pago».`,
+  };
+}
+
 /** Precio de un plan en el período de la suscripción, con código si a la cuenta le corresponde. */
 async function precioPara(userId: string, plan: PaidPlan, periodo: Periodo): Promise<string> {
   return precioDe(plan, periodo, await conCodigoDeReferido(userId, plan));
@@ -94,6 +109,9 @@ export async function cambiarPlanStripe(input: {
     const c = await contexto(input.subscriptionId);
     if (!c.ok) return c.r;
     const { stripe, sub, item, periodo } = c.ctx;
+
+    const cancelada = rechazoPorBaja(sub, "Para cambiarlo, primero");
+    if (cancelada) return cancelada;
 
     if (input.periodo && input.periodo !== periodo) {
       return {
@@ -204,6 +222,10 @@ export async function deshacerBajadaStripe(input: {
     const c = await contexto(input.subscriptionId);
     if (!c.ok) return c.r;
     const { stripe, sub, item, periodo } = c.ctx;
+
+    // Borrar solo nuestro pendiente mentiría: Stripe cancelaría igual en su fecha.
+    const cancelada = rechazoPorBaja(sub, "Para seguir con él,");
+    if (cancelada) return cancelada;
 
     // Si la suscripción tiene otro plan que el de la cuenta, es el de la bajada: se revierte.
     const enStripe = planDeSuscripcion(sub);

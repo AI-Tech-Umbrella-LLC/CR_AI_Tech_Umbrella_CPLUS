@@ -62,6 +62,8 @@ export function CuentaV2({
         <span className={`mk-chip mk-${vm.chip.tono}`}>{vm.chip.texto}</span>
       </div>
 
+      {vm.cancelacion ? <p className="mk-sub">{vm.cancelacion}</p> : null}
+
       {pagaPorLaWeb ? <PlanYFacturacionV2 /> : null}
 
       <h2 className="mk-ey" style={{ margin: "4px 0 0" }}>

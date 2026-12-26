@@ -150,7 +150,7 @@ describe("lineaDeRenovacion", () => {
     );
     expect(
       lineaDeRenovacion({ periodo: "anual", renuevaEl: fin, alVencer: { tipo: "termina" } }),
-    ).toBe("Termina el 12 de noviembre de 2026");
+    ).toBe("Cancelaste tu plan: lo conservás hasta el 12 de noviembre de 2026");
     expect(
       lineaDeRenovacion({
         periodo: "anual",
@@ -161,5 +161,10 @@ describe("lineaDeRenovacion", () => {
   });
   it("sin fecha, no hay línea", () => {
     expect(lineaDeRenovacion({ periodo: "anual", renuevaEl: null, alVencer: RENUEVA })).toBeNull();
+  });
+  it("canceló y no se sabe la fecha: lo dice igual, sin inventar una", () => {
+    expect(
+      lineaDeRenovacion({ periodo: "anual", renuevaEl: null, alVencer: { tipo: "termina" } }),
+    ).toBe("Cancelaste tu plan: lo conservás hasta que termine el período que ya pagaste");
   });
 });

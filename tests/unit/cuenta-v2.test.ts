@@ -29,6 +29,7 @@ const entrada = (o: Partial<EntradaDeCuenta> = {}): EntradaDeCuenta => ({
   heredado: false,
   periodo: "mensual",
   termina: false,
+  cancelacion: null,
   moneda: { codigo: "CRC", simbolo: "₡" },
   avisos: { inApp: true, email: true },
   ...o,
@@ -74,11 +75,17 @@ describe("el plan", () => {
     });
   });
 
-  it("una suscripción que termina al vencer lo dice", () => {
-    expect(cuentaV2(entrada({ termina: true })).chip).toEqual({
-      texto: "No se renueva",
-      tono: "warn",
+  it("una suscripción que termina al vencer lo dice, y hasta cuándo", () => {
+    const cancelacion = "Cancelaste tu plan: lo conservás hasta el 8 de enero de 2027.";
+    expect(cuentaV2(entrada({ termina: true, cancelacion }))).toMatchObject({
+      chip: { texto: "No se renueva", tono: "warn" },
+      cancelacion,
     });
+    // Quien hereda el plan, o no canceló, no lee nada.
+    expect(
+      cuentaV2(entrada({ termina: true, heredado: true, cancelacion })).cancelacion,
+    ).toBeNull();
+    expect(cuentaV2(entrada({ cancelacion })).cancelacion).toBeNull();
   });
 
   it("sin plan no hay período ni «activo»", () => {

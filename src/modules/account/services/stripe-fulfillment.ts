@@ -20,8 +20,9 @@ import "server-only";
  *
  * Las reglas que implementa:
  *  · Alta o subida de plan → se aplica de una.
- *  · Cancelación (`cancel_at_period_end`) → NO se corta hoy: se programa la
- *    bajada a `ninguno` para el fin del período ya pagado.
+ *  · Cancelación (`bajaProgramada`) → NO se corta hoy: se programa la bajada a `ninguno` para
+ *    la fecha que dice Stripe. Si la persona reactiva, el evento llega sin baja y el pendiente
+ *    se borra.
  *  · Cambio a un plan menor → misma historia: se programa, no se aplica.
  *  · Suscripción muerta → se aplica `ninguno` y con eso corre la orfandad.
  *  · Salvo que la cuenta tenga una suscripción viva en la tienda
@@ -36,6 +37,7 @@ import type Stripe from "stripe";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { logger } from "@/lib/logger";
 import { getStripe, planDeSuscripcion, suscripcionDaAcceso, aIso } from "@/lib/billing/stripe";
+import { bajaProgramada } from "@/lib/billing/baja-programada";
 import { aplicarPlan } from "@/modules/account/services/subscription-service";
 import { isDowngrade, type Plan } from "@/lib/plan";
 import { enviarBienvenidaUnaVez } from "@/modules/account/services/correo-bienvenida";
@@ -127,16 +129,21 @@ export async function manejarSuscripcion(sub: Stripe.Subscription): Promise<void
   }
 
   // Cancelación pedida: sigue siendo del plan que pagó hasta que venza.
-  if (sub.cancel_at_period_end) {
+  const baja = bajaProgramada(sub);
+  if (baja) {
     if (pagaEnTienda) {
       logger.info("webhook stripe: cancelación sin baja, el plan lo da la tienda");
       return;
     }
+    // Un alta o una subida que llega ya cancelada: lo que pagó entra hoy, y la baja queda igual.
+    if (plan !== anterior && !isDowngrade(anterior, plan)) {
+      await aplicarPlan(userId, plan, { periodEnd: finPeriodo, trialEndsAt: finPrueba });
+    }
     await db
       .from("profiles")
-      .update({ plan_pending: "ninguno", plan_effective_at: finPeriodo })
+      .update({ plan_pending: "ninguno", plan_effective_at: baja.cuando })
       .eq("id", userId);
-    logger.info("webhook stripe: baja programada", { cuando: finPeriodo });
+    logger.info("webhook stripe: baja programada", { cuando: baja.cuando });
     return;
   }
 

@@ -14,6 +14,7 @@ import { getUser, isSupabaseConfigured } from "@/lib/auth/session";
 import { logger } from "@/lib/logger";
 import type { Plan } from "@/lib/plan";
 import { aIso, getStripe, periodoDeSuscripcion } from "@/lib/billing/stripe";
+import { bajaProgramada } from "@/lib/billing/baja-programada";
 import { origenDeSuscripcion } from "@/lib/billing/subscription-source";
 import {
   detalleDeStripe,
@@ -38,13 +39,15 @@ async function detalleStripe(
 ): Promise<DetalleSuscripcion | null> {
   const sub = await leerSuscripcionStripe(subscriptionId);
   if (!sub) return null;
+  const baja = bajaProgramada(sub);
   return detalleDeStripe({
     plan,
     plan_pending: planPendiente,
     periodo: periodoDeSuscripcion(sub),
-    // En esta versión de la API el fin de período vive en el item, no en la suscripción.
-    finDePeriodo: aIso(sub.items?.data?.[0]?.current_period_end),
-    cancelaAlFinal: sub.cancel_at_period_end,
+    // Con una baja programada, la fecha es la de la baja. Sin ella, el fin del período (que en
+    // esta versión de la API vive en el item, no en la suscripción).
+    finDePeriodo: baja ? baja.cuando : aIso(sub.items?.data?.[0]?.current_period_end),
+    cancelaAlFinal: baja !== null,
   });
 }
 
