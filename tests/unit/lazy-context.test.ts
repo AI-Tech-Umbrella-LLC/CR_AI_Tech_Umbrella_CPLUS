@@ -48,6 +48,17 @@ describe("scopeForIntent · contexto perezoso (rutear primero, construir solo lo
     expect(deuda.tool.debts).toBe(true);
   });
 
+  it("metas / metas_a_aportar con palabra «fondos» → + defenseFunds; sin ella, igual que siempre", () => {
+    for (const intent of ["metas", "metas_a_aportar"]) {
+      const conFondos = scopeForIntent(intent, { palabra: "fondos" });
+      expect(conFondos.context, intent).toEqual({ defense: true });
+      expect(conFondos.tool, intent).toEqual({ debts: false, goals: true, numbers: false });
+      const sin = scopeForIntent(intent, {});
+      expect(sin.context, intent).toBeNull();
+      expect(sin.tool, intent).toEqual({ debts: false, goals: true, numbers: false });
+    }
+  });
+
   it("informe_inversion (carril deep) → portfolio+patrimonio+defensa y deudas/números; SIN flavor ni metas", () => {
     const s = scopeForIntent("informe_inversion");
     expect(s.context).toEqual({ portfolio: true, patrimonio: true, defense: true });

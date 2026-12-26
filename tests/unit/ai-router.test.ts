@@ -63,6 +63,7 @@ import {
   freshnessNote,
   normalizeSlang,
 } from "@/lib/ai/router";
+import { scopeForIntent } from "@/lib/ai/lazy-context";
 import type { ToolContext, FinancialContext } from "@/lib/ai/orchestrator";
 
 // FinancialContext con las cifras R2 que YA trae el context-engine (0 fetch).
@@ -301,6 +302,225 @@ describe("terminología · 'listá mis metas' enumera; 'cuáles son mis sobres' 
   it("'cuáles son mis sobres' → listar_sobres", () => {
     expect(matchIntent("¿cuáles son mis sobres?")?.intent).toBe("listar_sobres");
     expect(matchIntent("mostrame mis frascos")?.intent).toBe("listar_sobres");
+  });
+});
+
+describe("«fondos» como Planes · Fondos: los de defensa Y los anuales", () => {
+  // Lo que se vio en el preview: dos fondos anuales y SIN fondo de emergencia registrado.
+  const tcAnuales: ToolContext = {
+    ...tc,
+    goals: [
+      {
+        nombre: "Marchamo",
+        objetivo: 240_000,
+        actual: 60_000,
+        aporte_mensual: 20_000,
+        recurrence: "anual",
+      },
+      {
+        nombre: "Mantenimiento del carro",
+        objetivo: 120_000,
+        actual: 0,
+        aporte_mensual: 10_000,
+        recurrence: "anual",
+      },
+      { nombre: "Viaje", objetivo: 900_000, actual: 100_000, aporte_mensual: 50_000 },
+    ],
+    currency: "CRC",
+  };
+  const ctxSinEmergencia = {
+    ...CTX,
+    currency: "CRC",
+    defenseFunds: {
+      currency: "CRC",
+      activeFund: "emergency",
+      emergency: {
+        registrado: false,
+        actual: 0,
+        objetivo: 1_800_000,
+        progresoPct: 0,
+        aporteRecomendado: 0,
+        cubierto: false,
+      },
+      paz: {
+        registrado: false,
+        actual: 0,
+        objetivo: 3_600_000,
+        progresoPct: 0,
+        aporteRecomendado: 0,
+        cubierto: false,
+      },
+    },
+  } as FinancialContext;
+  const fondos = { palabra: "fondos" };
+
+  it("la pregunta del preview va a metas_a_aportar, sin llamar al modelo", () => {
+    expect(matchIntent("¿Qué fondos tengo y cuánto debería apartar por mes?")).toEqual({
+      intent: "metas_a_aportar",
+      params: fondos,
+    });
+  });
+
+  it("fondos + apartar/aportar/poner por mes → metas_a_aportar", () => {
+    for (const q of [
+      "¿cuánto tengo que apartar por mes para mis fondos?",
+      "¿cuánto le pongo al mes a los fondos?",
+      "¿cuánto aporto cada mes a mis fondos?",
+      "¿qué fondos me toca aportar este mes?",
+    ]) {
+      expect(matchIntent(q), q).toEqual({ intent: "metas_a_aportar", params: fondos });
+    }
+  });
+
+  it("qué/cuáles fondos tengo, mis fondos, cómo van mis fondos → metas", () => {
+    for (const q of [
+      "¿qué fondos tengo?",
+      "¿cuáles fondos tengo?",
+      "mis fondos",
+      "¿cómo van mis fondos?",
+    ]) {
+      expect(matchIntent(q), q).toEqual({ intent: "metas", params: fondos });
+    }
+  });
+
+  it("NO cambia: fondo de emergencia, de paz y colchón siguen en defensa_fondo", () => {
+    for (const q of [
+      "¿cómo va mi fondo de emergencia?",
+      "¿cuánto debería apartar por mes para el fondo de emergencia?",
+      "¿tengo fondo de paz?",
+      "¿cuántos meses de colchón tengo?",
+    ]) {
+      expect(matchIntent(q)?.intent, q).toBe("defensa_fondo");
+    }
+  });
+
+  it("NO cambia: los fondos de inversión, mutuos, indexados, de pensión y de defensa no son estos", () => {
+    expect(matchIntent("¿cómo van mis fondos de inversión?")?.intent).toBe("resumen_inversiones");
+    for (const q of [
+      "¿qué fondos de inversión me recomendás?",
+      "¿qué son los fondos mutuos?",
+      "¿conviene un fondo indexado?",
+      "¿cuánto debería aportar al fondo de pensión?",
+      "mis fondos de pensión",
+      "¿cómo va mi fondo de defensa?",
+    ]) {
+      expect(matchIntent(q), q).toBeNull();
+    }
+  });
+
+  it("NO cambia: el consejo sobre los fondos sigue yendo al modelo", () => {
+    expect(matchIntent("¿en qué fondo pongo primero?")).toBeNull();
+    expect(matchIntent("¿cuál fondo conviene llenar primero?")).toBeNull();
+    expect(matchIntent("¿debería aportar más a mis metas?")).toBeNull();
+  });
+
+  it("NO cambia: «¿cómo van mis metas?» sigue en metas, sin la palabra fondos", () => {
+    expect(matchIntent("¿cómo van mis metas?")).toEqual({ intent: "metas", params: {} });
+  });
+
+  it("metas_a_aportar en fondos: los anuales con su aporte y el de emergencia como sugerido", () => {
+    const r = answerFromContext("metas_a_aportar", fondos, tcAnuales, ctxSinEmergencia);
+    expect(r?.reply).toMatch(/te toca apartar en 2 fondos para gastos del año:/);
+    expect(r?.reply).toContain("Marchamo");
+    expect(r?.reply).toContain("Mantenimiento del carro");
+    expect(r?.reply).not.toContain("Viaje"); // meta de una vez: no es un fondo
+    expect(r?.reply).not.toMatch(/metas? de ahorro/);
+    expect(r?.reply).toMatch(
+      /Fondo de emergencia: todavía no está registrado \(objetivo sugerido:/,
+    );
+    expect(r?.reply).not.toMatch(/único/);
+  });
+
+  it("metas en fondos: lista los anuales y no presenta el de emergencia como registrado", () => {
+    const r = answerFromContext("metas", fondos, tcAnuales, ctxSinEmergencia);
+    expect(r?.reply).toMatch(/^Tenés 2 fondos para gastos del año:/);
+    expect(r?.reply).toContain("Marchamo");
+    expect(r?.reply).toContain("Mantenimiento del carro");
+    expect(r?.reply).not.toContain("Viaje");
+    expect(r?.reply).toMatch(
+      /Fondo de emergencia: todavía no está registrado \(objetivo sugerido:/,
+    );
+    expect(r?.reply).toMatch(/Fondo de paz: todavía no está registrado/);
+  });
+
+  // Emergencia REGISTRADA y ningún fondo anual: tiene fondos, solo no para gastos del año.
+  const ctxConEmergencia = {
+    ...ctxSinEmergencia,
+    defenseFunds: {
+      ...ctxSinEmergencia.defenseFunds!,
+      emergency: {
+        registrado: true,
+        actual: 600_000,
+        objetivo: 1_800_000,
+        progresoPct: 33,
+        aporteRecomendado: 100_000,
+        cubierto: false,
+      },
+    },
+  } as FinancialContext;
+  const tcSinAnuales: ToolContext = {
+    ...tcAnuales,
+    goals: [{ nombre: "Viaje", objetivo: 900_000, actual: 100_000, aporte_mensual: 50_000 }],
+  };
+
+  it("emergencia registrada y cero anuales (metas): no dice que no tiene fondos y muestra el de defensa", () => {
+    const r = answerFromContext("metas", fondos, tcSinAnuales, ctxConEmergencia);
+    expect(r?.reply).toMatch(/^Todavía no tenés fondos para gastos del año/);
+    expect(r?.reply).not.toMatch(/no tenés fondos\b(?! para gastos del año)/i);
+    expect(r?.reply).toMatch(/Tus fondos de defensa:/);
+    expect(r?.reply).toMatch(/Fondo de emergencia: ₡600[.,]000 de ₡1[.,]800[.,]000 \(33%\)/);
+    expect(r?.reply).toMatch(/Fondo de paz: todavía no está registrado/);
+    expect(r?.reply).not.toContain("Viaje");
+  });
+
+  it("emergencia registrada y cero anuales (metas_a_aportar): lo mismo, con el aporte sugerido", () => {
+    const r = answerFromContext("metas_a_aportar", fondos, tcSinAnuales, ctxConEmergencia);
+    expect(r?.reply).toMatch(/^Todavía no tenés fondos para gastos del año con aporte mensual/);
+    expect(r?.reply).toMatch(/Fondo de emergencia: .*aporte sugerido ₡100[.,]000\/mes/);
+  });
+
+  it("los de defensa no se cuentan dentro de «Tenés N fondos para gastos del año»", () => {
+    const r = answerFromContext("metas", fondos, tcAnuales, ctxConEmergencia);
+    expect(r?.reply).toMatch(/^Tenés 2 fondos para gastos del año:/);
+    const [anuales, defensa] = r!.reply.split("Tus fondos de defensa:");
+    expect(anuales).not.toContain("Fondo de emergencia");
+    expect(defensa).toContain("Fondo de emergencia");
+  });
+
+  it("sin defenseFunds (no se pudieron leer) no afirma que no tenga ninguno", () => {
+    const sinDefensa = { ...CTX, currency: "CRC" } as FinancialContext;
+    for (const intent of ["metas", "metas_a_aportar"] as const) {
+      const r = answerFromContext(intent, fondos, tcSinAnuales, sinDefensa);
+      expect(r?.reply, intent).toMatch(
+        /No pude leer el estado de tus fondos de emergencia y de paz/,
+      );
+      expect(r?.reply, intent).not.toMatch(/todavía no está registrado/);
+      expect(r?.reply, intent).not.toMatch(/Tus fondos de defensa:/);
+    }
+  });
+
+  it("con el scope REAL: «¿Qué fondos tengo?» pide los fondos de defensa y los muestra", () => {
+    const m = matchIntent("¿Qué fondos tengo?")!;
+    const scope = scopeForIntent(m.intent, m.params);
+    expect(scope.context).toEqual({ defense: true });
+    expect(scope.tool.goals).toBe(true);
+    // El contexto que arma la app: defenseFunds SOLO si el scope lo pide.
+    const ctx = (
+      scope.context?.defense ? ctxConEmergencia : { ...CTX, currency: "CRC" }
+    ) as FinancialContext;
+    const tool: ToolContext = scope.tool.goals ? tcSinAnuales : { ...tcSinAnuales, goals: [] };
+    const r = answerFromContext(m.intent, m.params, tool, ctx);
+    expect(r?.reply).toMatch(/Fondo de emergencia: ₡600[.,]000/);
+    expect(r?.reply).not.toMatch(/No pude leer/);
+  });
+
+  it("sin la palabra fondos, los textos de metas no cambian", () => {
+    expect(answerFromContext("metas", {}, tcAnuales, ctxSinEmergencia)?.reply).toMatch(
+      /^Tenés 3 metas:/,
+    );
+    const r = answerFromContext("metas_a_aportar", {}, tcAnuales, ctxSinEmergencia);
+    expect(r?.reply).toMatch(/te toca apartar en 2 metas de ahorro:/);
+    expect(r?.reply).not.toMatch(/fondos de defensa/i);
   });
 });
 

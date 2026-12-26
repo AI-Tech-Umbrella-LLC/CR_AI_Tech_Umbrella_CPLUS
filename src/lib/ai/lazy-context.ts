@@ -57,6 +57,10 @@ export function scopeForIntent(intent: string, params: Record<string, unknown> =
         : { context: { defense: true }, tool: NONE }; // defenseFunds
     case "metas":
     case "metas_a_aportar":
+      // Preguntó por «fondos»: la plantilla suma el estado de los de defensa (defenseFunds).
+      return params.palabra === "fondos"
+        ? { context: { defense: true }, tool: { ...NONE, goals: true } }
+        : { context: null, tool: { ...NONE, goals: true } };
     case "falta_meta":
     case "meta_cercana":
       return { context: null, tool: { ...NONE, goals: true } };
