@@ -31,6 +31,9 @@ const BANCOS: Record<string, string> = {
   PRIVAL: "de Prival",
 };
 
+/** El banco con su preposición: «de BAC», «del Banco Nacional». */
+export const deBanco = (codigo: string): string => BANCOS[codigo] ?? "de tu banco";
+
 /** La puerta, cuando hay algo que decir de ella. */
 const PUERTAS: Record<string, string> = {
   apple_wallet: "Apple Pay",
@@ -45,7 +48,7 @@ export function origenDelGasto(
   const puerta = origin ? PUERTAS[origin] : undefined;
   const codigo = bankCode?.trim().toUpperCase();
   if (!codigo) return origin === "apple_wallet" ? (puerta ?? null) : null;
-  const banco = BANCOS[codigo] ?? "de tu banco";
+  const banco = deBanco(codigo);
   return puerta ? `${puerta} y correo ${banco}` : `Correo ${banco}`;
 }
 

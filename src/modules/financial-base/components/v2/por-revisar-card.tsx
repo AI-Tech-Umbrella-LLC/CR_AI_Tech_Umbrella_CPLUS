@@ -18,6 +18,7 @@ import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { formatMoney } from "@/lib/format";
 import {
+  clavePregunta,
   PreguntaDeApplePay,
   unidoConApplePay,
 } from "@/modules/financial-base/components/v2/pregunta-apple-pay";
@@ -26,6 +27,7 @@ import {
   confirmIngestProposalAction,
   discardIngestProposalAction,
   mergeIngestProposalAction,
+  sonDosPagosAction,
   unirAvisoConPagoAction,
   confirmIngestProposalsBatchAction,
   discardIngestProposalsBatchAction,
@@ -114,6 +116,8 @@ export function PorRevisarCard({
   const [busy, setBusy] = useState<string | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [ignorarDup, setIgnorarDup] = useState<Set<string>>(() => new Set());
+  const respondida = (p: PendingProposalView) =>
+    ignorarDup.has(clavePregunta(p.id, p.possibleDuplicate));
   // Sobre elegido por fila (sin desplegar la edición) y borrador de edición abierto.
   const [sobre, setSobre] = useState<Record<string, string>>({});
   // «Recordar este comercio»: marcado salvo que lo desmarquen.
@@ -134,7 +138,7 @@ export function PorRevisarCard({
   if (visibleTodas.length === 0) return null;
   const seleccionadas = visible.filter((p) => sel.has(p.id));
   // «Todos» no incluye los posibles duplicados: esos se deciden uno por uno.
-  const seleccionables = visible.filter((p) => !p.possibleDuplicate || ignorarDup.has(p.id));
+  const seleccionables = visible.filter((p) => !p.possibleDuplicate || respondida(p));
   const todosMarcados = seleccionables.length > 0 && seleccionables.every((p) => sel.has(p.id));
 
   const lote = (
@@ -183,6 +187,20 @@ export function PorRevisarCard({
       } else {
         toast(res.message ?? "No se pudo procesar", "error");
       }
+    });
+  };
+
+  /** «No»: la pregunta se va enseguida. Si era por un pago de Apple Pay, además se recuerda. */
+  const noEsElMismo = (id: string, con: DuplicateHint) => {
+    setIgnorarDup((prev) => new Set(prev).add(clavePregunta(id, con)));
+    const { duda } = con;
+    if (!duda) return;
+    // Sin `run`: cerraría lo que se esté editando.
+    startTransition(async () => {
+      const res = await sonDosPagosAction(id, duda.pagoId, duda.estado).catch(() => null);
+      if (res?.ok) toast("Listo, son dos pagos");
+      else toast(res?.message ?? "No pudimos guardar tu respuesta. Probá de nuevo.", "error");
+      router.refresh();
     });
   };
 
@@ -514,7 +532,7 @@ export function PorRevisarCard({
                 {/* Conciliador: ya hay un movimiento que parece este (recibo, manual,
                     importado), o un pago de Apple Pay que podría ser este. Unir = una sola
                     transacción con dos fuentes; no crea nada. */}
-                {p.possibleDuplicate && !ignorarDup.has(p.id) ? (
+                {p.possibleDuplicate && !respondida(p) ? (
                   <div
                     role="note"
                     style={{
@@ -567,7 +585,7 @@ export function PorRevisarCard({
                         className="btn btn-ghost"
                         style={{ fontSize: 11, padding: "4px 10px" }}
                         disabled={rowBusy}
-                        onClick={() => setIgnorarDup((prev) => new Set(prev).add(p.id))}
+                        onClick={() => noEsElMismo(p.id, p.possibleDuplicate!)}
                       >
                         {p.possibleDuplicate.duda ? "No, son dos" : "No, es otro"}
                       </button>
