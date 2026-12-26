@@ -5,9 +5,12 @@ import "server-only";
  * `lib/ingestion/correo-callado` y guarda cuándo lo cierra la persona. Sesión + RLS.
  *
  * Los pagos son los de la persona; los correos, los de su cuenta, porque el hogar comparte la
- * dirección a la que llegan. Se calcula al leer: no hay cron ni aviso al teléfono.
+ * dirección a la que llegan. Por eso, si el hogar es de más de una persona, el nombre de la tarjeta no
+ * alcanza para saber que ese correo es de quien pagó: hace falta que un aviso haya nombrado sus dígitos.
+ * Se calcula al leer: no hay cron ni aviso al teléfono.
  */
 import { requireUser } from "@/lib/auth/session";
+import { householdMemberIds } from "@/lib/household/active";
 import { bancosCallados, PAGO_VIEJO_MS } from "@/lib/ingestion/correo-callado";
 import { WALLET_SOURCE_KIND } from "@/lib/ingestion/email/une-wallet";
 import { ingestRetentionCutoffISO } from "@/lib/ingestion/retention";
@@ -103,16 +106,19 @@ export async function listBancosCallados(ahoraMs: number = Date.now()): Promise<
 
     // Las tarjetas que ya nombró un aviso: los de este mes y los gastos que alguno confirmó.
     const digitos = [...new Set(pagos.flatMap((p) => p.cardLast4 ?? []))];
-    const conBanco = await supabase
-      .from("transactions")
-      .select("bank_code, card_last4")
-      .in("card_last4", digitos)
-      .not("bank_code", "is", null)
-      .limit(1000);
+    const [conBanco, hogar] = await Promise.all([
+      supabase
+        .from("transactions")
+        .select("bank_code, card_last4")
+        .in("card_last4", digitos)
+        .not("bank_code", "is", null)
+        .limit(1000),
+      householdMemberIds(supabase, user.id),
+    ]);
     if (conBanco.error) throw new Error(conBanco.error.code);
 
     return bancosCallados({
-      pagos,
+      pagos: hogar.length > 1 ? pagos.map((p) => ({ ...p, walletCard: null })) : pagos,
       correos: [
         ...(avisos.data ?? []).flatMap((a) =>
           a.bank_code ? [{ bankCode: a.bank_code, llego: a.created_at }] : [],

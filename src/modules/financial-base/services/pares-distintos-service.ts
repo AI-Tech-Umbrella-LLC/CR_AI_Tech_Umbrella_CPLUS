@@ -36,7 +36,7 @@ const SIN_COLUMNA = "42703";
 export async function leerParesDistintos(supabase: Cliente): Promise<YaSonDos | null> {
   const { data, error } = await supabase
     .from("ingest_proposals")
-    .select("id, external_ref, pagos_distintos")
+    .select("id, external_ref, merged_into, pagos_distintos")
     .not("pagos_distintos", "is", null);
   if (error?.code === SIN_COLUMNA) return NINGUNO;
   if (error) {
@@ -45,9 +45,10 @@ export async function leerParesDistintos(supabase: Cliente): Promise<YaSonDos | 
   }
   const pares = new Set<string>();
   for (const aviso of data ?? []) {
+    // El aviso también cambia de id al confirmarlo: `merged_into` dice cuál es su gasto.
+    const elAviso = [aviso.id, aviso.external_ref, aviso.merged_into].filter(Boolean);
     for (const pago of aviso.pagos_distintos ?? []) {
-      pares.add(`${aviso.id}|${pago}`);
-      if (aviso.external_ref) pares.add(`${aviso.external_ref}|${pago}`);
+      for (const clave of elAviso) pares.add(`${clave}|${pago}`);
     }
   }
   if (pares.size === 0) return NINGUNO;
@@ -58,7 +59,8 @@ export async function leerParesDistintos(supabase: Cliente): Promise<YaSonDos | 
 
 /**
  * Guarda «No, son dos» para un aviso y un pago. Los dos se leen con la sesión de la persona y tienen
- * que ser de la misma cuenta; lo que manda la pantalla solo dice cuáles son.
+ * que ser de la misma cuenta; lo que manda la pantalla solo dice cuáles son. Sin la migración no hay
+ * dónde guardarlo: vale por esta visita, como antes.
  */
 export async function recordarQueSonDos(
   avisoId: string,
@@ -92,6 +94,7 @@ export async function recordarQueSonDos(
       .maybeSingle(),
     estado === "registrado" ? yaRegistrado() : enLaCola,
   ]);
+  if (aviso.error?.code === SIN_COLUMNA) return { ok: true };
   if (aviso.error || pago.error) throw new Error(aviso.error?.code ?? pago.error?.code);
   if (!aviso.data || !pago.data) return { ok: false };
   const cuenta = (f: { user_id: string; household_id: string | null }) =>

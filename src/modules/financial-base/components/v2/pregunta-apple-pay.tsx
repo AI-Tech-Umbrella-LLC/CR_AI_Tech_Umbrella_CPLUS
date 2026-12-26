@@ -11,9 +11,10 @@ export function unidoConApplePay(pago: PagoEnDuda): string {
     : "Listo, quedó un solo pago. Confirmalo en «Por revisar».";
 }
 
-/** Por qué par se pregunta en una fila. Contestar uno no calla otro que aparezca después. */
-export const clavePregunta = (id: string, con: DuplicateHint | null | undefined): string =>
-  `${id}:${con?.duda ? con.duda.pagoId : con?.transactionId}`;
+/** Al contestar, el recuadro se va con el botón que tenía el foco: vuelve a su fila. */
+export function volverALaFila(boton: HTMLElement): void {
+  boton.closest<HTMLElement>("[data-fila]")?.focus({ preventScroll: true });
+}
 
 /** La pregunta de una duda, para la fila del aviso del banco. La usan la web y /m; la piel la pone
  *  cada bandeja. */

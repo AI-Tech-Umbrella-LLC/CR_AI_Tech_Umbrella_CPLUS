@@ -738,10 +738,7 @@ export async function sonDosPagosAction(
   pagoId: string,
   estado: EstadoDePago,
 ): Promise<ActionResult> {
-  const fallo = {
-    ok: false,
-    message: "No pudimos guardar tu respuesta. Puede que te lo volvamos a preguntar.",
-  };
+  const fallo = { ok: false, message: "No pudimos guardar tu respuesta. Probá de nuevo." };
   const parsed = unirAvisoSchema.safeParse({ avisoId, pagoId, estado });
   if (!parsed.success || !isSupabaseConfigured()) return fallo;
   try {
@@ -751,7 +748,9 @@ export async function sonDosPagosAction(
       parsed.data.estado,
     );
     revalidarRuta("/transacciones");
-    return ok ? { ok } : fallo;
+    return ok
+      ? { ok }
+      : { ok, message: "Ese pago ya cambió. Revisá la lista para ver cómo quedó." };
   } catch (err) {
     logger.error("sonDosPagos fallido", { message: err instanceof Error ? err.message : "?" });
     return fallo;

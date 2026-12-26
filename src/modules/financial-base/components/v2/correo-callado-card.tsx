@@ -12,7 +12,7 @@ import { cerrarCorreoCalladoAction } from "@/modules/financial-base/api/correo-c
 import type { BancoCallado } from "@/modules/financial-base/services/correo-callado-service";
 
 const AYUDA =
-  "Pagaste con Apple Pay y todavía no nos llegó el correo de ese banco. Puede ser normal: no todos los pagos generan uno. Si esperabas un correo, revisá que el reenvío siga encendido.";
+  "Pagaste con Apple Pay y todavía no vemos el correo del banco por ese pago. Puede ser normal: no todos los pagos generan uno. Si lo esperabas, revisá en tu correo que el reenvío siga encendido.";
 
 const EN_LA_APP = "/m/perfil?administrar=1#correos-del-banco";
 const PIELES = {
@@ -73,6 +73,18 @@ export function CorreoCalladoCard({
           : { position: "absolute", width: 1, height: 1, overflow: "hidden", outline: "none" }
       }
     >
+      <span
+        role="status"
+        style={{
+          position: "absolute",
+          width: 1,
+          height: 1,
+          overflow: "hidden",
+          clipPath: "inset(50%)",
+        }}
+      >
+        {cerrados.size > 0 ? "Aviso cerrado" : null}
+      </span>
       {visibles.map((b) => (
         <div
           key={b.codigo}
@@ -90,6 +102,7 @@ export function CorreoCalladoCard({
               type="button"
               aria-label={`Cerrar el aviso del correo ${b.de}`}
               aria-busy={ocupado && enCurso === b.codigo}
+              aria-disabled={ocupado}
               onClick={() => cerrar(b.codigo)}
               style={{
                 display: "grid",
