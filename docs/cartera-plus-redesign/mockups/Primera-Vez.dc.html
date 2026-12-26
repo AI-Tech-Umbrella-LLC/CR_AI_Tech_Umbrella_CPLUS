@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Elegí tu plan</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph {{tema}}">
+<div class="sc" style="gap:14px;padding-bottom:180px">
+<div class="r sp"><span class="cp l" aria-hidden="true">C<i>+</i></span><a class="lk" href="Cuenta.dc.html" style="min-height:44px;display:inline-flex;align-items:center">Mi cuenta</a></div>
+<div class="col" style="gap:8px"><h1 class="h1" style="margin:0;font-size:27px">Tu cuenta está lista, José</h1><p class="sub" style="font-size:14.5px">Elegí un plan y probalo 14 días. Hoy no pagás nada.</p></div>
+<div class="r" style="gap:6px" role="group" aria-label="Período de pago">
+<button class="pl {{mCls}}" aria-pressed="{{ mensual }}" onClick="{{ aMensual }}">Mensual</button>
+<button class="pl {{aCls}}" aria-pressed="{{ anual }}" onClick="{{ aAnual }}">Anual, ahorrás 16 %</button>
+</div>
+<sc-for list="{{ planes }}" as="p" hint-placeholder-count="3">
+<button class="card" style="gap:6px;padding:14px 16px;text-align:left;{{ p.borde }}" aria-pressed="{{ p.on }}" onClick="{{ p.pick }}">
+<span class="r sp" style="width:100%"><b style="font:700 17px Sora,sans-serif">{{ p.nombre }}</b><span><b class="num" style="font-size:17px">{{ p.precio }}</b><span class="note"> {{ p.per }}</span></span></span>
+<span class="sub" style="color:var(--text)">{{ p.promesa }}</span>
+<span class="r" style="gap:6px;align-items:flex-start"><svg class="ic s tp" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg><span class="note" style="font-size:12.5px">{{ p.resumen }}</span></span>
+<span class="r" style="gap:6px;align-items:flex-start"><svg class="ic s tp" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg><span class="note" style="font-size:12.5px">{{ p.incluye }}</span></span>
+</button>
+</sc-for>
+</div>
+<div class="col" style="position:absolute;left:20px;right:20px;bottom:14px;gap:8px">
+<button class="btn {{btnCls}}" onClick="{{ seguir }}">{{ btnTxt }}</button>
+<p class="note c" style="font-size:12.5px;min-height:35px">{{ letra }}</p>
+<div class="r" style="justify-content:center;gap:18px"><button class="lk" style="background:none;border:0;padding:0;min-height:44px">Restaurar compras</button><a class="lk" href="#" style="min-height:44px;display:inline-flex;align-items:center">Términos</a><a class="lk" href="#" style="min-height:44px;display:inline-flex;align-items:center">Privacidad</a></div>
+</div>
+<sc-if value="{{ aviso }}" hint-placeholder-val="{{ false }}"><div class="toast on" role="status">{{ avisoTxt }}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { anual: false, elegido: '', aviso: '' };
+renderVals() {
+const s = this.state;
+const P = [
+{ id: 'ess', nombre: 'Essential', m: '$14.99', a: '$149.99', promesa: 'Para tomar el control, solo o en pareja.', resumen: 'Hasta 2 cuentas y 150 recibos al mes', incluye: 'Presupuesto, sobres, metas y salida de deudas' },
+{ id: 'essplus', nombre: 'Essential+', m: '$19.99', a: '$199.99', promesa: 'Para que todo el hogar tome el control.', resumen: 'Hasta 6 cuentas y 250 recibos al mes', incluye: 'Todo lo de Essential' },
+{ id: 'progrupo', nombre: 'Pro', m: '$99.99', a: '$999.99', promesa: 'Para hacer crecer lo que construiste.', resumen: 'Suma inversiones, protección y patrimonio', incluye: 'Todo lo de Essential+' }
+];
+const per = s.anual ? 'al año' : 'al mes';
+const e = P.find((p) => p.id === s.elegido);
+return {
+tema: this.props.oscuro ? 'dark' : '',
+mensual: !s.anual, anual: s.anual, mCls: s.anual ? '' : 'on', aCls: s.anual ? 'on' : '',
+aMensual: () => this.setState({ anual: false }), aAnual: () => this.setState({ anual: true }),
+planes: P.map((p) => ({ ...p, precio: s.anual ? p.a : p.m, per, on: s.elegido === p.id, borde: s.elegido === p.id ? 'box-shadow:0 0 0 2px var(--accent);' : '', pick: () => this.setState({ elegido: p.id, aviso: '' }) })),
+btnTxt: e ? 'Empezar 14 días gratis' : 'Elegí un plan para seguir',
+btnCls: e ? '' : 'sec',
+letra: e ? 'Después, ' + (s.anual ? e.a : e.m) + ' ' + per + '. Cancelá cuando querás desde tu App Store.' : 'Vas a ver la fecha exacta del primer cobro antes de confirmar.',
+seguir: () => this.setState({ aviso: e ? 'Se abre la compra de App Store' : 'Tocá uno de los tres planes' }),
+aviso: !!s.aviso, avisoTxt: s.aviso
+};
+}
+}
+</script>
+</body>
+</html>

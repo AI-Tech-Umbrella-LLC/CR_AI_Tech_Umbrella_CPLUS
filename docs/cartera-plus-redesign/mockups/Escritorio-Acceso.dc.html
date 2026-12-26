@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Acceso · escritorio</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph {{tema}}" style="width:auto;height:auto;min-height:900px;overflow:visible;display:flex;flex-wrap:wrap">
+<section style="flex:1 1 520px;min-width:0;padding:64px clamp(24px,6vw,96px);display:flex;flex-direction:column;justify-content:space-between;gap:48px;background:var(--s2)">
+<div class="r" style="gap:12px"><span class="cp l" aria-hidden="true">C<i>+</i></span><span class="cw" style="font-size:26px">CARTERA<i>+</i></span></div>
+<div class="col" style="gap:20px;max-width:520px">
+<h1 style="margin:0;font:700 clamp(34px,4vw,52px)/1.08 Sora,sans-serif;letter-spacing:-.03em">Sabé cuánto podés gastar hoy sin descuidar lo que viene.</h1>
+<div class="col" style="gap:14px">
+<div class="r" style="gap:12px;align-items:flex-start"><span class="ib" style="background:var(--pos-s);color:var(--pos);flex:none" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10h18"></path></svg></span><div class="col" style="gap:2px"><b>Tu mes en sobres</b><span class="sub">Cada colón con un destino, y lo libre a la vista.</span></div></div>
+<div class="r" style="gap:12px;align-items:flex-start"><span class="ib" style="background:var(--info-s);color:var(--info);flex:none" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle></svg></span><div class="col" style="gap:2px"><b>Metas y deudas con fecha</b><span class="sub">Cuándo llegás y qué pasa si aportás un poco más.</span></div></div>
+<div class="r" style="gap:12px;align-items:flex-start"><span class="ib" style="background:var(--s3);flex:none" aria-hidden="true"><span class="cp">C<i>+</i></span></span><div class="col" style="gap:2px"><b>Un asesor que conoce tus números</b><span class="sub">Preguntale en palabras y te responde con tu plata.</span></div></div>
+</div>
+</div>
+<span class="note">La misma cuenta en la web, iPhone y Android.</span>
+</section>
+<section style="flex:1 1 480px;min-width:0;padding:64px 24px;display:flex;align-items:center;justify-content:center">
+<div class="card" style="max-width:440px;padding:28px;gap:16px">
+<nav class="r" style="gap:6px;flex-wrap:wrap" aria-label="Acceso">
+<sc-for list="{{ pestanas }}" as="t" hint-placeholder-count="3"><button class="pl {{ t.cls }}" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}">{{ t.label }}</button></sc-for>
+</nav>
+
+<sc-if value="{{ entrar }}" hint-placeholder-val="{{ true }}">
+<h2 class="h3">Entrá a tu cuenta</h2>
+<a class="btn sec" href="Escritorio-App.dc.html">Continuar con Google</a>
+<div class="r" style="gap:12px"><span style="flex:1;height:1px;background:var(--line)"></span><span class="mono">o con tu correo</span><span style="flex:1;height:1px;background:var(--line)"></span></div>
+<label class="fld">Correo electrónico<input type="email" autocomplete="email" placeholder="nombre@correo.com"></label>
+<label class="fld">Contraseña<input type="password" autocomplete="current-password"></label>
+<a class="btn" href="Escritorio-App.dc.html">Entrar</a>
+<button class="lk" style="align-self:center;background:none;border:0;min-height:44px" onClick="{{ aRestablecer }}">Olvidé mi contraseña</button>
+</sc-if>
+
+<sc-if value="{{ crear }}" hint-placeholder-val="{{ false }}">
+<h2 class="h3">Creá tu cuenta</h2>
+<div class="card" style="flex-direction:row;align-items:center;gap:10px;padding:10px 12px;background:var(--pos-s);box-shadow:none"><span class="sub" style="color:var(--text)"><b>Luis</b> te invitó a su hogar. Al crear tu cuenta entrás directo.</span></div>
+<label class="fld">¿Cómo te llamás?<input autocomplete="given-name" placeholder="Tu nombre"></label>
+<label class="fld">Correo electrónico<input type="email" autocomplete="email" placeholder="nombre@correo.com"></label>
+<label class="fld">Contraseña<input type="password" autocomplete="new-password" placeholder="Ocho caracteres, una mayúscula y un número"></label>
+<a class="btn" href="Escritorio-App.dc.html">Crear cuenta y unirme</a>
+<p class="note">Al continuar aceptás los Términos y la Política de privacidad.</p>
+</sc-if>
+
+<sc-if value="{{ resta }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ noEnviado }}" hint-placeholder-val="{{ true }}">
+<h2 class="h3">¿Olvidaste tu contraseña?</h2>
+<p class="sub">Escribí el correo de tu cuenta y te mandamos un enlace para elegir una nueva.</p>
+<label class="fld">Correo electrónico<input type="email" autocomplete="email" placeholder="nombre@correo.com"></label>
+<button class="btn" onClick="{{ enviar }}">Enviarme el enlace</button>
+</sc-if>
+<sc-if value="{{ enviado }}" hint-placeholder-val="{{ false }}">
+<h2 class="h3">Revisá tu correo</h2>
+<p class="sub">Si el correo tiene una cuenta, te llega un enlace en unos minutos. Al abrirlo, tocá Continuar y elegí tu contraseña nueva.</p>
+<button class="btn sec" onClick="{{ aEntrar }}">Volver a entrar</button>
+</sc-if>
+</sc-if>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+state = { tab: 'entrar', enviado: false };
+renderVals() {
+const s = this.state;
+return {
+tema: this.props.oscuro ? 'dark' : '',
+pestanas: [['entrar', 'Entrar'], ['crear', 'Crear cuenta'], ['resta', 'Restablecer']].map(([v, l]) => ({ label: l, on: s.tab === v, cls: s.tab === v ? 'on' : '', pick: () => this.setState({ tab: v, enviado: false }) })),
+entrar: s.tab === 'entrar', crear: s.tab === 'crear', resta: s.tab === 'resta',
+noEnviado: !s.enviado, enviado: s.enviado,
+enviar: () => this.setState({ enviado: true }),
+aRestablecer: () => this.setState({ tab: 'resta', enviado: false }),
+aEntrar: () => this.setState({ tab: 'entrar', enviado: false })
+};
+}
+}
+</script>
+</body>
+</html>

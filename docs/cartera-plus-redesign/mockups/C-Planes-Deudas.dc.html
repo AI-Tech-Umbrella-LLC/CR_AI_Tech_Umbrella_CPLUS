@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Planes, Deudas (dirección C)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+<link rel="stylesheet" href="./direccion-c.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph dirc {{tema}}">
+<div class="sc">
+<div class="hd">
+<div><div class="ey">2 deudas por ₡4.490.000</div><h1 class="h1">Planes</h1></div>
+<a class="ib av" href="C-Cuenta.dc.html" aria-label="Cuenta y configuración">A</a>
+</div>
+<nav class="seg" aria-label="Vistas de Planes">
+<a href="C-Planes-Metas.dc.html">Metas</a>
+<a class="on" href="C-Planes-Deudas.dc.html">Deudas</a>
+<a href="C-Planes-Fondos.dc.html">Fondos</a>
+</nav>
+<div class="hero">
+<div class="lb">Libre de deudas en <svg class="ic s" viewBox="0 0 24 24" role="img" aria-label="Cómo se calcula"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17v.4"></path></svg></div>
+<div class="big">Jun 2028</div>
+<div class="vd pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>5 meses antes que pagando solo los mínimos</div>
+</div>
+<div class="card">
+<div class="r sp">
+<h2 class="h2">Cómo baja lo que debés</h2>
+<div class="r" style="gap:12px">
+<span class="r note" style="gap:5px"><i class="dt" style="background:var(--accent)"></i>Tu plan</span>
+<span class="r note" style="gap:5px"><i class="dt" style="background:var(--dim)"></i>Mínimos</span>
+</div>
+</div>
+<div class="ch scr" onPointerDown="{{ exMover }}" onPointerMove="{{ exMover }}" onPointerLeave="{{ exSalir }}">
+<svg viewBox="0 0 318 120" role="img" aria-label="Saldo total: con tu plan llega a cero en junio de 2028; con los mínimos, en noviembre de 2028">
+<path class="gr" d="M0 14H318M0 62H318M0 110H318"></path>
+<path class="ld" d="M108 53L159 66L210 80L261 95L312 110"></path>
+</svg>
+<div class="rv">
+<svg viewBox="0 0 318 120" aria-hidden="true">
+<path class="ar" d="M6 14L57 33L108 53L159 75L210 96L238 110L6 110Z"></path>
+<path class="ln" d="M6 14L57 33L108 53L159 75L210 96L238 110"></path>
+<circle class="dot" cx="108" cy="53" r="4"></circle>
+<circle class="dot" cx="238" cy="110" r="5"></circle>
+</svg>
+</div>
+<sc-if value="{{ exOn }}" hint-placeholder-val="{{ false }}"><div class="cx" style="left: {{exX}}%"></div><span style="position:absolute;left: {{exX}}%;top: {{exY}}%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--surface);border:2.5px solid var(--text);box-sizing:border-box;pointer-events:none"></span><div class="tip" style="left: {{exTipX}}%">{{exTip}}</div></sc-if></div>
+<div class="r sp mono"><span>Dic 26</span><span>Ago 27</span><span class="tp">Jun 28</span><span>Dic 28</span></div>
+<p class="note">En agosto de 2027 sale la tarjeta y su pago pasa completo al préstamo.</p>
+</div>
+<div class="card" style="gap:14px">
+<div class="col" style="gap:8px">
+<div class="r sp"><b>Tarjeta de crédito</b><span class="num">₡640.000</span></div>
+<div class="bar"><i style="width:47%;background:var(--c5)"></i></div>
+<div class="r sp note"><span class="chip neg">1.º, 38 % anual</span><span>₡95.000 al mes. Sale en ago 2027</span></div>
+</div>
+<div class="col" style="gap:8px">
+<div class="r sp"><b>Préstamo del carro</b><span class="num">₡3.850.000</span></div>
+<div class="bar"><i style="width:36%;background:var(--c2)"></i></div>
+<div class="r sp note"><span class="chip neu">2.º, 12,5 % anual</span><span>₡185.000 al mes. Sale en jun 2028</span></div>
+</div>
+</div>
+</div>
+<div class="fd"></div>
+<nav class="tb" aria-label="Núcleos">
+<a href="C-Hoy-Panel.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Hoy</a>
+<a href="C-Flujo-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4M7 4L3 8M7 4l4 4M17 4v16M17 20l-4-4M17 20l4-4"></path></svg>Flujo</a>
+<a class="on" href="C-Planes-Metas.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>Planes</a>
+<a href="C-Patrimonio-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"></path></svg>Patrimonio</a>
+<a href="C-Asesor.dc.html"><span class="cp" aria-hidden="true">C<i>+</i></span>Asesor</a>
+</nav>
+<a class="fab" href="C-Registrar.dc.html" aria-label="Registrar movimiento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { hv: null };
+PUNTOS = [{"x": 1.89, "y": 11.67, "t": "Dic 26: plan ₡4,49 M, mín. ₡4,49 M"}, {"x": 5.9, "y": 15.62, "t": "Ene 27: plan ₡4,27 M, mín. ₡4,27 M"}, {"x": 9.91, "y": 19.58, "t": "Feb 27: plan ₡4,05 M, mín. ₡4,05 M"}, {"x": 13.92, "y": 23.54, "t": "Mar 27: plan ₡3,82 M, mín. ₡3,82 M"}, {"x": 17.92, "y": 27.5, "t": "Abr 27: plan ₡3,60 M, mín. ₡3,60 M"}, {"x": 21.93, "y": 31.67, "t": "May 27: plan ₡3,37 M, mín. ₡3,37 M"}, {"x": 25.94, "y": 35.83, "t": "Jun 27: plan ₡3,13 M, mín. ₡3,13 M"}, {"x": 29.95, "y": 40.0, "t": "Jul 27: plan ₡2,90 M, mín. ₡2,90 M"}, {"x": 33.96, "y": 44.17, "t": "Ago 27: plan ₡2,67 M, mín. ₡2,67 M"}, {"x": 37.97, "y": 48.75, "t": "Set 27: plan ₡2,41 M, mín. ₡2,51 M"}, {"x": 41.98, "y": 53.33, "t": "Oct 27: plan ₡2,15 M, mín. ₡2,36 M"}, {"x": 45.99, "y": 57.92, "t": "Nov 27: plan ₡1,89 M, mín. ₡2,21 M"}, {"x": 50.0, "y": 62.5, "t": "Dic 27: plan ₡1,64 M, mín. ₡2,06 M"}, {"x": 54.01, "y": 66.88, "t": "Ene 28: plan ₡1,39 M, mín. ₡1,89 M"}, {"x": 58.02, "y": 71.25, "t": "Feb 28: plan ₡1,15 M, mín. ₡1,73 M"}, {"x": 62.03, "y": 75.62, "t": "Mar 28: plan ₡0,90 M, mín. ₡1,57 M"}, {"x": 66.04, "y": 80.0, "t": "Abr 28: plan ₡0,65 M, mín. ₡1,40 M"}, {"x": 70.05, "y": 85.31, "t": "May 28: plan ₡0,36 M, mín. ₡1,23 M"}, {"x": 74.06, "y": 90.62, "t": "Jun 28: plan ₡0,06 M, mín. ₡1,05 M"}, {"x": 78.07, "y": 91.67, "t": "Jul 28: plan ₡0, mín. ₡0,88 M"}, {"x": 82.08, "y": 91.67, "t": "Ago 28: plan ₡0, mín. ₡0,70 M"}, {"x": 86.08, "y": 91.67, "t": "Set 28: plan ₡0, mín. ₡0,53 M"}, {"x": 90.09, "y": 91.67, "t": "Oct 28: plan ₡0, mín. ₡0,35 M"}, {"x": 94.1, "y": 91.67, "t": "Nov 28: plan ₡0, mín. ₡0,18 M"}, {"x": 98.11, "y": 91.67, "t": "Dic 28: plan ₡0, mín. ₡0"}];
+explorar(P) {
+const s = this.state || {}, p = s.hv != null ? P[s.hv] : null;
+return {
+exMover: (e) => { const r = e.currentTarget.getBoundingClientRect(), f = (e.clientX - r.left) / r.width * 100; let k = 0, d = 1e9; for (let j = 0; j < P.length; j++) { const dd = Math.abs(P[j].x - f); if (dd < d) { d = dd; k = j; } } if (k !== (this.state || {}).hv) this.setState({ hv: k }); },
+exSalir: () => this.setState({ hv: null }),
+exOn: !!p, exX: p ? p.x.toFixed(2) : 0, exY: p ? p.y.toFixed(2) : 0, exTip: p ? p.t : '', exTipX: p ? Math.max(30, Math.min(70, p.x)).toFixed(2) : 50
+};
+}
+renderVals() {
+const __e = this.explorar(this.PUNTOS);
+return { ...__e, tema: this.props.oscuro ? 'dark' : '' };
+}
+}
+</script>
+</body>
+</html>

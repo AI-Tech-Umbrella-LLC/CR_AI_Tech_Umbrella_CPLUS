@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Escritorio, App navegable (dirección C)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+<link rel="stylesheet" href="./escritorio.css">
+<link rel="stylesheet" href="./escritorio-app.css">
+<link rel="stylesheet" href="./direccion-c.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&amp;family=Sora:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%}
+</style>
+</helmet>
+<div class="ph dirc dk dkx {{ tema }} {{ raizCls }}">
+<sc-if value="{{ enAcceso }}" hint-placeholder-val="{{ false }}"><div class="dk-acceso">
+<div class="dk-acc-l">
+<span class="cw dk-acc-marca">CARTERA<i>+</i></span>
+<div class="dk-flota">
+<div class="dk-fc f1"><span class="dk-kd">Libre para gastar</span><b class="num">₡505.000</b><span class="chip pos">₡38.000 por debajo del ritmo</span>
+<svg viewBox="0 0 220 60" aria-hidden="true"><path class="dk-trz" d="M2 56L24 50L46 47L68 40L90 36L112 30L134 27L156 20L178 17L200 10L218 6"></path></svg></div>
+<div class="dk-fc f2"><span class="dk-kd">Patrimonio neto</span><b class="num">₡19.145.000</b><span class="chip pos">+₡312.000 este mes</span></div>
+<div class="dk-fc f3"><span class="bub warn"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></span><span class="col" style="gap:2px"><b style="font-size:13.5px">Tu próxima mejor acción</b><span class="dk-kd">Balanceá Restaurantes con Ocio</span></span></div>
+</div>
+<p class="dk-acc-lema">Sabé cuánto podés gastar hoy sin descuidar lo que viene.</p>
+</div>
+<div class="dk-acc-r"><div class="dk-acc-f">
+<h1 class="dk-h1">Entrá a tu cuenta</h1>
+<p class="dk-sub" style="margin-top:-6px">Tu plata, en orden, en todas tus pantallas.</p>
+<button class="dk-ent negro" onClick="{{ entrar }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7 2-1.1 2.8-2.3c.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.5-1-2.5-3.8zM14.3 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.6 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.6-1.3z" style="fill:currentColor;stroke:none"></path></svg>Continuar con Apple</button>
+<button class="dk-ent" onClick="{{ entrar }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" style="fill:#4285F4;stroke:none"></path><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" style="fill:#34A853;stroke:none"></path><path d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z" style="fill:#FBBC05;stroke:none"></path><path d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z" style="fill:#EA4335;stroke:none"></path></svg>Continuar con Google</button>
+<div class="dk-o"><span>o con tu correo</span></div>
+<label class="dk-lbl" for="correo">Correo electrónico</label>
+<input id="correo" class="dk-campo" type="email" placeholder="ana@correo.com" autocomplete="email" value="{{ correo }}" onInput="{{ escribeCorreo }}">
+<button class="dk-ent verde {{ enlaceCls }}" onClick="{{ enlace }}">{{ enlaceTxt }}</button>
+<button class="dk-ent sutil" onClick="{{ entrar }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l9-9M17 6l3 3"></path></svg>Entrar con Face ID o Touch ID</button>
+<p class="dk-legal">Al continuar aceptás los Términos y la Política de privacidad.</p>
+</div></div>
+</div></sc-if>
+<sc-if value="{{ enApp }}" hint-placeholder-val="{{ true }}">
+<div class="dk-stage {{ stageCls }}">
+<nav class="dk-nav" aria-label="Núcleos">
+<div class="dk-marca"><span class="cw">CARTERA<i>+</i></span><span class="cp l dk-iso" aria-label="CARTERA+">C<i>+</i></span></div>
+<button class="dk-reg" onClick="{{ abrir.reg }}" aria-label="Registrar movimiento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg><span>Registrar movimiento</span></button>
+<div class="dk-ns"><span class="dk-pill {{ pillCls }}" style="transform:translateY({{ pillY }}px)" aria-hidden="true"></span>
+<a class="dk-n {{ nav.hoy }}" role="link" tabindex="0" onClick="{{ irNuc.hoy }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg><span>Hoy</span></a>
+<a class="dk-n {{ nav.flujo }}" role="link" tabindex="0" onClick="{{ irNuc.flujo }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4M7 4L3 8M7 4l4 4M17 4v16M17 20l-4-4M17 20l4-4"></path></svg><span>Flujo</span></a>
+<a class="dk-n {{ nav.planes }}" role="link" tabindex="0" onClick="{{ irNuc.planes }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg><span>Planes</span></a>
+<a class="dk-n {{ nav.pat }}" role="link" tabindex="0" onClick="{{ irNuc.pat }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"></path></svg><span>Patrimonio</span></a>
+<a class="dk-n {{ nav.asesor }}" role="link" tabindex="0" onClick="{{ irNuc.asesor }}"><span class="cp" aria-hidden="true">C<i>+</i></span><span>Asesor</span></a>
+</div>
+<button class="dk-busca2" onClick="{{ abrir.pal }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span>Buscar o ir a…</span><kbd>⌘K</kbd></button>
+<a class="dk-yo {{ yoCls }}" role="link" tabindex="0" onClick="{{ ir.cuenta }}"><span class="ib av" aria-hidden="true">A</span><span><b>Ana Rojas</b><span>Plan Max, mensual</span></span></a>
+</nav>
+<div class="dk-col" id="dk-col">
+<header class="dk-top">
+<div class="dk-tit {{ titCls }}"><h1 class="dk-h1">{{ nucT }}</h1><p class="dk-sub">{{ sub }}</p></div>
+<div class="dk-acc">
+<button class="dk-b dk-ib" onClick="{{ alternarTema }}" aria-label="Cambiar entre claro y oscuro"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></button>
+<button class="dk-b {{ ojoCls }}" onClick="{{ alternarOculto }}" aria-pressed="{{ ocultoAria }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>{{ ojoTxt }}</button>
+</div>
+</header>
+<sc-if value="{{ conTabs }}" hint-placeholder-val="{{ true }}">
+<div class="dk-barra"><div class="dk-seg" role="tablist" aria-label="Vistas">
+<span class="dk-segi" style="width:{{ segW }}px;transform:translateX({{ segX }}px)" aria-hidden="true"></span>
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button class="dk-sg {{ t.cls }}" role="tab" aria-selected="{{ t.sel }}" style="width:{{ segW }}px" onClick="{{ t.ir }}">{{ t.n }}<sc-if value="{{ t.cnt }}" hint-placeholder-val="{{ false }}"><span class="dk-cnt">{{ t.cnt }}</span></sc-if></button></sc-for>
+</div></div>
+</sc-if>
+<main class="dk-main scr {{ dirCls }}">
+<sc-if value="{{ es.hoy_panel }}" hint-placeholder-val="{{ true }}">
+<div class="dk-in">
+<div class="dk-kpis">
+<div class="dk-kpi lead">
+<span class="dk-kl">Libre para gastar <button class="ib" aria-label="Qué significa" style="width:22px;height:22px;box-shadow:none;background:none"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17v.4"></path></svg></button></span>
+<span class="dk-kv dk-vivo">₡{{ libreTxt }}</span>
+<span class="vd {{ ritmoCls }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>{{ ritmo }}</span>
+<span class="dk-kd">{{ porDia }}</span>
+</div>
+<div class="dk-kpi"><span class="dk-kl">Ingreso esperado</span><span class="dk-kv">₡1.850.000</span><span class="dk-kd">En diciembre</span></div>
+<div class="dk-kpi"><span class="dk-kl">Gastado a hoy</span><span class="dk-kv">₡920.000</span><span class="dk-kd">De ₡1.105.000 presupuestados</span><span class="bar" aria-hidden="true"><i style="width:83%"></i></span></div>
+<div class="dk-kpi"><span class="dk-kl">Compromisos pendientes</span><span class="dk-kv">₡425.000</span><span class="dk-kd">4 pagos antes del 31</span></div>
+</div>
+<div class="dk-g">
+<section class="dk-p s8" aria-labelledby="t-ritmo">
+<div class="dk-ph">
+<h2 class="dk-pt" id="t-ritmo">Ritmo del mes</h2>
+<div class="dk-ley"><span><i style="background:var(--accent)"></i>Real</span><span><i class="pun"></i>Ideal</span><span><i style="background:var(--accent);opacity:.45"></i>Si seguís así</span></div>
+</div>
+<div class="dk-ch">
+<div class="dk-y" aria-hidden="true"><span style="top:0%">₡1,2 M</span><span style="top:33.333%">₡800 mil</span><span style="top:66.667%">₡400 mil</span><span style="top:100%">₡0</span></div>
+<div class="dk-area">
+<svg viewBox="0 0 600 240" preserveAspectRatio="none" role="img" aria-label="Gasto acumulado del mes: ₡920.000 al día 18, frente a un ideal de ₡958.000">
+<path class="gr" vector-effect="non-scaling-stroke" d="M0 0H600M0 80.0H600M0 160.0H600M0 240H600"></path>
+<path class="ar" d="M0.0 240.0L19.4 154.0L38.7 151.0L58.1 146.0L77.4 142.0L96.8 136.0L116.1 131.0L135.5 125.0L154.8 118.0L174.2 112.0L193.5 106.4L212.9 100.0L232.3 93.0L251.6 88.0L271.0 82.0L290.3 76.0L309.7 70.0L329.0 63.0L348.4 56.0L348.4 240L0 240Z"></path>
+<path class="ld" vector-effect="non-scaling-stroke" d="M0.0 89.1L600.0 19.0"></path>
+<path class="lp" vector-effect="non-scaling-stroke" d="M348.4 56.0L600.0 26.0"></path>
+<path class="ln" vector-effect="non-scaling-stroke" d="M0.0 240.0L19.4 154.0L38.7 151.0L58.1 146.0L77.4 142.0L96.8 136.0L116.1 131.0L135.5 125.0L154.8 118.0L174.2 112.0L193.5 106.4L212.9 100.0L232.3 93.0L251.6 88.0L271.0 82.0L290.3 76.0L309.7 70.0L329.0 63.0L348.4 56.0"></path>
+</svg>
+<span class="dk-lin" style="left:58.06%" aria-hidden="true"></span>
+<span class="dk-pt-hoy" style="left:58.06%;top:23.33%" aria-hidden="true"></span><div class="dk-cap" onPointerMove="{{ exp.ritmo }}" onPointerDown="{{ exp.ritmo }}" onPointerLeave="{{ salirExp }}" aria-hidden="true"></div><sc-if value="{{ tt.ritmo.on }}" hint-placeholder-val="{{ false }}"><span class="dk-cx" style="left: {{ tt.ritmo.x }}%"></span><span class="dk-hp" style="left: {{ tt.ritmo.x }}%; top: {{ tt.ritmo.y }}%"></span><div class="dk-tt {{ tt.ritmo.lado }}" style="left: {{ tt.ritmo.tx }}%" role="status"><b>{{ tt.ritmo.t }}</b><span>{{ tt.ritmo.a }}</span><span>{{ tt.ritmo.b }}</span></div></sc-if>
+</div>
+<div class="dk-x" aria-hidden="true"><span>1 dic</span><span>8</span><span>15</span><span class="hoy">18, hoy</span><span>25</span><span>31 dic</span></div>
+</div>
+<p class="dk-kd">Al día 18 llevás ₡920.000; el ritmo ideal marcaba ₡958.000.</p>
+</section>
+<section class="dk-p s4" aria-labelledby="t-acc">
+<div class="dk-ph"><h2 class="dk-pt" id="t-acc">Tus próximas acciones</h2><a class="dk-lk" role="link" tabindex="0" onClick="{{ ir.hoy_acc }}">Ver todas</a></div>
+<div class="dk-acs">
+<div class="dk-ac"><span class="bub warn"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></span><div class="gr1"><b>Restaurantes pasó su sobre por ₡8.500</b><p>En Ocio quedan ₡32.000 sin usar. Mover una parte deja los dos en orden.</p><div class="r"><sc-if value="{{ noBal }}" hint-placeholder-val="{{ true }}"><button class="pl go" onClick="{{ abrir.bal }}">Balancear</button><span class="chip pos">No cambia tu libre</span></sc-if><sc-if value="{{ bal }}" hint-placeholder-val="{{ false }}"><span class="chip pos dk-hecho"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Balanceado</span></sc-if></div></div></div>
+<div class="dk-ac"><span class="bub info"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></span><div class="gr1"><b>Préstamo del carro: vence el lunes 22</b><p>₡185.000 que ya están apartados en tus compromisos del mes.</p><div class="r"><sc-if value="{{ noPagado }}" hint-placeholder-val="{{ true }}"><button class="pl" onClick="{{ marcarPagado }}">Marcar pagado</button></sc-if><sc-if value="{{ pagado }}" hint-placeholder-val="{{ false }}"><span class="chip pos dk-hecho"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Pagado</span></sc-if><span class="chip neu">En 4 días</span></div></div></div>
+<div class="dk-ac"><span class="bub pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg></span><div class="gr1"><b>Adelantá ₡60.000 a la tarjeta</b><p>Es tu deuda más cara (38 % anual). Vas por debajo del ritmo: hay margen.</p><div class="r"><button class="pl" onClick="{{ programar }}">{{ progTxt }}</button><span class="chip pos">Ahorra ₡19.000</span></div></div></div>
+</div>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.hoy_acc }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-tool"><div class="dk-tool-i"><span class="dk-kd">Ordenadas por impacto en tu mes</span></div><div class="dk-acc"><span class="chip neu">{{ pendTxt }}</span></div></div>
+<div class="dk-g">
+<section class="dk-p s8" aria-label="Acciones pendientes">
+<div class="dk-acgs">
+<div class="dk-acg dk-hov">
+<span class="bub warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></span>
+<div class="gr1 col" style="gap:6px"><b>Restaurantes pasó su sobre por ₡8.500</b><p>En Ocio quedan ₡32.000 sin usar. Mover una parte deja los dos en orden.</p><div class="r" style="flex-wrap:wrap;gap:8px"><sc-if value="{{ noBal }}" hint-placeholder-val="{{ true }}"><button class="pl go" onClick="{{ abrir.bal }}">Balancear</button></sc-if><sc-if value="{{ bal }}" hint-placeholder-val="{{ false }}"><span class="chip pos dk-hecho"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Balanceado</span></sc-if><span class="chip pos">No cambia tu libre para gastar</span></div></div>
+</div>
+<div class="dk-acg dk-hov">
+<span class="bub info"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></span>
+<div class="gr1 col" style="gap:6px"><b>Préstamo del carro: vence el lunes 22</b><p>₡185.000 que ya están apartados en tus compromisos del mes.</p><div class="r" style="flex-wrap:wrap;gap:8px"><sc-if value="{{ noPagado }}" hint-placeholder-val="{{ true }}"><button class="pl" onClick="{{ marcarPagado }}">Marcar pagado</button></sc-if><sc-if value="{{ pagado }}" hint-placeholder-val="{{ false }}"><span class="chip pos dk-hecho"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Pagado</span></sc-if><span class="chip neu">En 4 días</span></div></div>
+</div>
+<div class="dk-acg dk-hov">
+<span class="bub pos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg></span>
+<div class="gr1 col" style="gap:6px"><b>Adelantá ₡60.000 a la tarjeta</b><p>Es tu deuda más cara (38 % anual). Vas por debajo del ritmo: hay margen.</p><div class="r" style="flex-wrap:wrap;gap:8px"><button class="pl" onClick="{{ programar }}">{{ progTxt }}</button><span class="chip pos">Ahorra ₡19.000 en intereses</span></div></div>
+</div>
+</div>
+</section>
+<section class="dk-p s4" aria-labelledby="t-semana">
+<div class="dk-ph"><h2 class="dk-pt" id="t-semana">Esta semana</h2></div>
+<div class="dk-grande"><span class="dk-kv">{{ hechasTxt }}</span><span class="dk-kd">acciones hechas esta semana</span></div>
+<div class="bar" aria-hidden="true"><i style="width:{{ hechasPct }}%"></i></div>
+<p class="dk-kd">Cada acción sale de tus datos del mes: sobres, compromisos y deudas.</p>
+<a class="dk-lk" role="link" tabindex="0" onClick="{{ ir.planes_deudas }}">Ver el plan de deudas</a>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.hoy_prog }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-kpis">
+<div class="dk-kpi lead"><span class="dk-kl">Ahorro de los últimos 6 meses</span><span class="dk-kv">24 %</span><span class="vd pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>4 puntos sobre tu objetivo de 20 %</span><span class="dk-kd">4 de los 5 meses cerrados terminaron a favor</span></div>
+<div class="dk-kpi"><span class="dk-kl">Fondo de emergencia</span><span class="dk-kv">65 %</span><span class="bar" aria-hidden="true"><i style="width:65%"></i></span><span class="dk-kd">3,9 de 6 meses cubiertos</span></div>
+<div class="dk-kpi"><span class="dk-kl">Deudas</span><span class="dk-kv tp">−₡610.000</span><span class="dk-kd">Bajaron este año</span></div>
+<div class="dk-kpi"><span class="dk-kl">Patrimonio neto</span><span class="dk-kv tp">+₡2,1 M</span><span class="dk-kd">Creció este año</span></div>
+</div>
+<div class="dk-g">
+<section class="dk-p s8" aria-labelledby="t-cierre">
+<div class="dk-ph"><h2 class="dk-pt" id="t-cierre">Cómo cerró cada mes</h2><div class="dk-ley"><span><i style="background:var(--accent)"></i>A favor</span><span><i style="background:var(--c5)"></i>En contra</span><span><i style="background:var(--accent);opacity:.45"></i>En curso</span></div></div>
+<div class="dk-vb" role="img" aria-label="Libre al cierre de julio a diciembre: cuatro meses a favor, noviembre en contra y diciembre en curso"><div class="dk-vbc"><div class="dk-vbz"><i style="height:48%;background:var(--accent);"></i></div><span class="">Jul</span></div><div class="dk-vbc"><div class="dk-vbz"><i style="height:66%;background:var(--accent);"></i></div><span class="">Ago</span></div><div class="dk-vbc"><div class="dk-vbz"><i style="height:38%;background:var(--accent);"></i></div><span class="">Set</span></div><div class="dk-vbc"><div class="dk-vbz"><i style="height:58%;background:var(--accent);"></i></div><span class="">Oct</span></div><div class="dk-vbc"><div class="dk-vbz"><i style="height:14%;background:var(--c5);"></i></div><span class="tn">Nov</span></div><div class="dk-vbc"><div class="dk-vbz"><i style="height:100%;background:var(--accent);opacity:.45"></i></div><span class="">Dic</span></div><div class="dk-cap" onPointerMove="{{ exp.prog }}" onPointerDown="{{ exp.prog }}" onPointerLeave="{{ salirExp }}" aria-hidden="true"></div><sc-if value="{{ tt.prog.on }}" hint-placeholder-val="{{ false }}"><span class="dk-cx" style="left: {{ tt.prog.x }}%"></span><span class="dk-hp" style="left: {{ tt.prog.x }}%; top: {{ tt.prog.y }}%"></span><div class="dk-tt {{ tt.prog.lado }}" style="left: {{ tt.prog.tx }}%" role="status"><b>{{ tt.prog.t }}</b><span>{{ tt.prog.a }}</span><span>{{ tt.prog.b }}</span></div></sc-if></div><p class="dk-kd">Noviembre cerró ₡46.000 por encima. Diciembre va en curso.</p>
+</section>
+<section class="dk-p s4" aria-labelledby="t-hacia"><div class="dk-ph"><h2 class="dk-pt" id="t-hacia">Hacia dónde vas</h2></div>
+<div class="dk-filas">
+<a class="dk-fila" role="link" tabindex="0" onClick="{{ ir.planes_fondos }}"><div class="dk-ring" style="width:40px;height:40px"><svg class="ring" width="40" height="40" viewBox="0 0 36 36" aria-hidden="true"><circle class="rg" cx="18" cy="18" r="15.915"></circle><circle class="rf" cx="18" cy="18" r="15.915" style="stroke-dasharray:65 100;stroke:var(--accent)"></circle></svg><span class="num"></span></div><span class="gr1"><b>Fondo de emergencia</b><span>3,9 de 6 meses cubiertos</span></span><span class="n">65 %</span><svg class="ic s dk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
+<a class="dk-fila" role="link" tabindex="0" onClick="{{ ir.planes_deudas }}"><span class="bub pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg></span><span class="gr1"><b>Deudas</b><span>Bajaron este año</span></span><span class="n tp">−₡610.000</span><svg class="ic s dk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
+<a class="dk-fila" role="link" tabindex="0" onClick="{{ ir.pat_resumen }}"><span class="bub pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"></path></svg></span><span class="gr1"><b>Patrimonio neto</b><span>Creció este año</span></span><span class="n tp">+₡2,1 M</span><svg class="ic s dk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
+</div></section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.flujo_resumen }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-tool"><div class="dk-tool-i"><span class="dk-kd">Lo que entró y salió en diciembre, a hoy</span></div><div class="dk-acc"><div class="dk-mes"><button aria-label="Mes anterior" onClick="{{ mesAntes }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button><b>Dic 2026</b><button aria-label="Mes siguiente" onClick="{{ mesDespues }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div></div></div>
+<div class="dk-kpis">
+<div class="dk-kpi lead"><span class="dk-kl">Balance del mes a hoy</span><span class="dk-kv">₡560.000</span><span class="vd pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Entró más de lo que salió</span></div>
+<div class="dk-kpi"><span class="dk-kl">Ingresos</span><span class="dk-kv">₡1.480.000</span><span class="bar" aria-hidden="true"><i style="width:80%"></i></span><span class="dk-kd">De ₡1.850.000 esperados</span></div>
+<div class="dk-kpi"><span class="dk-kl">Gastos</span><span class="dk-kv">₡920.000</span><span class="bar dk-marca-hoy" aria-hidden="true"><i style="width:83%;background:var(--c2)"></i><b style="left:58%"></b></span><span class="dk-kd">De ₡1.105.000. La marca es hoy</span></div>
+<div class="dk-kpi"><span class="dk-kl">Compromisos que faltan</span><span class="dk-kv">₡425.000</span><span class="dk-kd">4 pagos antes del 31</span></div>
+</div>
+<div class="dk-g">
+<section class="dk-p s8" aria-labelledby="t-seis">
+<div class="dk-ph"><h2 class="dk-pt" id="t-seis">Últimos 6 meses</h2><div class="dk-ley"><span><i style="background:var(--accent)"></i>Entra</span><span><i style="background:var(--c2)"></i>Sale</span></div></div>
+<div class="dk-vb" role="img" aria-label="Entradas y salidas de julio a diciembre; noviembre salió más de lo que entró"><div class="dk-vbc"><div class="dk-vbz par"><i style="height:88%;background:var(--accent)"></i><i style="height:70%;background:var(--c2)"></i></div><span>Jul</span></div><div class="dk-vbc"><div class="dk-vbz par"><i style="height:92%;background:var(--accent)"></i><i style="height:66%;background:var(--c2)"></i></div><span>Ago</span></div><div class="dk-vbc"><div class="dk-vbz par"><i style="height:88%;background:var(--accent)"></i><i style="height:74%;background:var(--c2)"></i></div><span>Set</span></div><div class="dk-vbc"><div class="dk-vbz par"><i style="height:90%;background:var(--accent)"></i><i style="height:69%;background:var(--c2)"></i></div><span>Oct</span></div><div class="dk-vbc"><div class="dk-vbz par"><i style="height:88%;background:var(--accent)"></i><i style="height:91%;background:var(--c2)"></i></div><span>Nov</span></div><div class="dk-vbc"><div class="dk-vbz par"><i style="height:71%;background:var(--accent);opacity:.5"></i><i style="height:44%;background:var(--c2);opacity:.5"></i></div><span>Dic</span></div><div class="dk-cap" onPointerMove="{{ exp.seis }}" onPointerDown="{{ exp.seis }}" onPointerLeave="{{ salirExp }}" aria-hidden="true"></div><sc-if value="{{ tt.seis.on }}" hint-placeholder-val="{{ false }}"><span class="dk-cx" style="left: {{ tt.seis.x }}%"></span><span class="dk-hp" style="left: {{ tt.seis.x }}%; top: {{ tt.seis.y }}%"></span><div class="dk-tt {{ tt.seis.lado }}" style="left: {{ tt.seis.tx }}%" role="status"><b>{{ tt.seis.t }}</b><span>{{ tt.seis.a }}</span><span>{{ tt.seis.b }}</span></div></sc-if></div>
+</section>
+<section class="dk-p s4" aria-labelledby="t-falta">
+<div class="dk-ph"><h2 class="dk-pt" id="t-falta">Compromisos que faltan</h2><a class="dk-lk" role="link" tabindex="0" onClick="{{ ir.flujo_rec }}">Ver los 4</a></div>
+<table class="dk-t"><thead><tr><th>Pago</th><th>Fecha</th><th class="n">Monto</th></tr></thead><tbody><tr><td><b>Internet y móvil</b></td><td>Sáb 20 dic</td><td class="n">₡42.000</td></tr><tr><td><b>Préstamo del carro</b></td><td>Lun 22 dic</td><td class="n">₡185.000</td></tr><tr><td><b>Aporte a metas</b></td><td>Jue 25 dic</td><td class="n">₡150.000</td></tr></tbody></table>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.flujo_ing }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-tool"><div class="dk-tool-i"><span class="dk-kd">Recibido en diciembre frente a lo esperado</span></div><div class="dk-acc"><div class="dk-mes"><button aria-label="Mes anterior" onClick="{{ mesAntes }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button><b>Dic 2026</b><button aria-label="Mes siguiente" onClick="{{ mesDespues }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div></div></div>
+<div class="dk-kpis">
+<div class="dk-kpi lead"><span class="dk-kl">Recibido</span><span class="dk-kv">₡1.480.000</span><span class="vd warn"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Falta 1 ingreso: ₡370.000 el 30 dic</span><span class="dk-kd">De ₡1.850.000 esperados</span></div>
+<div class="dk-kpi"><span class="dk-kl">Salario</span><span class="dk-kv">₡1.300.000</span><span class="dk-kd">Fijo, recibido el 1 dic</span></div>
+<div class="dk-kpi"><span class="dk-kl">Trabajo independiente</span><span class="dk-kv">₡180.000</span><span class="dk-kd">Variable, recibido el 9 dic</span></div>
+<div class="dk-kpi"><span class="dk-kl">Por recibir</span><span class="dk-kv">₡370.000</span><span class="dk-kd">Alquiler del apartamento, 30 dic</span></div>
+</div>
+<div class="dk-g">
+<section class="dk-p s8" aria-labelledby="t-viene">
+<div class="dk-ph"><h2 class="dk-pt" id="t-viene">De dónde viene</h2><span class="chip pos">80 % recibido</span></div>
+<div class="dk-pila" role="img" aria-label="80 % recibido: salario 70 %, independiente 10 %, por recibir 20 %"><i style="width:70%;background:var(--c1)"></i><i style="width:10%;background:var(--c2)"></i><i style="width:20%;background:var(--s3)"></i></div>
+<div class="dk-ley"><span><i style="background:var(--c1)"></i>Salario</span><span><i style="background:var(--c2)"></i>Independiente</span><span><i style="background:var(--s3)"></i>Por recibir</span></div>
+<table class="dk-t"><thead><tr><th>Fuente</th><th>Cuándo</th><th>Tipo</th><th>Estado</th><th class="n">Monto</th></tr></thead><tbody>
+<tr><td><b>Salario</b></td><td>1 dic</td><td>Fijo</td><td><span class="chip pos">Recibido</span></td><td class="n">₡1.300.000</td></tr>
+<tr><td><b>Trabajo independiente</b></td><td>9 dic</td><td>Variable</td><td><span class="chip pos">Recibido</span></td><td class="n">₡180.000</td></tr>
+<tr><td><b>Alquiler del apartamento</b></td><td>30 dic</td><td>Fijo</td><td><span class="chip neu">Se espera</span></td><td class="n">₡370.000</td></tr>
+</tbody></table>
+</section>
+<section class="dk-p s4" aria-labelledby="t-estable">
+<div class="dk-ph"><h2 class="dk-pt" id="t-estable">Qué tan estable es</h2></div>
+<div class="dk-grande"><span class="dk-kv">±4 %</span><span class="dk-kd">de variación en 6 meses</span></div><div class="dk-vb bajo" role="img" aria-label="Ingresos de julio a diciembre, casi iguales"><div class="dk-vbc"><div class="dk-vbz"><i style="height:92%;background:var(--accent)"></i></div><span>Jul</span></div><div class="dk-vbc"><div class="dk-vbz"><i style="height:96%;background:var(--accent)"></i></div><span>Ago</span></div><div class="dk-vbc"><div class="dk-vbz"><i style="height:92%;background:var(--accent)"></i></div><span>Set</span></div><div class="dk-vbc"><div class="dk-vbz"><i style="height:94%;background:var(--accent)"></i></div><span>Oct</span></div><div class="dk-vbc"><div class="dk-vbz"><i style="height:92%;background:var(--accent)"></i></div><span>Nov</span></div><div class="dk-vbc"><div class="dk-vbz"><i style="height:76%;background:var(--accent);opacity:.5"></i></div><span>Dic</span></div><div class="dk-cap" onPointerMove="{{ exp.estab }}" onPointerDown="{{ exp.estab }}" onPointerLeave="{{ salirExp }}" aria-hidden="true"></div><sc-if value="{{ tt.estab.on }}" hint-placeholder-val="{{ false }}"><span class="dk-cx" style="left: {{ tt.estab.x }}%"></span><span class="dk-hp" style="left: {{ tt.estab.x }}%; top: {{ tt.estab.y }}%"></span><div class="dk-tt {{ tt.estab.lado }}" style="left: {{ tt.estab.tx }}%" role="status"><b>{{ tt.estab.t }}</b><span>{{ tt.estab.a }}</span><span>{{ tt.estab.b }}</span></div></sc-if></div>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.flujo_gastos }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-tool"><div class="dk-tool-i"><span class="dk-kd">Tus 7 sobres de diciembre. Tocá uno para ver el detalle</span></div><div class="dk-acc"><div class="dk-mes"><button aria-label="Mes anterior" onClick="{{ mesAntes }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button><b>Dic 2026</b><button aria-label="Mes siguiente" onClick="{{ mesDespues }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div></div></div>
+<div class="dk-kpis">
+<div class="dk-kpi lead"><span class="dk-kl">Gastado</span><span class="dk-kv">₡920.000</span><span class="dk-kd">De ₡1.105.000 presupuestados</span><span class="bar" aria-hidden="true"><i style="width:83%"></i></span></div>
+<div class="dk-kpi"><span class="dk-kl">Ritmo</span><span class="vd pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>₡38.000 por debajo del ideal</span><span class="dk-kd">El ideal al día 18 era ₡958.000</span></div>
+<div class="dk-kpi"><span class="dk-kl">Queda en los sobres</span><span class="dk-kv">₡185.000</span><span class="dk-kd">Para los 13 días que faltan</span></div>
+<div class="dk-kpi"><span class="dk-kl">Sobres pasados</span><span class="dk-kv">1 de 7</span><span class="dk-kd">Restaurantes, por ₡8.500</span></div>
+</div>
+<section class="dk-p" aria-labelledby="t-mapa">
+<div class="dk-ph"><h2 class="dk-pt" id="t-mapa">En qué se fue</h2><span class="dk-kd">Cada caja mide lo que se gastó. Hacé clic en un sobre para abrirlo</span></div>
+<div class="dk-tm">
+<a class="dk-tc" role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}" style="background:var(--c1)" aria-label="Vivienda: ₡420.000"><span>Vivienda</span><b>₡420.000</b></a>
+<div class="dk-tm-c" style="grid-template-rows:186fr 170.5fr 143.5fr">
+<a class="dk-tc" role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}" style="background:var(--c2)" aria-label="Supermercado: ₡186.000"><span>Supermercado</span><b>₡186.000</b></a>
+<div class="dk-tm-c" style="grid-template-columns:92fr 78.5fr"><a class="dk-tc" role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}" style="background:var(--c4)" aria-label="Transporte: ₡92.000"><span>Transporte</span><b>₡92.000</b></a><a class="dk-tc" role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}" style="background:var(--c5)" aria-label="Restaurantes: ₡78.500"><span>Restaurantes</span><b>₡78.500</b></a></div>
+<div class="dk-tm-c" style="grid-template-columns:64fr 48fr 31.5fr"><a class="dk-tc dk2" role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}" style="background:var(--c3)" aria-label="Servicios: ₡64.000"><span>Servicios</span><b>₡64.000</b></a><a class="dk-tc dk2" role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}" style="background:var(--c6)" aria-label="Ocio: ₡48.000"><span>Ocio</span><b>₡48.000</b></a><a class="dk-tc" role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}" style="background:var(--muted)" aria-label="Salud: ₡31.500"><span>Salud</span><b>₡31.500</b></a></div>
+</div>
+</div>
+</section>
+<section class="dk-p" aria-labelledby="t-sobres">
+<div class="dk-ph"><h2 class="dk-pt" id="t-sobres">Sobres</h2><span class="dk-kd">Primero los que piden atención. La marca en la barra es el ritmo ideal de hoy</span></div>
+<table class="dk-t">
+<thead><tr><th scope="col">Sobre</th><th scope="col" class="n">Gastado</th><th scope="col" class="n">Presupuesto</th><th scope="col">Avance</th><th scope="col">Estado</th></tr></thead>
+<tbody>
+<tr><td><a role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}">Restaurantes</a></td><td class="n">₡78.500</td><td class="n">₡70.000</td><td class="avc"><div class="dk-avance"><span class="bar" aria-hidden="true"><i style="width:100%;background:var(--c5)"></i><u style="left:58%"></u></span><span>112 %</span></div></td><td><span class="chip neg">Pasado por ₡8.500</span></td></tr>
+<tr><td><a role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}">Vivienda</a></td><td class="n">₡420.000</td><td class="n">₡420.000</td><td class="avc"><div class="dk-avance"><span class="bar" aria-hidden="true"><i style="width:100%"></i><u style="left:58%"></u></span><span>100 %</span></div></td><td><span class="chip neu">Completo</span></td></tr>
+<tr><td><a role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}">Transporte</a></td><td class="n">₡92.000</td><td class="n">₡120.000</td><td class="avc"><div class="dk-avance"><span class="bar" aria-hidden="true"><i style="width:77%"></i><u style="left:58%"></u></span><span>77 %</span></div></td><td><span class="chip pos">Quedan ₡28.000</span></td></tr>
+<tr><td><a role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}">Supermercado</a></td><td class="n">₡186.000</td><td class="n">₡260.000</td><td class="avc"><div class="dk-avance"><span class="bar" aria-hidden="true"><i style="width:72%"></i><u style="left:58%"></u></span><span>72 %</span></div></td><td><span class="chip pos">Quedan ₡74.000</span></td></tr>
+<tr><td><a role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}">Servicios</a></td><td class="n">₡64.000</td><td class="n">₡90.000</td><td class="avc"><div class="dk-avance"><span class="bar" aria-hidden="true"><i style="width:71%"></i><u style="left:58%"></u></span><span>71 %</span></div></td><td><span class="chip pos">Quedan ₡26.000</span></td></tr>
+<tr><td><a role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}">Ocio</a></td><td class="n">₡48.000</td><td class="n">₡80.000</td><td class="avc"><div class="dk-avance"><span class="bar" aria-hidden="true"><i style="width:60%"></i><u style="left:58%"></u></span><span>60 %</span></div></td><td><span class="chip pos">Quedan ₡32.000</span></td></tr>
+<tr><td><a role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}">Salud</a></td><td class="n">₡31.500</td><td class="n">₡65.000</td><td class="avc"><div class="dk-avance"><span class="bar" aria-hidden="true"><i style="width:48%"></i><u style="left:58%"></u></span><span>48 %</span></div></td><td><span class="chip pos">Quedan ₡33.500</span></td></tr>
+</tbody>
+</table>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{ es.flujo_sobre }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-tool"><div class="dk-tool-i"><button class="dk-b dk-volver" onClick="{{ ir.flujo_gastos }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Gastos</button><span class="dk-mig">Restaurantes</span></div><div class="dk-acc"><button class="dk-b on" onClick="{{ abrir.bal }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg>Balancear</button></div></div>
+<div class="dk-kpis">
+<div class="dk-kpi lead"><span class="dk-kl">{{ limLbl }}</span><span class="dk-kv">₡78.500</span><span class="chip {{ sobreCls }}">{{ sobreChip }}</span></div>
+<div class="dk-kpi"><span class="dk-kl">Días que faltan</span><span class="dk-kv">13</span><span class="dk-kd">El mes cierra el 31</span></div>
+<div class="dk-kpi"><span class="dk-kl">Movimientos</span><span class="dk-kv">14</span><span class="dk-kd">En diciembre</span></div>
+<div class="dk-kpi"><span class="dk-kl">Visita promedio</span><span class="dk-kv">₡5.600</span><span class="dk-kd">Sin contar la cena del sábado 13</span></div>
+</div>
+<div class="dk-g">
+<section class="dk-p s8" aria-labelledby="t-llena">
+<div class="dk-ph"><h2 class="dk-pt" id="t-llena">Cómo se fue llenando</h2><div class="dk-ley"><span><i style="background:var(--c5)"></i>Real</span><span><i class="pun"></i>Ideal</span><span><i style="background:var(--c5);opacity:.6"></i>Límite</span></div></div>
+<div class="dk-ch">
+<div class="dk-y" aria-hidden="true"><span style="top:0%">₡90 mil</span><span style="top:33.333%">₡60 mil</span><span style="top:66.667%">₡30 mil</span><span style="top:100%">₡0</span></div>
+<div class="dk-area">
+<svg viewBox="0 0 600 240" preserveAspectRatio="none" role="img" aria-label="Gasto acumulado del sobre: cruzó su límite el día 15">
+<path class="gr" vector-effect="non-scaling-stroke" d="M0 0H600M0 80.0H600M0 160.0H600M0 240H600"></path>
+<path class="gr" vector-effect="non-scaling-stroke" d="{{ limLinea }}" style="stroke:var(--c5);stroke-dasharray:6 5;opacity:.8"></path>
+<path class="ld" vector-effect="non-scaling-stroke" d="{{ limIdeal }}"></path>
+<path class="ar" d="M0.0 240.0L39.2 226.0L80.4 212.0L100.0 184.0L139.2 170.0L180.4 149.0L219.6 123.3L239.2 74.3L280.4 62.7L300.0 48.7L319.6 39.3L339.2 30.0L339.2 240L0 240Z" style="fill:var(--c5)"></path>
+<path class="ln" vector-effect="non-scaling-stroke" d="M0.0 240.0L39.2 226.0L80.4 212.0L100.0 184.0L139.2 170.0L180.4 149.0L219.6 123.3L239.2 74.3L280.4 62.7L300.0 48.7L319.6 39.3L339.2 30.0" style="stroke:var(--c5)"></path>
+</svg><span class="dk-lin" style="left:56.54%" aria-hidden="true"></span><span class="dk-pt-hoy" style="left:56.54%;top:12.50%;border-color:var(--c5)" aria-hidden="true"></span><div class="dk-cap" onPointerMove="{{ exp.sobre }}" onPointerDown="{{ exp.sobre }}" onPointerLeave="{{ salirExp }}" aria-hidden="true"></div><sc-if value="{{ tt.sobre.on }}" hint-placeholder-val="{{ false }}"><span class="dk-cx" style="left: {{ tt.sobre.x }}%"></span><span class="dk-hp" style="left: {{ tt.sobre.x }}%; top: {{ tt.sobre.y }}%"></span><div class="dk-tt {{ tt.sobre.lado }}" style="left: {{ tt.sobre.tx }}%" role="status"><b>{{ tt.sobre.t }}</b><span>{{ tt.sobre.a }}</span><span>{{ tt.sobre.b }}</span></div></sc-if>
+</div>
+<div class="dk-x" aria-hidden="true"><span>1 dic</span><span>8</span><span>15</span><span class="hoy">18, hoy</span><span>25</span><span>31 dic</span></div>
+</div><div class="dk-aviso"><span class="bub warn"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></span><span><b>Inusual.</b> Sábado 13: una cena de ₡21.000, el triple de tu visita promedio.</span></div>
+</section>
+<section class="dk-p s4" aria-labelledby="t-donde">
+<div class="dk-ph"><h2 class="dk-pt" id="t-donde">Dónde más</h2><span class="dk-kd">14 movimientos</span></div>
+<table class="dk-t"><thead><tr><th>Comercio</th><th>Visitas</th><th class="n">Total</th></tr></thead><tbody>
+<tr><td><b>[Comercio 1]</b></td><td>6</td><td class="n">₡24.500</td></tr>
+<tr><td><b>[Comercio 2]</b> <span class="chip warn">Inusual</span></td><td>1</td><td class="n">₡21.000</td></tr>
+<tr><td><b>[Comercio 3]</b></td><td>5</td><td class="n">₡14.200</td></tr>
+</tbody></table>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.flujo_tx }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-tool"><div class="dk-tool-i"><label class="dk-busca ancho"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input placeholder="Buscar comercio, sobre o monto" aria-label="Buscar movimientos" value="{{ busca }}" onInput="{{ buscar }}"></label></div><div class="dk-acc"><div class="dk-filtros" role="group" aria-label="Filtrar"><sc-for list="{{ filtros }}" as="f" hint-placeholder-count="4"><button class="pl {{ f.cls }}" onClick="{{ f.ir }}">{{ f.t }}</button></sc-for></div><div class="dk-mes"><button aria-label="Mes anterior" onClick="{{ mesAntes }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button><b>Dic 2026</b><button aria-label="Mes siguiente" onClick="{{ mesDespues }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div></div></div>
+<section class="dk-p s12" aria-label="Movimientos de diciembre">
+<table class="dk-t dk-tx"><thead><tr><th>Fecha</th><th>Descripción</th><th>Sobre</th><th>Medio</th><th class="n">Monto</th></tr></thead>
+<tbody>
+<sc-for list="{{ movs }}" as="m" hint-placeholder-count="6">
+<tr class="{{ m.cls }}"><td class="dk-fecha">{{ m.f }}</td><td><span class="r" style="gap:10px"><i class="dk-dot {{ m.bub }}" aria-hidden="true"></i><b>{{ m.d }}</b></span></td><td><span class="chip {{ m.sobCls }}">{{ m.sob }}</span></td><td>{{ m.med }}</td><td class="n {{ m.aCls }}">{{ m.a }}</td></tr>
+</sc-for>
+</tbody></table>
+<sc-if value="{{ sinMovs }}" hint-placeholder-val="{{ false }}"><div class="dk-vacio"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><b>Nada coincide con «{{ busca }}»</b><span>Probá con otro comercio, sobre o monto.</span></div></sc-if>
+<div class="dk-pie"><span class="dk-kd">{{ movsTxt }}</span><span class="dk-kd">Neto: <b class="dk-mon">{{ netoTxt }}</b></span></div>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{ es.flujo_rec }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-tool"><div class="dk-tool-i"><span class="dk-kd">Pagos que se repiten cada mes</span></div><div class="dk-acc"><div class="dk-mes"><button aria-label="Mes anterior" onClick="{{ mesAntes }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button><b>Dic 2026</b><button aria-label="Mes siguiente" onClick="{{ mesDespues }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div></div></div>
+<div class="dk-kpis">
+<div class="dk-kpi lead"><span class="dk-kl">Comprometido cada mes</span><span class="dk-kv">₡1.012.000</span><span class="vd warn"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Faltan 4 pagos: ₡425.000 antes del 31</span><span class="dk-kd">9 pagos</span></div>
+<div class="dk-kpi"><span class="dk-kl">Ya pagado</span><span class="dk-kv">₡587.000</span><span class="dk-kd">5 de 9 pagos</span></div>
+<div class="dk-kpi"><span class="dk-kl">Falta</span><span class="dk-kv">₡425.000</span><span class="dk-kd">4 pagos</span></div>
+<div class="dk-kpi"><span class="dk-kl">Próximo</span><span class="dk-kv">Sáb 20</span><span class="dk-kd">Internet y móvil, ₡42.000</span></div>
+</div>
+<div class="dk-g">
+<section class="dk-p s12" aria-labelledby="t-vistazo">
+<div class="dk-ph"><h2 class="dk-pt" id="t-vistazo">El mes de un vistazo</h2><div class="dk-ley"><span><i style="background:var(--accent)"></i>Pagado</span><span><i style="background:var(--c2)"></i>Falta</span></div></div>
+<div class="dk-linea" role="img" aria-label="Pagos del mes: los del 1 al 10 ya pagados; del 20 al 28 faltan"><div class="dk-eje"></div><span class="dk-hoy" style="left:56.7%"><b>Hoy, 18</b></span><i class="pg" style="left:6.7%;width:13px;height:13px;animation-delay:0.25s"></i><i class="pg" style="left:13.3%;width:17px;height:17px;animation-delay:0.32s"></i><i class="pg" style="left:23.3%;width:12px;height:12px;animation-delay:0.39s"></i><i class="pg" style="left:30%;width:14px;height:14px;animation-delay:0.46s"></i><i class="fa" style="left:63.3%;width:14px;height:14px;animation-delay:0.53s"></i><i class="fa" style="left:70%;width:21px;height:21px;animation-delay:0.60s"></i><i class="fa" style="left:80%;width:19px;height:19px;animation-delay:0.67s"></i><i class="fa" style="left:90%;width:14px;height:14px;animation-delay:0.74s"></i></div><div class="dk-x"><span>1</span><span>8</span><span>15</span><span>22</span><span>31</span></div>
+</section>
+<section class="dk-p s8" aria-labelledby="t-faltan">
+<div class="dk-ph"><h2 class="dk-pt" id="t-faltan">Lo que falta</h2><span class="dk-kd">3 de los 4 pendientes</span></div>
+<table class="dk-t"><thead><tr><th>Pago</th><th>Fecha</th><th>Cómo</th><th class="n">Monto</th></tr></thead><tbody>
+<tr><td><b>Internet y móvil</b></td><td>Sábado 20, en 2 días</td><td>Tarjeta</td><td class="n">₡42.000</td></tr>
+<tr><td><b>Préstamo del carro</b></td><td>Lunes 22, en 4 días</td><td>Débito</td><td class="n">₡185.000</td></tr>
+<tr><td><b>Aporte a metas</b></td><td>Jue 25</td><td><span class="chip pos">Automático</span></td><td class="n">₡150.000</td></tr>
+</tbody></table>
+</section>
+<sc-if value="{{ noSumado }}" hint-placeholder-val="{{ true }}">
+<section class="dk-p s4 dk-sug" aria-labelledby="t-repite"><div class="dk-ph"><h2 class="dk-pt" id="t-repite">Un cargo se repite</h2><span class="bub info"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2M20 4v4h-4M4 20v-4h4"></path></svg></span></div>
+<div class="dk-grande"><span class="dk-kv">₡6.900</span><span class="dk-kd">Tercer mes seguido. ¿Lo sumamos?</span></div>
+<div class="r" style="gap:8px"><button class="pl go" onClick="{{ sumar }}">Sumar</button><button class="pl" onClick="{{ noSumar }}">No es recurrente</button></div></section>
+</sc-if>
+<sc-if value="{{ sumado }}" hint-placeholder-val="{{ false }}">
+<section class="dk-p s4 dk-sug" aria-label="Cargo sumado"><div class="dk-listo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg><b>{{ sumadoTxt }}</b><span class="dk-kd">{{ sumadoSub }}</span></div></section>
+</sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.planes_metas }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-kpis tres">
+<div class="dk-kpi lead"><span class="dk-kl">Ahorrado para tus metas</span><span class="dk-kv">₡5.860.000</span><span class="vd pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Las 3 van a tiempo con ₡150.000 al mes</span><span class="dk-kd">65 % del total</span></div>
+<div class="dk-kpi"><span class="dk-kl">Aporte mensual</span><span class="dk-kv">₡150.000</span><span class="dk-kd">Automático el 25 de cada mes</span></div>
+<div class="dk-kpi"><span class="dk-kl">Falta en total</span><span class="dk-kv">₡3.140.000</span><span class="dk-kd">De ₡9.000.000 entre las 3</span></div>
+</div>
+<div class="dk-g">
+<section class="dk-p s4 dk-hov dk-meta" aria-label="Laptop nueva">
+<div class="r" style="gap:14px"><div class="dk-ring" style="width:64px;height:64px"><svg class="ring" width="64" height="64" viewBox="0 0 36 36" aria-hidden="true"><circle class="rg" cx="18" cy="18" r="15.915"></circle><circle class="rf" cx="18" cy="18" r="15.915" style="stroke-dasharray:85 100;stroke:var(--accent)"></circle></svg><span class="num">85%</span></div><div class="col gr1" style="gap:2px"><b class="dk-mt">Laptop nueva</b><span class="dk-kd">₡510.000 de ₡600.000</span></div></div>
+<div class="bar" aria-hidden="true"><i style="width:85%;background:var(--accent)"></i></div>
+<span class="dk-kd">₡20.000 al mes. Llega en may 2027</span></section>
+<section class="dk-p s4 dk-hov dk-meta" aria-label="Prima de la casa">
+<div class="r" style="gap:14px"><div class="dk-ring" style="width:64px;height:64px"><svg class="ring" width="64" height="64" viewBox="0 0 36 36" aria-hidden="true"><circle class="rg" cx="18" cy="18" r="15.915"></circle><circle class="rf" cx="18" cy="18" r="15.915" style="stroke-dasharray:70 100;stroke:var(--c2)"></circle></svg><span class="num">70%</span></div><div class="col gr1" style="gap:2px"><b class="dk-mt">Prima de la casa</b><span class="dk-kd">₡4.200.000 de ₡6.000.000</span></div></div>
+<div class="bar" aria-hidden="true"><i style="width:70%;background:var(--c2)"></i></div>
+<span class="dk-kd">₡60.000 al mes. Llega en jun 2029</span></section>
+<section class="dk-p s4 dk-hov dk-meta" aria-label="Viaje a Europa">
+<div class="r" style="gap:14px"><div class="dk-ring" style="width:64px;height:64px"><svg class="ring" width="64" height="64" viewBox="0 0 36 36" aria-hidden="true"><circle class="rg" cx="18" cy="18" r="15.915"></circle><circle class="rf" cx="18" cy="18" r="15.915" style="stroke-dasharray:48 100;stroke:var(--c4)"></circle></svg><span class="num">48%</span></div><div class="col gr1" style="gap:2px"><b class="dk-mt">Viaje a Europa</b><span class="dk-kd">₡1.150.000 de ₡2.400.000</span></div></div>
+<div class="bar" aria-hidden="true"><i style="width:48%;background:var(--c4)"></i></div>
+<span class="dk-kd">₡70.000 al mes. Llega en jun 2028</span></section>
+<section class="dk-p s12 dk-sim" aria-labelledby="t-sim">
+<div class="dk-ph"><label class="dk-pt" id="t-sim" for="sim">¿Y si le sumás al viaje?</label><span class="chip {{ antesCls }}">{{ antes }}</span></div>
+<div class="dk-simg">
+<div class="col" style="gap:8px"><span class="dk-kd">Aporte extra al mes</span><span class="dk-kv">+₡{{ extraTxt }}</span>
+<input id="sim" type="range" min="0" max="100000" step="5000" value="{{ extra }}" onInput="{{ slide }}" style="accent-color:var(--c4)"></div>
+<div class="col" style="gap:8px"><span class="dk-kd">Viaje a Europa llega en</span><span class="dk-kv dk-cambia">{{ llega }}</span><span class="dk-kd">Sin el extra: jun 2028</span></div>
+</div>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.planes_deudas }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-kpis">
+<div class="dk-kpi lead"><span class="dk-kl">Libre de deudas en <span class="dk-tip" tabindex="0" aria-label="Cómo se calcula: pagás primero la deuda más cara y, cuando sale, su pago pasa a la siguiente."><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17v.4"></path></svg></span></span><span class="dk-kv">Jun 2028</span><span class="vd pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>5 meses antes que pagando solo los mínimos</span></div>
+<div class="dk-kpi"><span class="dk-kl">Total que debés</span><span class="dk-kv">₡4.490.000</span><span class="dk-kd">2 deudas</span></div>
+<div class="dk-kpi"><span class="dk-kl">Pago mensual</span><span class="dk-kv">₡280.000</span><span class="dk-kd">₡95.000 + ₡185.000</span></div>
+<div class="dk-kpi"><span class="dk-kl">Interés más caro</span><span class="dk-kv">38 %</span><span class="dk-kd">Tarjeta de crédito, anual</span></div>
+</div>
+<div class="dk-g">
+<section class="dk-p s8" aria-labelledby="t-baja">
+<div class="dk-ph"><h2 class="dk-pt" id="t-baja">Cómo baja lo que debés</h2><div class="dk-ley"><span><i style="background:var(--accent)"></i>Tu plan</span><span><i class="pun"></i>Mínimos</span></div></div>
+<div class="dk-ch">
+<div class="dk-y" aria-hidden="true"><span style="top:0%">₡4,5 M</span><span style="top:33.333%">₡3 M</span><span style="top:66.667%">₡1,5 M</span><span style="top:100%">₡0</span></div>
+<div class="dk-area">
+<svg viewBox="0 0 600 240" preserveAspectRatio="none" role="img" aria-label="Saldo total: con tu plan llega a cero en junio de 2028; con los mínimos, en noviembre de 2028">
+<path class="gr" vector-effect="non-scaling-stroke" d="M0 0H600M0 80.0H600M0 160.0H600M0 240H600"></path>
+<path class="ar" d="M0.0 0.5L100.0 47.9L200.0 97.8L300.0 152.7L400.0 205.1L454.9 240.0L454.9 240L0 240Z"></path>
+<path class="ld" vector-effect="non-scaling-stroke" d="M200.0 97.8L300.0 130.2L400.0 165.2L500.0 202.6L600.0 240.0"></path>
+<path class="ln" vector-effect="non-scaling-stroke" d="M0.0 0.5L100.0 47.9L200.0 97.8L300.0 152.7L400.0 205.1L454.9 240.0"></path>
+</svg><span class="dk-pt-hoy" style="left:33.33%;top:40.76%;width:10px;height:10px;margin:-5px 0 0 -5px;border-width:2px" aria-hidden="true"></span><span class="dk-pt-hoy" style="left:75.82%;top:100.00%" aria-hidden="true"></span><div class="dk-cap" onPointerMove="{{ exp.deudas }}" onPointerDown="{{ exp.deudas }}" onPointerLeave="{{ salirExp }}" aria-hidden="true"></div><sc-if value="{{ tt.deudas.on }}" hint-placeholder-val="{{ false }}"><span class="dk-cx" style="left: {{ tt.deudas.x }}%"></span><span class="dk-hp" style="left: {{ tt.deudas.x }}%; top: {{ tt.deudas.y }}%"></span><div class="dk-tt {{ tt.deudas.lado }}" style="left: {{ tt.deudas.tx }}%" role="status"><b>{{ tt.deudas.t }}</b><span>{{ tt.deudas.a }}</span><span>{{ tt.deudas.b }}</span></div></sc-if>
+</div>
+<div class="dk-x" aria-hidden="true"><span>Dic 26</span><span>Jun 27</span><span>Dic 27</span><span class="hoy">Jun 28</span><span>Dic 28</span></div>
+</div><p class="dk-kd">En agosto de 2027 sale la tarjeta y su pago pasa completo al préstamo.</p>
+</section>
+<section class="dk-p s4" aria-labelledby="t-orden"><div class="dk-ph"><h2 class="dk-pt" id="t-orden">Orden de pago</h2><span class="chip neu">Avalancha</span></div>
+<div class="dk-deuda"><div class="r sp"><b>Tarjeta de crédito</b><span class="num">₡640.000</span></div><div class="bar" aria-hidden="true"><i style="width:47%;background:var(--c5)"></i></div><div class="r sp" style="gap:8px;flex-wrap:wrap"><span class="chip neg">1.º, 38 % anual</span><span class="dk-kd">₡95.000 al mes. Sale en ago 2027</span></div></div>
+<div class="dk-deuda"><div class="r sp"><b>Préstamo del carro</b><span class="num">₡3.850.000</span></div><div class="bar" aria-hidden="true"><i style="width:36%;background:var(--c2)"></i></div><div class="r sp" style="gap:8px;flex-wrap:wrap"><span class="chip neu">2.º, 12,5 % anual</span><span class="dk-kd">₡185.000 al mes. Sale en jun 2028</span></div></div>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.planes_fondos }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-kpis tres">
+<div class="dk-kpi lead"><span class="dk-kl">Tu fondo de emergencia cubre</span><span class="dk-kv">3,9 meses</span><span class="vd warn"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"></path></svg>Objetivo de 6 meses: faltan ₡1.260.000</span></div>
+<div class="dk-kpi"><span class="dk-kl">En tus 3 fondos</span><span class="dk-kv">₡2.615.000</span><span class="dk-kd">Emergencia, marchamo y carro</span></div>
+<div class="dk-kpi"><span class="dk-kl">Gasto base del mes</span><span class="dk-kv">₡600.000</span><span class="dk-kd">Lo que cuesta un mes sin ingresos</span></div>
+</div>
+<div class="dk-g">
+<section class="dk-p s12" aria-labelledby="t-cubre">
+<div class="dk-ph"><h2 class="dk-pt" id="t-cubre">Meses de gastos cubiertos</h2><span class="dk-kd">₡600.000 por mes</span></div>
+<div class="dk-meses" role="img" aria-label="3,9 de 6 meses cubiertos"><div class="dk-mesc"><i style="width:100%;animation-delay:0.15s"></i></div><div class="dk-mesc"><i style="width:100%;animation-delay:0.27s"></i></div><div class="dk-mesc"><i style="width:100%;animation-delay:0.39s"></i></div><div class="dk-mesc"><i style="width:90%;animation-delay:0.51s"></i></div><div class="dk-mesc"><i style="width:0%;animation-delay:0.63s"></i></div><div class="dk-mesc"><i style="width:0%;animation-delay:0.75s"></i></div></div><div class="dk-x" style="padding-top:0"><span>1 mes</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6 meses</span></div>
+</section>
+<section class="dk-p s12" aria-labelledby="t-fondos">
+<div class="dk-ph"><h2 class="dk-pt" id="t-fondos">Tus fondos</h2></div>
+<table class="dk-t"><thead><tr><th>Fondo</th><th class="avc">Avance</th><th>Cuándo</th><th class="n">Tenés</th><th class="n">Objetivo</th></tr></thead><tbody>
+<tr><td><b>Fondo de emergencia</b></td><td><div class="dk-avance"><span class="bar"><i style="width:65%"></i></span><span>65 %</span></div></td><td>Sin fecha límite</td><td class="n">₡2.340.000</td><td class="n">₡3.600.000</td></tr>
+<tr><td><b>Marchamo</b></td><td><div class="dk-avance"><span class="bar"><i style="width:43%;background:var(--c3)"></i></span><span>43 %</span></div></td><td><span class="chip warn">Vence en 13 días</span></td><td class="n">₡95.000</td><td class="n">₡220.000</td></tr>
+<tr><td><b>Mantenimiento del carro</b></td><td><div class="dk-avance"><span class="bar"><i style="width:60%;background:var(--c2)"></i></span><span>60 %</span></div></td><td>Próximo uso: feb 2027</td><td class="n">₡180.000</td><td class="n">₡300.000</td></tr>
+</tbody></table>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.pat_resumen }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-kpis">
+<div class="dk-kpi lead"><span class="dk-kl">Patrimonio neto</span><span class="dk-kv">₡19.145.000</span><span class="vd pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg>+₡312.000 este mes (+1,7 %)</span></div>
+<div class="dk-kpi"><span class="dk-kl">Lo que tenés</span><span class="dk-kv">₡23.635.000</span><span class="dk-kd">Ahorro, vehículo, inversiones y cuentas</span></div>
+<div class="dk-kpi"><span class="dk-kl">Lo que debés</span><span class="dk-kv tn">₡4.490.000</span><span class="dk-kd">Saldo vivo de tus deudas</span></div>
+<div class="dk-kpi"><span class="dk-kl">En 12 meses</span><span class="dk-kv tp">+₡2.145.000</span><span class="dk-kd">De ₡17.000.000 a ₡19.145.000 (+12,6 %)</span></div>
+</div>
+<div class="dk-g">
+<section class="dk-p s8" aria-labelledby="t-crec">
+<div class="dk-ph">
+<h2 class="dk-pt" id="t-crec">Cómo ha crecido</h2>
+<div class="dk-acc" role="group" aria-label="Período"><button class="dk-b">6 meses</button><button class="dk-b on" aria-pressed="true">1 año</button><button class="dk-b">Todo</button></div>
+</div>
+<div class="dk-ch">
+<div class="dk-y" aria-hidden="true"><span style="top:0%">₡19,5 M</span><span style="top:33.333%">₡18,5 M</span><span style="top:66.667%">₡17,5 M</span><span style="top:100%">₡16,5 M</span></div>
+<div class="dk-area">
+<svg viewBox="0 0 600 240" preserveAspectRatio="none" role="img" aria-label="Patrimonio neto de enero a diciembre: sube de ₡17.000.000 a ₡19.145.000">
+<path class="gr" vector-effect="non-scaling-stroke" d="M0 0H600M0 80.0H600M0 160.0H600M0 240H600"></path>
+<path class="ar" d="M0.0 200.0L54.5 188.0L109.1 176.0L163.6 180.0L218.2 152.0L272.7 136.0L327.3 124.0L381.8 100.0L436.4 88.0L490.9 60.0L545.5 53.4L600.0 28.4L600 240L0 240Z"></path>
+<path class="ln" vector-effect="non-scaling-stroke" d="M0.0 200.0L54.5 188.0L109.1 176.0L163.6 180.0L218.2 152.0L272.7 136.0L327.3 124.0L381.8 100.0L436.4 88.0L490.9 60.0L545.5 53.4L600.0 28.4"></path>
+</svg>
+<span class="dk-pt-hoy" style="left:100.00%;top:11.83%" aria-hidden="true"></span><div class="dk-cap" onPointerMove="{{ exp.crecido }}" onPointerDown="{{ exp.crecido }}" onPointerLeave="{{ salirExp }}" aria-hidden="true"></div><sc-if value="{{ tt.crecido.on }}" hint-placeholder-val="{{ false }}"><span class="dk-cx" style="left: {{ tt.crecido.x }}%"></span><span class="dk-hp" style="left: {{ tt.crecido.x }}%; top: {{ tt.crecido.y }}%"></span><div class="dk-tt {{ tt.crecido.lado }}" style="left: {{ tt.crecido.tx }}%" role="status"><b>{{ tt.crecido.t }}</b><span>{{ tt.crecido.a }}</span><span>{{ tt.crecido.b }}</span></div></sc-if>
+</div>
+<div class="dk-x" aria-hidden="true"><span>Ene</span><span>Feb</span><span>Mar</span><span>Abr</span><span>May</span><span>Jun</span><span>Jul</span><span>Ago</span><span>Set</span><span>Oct</span><span>Nov</span><span class="hoy">Dic</span></div>
+</div>
+</section>
+<section class="dk-p s4" aria-labelledby="t-hecho">
+<div class="dk-ph"><h2 class="dk-pt" id="t-hecho">De qué está hecho</h2></div>
+<div class="stk" role="img" aria-label="Ahorro 35,9 %, vehículo 31,7 %, inversiones 27,2 %, efectivo 5,2 %"><i style="width:35.9%;background:var(--c1)"></i><i style="width:31.7%;background:var(--c4)"></i><i style="width:27.2%;background:var(--c2)"></i><i style="width:5.2%;background:var(--c3)"></i></div>
+<div class="dk-comp">
+<div><span class="q"><i class="dt" style="background:var(--c1)"></i>Ahorro en metas y fondos</span><span class="num">₡8.475.000</span><span class="p">35,9 %</span></div>
+<div><span class="q"><i class="dt" style="background:var(--c4)"></i>Vehículo</span><span class="num">₡7.500.000</span><span class="p">31,7 %</span></div>
+<a role="link" tabindex="0" onClick="{{ ir.pat_inv }}"><span class="q"><i class="dt" style="background:var(--c2)"></i>Inversiones</span><span class="num">₡6.420.000</span><span class="p">27,2 %</span></a>
+<div><span class="q"><i class="dt" style="background:var(--c3)"></i>Efectivo y cuentas</span><span class="num">₡1.240.000</span><span class="p">5,2 %</span></div>
+<a role="link" tabindex="0" onClick="{{ ir.planes_deudas }}"><span class="q"><i class="dt" style="background:var(--c5)"></i>Deudas</span><span class="num tn">−₡4.490.000</span><span class="p">—</span></a>
+</div>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.pat_inv }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-kpis">
+<div class="dk-kpi lead"><span class="dk-kl">Valor de tus inversiones</span><span class="dk-kv">₡6.420.000</span><span class="vd pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg>+₡820.000 sobre lo aportado (+14,6 %)</span></div>
+<div class="dk-kpi"><span class="dk-kl">Aportado</span><span class="dk-kv">₡5.600.000</span><span class="dk-kd">Lo que pusiste de tu bolsillo</span></div>
+<div class="dk-kpi"><span class="dk-kl">Ganancia</span><span class="dk-kv tp">+₡820.000</span><span class="dk-kd">En doce meses</span></div>
+<div class="dk-kpi"><span class="dk-kl">Posiciones</span><span class="dk-kv">4</span><span class="dk-kd">Renta variable, fija y pensión</span></div>
+</div>
+<div class="dk-g">
+<section class="dk-p s8" aria-labelledby="t-valor">
+<div class="dk-ph"><h2 class="dk-pt" id="t-valor">Valor frente a aportes</h2><div class="dk-ley"><span><i style="background:var(--accent)"></i>Valor</span><span><i class="pun"></i>Aportado</span></div></div>
+<div class="dk-ch">
+<div class="dk-y" aria-hidden="true"><span style="top:0%">₡6,5 M</span><span style="top:33.333%">₡5,5 M</span><span style="top:66.667%">₡4,5 M</span><span style="top:100%">₡3,5 M</span></div>
+<div class="dk-area">
+<svg viewBox="0 0 600 240" preserveAspectRatio="none" role="img" aria-label="Doce meses: el valor termina por encima de lo aportado">
+<path class="gr" vector-effect="non-scaling-stroke" d="M0 0H600M0 80.0H600M0 160.0H600M0 240H600"></path>
+<path class="ar" d="M0.0 203.2L54.5 194.3L109.1 173.4L163.6 185.3L218.2 149.5L272.7 131.6L327.3 137.6L381.8 95.9L436.4 78.0L490.9 48.1L545.5 54.1L600.0 6.4L600 240L0 240Z"></path>
+<path class="ld" vector-effect="non-scaling-stroke" d="M0.0 203.2L600.0 72.0"></path>
+<path class="ln" vector-effect="non-scaling-stroke" d="M0.0 203.2L54.5 194.3L109.1 173.4L163.6 185.3L218.2 149.5L272.7 131.6L327.3 137.6L381.8 95.9L436.4 78.0L490.9 48.1L545.5 54.1L600.0 6.4"></path>
+</svg><span class="dk-pt-hoy" style="left:100%;top:2.67%" aria-hidden="true"></span><div class="dk-cap" onPointerMove="{{ exp.inv }}" onPointerDown="{{ exp.inv }}" onPointerLeave="{{ salirExp }}" aria-hidden="true"></div><sc-if value="{{ tt.inv.on }}" hint-placeholder-val="{{ false }}"><span class="dk-cx" style="left: {{ tt.inv.x }}%"></span><span class="dk-hp" style="left: {{ tt.inv.x }}%; top: {{ tt.inv.y }}%"></span><div class="dk-tt {{ tt.inv.lado }}" style="left: {{ tt.inv.tx }}%" role="status"><b>{{ tt.inv.t }}</b><span>{{ tt.inv.a }}</span><span>{{ tt.inv.b }}</span></div></sc-if>
+</div>
+<div class="dk-x" aria-hidden="true"><span>Ene</span><span>Feb</span><span>Mar</span><span>Abr</span><span>May</span><span>Jun</span><span>Jul</span><span>Ago</span><span>Set</span><span>Oct</span><span>Nov</span><span class="hoy">Dic</span></div>
+</div><p class="dk-kd">La distancia entre las dos líneas es lo que ganaste: ₡820.000.</p>
+</section>
+<section class="dk-p s4" aria-labelledby="t-enque">
+<div class="dk-ph"><h2 class="dk-pt" id="t-enque">En qué está</h2></div>
+<div class="dk-donag"><svg class="dk-dona" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="15.915" style="stroke:var(--c1);stroke-dasharray:46 54;stroke-dashoffset:25;animation-delay:0.20s"></circle><circle cx="21" cy="21" r="15.915" style="stroke:var(--c2);stroke-dasharray:29 71;stroke-dashoffset:-21;animation-delay:0.32s"></circle><circle cx="21" cy="21" r="15.915" style="stroke:var(--c3);stroke-dasharray:16 84;stroke-dashoffset:-50;animation-delay:0.44s"></circle><circle cx="21" cy="21" r="15.915" style="stroke:var(--c4);stroke-dasharray:9 91;stroke-dashoffset:-66;animation-delay:0.56s"></circle></svg><div class="dk-donac"><b class="num">₡6,42 M</b><span class="dk-kd">4 posiciones</span></div></div><div class="dk-ley col" style="align-items:flex-start;gap:8px"><span><i style="background:var(--c1)"></i>Renta variable, 46 %</span><span><i style="background:var(--c2)"></i>Largo plazo, 29 %</span><span><i style="background:var(--c3)"></i>Renta fija, 16 %</span><span><i style="background:var(--c4)"></i>Otra posición, 9 %</span></div>
+</section>
+<section class="dk-p s12" aria-labelledby="t-posic">
+<div class="dk-ph"><h2 class="dk-pt" id="t-posic">Tus posiciones</h2></div>
+<table class="dk-t"><thead><tr><th>Posición</th><th>Tipo</th><th class="avc">Peso</th><th class="n">Valor</th><th class="n">Rendimiento</th></tr></thead><tbody>
+<tr><td><b>Fondo indexado global</b></td><td>Renta variable</td><td><div class="dk-avance"><span class="bar"><i style="width:46%;background:var(--c1)"></i></span><span>46 %</span></div></td><td class="n">₡2.950.000</td><td class="n tp">+18,2 %</td></tr>
+<tr><td><b>Pensión voluntaria</b></td><td>Largo plazo</td><td><div class="dk-avance"><span class="bar"><i style="width:29%;background:var(--c2)"></i></span><span>29 %</span></div></td><td class="n">₡1.870.000</td><td class="n tp">+9,4 %</td></tr>
+<tr><td><b>Bono a tasa fija</b></td><td>Renta fija</td><td><div class="dk-avance"><span class="bar"><i style="width:16%;background:var(--c3)"></i></span><span>16 %</span></div></td><td class="n">₡1.050.000</td><td class="n tp">+6,1 %</td></tr>
+<tr><td><b>Una posición más</b></td><td>—</td><td><div class="dk-avance"><span class="bar"><i style="width:9%;background:var(--c4)"></i></span><span>9 %</span></div></td><td class="n">₡550.000</td><td class="n">—</td></tr>
+</tbody></table>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.pat_prot }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-kpis tres">
+<div class="dk-kpi lead"><span class="dk-kl">Riesgos cubiertos</span><span class="dk-kv">3 de 5</span><span class="vd warn"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"></path></svg>Tu casa y tus ingresos están expuestos</span></div>
+<div class="dk-kpi"><span class="dk-kl">Pólizas</span><span class="dk-kv">3</span><span class="dk-kd">₡48.000 al mes</span></div>
+<div class="dk-kpi"><span class="dk-kl">Sin ingresos, aguantás</span><span class="dk-kv">3,9 meses</span><span class="dk-kd">Es lo que cubre tu fondo de emergencia</span></div>
+</div>
+<div class="dk-g">
+<section class="dk-p s4 dk-hov dk-riesgo" aria-label="Vida"><div class="r sp"><span class="bub pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg></span><span class="chip pos">Cubierto</span></div><b class="dk-mt">Vida</b><span class="dk-kd">₡25 M de suma asegurada</span></section>
+<section class="dk-p s4 dk-hov dk-riesgo" aria-label="Salud"><div class="r sp"><span class="bub pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path><rect x="3" y="3" width="18" height="18" rx="5"></rect></svg></span><span class="chip pos">Cubierto</span></div><b class="dk-mt">Salud</b><span class="dk-kd">Plan familiar, 4 personas</span></section>
+<section class="dk-p s4 dk-hov dk-riesgo" aria-label="Vehículo"><div class="r sp"><span class="bub pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16h14M6 16l1.5-5h9L18 16M7 19v-3M17 19v-3"></path><circle cx="8" cy="16" r="1.5"></circle><circle cx="16" cy="16" r="1.5"></circle></svg></span><span class="chip pos">Cubierto</span></div><b class="dk-mt">Vehículo</b><span class="dk-kd">Se renueva en mar 2027</span></section>
+<section class="dk-p s4 dk-hov dk-riesgo" aria-label="Hogar"><div class="r sp"><span class="bub neg"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"></path></svg></span><span class="chip neg">Sin cubrir</span></div><b class="dk-mt">Hogar</b><span class="dk-kd">Incendio, robo, terremoto</span></section>
+<section class="dk-p s4 dk-hov dk-riesgo" aria-label="Ingresos"><div class="r sp"><span class="bub warn"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path><rect x="3" y="7" width="18" height="13" rx="3"></rect></svg></span><span class="chip warn">Parcial</span></div><b class="dk-mt">Ingresos</b><span class="dk-kd">Solo el seguro social</span></section>
+<section class="dk-p s4 dk-agregar {{ agrCls }}" aria-label="Agregar póliza">
+<button class="dk-agr" onClick="{{ agregar }}"><span class="bub"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span><span class="col" style="gap:2px;text-align:left"><b class="dk-mt">Agregar póliza</b><span class="dk-kd">O escaneá el documento</span></span></button>
+<sc-if value="{{ agrAbierto }}" hint-placeholder-val="{{ false }}"><div class="dk-agrop"><button class="pl go" onClick="{{ escanear }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Escanear el documento</button><button class="pl" onClick="{{ aMano }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>Llenarla a mano</button></div></sc-if>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.pat_lib }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-kpis">
+<div class="dk-kpi lead"><span class="dk-kl">Avance hacia tu libertad financiera</span><span class="dk-kv">5,2 %</span><span class="vd pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><span>Llegás en {{ anio }}, {{ antesL }}</span></span></div>
+<div class="dk-kpi"><span class="dk-kl">Capital objetivo</span><span class="dk-kv">₡285 M</span><span class="dk-kd">25 veces tu gasto anual</span></div>
+<div class="dk-kpi"><span class="dk-kl">Hoy tenés</span><span class="dk-kv">₡14.895.000</span><span class="dk-kd">Capital que trabaja</span></div>
+<div class="dk-kpi"><span class="dk-kl">Aporte mensual</span><span class="dk-kv">₡{{ aporteTxt }}</span><span class="dk-kd">A ahorro e inversión</span></div>
+</div>
+<div class="dk-g">
+<section class="dk-p s8" aria-labelledby="t-camino">
+<div class="dk-ph"><h2 class="dk-pt" id="t-camino">El camino</h2><div class="dk-ley"><span><i style="background:var(--accent)"></i>Dato real</span><span><i style="background:var(--c2)"></i>Proyección</span></div></div>
+<div class="dk-ch">
+<div class="dk-y" aria-hidden="true"><span style="top:0%">₡300 M</span><span style="top:33.333%">₡200 M</span><span style="top:66.667%">₡100 M</span><span style="top:100%">₡0</span></div>
+<div class="dk-area">
+<svg viewBox="0 0 600 240" preserveAspectRatio="none" role="img" aria-label="Capital proyectado hasta alcanzar el objetivo">
+<path class="gr" vector-effect="non-scaling-stroke" d="M0 0H600M0 80.0H600M0 160.0H600M0 240H600"></path>
+<path class="gr" vector-effect="non-scaling-stroke" d="M0 12.0H600" style="stroke:var(--dim);stroke-dasharray:6 5"></path>
+<path class="lp" vector-effect="non-scaling-stroke" d="{{ proj }}" style="stroke:var(--c2);opacity:1;stroke-width:2.4;stroke-dasharray:2 6"></path>
+<path class="ln" vector-effect="non-scaling-stroke" d="M0.0 234.7L16.7 232.1L48.3 228.1"></path>
+</svg><span class="dk-pt-hoy" style="left:8.06%;top:95.03%" aria-hidden="true"></span><span class="dk-meta-pt" style="left:{{ xe }}%;top:5.00%" aria-hidden="true"></span><span class="dk-obj" style="top:5.00%">Objetivo ₡285 M</span><div class="dk-cap" onPointerMove="{{ exp.lib }}" onPointerDown="{{ exp.lib }}" onPointerLeave="{{ salirExp }}" aria-hidden="true"></div><sc-if value="{{ tt.lib.on }}" hint-placeholder-val="{{ false }}"><span class="dk-cx" style="left: {{ tt.lib.x }}%"></span><span class="dk-hp" style="left: {{ tt.lib.x }}%; top: {{ tt.lib.y }}%"></span><div class="dk-tt {{ tt.lib.lado }}" style="left: {{ tt.lib.tx }}%" role="status"><b>{{ tt.lib.t }}</b><span>{{ tt.lib.a }}</span><span>{{ tt.lib.b }}</span></div></sc-if>
+</div>
+<div class="dk-x" aria-hidden="true"><span>2024</span><span>2033</span><span>2042</span><span>2051</span><span>2060</span></div>
+</div>
+</section>
+<section class="dk-p s4" aria-labelledby="t-calc"><div class="dk-ph"><h2 class="dk-pt" id="t-calc">Con qué se calcula</h2><span class="chip neu">Supuesto</span></div>
+<span class="dk-kd">Aporte mensual a ahorro e inversión</span>
+<div class="dk-pills" role="group" aria-label="Aporte mensual"><sc-for list="{{ aportes }}" as="a" hint-placeholder-count="3"><button class="pl {{ a.cls }}" onClick="{{ a.pick }}">{{ a.t }}</button></sc-for></div>
+<div class="dk-dato"><span>Rendimiento real</span><span class="n">6 % anual</span></div>
+<div class="dk-dato"><span>Gasto mensual al retirarte</span><span class="n">₡950.000</span></div>
+<p class="dk-kd">Objetivo: 25 veces tu gasto anual. Hoy tenés ₡14.895.000.</p>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.pat_ind }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-kpis">
+<div class="dk-kpi lead"><span class="dk-kl">Dólar, venta</span><span class="dk-kv">₡[VENTA]</span><span class="vd neu">[VARIACIÓN] frente a ayer</span></div>
+<div class="dk-kpi"><span class="dk-kl">Dólar, compra</span><span class="dk-kv">₡[COMPRA]</span><span class="dk-kd">Si recibís dólares</span></div>
+<div class="dk-kpi"><span class="dk-kl">Tasa básica pasiva</span><span class="dk-kv">[TBP] %</span><span class="dk-kd">Mueve tu préstamo</span></div>
+<div class="dk-kpi"><span class="dk-kl">Inflación interanual</span><span class="dk-kv">[IPC] %</span><span class="dk-kd">Lo que pierde tu efectivo</span></div>
+</div>
+<div class="dk-g">
+<section class="dk-p s8" aria-labelledby="t-dolar">
+<div class="dk-ph"><h2 class="dk-pt" id="t-dolar">Dólar: {{ rangoTxt }}</h2>
+<div class="dk-seg chico" role="group" aria-label="Rango"><span class="dk-segi" style="width:64px;transform:translateX({{ rangoX }}px)"></span><sc-for list="{{ rangos }}" as="r" hint-placeholder-count="3"><button class="dk-sg {{ r.cls }}" style="width:64px" onClick="{{ r.pick }}">{{ r.t }}</button></sc-for></div></div>
+<div class="dk-ch sin-y"><div></div><div class="dk-area"><svg viewBox="0 0 600 240" preserveAspectRatio="none" role="img" aria-label="Tipo de cambio de venta en el rango elegido"><path class="gr" vector-effect="non-scaling-stroke" d="M0 20H600M0 120H600M0 220H600"></path><path class="ar dk-morf" d="{{ indArea }}"></path><path class="ln dk-morf" vector-effect="non-scaling-stroke" d="{{ indLinea }}"></path></svg><div class="dk-cap" onPointerMove="{{ exp.ind }}" onPointerDown="{{ exp.ind }}" onPointerLeave="{{ salirExp }}" aria-hidden="true"></div><sc-if value="{{ tt.ind.on }}" hint-placeholder-val="{{ false }}"><span class="dk-cx" style="left: {{ tt.ind.x }}%"></span><span class="dk-hp" style="left: {{ tt.ind.x }}%; top: {{ tt.ind.y }}%"></span><div class="dk-tt {{ tt.ind.lado }}" style="left: {{ tt.ind.tx }}%" role="status"><b>{{ tt.ind.t }}</b><span>{{ tt.ind.a }}</span><span>{{ tt.ind.b }}</span></div></sc-if></div>
+<div class="dk-x"><sc-for list="{{ indX }}" as="t" hint-placeholder-count="5"><span>{{ t }}</span></sc-for></div></div>
+<p class="dk-kd">Se dibuja con los datos del Banco Central de Costa Rica.</p>
+</section>
+<section class="dk-p s4" aria-labelledby="t-signif"><div class="dk-ph"><h2 class="dk-pt" id="t-signif">Qué significa para vos</h2></div>
+<div class="dk-aviso"><span class="bub info"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17v.4"></path></svg></span><span>Si la tasa básica sube 1 punto, tu préstamo del carro cuesta unos <b>₡3.200 más al mes</b>.</span></div>
+<div class="dk-dato"><span>Política monetaria</span><span class="n">[TPM] %</span></div>
+<span class="dk-kd">Anticipa las tasas</span>
+<a class="dk-lk" role="link" tabindex="0" onClick="{{ ir.planes_deudas }}">Ver tus deudas</a>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.asesor }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-ase">
+<nav class="dk-hilos" aria-label="Conversaciones anteriores">
+<button class="dk-b dk-nueva" onClick="{{ nuevaConv }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Conversación nueva</button><span class="dk-rot">Conversaciones</span>
+<a class="dk-hilo {{ hilo0 }}" role="link" tabindex="0" onClick="{{ verHilo.h0 }}"><b>La cena del sábado</b><span>Hoy</span></a>
+<a class="dk-hilo {{ hilo1 }}" role="link" tabindex="0" onClick="{{ verHilo.h1 }}"><b>¿Adelanto la tarjeta?</b><span>Martes</span></a>
+<a class="dk-hilo {{ hilo2 }}" role="link" tabindex="0" onClick="{{ verHilo.h2 }}"><b>Cómo cerré noviembre</b><span>1 dic</span></a>
+<span class="dk-kd" style="padding:10px 12px">Se guardan los últimos 7 días.</span>
+</nav>
+<section class="dk-conv" aria-label="Conversación">
+<div class="dk-msgs">
+<sc-if value="{{ hiloPrimero }}" hint-placeholder-val="{{ true }}">
+<div class="bu ai">Buenas, Ana. Hoy vas ₡38.000 por debajo del ritmo ideal y te quedan ₡505.000 libres para lo que falta de diciembre.</div>
+<div class="bu me">¿Me alcanza para salir a cenar el sábado?</div>
+<div class="bu ai">
+<span>Sí, con margen. Una cena de ₡25.000 te deja ₡480.000 libres. Solo ojo con un detalle:</span>
+<a class="r" role="link" tabindex="0" onClick="{{ ir.flujo_sobre }}" style="gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line)">
+<span class="bub warn" style="width:34px;height:34px;border-radius:10px"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v8M4 3v5a2 2 0 0 0 4 0V3M6 11v10M17 3c-2 2-3 5-3 8h3v10"></path></svg></span>
+<span class="col gr1" style="gap:1px"><b style="font-size:14px">Restaurantes ya pasó su sobre</b><span class="dk-kd">₡78.500 de ₡70.000</span></span>
+<svg class="ic s tm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+</a>
+<span>Si querés, saco la cena del sobre de Ocio, donde quedan ₡32.000.</span>
+<div class="r" style="flex-wrap:wrap"><button class="pl go" onClick="{{ preg.ocio }}">Sacarla de Ocio</button><button class="pl" onClick="{{ preg.avisa }}">Solo avisame</button></div>
+<div class="r" style="flex-wrap:wrap;gap:6px"><span class="tag neu">Basado en</span><span class="tag pos">Hoy</span><span class="tag pos">Sobres</span></div>
+</div>
+</sc-if>
+<sc-for list="{{ chat }}" as="c" hint-placeholder-count="0">
+<div class="bu {{ c.cls }} dk-entra">{{ c.t }}<sc-if value="{{ c.tags }}" hint-placeholder-val="{{ false }}"><div class="r" style="flex-wrap:wrap;gap:6px;margin-top:8px"><span class="tag neu">Basado en</span><sc-for list="{{ c.areas }}" as="ar" hint-placeholder-count="2"><span class="tag pos">{{ ar }}</span></sc-for></div></sc-if></div>
+</sc-for>
+<sc-if value="{{ escribiendo }}" hint-placeholder-val="{{ false }}"><div class="bu ai dk-escribe" aria-label="El asesor está escribiendo"><i></i><i></i><i></i></div></sc-if>
+</div>
+<div class="r" style="flex-wrap:wrap"><button class="pl" onClick="{{ preg.cierre }}">¿Cómo cierro diciembre?</button><button class="pl" onClick="{{ preg.tarjeta }}">¿Adelanto la tarjeta?</button><button class="pl" onClick="{{ preg.semana }}">Resumí mi semana</button></div>
+<div class="dk-cmp"><input aria-label="Escribile al Asesor" placeholder="Preguntá sobre tu plata" value="{{ msg }}" onInput="{{ escribe }}" onKeyDown="{{ tecla }}"><button class="dk-env" aria-label="Enviar" onClick="{{ enviar }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button></div>
+<p class="dk-kd c">Información educativa: orienta con tus datos y no sustituye asesoría profesional.</p>
+</section>
+<aside class="dk-ctx" aria-label="Lo que miró el asesor">
+<span class="dk-rot">Lo que miró para responder</span>
+<div class="dk-p">
+<div class="dk-ph"><span class="tag pos">Hoy</span><a class="dk-lk" role="link" tabindex="0" onClick="{{ ir.hoy_panel }}">Abrir</a></div>
+<div class="dk-dato"><span>Libre para gastar</span><span class="n">₡505.000</span></div>
+<div class="dk-dato"><span>Después de la cena</span><span class="n">₡480.000</span></div>
+</div>
+<div class="dk-p">
+<div class="dk-ph"><span class="tag pos">Sobres</span><a class="dk-lk" role="link" tabindex="0" onClick="{{ ir.flujo_gastos }}">Abrir</a></div>
+<div class="dk-dato"><span>Restaurantes</span><span class="n tn">₡78.500 de ₡70.000</span></div>
+<div class="dk-dato"><span>Ocio</span><span class="n">₡48.000 de ₡80.000</span></div>
+</div>
+</aside>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ es.cuenta }}" hint-placeholder-val="{{ false }}">
+<div class="dk-in">
+<div class="dk-g">
+<section class="dk-p s4 dk-perfil" aria-label="Tu cuenta">
+<span class="ib av dk-avg" aria-hidden="true">A</span>
+<div class="col" style="gap:2px;align-items:center"><b class="dk-mt">Ana Rojas</b><span class="dk-kd">Plan Max, mensual</span></div>
+<span class="chip pos" style="align-self:center">Activo</span>
+<button class="dk-b" style="justify-content:center" onClick="{{ toastPlan }}">Administrar el plan</button>
+</section>
+<div class="s8 col" style="gap:20px">
+<section class="dk-p" aria-labelledby="t-pref"><div class="dk-ph"><h2 class="dk-pt" id="t-pref">Preferencias</h2></div>
+<div class="dk-cfg"><span class="bub"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M14.5 9a2.5 2.5 0 0 0-2.5-1.5c-1.4 0-2.5.8-2.5 2s1.1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2A2.5 2.5 0 0 1 9.5 15M12 6v1.5M12 16.5V18"></path></svg></span><span class="gr1 col" style="gap:1px"><b>Moneda principal</b></span><span class="dk-val">Colones (₡)</span></div>
+<div class="dk-cfg"><span class="bub"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></span><span class="gr1 col" style="gap:1px"><b>Apariencia</b><span class="dk-kd">Cambia al instante</span></span><div class="dk-seg chico" role="group" aria-label="Apariencia"><span class="dk-segi" style="width:92px;transform:translateX({{ temaX }}px)"></span><sc-for list="{{ temas }}" as="t" hint-placeholder-count="3"><button class="dk-sg {{ t.cls }}" style="width:92px" onClick="{{ t.pick }}">{{ t.t }}</button></sc-for></div></div>
+<div class="dk-cfg"><span class="bub"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2M20 4v4h-4M4 20v-4h4"></path></svg></span><span class="gr1 col" style="gap:1px"><b>Reducir movimiento</b><span class="dk-kd">Sin animaciones ni rebotes</span></span><button class="dk-sw {{ quietoCls }}" role="switch" aria-checked="{{ quietoClsAria }}" aria-label="Reducir movimiento" onClick="{{ alternarQuieto }}"><i></i></button></div>
+</section>
+<section class="dk-p" aria-labelledby="t-seg"><div class="dk-ph"><h2 class="dk-pt" id="t-seg">Seguridad</h2></div>
+<div class="dk-cfg"><span class="bub"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l9-9M17 6l3 3"></path></svg></span><span class="gr1 col" style="gap:1px"><b>Pedir Face ID o Touch ID al abrir</b></span><button class="dk-sw {{ bioCls }}" role="switch" aria-checked="{{ bioClsAria }}" aria-label="Pedir Face ID o Touch ID al abrir" onClick="{{ alternarBio }}"><i></i></button></div>
+<div class="dk-cfg"><span class="bub"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></span><span class="gr1 col" style="gap:1px"><b>Ocultar montos al abrir</b><span class="dk-kd">También con el botón del ojo, arriba</span></span><button class="dk-sw {{ ocultoCls }}" role="switch" aria-checked="{{ ocultoClsAria }}" aria-label="Ocultar montos" onClick="{{ alternarOculto }}"><i></i></button></div>
+</section>
+<section class="dk-p" aria-labelledby="t-mas"><div class="dk-ph"><h2 class="dk-pt" id="t-mas">Más</h2></div>
+<div class="dk-cfg"><span class="bub"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg></span><span class="gr1 col" style="gap:1px"><b>Avisos</b><span class="dk-kd">4 activos</span></span><svg class="ic s dk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></div>
+<div class="dk-cfg"><span class="bub"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"></path></svg></span><span class="gr1 col" style="gap:1px"><b>Exportar o importar datos</b></span><svg class="ic s dk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></div>
+<button class="dk-cfg dk-salir" onClick="{{ salir }}"><span class="bub neg"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"></path></svg></span><b class="gr1" style="text-align:left">Cerrar sesión</b></button>
+</section>
+</div>
+</div>
+</div>
+</sc-if>
+</main>
+</div>
+</div>
+<div class="dk-velo {{ veloCls }}" onClick="{{ cerrar }}" aria-hidden="true"></div>
+<div class="dk-modal dk-reg-m {{ regCls }}" role="dialog" aria-modal="true" aria-labelledby="t-reg">
+<div class="dk-mh"><h2 class="dk-pt" id="t-reg">Registrar un movimiento</h2><button class="dk-cerrar" onClick="{{ cerrar }}" aria-label="Cerrar"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div class="dk-seg ancho" role="group" aria-label="Tipo"><span class="dk-segi" style="width:{{ tipoW }}px;transform:translateX({{ tipoX }}px)"></span><sc-for list="{{ tipos }}" as="t" hint-placeholder-count="3"><button class="dk-sg {{ t.cls }}" style="width:{{ tipoW }}px" onClick="{{ t.pick }}">{{ t.n }}</button></sc-for></div>
+<label class="dk-monto"><span>₡</span><input inputmode="numeric" placeholder="0" aria-label="Monto" value="{{ montoTxt }}" onInput="{{ escribeMonto }}"></label>
+<div class="dk-rapidos"><sc-for list="{{ rapidos }}" as="r" hint-placeholder-count="3"><button class="pl" onClick="{{ r.sumar }}">{{ r.t }}</button></sc-for></div>
+<input class="dk-campo" placeholder="Descripción (opcional)" aria-label="Descripción" value="{{ desc }}" onInput="{{ escribeDesc }}">
+<sc-if value="{{ esGasto }}" hint-placeholder-val="{{ true }}"><div class="col" style="gap:8px"><span class="dk-kd">Sobre</span><div class="dk-pills"><sc-for list="{{ sobresR }}" as="s" hint-placeholder-count="6"><button class="pl {{ s.cls }}" onClick="{{ s.pick }}">{{ s.n }}</button></sc-for></div></div></sc-if>
+<div class="r" style="gap:8px;flex-wrap:wrap"><span class="dk-kd">Medio</span><sc-for list="{{ medios }}" as="m" hint-placeholder-count="2"><button class="pl {{ m.cls }}" onClick="{{ m.pick }}">{{ m.n }}</button></sc-for><span class="chip neu" style="margin-left:auto"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Hoy, jueves 18 de diciembre</span></div>
+<sc-if value="{{ esGasto }}" hint-placeholder-val="{{ true }}"><div class="dk-prev"><span>Libre para gastar</span><span class="n">₡{{ libreTxt }}</span><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="n {{ prevCls }}">{{ libreDesp }}</span></div></sc-if>
+<div class="dk-mf"><button class="dk-b" onClick="{{ subirRecibo }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>{{ reciboTxt }}</button><span class="gr1"></span><button class="dk-b" onClick="{{ cerrar }}">Cancelar</button><button class="dk-b on dk-guardar {{ guardarCls }}" onClick="{{ guardar }}">Guardar {{ tipoTxt }}</button></div>
+</div>
+<div class="dk-modal {{ balCls }}" role="dialog" aria-modal="true" aria-labelledby="t-bal">
+<div class="dk-mh"><div class="r" style="gap:12px"><span class="bub {{ balBub }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></span><h2 class="dk-pt" id="t-bal">{{ balT }}</h2></div><button class="dk-cerrar" onClick="{{ cerrar }}" aria-label="Cerrar"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<p class="dk-kd" style="font-size:14px">Llevás ₡78.500 de ₡70.000 y faltan 13 días. En Ocio quedan ₡32.000 sin usar: mover una parte deja los dos sobres en orden sin tocar tu libre para gastar.</p>
+<div class="dk-balf"><div class="r sp"><b>Restaurantes</b><span class="num">₡78.500 de ₡{{ restLim }}</span></div><div class="bar"><i style="width:{{ restPct }}%;background:{{ restCol }}"></i></div></div>
+<div class="dk-balf"><div class="r sp"><b>Ocio</b><span class="num">₡48.000 de ₡{{ ocioLim }}</span></div><div class="bar"><i style="width:{{ ocioPct }}%;background:var(--c4)"></i></div></div>
+<p class="dk-kd">{{ balNota }}</p>
+<div class="dk-mf"><span class="gr1"></span><button class="dk-b" onClick="{{ cerrar }}">Ahora no</button><button class="dk-b on {{ balBtnCls }}" onClick="{{ aplicarBal }}">{{ balBtn }}</button></div>
+</div>
+<div class="dk-modal dk-pal {{ palCls }}" role="dialog" aria-modal="true" aria-label="Buscar o ir a">
+<label class="dk-palq"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input placeholder="Buscar una pantalla o una acción" aria-label="Buscar" value="{{ q }}" onInput="{{ buscarPal }}" onKeyDown="{{ teclaPal }}"><kbd>esc</kbd></label>
+<div class="dk-pall">
+<sc-for list="{{ palItems }}" as="p" hint-placeholder-count="6"><button class="dk-pali {{ p.cls }}" onClick="{{ p.ir }}"><span class="dk-palg">{{ p.g }}</span><b>{{ p.t }}</b><span class="dk-kd">{{ p.s }}</span></button></sc-for>
+<sc-if value="{{ palVacio }}" hint-placeholder-val="{{ false }}"><div class="dk-vacio"><b>Sin resultados</b><span>Probá con «gastos», «metas» o «oscuro».</span></div></sc-if>
+</div>
+<div class="dk-palpie"><span><kbd>↵</kbd> abrir</span><span><kbd>esc</kbd> cerrar</span><span class="gr1"></span><span>22 pantallas</span></div>
+</div>
+</sc-if>
+<div class="dk-toast {{ toastCls }}" role="status"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg><span>{{ toastTxt }}</span><sc-if value="{{ toastAccion }}" hint-placeholder-val="{{ false }}"><button onClick="{{ toastIr }}">{{ toastAccion }}</button></sc-if></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro": {"editor": "boolean", "default": false}, "$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+state = {
+  p: 'hoy_panel', dir: 'd-sube', titK: 0, modal: null, tema: null,
+  hide: false, quieto: false, bio: true, shown: 505000, gastado: 0, nuevos: [], bal: false, pagado: false, prog: false,
+  sumado: null, extra: 25000, aporte: 210000, rango: 0, filtro: 'todo', busca: '', chat: [], msg: '', escribiendo: false,
+  hilo: 0, nueva: false, monto: '', desc: '', tipo: 0, sob: 'Supermercado', medio: 'Tarjeta', leyendo: false, q: '',
+  hov: null, toast: false, toastTxt: '', toastAccion: '', toastDest: null, agr: false, correo: '', enlace: false, llega: false
+};
+META = {
+  hoy_panel: { n: 'hoy', i: 0, s: 'Jueves 18 de diciembre. Quedan 13 días del mes.', t: 'Panel' },
+  hoy_acc: { n: 'hoy', i: 1, s: 'Lo que más mueve tu mes, en orden', t: 'Acciones' },
+  hoy_prog: { n: 'hoy', i: 2, s: 'Cómo vas en los últimos 6 meses', t: 'Progreso' },
+  flujo_resumen: { n: 'flujo', i: 0, s: 'Diciembre 2026, día 18 de 31', t: 'Resumen del mes' },
+  flujo_ing: { n: 'flujo', i: 1, s: 'Diciembre 2026, día 18 de 31', t: 'Ingresos' },
+  flujo_gastos: { n: 'flujo', i: 2, s: 'Diciembre 2026, día 18 de 31', t: 'Gastos y sobres' },
+  flujo_sobre: { n: 'flujo', i: 2, s: 'Gastos: detalle de un sobre', t: 'Detalle del sobre Restaurantes' },
+  flujo_tx: { n: 'flujo', i: 3, s: 'Todos tus movimientos de diciembre', t: 'Transacciones' },
+  flujo_rec: { n: 'flujo', i: 4, s: 'Lo que se paga cada mes', t: 'Recurrentes' },
+  planes_metas: { n: 'planes', i: 0, s: '3 metas activas', t: 'Metas' },
+  planes_deudas: { n: 'planes', i: 1, s: '2 deudas por ₡4.490.000', t: 'Deudas' },
+  planes_fondos: { n: 'planes', i: 2, s: '3 fondos con ₡2.615.000', t: 'Fondos' },
+  pat_resumen: { n: 'pat', i: 0, s: 'Lo que tenés menos lo que debés', t: 'Resumen' },
+  pat_inv: { n: 'pat', i: 1, s: '4 posiciones', t: 'Inversiones' },
+  pat_prot: { n: 'pat', i: 2, s: '3 pólizas por ₡48.000 al mes', t: 'Protección' },
+  pat_lib: { n: 'pat', i: 3, s: 'Capital objetivo ₡285 M', t: 'Libertad' },
+  pat_ind: { n: 'pat', i: 4, s: 'Fuente: BCCR, actualizado hoy', t: 'Indicadores' },
+  asesor: { n: 'asesor', i: 0, s: 'My Agent C+ orienta con tus datos', t: 'Asesor' },
+  cuenta: { n: 'cuenta', i: 0, s: 'Ana Rojas, Plan Max mensual', t: 'Cuenta y configuración' }
+};
+NUC = {
+  hoy: { t: 'Hoy', i: 0, tabs: ['hoy_panel', 'hoy_acc', 'hoy_prog'], ns: ['Panel', 'Acciones', 'Progreso'] },
+  flujo: { t: 'Flujo', i: 1, tabs: ['flujo_resumen', 'flujo_ing', 'flujo_gastos', 'flujo_tx', 'flujo_rec'], ns: ['Resumen', 'Ingresos', 'Gastos', 'Transacciones', 'Recurrentes'] },
+  planes: { t: 'Planes', i: 2, tabs: ['planes_metas', 'planes_deudas', 'planes_fondos'], ns: ['Metas', 'Deudas', 'Fondos'] },
+  pat: { t: 'Patrimonio', i: 3, tabs: ['pat_resumen', 'pat_inv', 'pat_prot', 'pat_lib', 'pat_ind'], ns: ['Resumen', 'Inversiones', 'Protección', 'Libertad', 'Indicadores'] },
+  asesor: { t: 'Asesor', i: 4, tabs: [], ns: [] },
+  cuenta: { t: 'Cuenta', i: -1, tabs: [], ns: [] }
+};
+TX = [
+  { f: 'Hoy, jueves 18', d: 'Compra de la semana', sob: 'Supermercado', med: 'Tarjeta', a: -18400 },
+  { f: 'Hoy, jueves 18', d: 'Almuerzo', sob: 'Restaurantes', med: 'Efectivo', a: -5300 },
+  { f: 'Mié 17', d: 'Pago de cliente', sob: 'Ingreso', med: 'Transferencia', a: 180000 },
+  { f: 'Mié 17', d: 'Gasolina', sob: 'Transporte', med: 'Tarjeta', a: -14000 },
+  { f: 'Mié 17', d: 'Compra con tarjeta', sob: 'Sin sobre', med: 'Tarjeta', a: -4500 },
+  { f: 'Mié 17', d: 'Farmacia', sob: 'Salud', med: 'Tarjeta', a: -7200 }
+];
+RESP = {
+  ocio: { yo: 'Sacarla de Ocio', ai: 'Listo: la cena del sábado sale de Ocio. Ocio queda con ₡7.000 libres y Restaurantes no se mueve más.', areas: ['Sobres'] },
+  avisa: { yo: 'Solo avisame', ai: 'Hecho. Te aviso si Restaurantes vuelve a moverse antes del 31.', areas: [] },
+  cierre: { yo: '¿Cómo cierro diciembre?', ai: 'Si seguís a este ritmo, gastás ₡1.070.000 de ₡1.105.000: cerrás unos ₡35.000 por debajo del presupuesto. Lo que más empuja es Restaurantes.', areas: ['Hoy', 'Gastos'] },
+  tarjeta: { yo: '¿Adelanto la tarjeta?', ai: 'Sí, conviene: es tu deuda más cara (38 % anual). Adelantar ₡60.000 te ahorra unos ₡19.000 en intereses y seguís por debajo del ritmo del mes.', areas: ['Hoy', 'Deudas'] },
+  semana: { yo: 'Resumí mi semana', ai: 'Esta semana salieron ₡49.400 en 5 gastos y entraron ₡180.000 de un cliente. Lo único fuera de lugar: Restaurantes, que ya pasó su sobre.', areas: ['Sobres', 'Transacciones'] }
+};
+HILOS = {
+  1: [{ cls: 'me', t: '¿Adelanto la tarjeta?', tags: false, areas: [] }, { cls: 'ai', t: 'Conviene: es tu deuda más cara (38 % anual). Con ₡60.000 este mes ahorrás unos ₡19.000 en intereses.', tags: true, areas: ['Deudas'] }],
+  2: [{ cls: 'me', t: '¿Cómo cerré noviembre?', tags: false, areas: [] }, { cls: 'ai', t: 'Noviembre cerró ₡46.000 por encima. Fue el único mes en contra de los últimos cinco.', tags: true, areas: ['Resumen'] }]
+};
+SERIES = [
+  [52, 48, 55, 50, 44, 47, 38, 42, 36, 40, 31, 35, 28, 32, 26],
+  [30, 38, 34, 44, 50, 46, 56, 52, 60, 54, 48, 42, 46, 38, 34],
+  [80, 72, 76, 62, 66, 50, 58, 44, 52, 40, 46, 36, 30, 38, 34]
+];
+CH = {"ritmo": [{"x": 3.23, "y": 64.17, "t": "1 dic", "a": "Real ₡430.000", "b": "Ideal ₡766.000"}, {"x": 6.45, "y": 62.92, "t": "2 dic", "a": "Real ₡445.000", "b": "Ideal ₡777.000"}, {"x": 9.68, "y": 60.83, "t": "3 dic", "a": "Real ₡470.000", "b": "Ideal ₡788.500"}, {"x": 12.9, "y": 59.17, "t": "4 dic", "a": "Real ₡490.000", "b": "Ideal ₡799.500"}, {"x": 16.13, "y": 56.67, "t": "5 dic", "a": "Real ₡520.000", "b": "Ideal ₡811.000"}, {"x": 19.35, "y": 54.58, "t": "6 dic", "a": "Real ₡545.000", "b": "Ideal ₡822.500"}, {"x": 22.58, "y": 52.08, "t": "7 dic", "a": "Real ₡575.000", "b": "Ideal ₡833.500"}, {"x": 25.81, "y": 49.17, "t": "8 dic", "a": "Real ₡610.000", "b": "Ideal ₡845.000"}, {"x": 29.03, "y": 46.67, "t": "9 dic", "a": "Real ₡640.000", "b": "Ideal ₡856.500"}, {"x": 32.26, "y": 44.33, "t": "10 dic", "a": "Real ₡668.000", "b": "Ideal ₡867.500"}, {"x": 35.48, "y": 41.67, "t": "11 dic", "a": "Real ₡700.000", "b": "Ideal ₡879.000"}, {"x": 38.71, "y": 38.75, "t": "12 dic", "a": "Real ₡735.000", "b": "Ideal ₡890.000"}, {"x": 41.94, "y": 36.67, "t": "13 dic", "a": "Real ₡760.000", "b": "Ideal ₡901.500"}, {"x": 45.16, "y": 34.17, "t": "14 dic", "a": "Real ₡790.000", "b": "Ideal ₡913.000"}, {"x": 48.39, "y": 31.67, "t": "15 dic", "a": "Real ₡820.000", "b": "Ideal ₡924.000"}, {"x": 51.61, "y": 29.17, "t": "16 dic", "a": "Real ₡850.000", "b": "Ideal ₡935.500"}, {"x": 54.84, "y": 26.25, "t": "17 dic", "a": "Real ₡885.000", "b": "Ideal ₡946.500"}, {"x": 58.06, "y": 23.33, "t": "18 dic: hoy", "a": "Real ₡920.000", "b": "Ideal ₡958.000"}, {"x": 61.29, "y": 22.37, "t": "19 dic", "a": "Si seguís así ₡931.500", "b": "Ideal ₡969.500"}, {"x": 64.52, "y": 21.41, "t": "20 dic", "a": "Si seguís así ₡943.000", "b": "Ideal ₡980.500"}, {"x": 67.74, "y": 20.45, "t": "21 dic", "a": "Si seguís así ₡954.500", "b": "Ideal ₡992.000"}, {"x": 70.97, "y": 19.49, "t": "22 dic", "a": "Si seguís así ₡966.000", "b": "Ideal ₡1.003.000"}, {"x": 74.19, "y": 18.53, "t": "23 dic", "a": "Si seguís así ₡977.500", "b": "Ideal ₡1.014.500"}, {"x": 77.42, "y": 17.56, "t": "24 dic", "a": "Si seguís así ₡989.000", "b": "Ideal ₡1.026.000"}, {"x": 80.65, "y": 16.6, "t": "25 dic", "a": "Si seguís así ₡1.001.000", "b": "Ideal ₡1.037.000"}, {"x": 83.87, "y": 15.64, "t": "26 dic", "a": "Si seguís así ₡1.012.500", "b": "Ideal ₡1.048.500"}, {"x": 87.1, "y": 14.68, "t": "27 dic", "a": "Si seguís así ₡1.024.000", "b": "Ideal ₡1.060.000"}, {"x": 90.32, "y": 13.72, "t": "28 dic", "a": "Si seguís así ₡1.035.500", "b": "Ideal ₡1.071.000"}, {"x": 93.55, "y": 12.76, "t": "29 dic", "a": "Si seguís así ₡1.047.000", "b": "Ideal ₡1.082.500"}, {"x": 96.77, "y": 11.79, "t": "30 dic", "a": "Si seguís así ₡1.058.500", "b": "Ideal ₡1.093.500"}, {"x": 100.0, "y": 10.83, "t": "31 dic", "a": "Si seguís así ₡1.070.000", "b": "Ideal ₡1.105.000"}], "crecido": [{"x": 0.0, "y": 83.33, "t": "Ene 2026", "a": "Patrimonio ₡17.000.000", "b": ""}, {"x": 9.09, "y": 78.33, "t": "Feb 2026", "a": "Patrimonio ₡17.150.000", "b": "+₡150.000 frente al mes anterior"}, {"x": 18.18, "y": 73.33, "t": "Mar 2026", "a": "Patrimonio ₡17.300.000", "b": "+₡150.000 frente al mes anterior"}, {"x": 27.27, "y": 75.0, "t": "Abr 2026", "a": "Patrimonio ₡17.250.000", "b": "−₡50.000 frente al mes anterior"}, {"x": 36.36, "y": 63.33, "t": "May 2026", "a": "Patrimonio ₡17.600.000", "b": "+₡350.000 frente al mes anterior"}, {"x": 45.45, "y": 56.67, "t": "Jun 2026", "a": "Patrimonio ₡17.800.000", "b": "+₡200.000 frente al mes anterior"}, {"x": 54.55, "y": 51.67, "t": "Jul 2026", "a": "Patrimonio ₡17.950.000", "b": "+₡150.000 frente al mes anterior"}, {"x": 63.64, "y": 41.67, "t": "Ago 2026", "a": "Patrimonio ₡18.250.000", "b": "+₡300.000 frente al mes anterior"}, {"x": 72.73, "y": 36.67, "t": "Set 2026", "a": "Patrimonio ₡18.400.000", "b": "+₡150.000 frente al mes anterior"}, {"x": 81.82, "y": 25.0, "t": "Oct 2026", "a": "Patrimonio ₡18.750.000", "b": "+₡350.000 frente al mes anterior"}, {"x": 90.91, "y": 22.23, "t": "Nov 2026", "a": "Patrimonio ₡18.833.000", "b": "+₡83.000 frente al mes anterior"}, {"x": 100.0, "y": 11.83, "t": "Dic 2026", "a": "Patrimonio ₡19.145.000", "b": "+₡312.000 frente al mes anterior"}], "sobre": [{"x": 0.0, "y": 100.0, "t": "1 dic", "a": "Gastado ₡0", "b": "", "d": 1}, {"x": 6.54, "y": 94.44, "t": "3 dic", "a": "Gastado ₡5.000", "b": "", "d": 3}, {"x": 13.4, "y": 88.33, "t": "5 dic", "a": "Gastado ₡10.500", "b": "", "d": 5}, {"x": 16.67, "y": 76.67, "t": "6 dic", "a": "Gastado ₡21.000", "b": "", "d": 6}, {"x": 23.2, "y": 71.11, "t": "8 dic", "a": "Gastado ₡26.000", "b": "", "d": 8}, {"x": 30.07, "y": 62.22, "t": "10 dic", "a": "Gastado ₡34.000", "b": "", "d": 10}, {"x": 36.6, "y": 51.11, "t": "12 dic", "a": "Gastado ₡44.000", "b": "", "d": 12}, {"x": 39.87, "y": 31.11, "t": "13 dic", "a": "Gastado ₡62.000", "b": "", "d": 13}, {"x": 46.73, "y": 26.11, "t": "15 dic", "a": "Gastado ₡66.500", "b": "", "d": 15}, {"x": 50.0, "y": 20.0, "t": "16 dic", "a": "Gastado ₡72.000", "b": "", "d": 16}, {"x": 53.27, "y": 16.67, "t": "17 dic", "a": "Gastado ₡75.000", "b": "", "d": 17}, {"x": 56.54, "y": 12.78, "t": "18 dic: hoy", "a": "Gastado ₡78.500", "b": "", "d": 18}], "deudas": [{"x": 0.0, "y": 0.22, "t": "Dic 26", "a": "Tu plan ₡4,49 M", "b": "Mínimos ₡4,49 M"}, {"x": 4.17, "y": 5.16, "t": "Ene 27", "a": "Tu plan ₡4,27 M", "b": "Mínimos ₡4,27 M"}, {"x": 8.33, "y": 10.1, "t": "Feb 27", "a": "Tu plan ₡4,05 M", "b": "Mínimos ₡4,05 M"}, {"x": 12.5, "y": 15.03, "t": "Mar 27", "a": "Tu plan ₡3,82 M", "b": "Mínimos ₡3,82 M"}, {"x": 16.67, "y": 19.97, "t": "Abr 27", "a": "Tu plan ₡3,60 M", "b": "Mínimos ₡3,60 M"}, {"x": 20.83, "y": 25.17, "t": "May 27", "a": "Tu plan ₡3,37 M", "b": "Mínimos ₡3,37 M"}, {"x": 25.0, "y": 30.36, "t": "Jun 27", "a": "Tu plan ₡3,13 M", "b": "Mínimos ₡3,13 M"}, {"x": 29.17, "y": 35.56, "t": "Jul 27", "a": "Tu plan ₡2,90 M", "b": "Mínimos ₡2,90 M"}, {"x": 33.33, "y": 40.76, "t": "Ago 27", "a": "Tu plan ₡2,67 M", "b": "Mínimos ₡2,67 M"}, {"x": 37.5, "y": 46.47, "t": "Set 27", "a": "Tu plan ₡2,41 M", "b": "Mínimos ₡2,51 M"}, {"x": 41.67, "y": 52.19, "t": "Oct 27", "a": "Tu plan ₡2,15 M", "b": "Mínimos ₡2,36 M"}, {"x": 45.83, "y": 57.91, "t": "Nov 27", "a": "Tu plan ₡1,89 M", "b": "Mínimos ₡2,21 M"}, {"x": 50.0, "y": 63.62, "t": "Dic 27", "a": "Tu plan ₡1,64 M", "b": "Mínimos ₡2,06 M"}, {"x": 54.17, "y": 69.08, "t": "Ene 28", "a": "Tu plan ₡1,39 M", "b": "Mínimos ₡1,89 M"}, {"x": 58.33, "y": 74.54, "t": "Feb 28", "a": "Tu plan ₡1,15 M", "b": "Mínimos ₡1,73 M"}, {"x": 62.5, "y": 79.99, "t": "Mar 28", "a": "Tu plan ₡0,90 M", "b": "Mínimos ₡1,57 M"}, {"x": 66.67, "y": 85.45, "t": "Abr 28", "a": "Tu plan ₡0,65 M", "b": "Mínimos ₡1,40 M"}, {"x": 70.83, "y": 92.07, "t": "May 28", "a": "Tu plan ₡0,36 M", "b": "Mínimos ₡1,23 M"}, {"x": 75.0, "y": 98.7, "t": "Jun 28", "a": "Tu plan ₡0,06 M", "b": "Mínimos ₡1,05 M"}, {"x": 79.17, "y": 100.0, "t": "Jul 28", "a": "Tu plan ₡0, libre de deudas", "b": "Mínimos ₡0,88 M"}, {"x": 83.33, "y": 100.0, "t": "Ago 28", "a": "Tu plan ₡0, libre de deudas", "b": "Mínimos ₡0,70 M"}, {"x": 87.5, "y": 100.0, "t": "Set 28", "a": "Tu plan ₡0, libre de deudas", "b": "Mínimos ₡0,53 M"}, {"x": 91.67, "y": 100.0, "t": "Oct 28", "a": "Tu plan ₡0, libre de deudas", "b": "Mínimos ₡0,35 M"}, {"x": 95.83, "y": 100.0, "t": "Nov 28", "a": "Tu plan ₡0, libre de deudas", "b": "Mínimos ₡0,18 M"}, {"x": 100.0, "y": 100.0, "t": "Dic 28", "a": "Tu plan ₡0, libre de deudas", "b": "Mínimos ₡0"}], "inv": [{"x": 0.0, "y": 84.67, "t": "Ene 2026", "a": "Valor ₡3.960.000", "b": "Aportado ₡3.960.000"}, {"x": 9.09, "y": 81.0, "t": "Feb 2026", "a": "Valor ₡4.070.000", "b": "Aportado ₡4.110.000"}, {"x": 18.18, "y": 72.33, "t": "Mar 2026", "a": "Valor ₡4.330.000", "b": "Aportado ₡4.260.000"}, {"x": 27.27, "y": 77.33, "t": "Abr 2026", "a": "Valor ₡4.180.000", "b": "Aportado ₡4.410.000"}, {"x": 36.36, "y": 62.33, "t": "May 2026", "a": "Valor ₡4.630.000", "b": "Aportado ₡4.560.000"}, {"x": 45.45, "y": 55.0, "t": "Jun 2026", "a": "Valor ₡4.850.000", "b": "Aportado ₡4.710.000"}, {"x": 54.55, "y": 57.33, "t": "Jul 2026", "a": "Valor ₡4.780.000", "b": "Aportado ₡4.850.000"}, {"x": 63.64, "y": 40.0, "t": "Ago 2026", "a": "Valor ₡5.300.000", "b": "Aportado ₡5.000.000"}, {"x": 72.73, "y": 32.33, "t": "Set 2026", "a": "Valor ₡5.530.000", "b": "Aportado ₡5.150.000"}, {"x": 81.82, "y": 20.0, "t": "Oct 2026", "a": "Valor ₡5.900.000", "b": "Aportado ₡5.300.000"}, {"x": 90.91, "y": 22.67, "t": "Nov 2026", "a": "Valor ₡5.820.000", "b": "Aportado ₡5.450.000"}, {"x": 100.0, "y": 2.67, "t": "Dic 2026", "a": "Valor ₡6.420.000", "b": "Aportado ₡5.600.000"}], "prog": [{"x": 8.33, "y": 47.35, "t": "Jul 2026", "a": "Cerró ₡175.000 a favor", "b": "Libre al cierre"}, {"x": 25.0, "y": 31.82, "t": "Ago 2026", "a": "Cerró ₡241.000 a favor", "b": "Libre al cierre"}, {"x": 41.67, "y": 55.97, "t": "Set 2026", "a": "Cerró ₡139.000 a favor", "b": "Libre al cierre"}, {"x": 58.33, "y": 38.73, "t": "Oct 2026", "a": "Cerró ₡212.000 a favor", "b": "Libre al cierre"}, {"x": 75.0, "y": 76.68, "t": "Nov 2026", "a": "Cerró −₡46.000 por encima", "b": "Libre al cierre"}, {"x": 91.67, "y": 2.5, "t": "Dic 2026", "a": "Libre hoy ₡505.000", "b": "En curso"}], "seis": [{"x": 8.33, "y": 12.85, "t": "Jul 2026", "a": "Entra ₡1.840.000", "b": "Sale ₡1.460.000"}, {"x": 25.0, "y": 9.4, "t": "Ago 2026", "a": "Entra ₡1.920.000", "b": "Sale ₡1.380.000"}, {"x": 41.67, "y": 12.85, "t": "Set 2026", "a": "Entra ₡1.840.000", "b": "Sale ₡1.550.000"}, {"x": 58.33, "y": 11.12, "t": "Oct 2026", "a": "Entra ₡1.880.000", "b": "Sale ₡1.440.000"}, {"x": 75.0, "y": 10.26, "t": "Nov 2026", "a": "Entra ₡1.840.000", "b": "Sale ₡1.886.000"}, {"x": 91.67, "y": 27.51, "t": "Dic 2026: a hoy", "a": "Entra ₡1.480.000", "b": "Sale ₡920.000"}], "estab": [{"x": 8.33, "y": 10.4, "t": "Jul 2026", "a": "Ingresos ₡1.790.000", "b": ""}, {"x": 25.0, "y": 7.34, "t": "Ago 2026", "a": "Ingresos ₡1.870.000", "b": ""}, {"x": 41.67, "y": 10.4, "t": "Set 2026", "a": "Ingresos ₡1.790.000", "b": ""}, {"x": 58.33, "y": 8.87, "t": "Oct 2026", "a": "Ingresos ₡1.830.000", "b": ""}, {"x": 75.0, "y": 10.4, "t": "Nov 2026", "a": "Ingresos ₡1.790.000", "b": ""}, {"x": 91.67, "y": 22.63, "t": "Dic 2026: a hoy", "a": "Ingresos ₡1.480.000", "b": ""}]};
+IND_LBL = [ ["18 nov", "20 nov", "22 nov", "24 nov", "27 nov", "29 nov", "1 dic", "3 dic", "5 dic", "7 dic", "9 dic", "12 dic", "14 dic", "16 dic", "18 dic"], ["Dic 25", "Ene 26", "Feb 26", "Mar 26", "Mar 26", "Abr 26", "May 26", "Jun 26", "Jul 26", "Ago 26", "Set 26", "Set 26", "Oct 26", "Nov 26", "Dic 26"], ["Dic 21", "Abr 22", "Set 22", "Ene 23", "May 23", "Set 23", "Feb 24", "Jun 24", "Oct 24", "Mar 25", "Jul 25", "Nov 25", "Mar 26", "Ago 26", "Dic 26"] ];
+EJES = [ ['18 nov', '25 nov', '2 dic', '9 dic', '18 dic'], ['Dic 25', 'Mar', 'Jun', 'Set', 'Dic 26'], ['2021', '2022', '2023', '2024', '2025', '2026'] ];
+
+fmt(n) { return String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+norm(t) { return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+col() { try { return document.getElementById('dk-col'); } catch (e) { return null; } }
+componentDidMount() {
+  this._k = (e) => {
+    if ((e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === 'k') { e.preventDefault(); this.abrir('pal'); }
+    else if (e.key === 'Escape' && this.state.modal) this.setState({ modal: null });
+  };
+  try { window.addEventListener('keydown', this._k); } catch (e) {}
+}
+componentWillUnmount() { try { window.removeEventListener('keydown', this._k); } catch (e) {} cancelAnimationFrame(this._raf); clearTimeout(this._t); clearTimeout(this._c); }
+go(id) {
+  const s = this.state;
+  if (id === s.p) { this.setState({ modal: null }); return; }
+  const a = this.META[s.p], b = this.META[id];
+  let dir = 'd-sube';
+  if (!a) dir = 'd-sube';
+  else if (a.n === b.n) {
+    if (id === 'flujo_sobre') dir = 'd-push';
+    else if (s.p === 'flujo_sobre') dir = 'd-pop';
+    else dir = b.i > a.i ? 'd-der' : 'd-izq';
+  } else {
+    const na = this.NUC[a.n], nb = this.NUC[b.n];
+    dir = nb.i >= na.i ? 'd-sube' : 'd-baja';
+  }
+  const cambiaNuc = !a || a.n !== b.n;
+  this.setState({ p: id, dir, hov: null, modal: null, titK: cambiaNuc ? s.titK + 1 : s.titK, llega: false });
+  const c = this.col(); if (c) c.scrollTop = 0;
+}
+abrir(m) {
+  this.setState({ modal: m, q: m === 'pal' ? '' : this.state.q, monto: m === 'reg' ? '' : this.state.monto, desc: m === 'reg' ? '' : this.state.desc });
+  setTimeout(() => {
+    try { const i = document.querySelector(m === 'pal' ? '.dk-pal input' : m === 'reg' ? '.dk-monto input' : 'x'); if (i) i.focus(); } catch (e) {}
+  }, 80);
+}
+flash(txt, accion, dest) {
+  clearTimeout(this._t);
+  this.setState({ toast: true, toastTxt: txt, toastAccion: accion || '', toastDest: dest || null });
+  this._t = setTimeout(() => this.setState({ toast: false }), 3200);
+}
+roll(to) {
+  cancelAnimationFrame(this._raf);
+  if (this.state.quieto) { this.setState({ shown: to }); return; }
+  const from = this.state.shown, t0 = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - p, 3);
+    this.setState({ shown: p < 1 ? Math.round((from + (to - from) * e) / 100) * 100 : to });
+    if (p < 1) this._raf = requestAnimationFrame(step);
+  };
+  this._raf = requestAnimationFrame(step);
+}
+preguntar(clave, texto) {
+  const r = clave ? this.RESP[clave] : null;
+  const yo = r ? r.yo : texto;
+  if (!yo || !String(yo).trim()) return;
+  const libre = 505000 - this.state.gastado;
+  const ai = r ? r.ai : 'Con tus datos de diciembre: te quedan ₡' + this.fmt(libre) + ' libres para 13 días, unos ₡' + this.fmt(Math.round(libre / 13 / 100) * 100) + ' por día. Si me contás el monto, te digo cómo queda tu mes.';
+  const areas = r ? r.areas : ['Hoy'];
+  const base = this.state.hilo === 0 ? this.state.chat : [];
+  this.setState({ hilo: 0, chat: base.concat([{ cls: 'me', t: yo, tags: false, areas: [] }]), msg: '', escribiendo: true });
+  const bajar = () => { const c = this.col(); if (c) c.scrollTo({ top: c.scrollHeight, behavior: this.state.quieto ? 'auto' : 'smooth' }); };
+  setTimeout(bajar, 30);
+  clearTimeout(this._c);
+  this._c = setTimeout(() => {
+    this.setState({ escribiendo: false, chat: this.state.chat.concat([{ cls: 'ai', t: ai, tags: areas.length > 0, areas }]) });
+    setTimeout(bajar, 30);
+  }, 1100);
+}
+libertad(pmt) {
+  const C0 = 14895000, OBJ = 285000000, r = 0.06;
+  const cap = (t) => C0 * Math.pow(1 + r, t) + pmt * 12 * ((Math.pow(1 + r, t) - 1) / r);
+  let n = 0; while (cap(n) < OBJ && n < 60) n++;
+  let lo = n - 1, hi = n;
+  for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (cap(m) < OBJ) lo = m; else hi = m; }
+  const T = hi, X = (yr) => (yr - 2024) / 36 * 600, Y = (v) => 240 * (1 - v / 300000000);
+  const pts = [];
+  for (let k = 0; k <= 12; k++) { const t = T * k / 12; pts.push(X(2026.9 + t).toFixed(1) + ' ' + Y(Math.min(OBJ, cap(t))).toFixed(1)); }
+  return { n, anio: 2026 + n, d: 'M' + pts.join('L'), xe: X(2026.9 + T) / 600 * 100 };
+}
+renderVals() {
+  const s = this.state, me = this.META[s.p] || this.META.hoy_panel, nu = this.NUC[me.n];
+  const tm = s.tema || (this.props.oscuro ? 'oscuro' : 'claro');
+  const go = (id) => (e) => { if (e && e.preventDefault) e.preventDefault(); this.go(id); };
+  const ir = {}; Object.keys(this.META).forEach((k) => { ir[k] = go(k); });
+  const es = {}; Object.keys(this.META).forEach((k) => { es[k] = s.p === k; });
+  const irNuc = {}, nav = {};
+  Object.keys(this.NUC).forEach((k) => {
+    const x = this.NUC[k];
+    irNuc[k] = (e) => { if (e && e.preventDefault) e.preventDefault(); if (x.tabs.length) this.go(x.tabs[0]); else this.go(k); };
+    nav[k] = me.n === k ? 'on' : '';
+  });
+  const libre = 505000 - s.gastado, diff = 38000 - s.gastado;
+  const hechas = (s.bal ? 1 : 0) + (s.pagado ? 1 : 0) + (s.prog ? 1 : 0), pend = 3 - hechas;
+  const segW = 124;
+  const tabs = nu.tabs.map((id, i) => ({ n: nu.ns[i], cls: me.i === i ? 'on' : '', sel: me.i === i ? 'true' : 'false', ir: go(id), cnt: id === 'hoy_acc' && pend > 0 ? String(pend) : '' }));
+  // Transacciones
+  const todos = s.nuevos.concat(this.TX);
+  const q = this.norm(s.busca.trim());
+  const pasa = (m) => (s.filtro === 'todo' || (s.filtro === 'gastos' && m.a < 0 && m.sob !== 'Transferencia') || (s.filtro === 'ingresos' && m.a > 0 && m.sob === 'Ingreso') || (s.filtro === 'sin' && m.sob === 'Sin sobre'))
+    && (!q || this.norm(m.d + ' ' + m.sob + ' ' + m.med + ' ' + this.fmt(m.a) + ' ' + Math.abs(m.a)).indexOf(q) >= 0);
+  const lista = todos.filter(pasa);
+  const neto = lista.filter((m) => m.sob !== 'Transferencia').reduce((t, m) => t + m.a, 0);
+  const sinSobre = todos.filter((m) => m.sob === 'Sin sobre').length;
+  const movs = lista.map((m) => ({
+    f: m.f, d: m.d, sob: m.sob, med: m.med,
+    sobCls: m.sob === 'Ingreso' ? 'pos' : m.sob === 'Sin sobre' ? 'warn' : 'neu',
+    a: m.sob === 'Transferencia' ? '₡' + this.fmt(m.a) : (m.a < 0 ? '−₡' : '+₡') + this.fmt(m.a),
+    aCls: m.a > 0 && m.sob === 'Ingreso' ? 'tp' : '', bub: m.sob === 'Ingreso' ? 'pos' : m.sob === 'Sin sobre' ? 'warn' : '',
+    cls: m.nuevo ? 'dk-nuevo' : ''
+  }));
+  const filtros = [ ['todo', 'Todo'], ['gastos', 'Gastos'], ['ingresos', 'Ingresos'], ['sin', 'Sin sobre (' + sinSobre + ')'] ].map((f) => ({ t: f[1], cls: s.filtro === f[0] ? 'on' : '', ir: () => this.setState({ filtro: f[0] }) }));
+  // Metas
+  const Mm = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
+  const falta = 1250000, meses = Math.ceil(falta / (70000 + s.extra)), baseM = Math.ceil(falta / 70000), idx = 11 + meses, antes = baseM - meses;
+  // Libertad
+  const L = this.libertad(s.aporte), L0 = this.libertad(210000), dif = L0.n - L.n;
+  // Indicadores
+  const serie = this.SERIES[s.rango];
+  const lin = 'M' + serie.map((v, i) => (i * 600 / 14).toFixed(1) + ' ' + (16 + v * 2.5).toFixed(1)).join('L');
+  // Registrar
+  const v = parseInt(s.monto || '0', 10) || 0;
+  const tipoN = ['gasto', 'ingreso', 'transferencia'][s.tipo];
+  // Paleta
+  const acciones = [
+    { g: 'Acción', t: 'Registrar un movimiento', s: 'Gasto, ingreso o transferencia', ir: () => this.abrir('reg') },
+    { g: 'Acción', t: 'Balancear sobres', s: 'Restaurantes y Ocio', ir: () => this.abrir('bal') },
+    { g: 'Acción', t: tm === 'oscuro' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', s: 'Apariencia', ir: () => this.setState({ tema: tm === 'oscuro' ? 'claro' : 'oscuro', modal: null }) },
+    { g: 'Acción', t: s.hide ? 'Mostrar montos' : 'Ocultar montos', s: 'Privacidad', ir: () => this.setState({ hide: !s.hide, modal: null }) },
+    { g: 'Cuenta', t: 'Pantalla de acceso', s: 'Cerrar sesión y volver a entrar', ir: () => this.setState({ p: 'acceso', modal: null }) }
+  ];
+  const pantallas = Object.keys(this.META).map((k) => { const m = this.META[k], n = this.NUC[m.n]; return { g: n.t, t: m.t, s: m.s, ir: () => this.go(k) }; });
+  const qq = this.norm(s.q.trim());
+  const pal = pantallas.concat(acciones).filter((x) => !qq || this.norm(x.g + ' ' + x.t + ' ' + x.s).indexOf(qq) >= 0).slice(0, 9).map((x, i) => Object.assign({}, x, { cls: i === 0 ? 'on' : '' }));
+  const oscuro = tm === 'oscuro' || (tm === 'sistema' && (() => { try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; } })());
+  const limBal = s.bal ? 78500 : 70000;
+
+  // Exploración de los gráficos: puntos fijos (CH) + los que dependen del estado (Libertad, Indicadores)
+  const libPts = [];
+  {
+    const C0 = 14895000, OBJ = 285000000, r = 0.06, pmt = s.aporte;
+    const cap = (t) => C0 * Math.pow(1 + r, t) + pmt * 12 * ((Math.pow(1 + r, t) - 1) / r);
+    const X = (yr) => (yr - 2024) / 36 * 100, Yp = (v) => (1 - v / 300000000) * 100, M = (v) => '₡' + (v / 1e6).toFixed(1).replace('.', ',') + ' M';
+    [ [2024, 6600000], [2025, 9900000] ].forEach((q) => libPts.push({ x: X(q[0]), y: Yp(q[1]), t: String(q[0]), a: 'Capital ' + M(q[1]), b: 'Dato real' }));
+    libPts.push({ x: X(2026.9), y: Yp(C0), t: 'Hoy, dic 2026', a: 'Capital ₡14.895.000', b: 'Dato real' });
+    for (let t = 1; t < L.n; t++) libPts.push({ x: X(2026.9 + t), y: Yp(cap(t)), t: 'Dic ' + (2026 + t), a: 'Capital ' + M(cap(t)), b: 'Proyección' });
+    libPts.push({ x: L.xe, y: Yp(OBJ), t: 'Llegás en ' + L.anio, a: 'Capital ₡285 M', b: 'Tu objetivo' });
+  }
+  const indPts = serie.map((v, i) => ({ x: i / 14 * 100, y: (16 + v * 2.5) / 240 * 100, t: this.IND_LBL[s.rango][i], a: 'Dólar, venta', b: 'Dato del BCCR' }));
+  const CHV = Object.assign({}, this.CH, { lib: libPts, ind: indPts });
+  const tt = {}, exp = {};
+  Object.keys(CHV).forEach((c) => {
+    const P = CHV[c], on = !!(s.hov && s.hov.c === c), p = on ? P[s.hov.i] : null;
+    exp[c] = (e) => {
+      const r = e.currentTarget.getBoundingClientRect(), f = (e.clientX - r.left) / r.width * 100;
+      let k = 0, d = 1e9;
+      for (let j = 0; j < P.length; j++) { const dd = Math.abs(P[j].x - f); if (dd < d) { d = dd; k = j; } }
+      if (!this.state.hov || this.state.hov.c !== c || this.state.hov.i !== k) this.setState({ hov: { c, i: k } });
+    };
+    tt[c] = p ? { on: true, x: p.x.toFixed(2), y: p.y.toFixed(2), tx: Math.max(16, Math.min(84, p.x)).toFixed(2), t: p.t, a: p.a,
+      b: c === 'sobre' ? 'Ideal ' + '₡' + this.fmt(Math.round(limBal * p.d / 31 / 500) * 500) + ', límite ₡' + this.fmt(limBal) : (p.b || ''),
+      lado: p.y < 38 ? 'abajo' : '' } : { on: false, x: 0, y: 0, tx: 0, t: '', a: '', b: '', lado: '' };
+  });
+  return {
+    tema: oscuro ? 'dark' : '', tt, exp, salirExp: () => this.setState({ hov: null }),
+    raizCls: [s.hide ? 'oculto' : '', s.quieto ? 'quieto' : '', s.modal ? 'con-modal' : ''].join(' '),
+    enAcceso: s.p === 'acceso', enApp: s.p !== 'acceso',
+    stageCls: (s.modal ? 'atras' : '') + (s.llega ? ' llega' : ''),
+    dirCls: s.dir, titCls: s.titK % 2 ? 'tB' : 'tA',
+    ir, es, irNuc, nav,
+    pillY: Math.max(0, nu.i) * 44, pillCls: nu.i < 0 ? 'fuera' : '', yoCls: me.n === 'cuenta' ? 'on' : '',
+    nucT: me.n === 'flujo' && s.p === 'flujo_sobre' ? 'Flujo' : nu.t, sub: me.s,
+    conTabs: nu.tabs.length > 0, tabs, segW, segX: Math.max(0, me.i) * segW,
+    abrir: { reg: () => this.abrir('reg'), bal: () => this.abrir('bal'), pal: () => this.abrir('pal') },
+    cerrar: () => this.setState({ modal: null }),
+    veloCls: s.modal ? 'on' : '', regCls: s.modal === 'reg' ? 'on' : '', balCls: s.modal === 'bal' ? 'on' : '', palCls: s.modal === 'pal' ? 'on' : '',
+    alternarTema: () => this.setState({ tema: oscuro ? 'claro' : 'oscuro' }),
+    alternarOculto: () => this.setState({ hide: !s.hide }),
+    ojoCls: s.hide ? 'on' : '', ojoTxt: s.hide ? 'Mostrar montos' : 'Ocultar montos', ocultoAria: s.hide ? 'true' : 'false',
+    // Hoy
+    libreTxt: this.fmt(s.shown), porDia: libre > 0 ? '₡' + this.fmt(Math.round(libre / 13 / 100) * 100) + ' por día hasta el 31' : 'Sin margen: conviene ajustar un sobre',
+    ritmo: '₡' + this.fmt(diff) + (diff >= 0 ? ' por debajo del ritmo ideal' : ' por encima del ritmo ideal'), ritmoCls: diff >= 0 ? 'pos' : 'warn',
+    bal: s.bal, noBal: !s.bal, pagado: s.pagado, noPagado: !s.pagado,
+    marcarPagado: () => { this.setState({ pagado: true }); this.flash('Préstamo del carro marcado como pagado'); },
+    programar: () => { if (s.prog) return; this.setState({ prog: true }); this.flash('Adelanto de ₡60.000 a la tarjeta programado'); },
+    progTxt: s.prog ? 'Programado' : 'Programar',
+    pendTxt: pend > 0 ? pend + (pend === 1 ? ' pendiente' : ' pendientes') : 'Todo al día',
+    hechasTxt: String(2 + hechas), hechasPct: Math.round((2 + hechas) / 5 * 100),
+    // Flujo
+    mesAntes: () => this.flash('Los meses cerrados están en Hoy, en Progreso', 'Ver', 'hoy_prog'),
+    mesDespues: () => this.flash('Diciembre es el mes en curso'),
+    limTxt: this.fmt(limBal), limLbl: 'Gastado de un sobre de ₡' + this.fmt(limBal), limLinea: 'M0 ' + (240 * (1 - limBal / 90000)).toFixed(1) + 'H600', limIdeal: 'M0 240L600 ' + (240 * (1 - limBal / 90000)).toFixed(1),
+    sobreChip: s.bal ? 'En su límite' : 'Pasado por ₡8.500', sobreCls: s.bal ? 'warn' : 'neg',
+    busca: s.busca, buscar: (e) => this.setState({ busca: e.target.value }),
+    filtros, movs, sinMovs: movs.length === 0,
+    movsTxt: movs.length + (movs.length === 1 ? ' movimiento' : ' movimientos'), netoTxt: (neto < 0 ? '−₡' : '+₡') + this.fmt(neto),
+    noSumado: !s.sumado, sumado: !!s.sumado,
+    sumadoTxt: s.sumado === 'si' ? 'Sumado a tus recurrentes' : 'Listo, no lo volvemos a sugerir', sumadoSub: s.sumado === 'si' ? '₡6.900 cada mes, desde enero' : 'Seguís viéndolo en Transacciones',
+    sumar: () => { this.setState({ sumado: 'si' }); this.flash('Cargo de ₡6.900 sumado a tus recurrentes'); },
+    noSumar: () => this.setState({ sumado: 'no' }),
+    // Planes
+    extra: s.extra, extraTxt: this.fmt(s.extra), llega: Mm[idx % 12] + ' ' + (2026 + Math.floor(idx / 12)),
+    antes: antes > 0 ? antes + (antes === 1 ? ' mes antes' : ' meses antes') : 'Sin cambio', antesCls: antes > 0 ? 'pos' : 'neu',
+    slide: (e) => this.setState({ extra: Number(e.target.value) }),
+    // Patrimonio
+    anio: String(L.anio), proj: L.d, xe: L.xe.toFixed(2), aporteTxt: this.fmt(s.aporte),
+    antesL: dif > 0 ? dif + (dif === 1 ? ' año antes' : ' años antes') : 'con tu aporte actual',
+    aportes: [210000, 300000, 400000].map((x) => ({ t: '₡' + x / 1000 + ' mil', cls: s.aporte === x ? 'on' : '', pick: () => this.setState({ aporte: x }) })),
+    rangos: ['30 D', '1 A', '5 A'].map((t, i) => ({ t, cls: s.rango === i ? 'on' : '', pick: () => this.setState({ rango: i }) })),
+    rangoX: s.rango * 64, rangoTxt: ['últimos 30 días', 'último año', 'últimos 5 años'][s.rango],
+    indLinea: lin, indArea: lin + 'L600 240L0 240Z', indX: this.EJES[s.rango],
+    agr: s.agr, agrAbierto: s.agr, agrCls: s.agr ? 'abierto' : '', agregar: () => this.setState({ agr: !s.agr }),
+    escanear: () => this.flash('Elegí la foto de la póliza: la leemos y la revisás antes de guardar'),
+    aMano: () => this.flash('Abrimos el alta de la póliza'),
+    // Asesor
+    hiloPrimero: s.hilo === 0 && !s.nueva, chat: s.hilo === 0 ? s.chat : this.HILOS[s.hilo], escribiendo: s.escribiendo,
+    hilo0: s.hilo === 0 ? 'on' : '', hilo1: s.hilo === 1 ? 'on' : '', hilo2: s.hilo === 2 ? 'on' : '',
+    verHilo: { h0: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({ hilo: 0 }); }, h1: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({ hilo: 1 }); }, h2: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({ hilo: 2 }); } },
+    nuevaConv: () => this.setState({ hilo: 0, nueva: true, chat: [{ cls: 'ai', t: 'Buenas, Ana. ¿Qué querés revisar de tu plata hoy?', tags: false, areas: [] }] }),
+    preg: { ocio: () => this.preguntar('ocio'), avisa: () => this.preguntar('avisa'), cierre: () => this.preguntar('cierre'), tarjeta: () => this.preguntar('tarjeta'), semana: () => this.preguntar('semana') },
+    msg: s.msg, escribe: (e) => this.setState({ msg: e.target.value }),
+    tecla: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.preguntar(null, s.msg); } },
+    enviar: () => this.preguntar(null, s.msg),
+    // Cuenta
+    temas: [ ['claro', 'Claro'], ['oscuro', 'Oscuro'], ['sistema', 'Sistema'] ].map((t) => ({ t: t[1], cls: tm === t[0] ? 'on' : '', pick: () => this.setState({ tema: t[0] }) })),
+    temaX: ['claro', 'oscuro', 'sistema'].indexOf(tm) * 92,
+    quietoCls: s.quieto ? 'on' : '', quietoClsAria: s.quieto ? 'true' : 'false', alternarQuieto: () => this.setState({ quieto: !s.quieto }),
+    bioCls: s.bio ? 'on' : '', bioClsAria: s.bio ? 'true' : 'false', alternarBio: () => this.setState({ bio: !s.bio }),
+    ocultoCls: s.hide ? 'on' : '', ocultoClsAria: s.hide ? 'true' : 'false',
+    toastPlan: () => this.flash('Abrimos la página de tu suscripción'),
+    salir: () => this.setState({ p: 'acceso', modal: null }),
+    // Registrar
+    tipos: ['Gasto', 'Ingreso', 'Transferencia'].map((n, i) => ({ n, cls: s.tipo === i ? 'on' : '', pick: () => this.setState({ tipo: i }) })),
+    tipoW: 168, tipoX: s.tipo * 168, tipoTxt: tipoN, esGasto: s.tipo === 0,
+    montoTxt: v ? this.fmt(v) : '', escribeMonto: (e) => this.setState({ monto: String(e.target.value).replace(/\D/g, '').slice(0, 9) }),
+    rapidos: [1000, 5000, 10000].map((x) => ({ t: '+₡' + this.fmt(x), sumar: () => this.setState({ monto: String(v + x) }) })),
+    desc: s.desc, escribeDesc: (e) => this.setState({ desc: e.target.value }),
+    sobresR: ['Supermercado', 'Restaurantes', 'Transporte', 'Ocio', 'Salud', 'Servicios', 'Vivienda'].map((n) => ({ n, cls: s.sob === n ? 'on' : '', pick: () => this.setState({ sob: n }) })),
+    medios: ['Tarjeta', 'Efectivo'].map((n) => ({ n, cls: s.medio === n ? 'on' : '', pick: () => this.setState({ medio: n }) })),
+    libreDesp: (libre - v < 0 ? '−₡' : '₡') + this.fmt(libre - v), prevCls: libre - v < 0 ? 'tn' : '',
+    guardarCls: v ? '' : 'apagado', reciboTxt: s.leyendo ? 'Leyendo el recibo…' : 'Subir un recibo',
+    subirRecibo: () => {
+      if (s.leyendo) return;
+      this.setState({ leyendo: true });
+      setTimeout(() => { this.setState({ leyendo: false, monto: '12500', desc: 'Recibo escaneado', sob: 'Supermercado', tipo: 0 }); this.flash('Leímos el recibo: revisalo antes de guardar'); }, 1300);
+    },
+    guardar: () => {
+      if (!v) return;
+      const sob = s.tipo === 0 ? s.sob : s.tipo === 1 ? 'Ingreso' : 'Transferencia';
+      const nuevo = { f: 'Hoy, jueves 18', d: s.desc.trim() || (s.tipo === 0 ? s.sob : s.tipo === 1 ? 'Ingreso' : 'Transferencia entre cuentas'), sob, med: s.medio, a: s.tipo === 0 ? -v : v, nuevo: true };
+      const gastado = s.gastado + (s.tipo === 0 ? v : 0);
+      this.setState({ nuevos: [nuevo].concat(s.nuevos.map((m) => Object.assign({}, m, { nuevo: false }))), gastado, modal: null, monto: '', desc: '' });
+      if (s.tipo === 0) this.roll(505000 - gastado);
+      this.flash((s.tipo === 0 ? 'Gasto' : s.tipo === 1 ? 'Ingreso' : 'Transferencia') + ' guardado: ₡' + this.fmt(v), 'Ver', 'flujo_tx');
+    },
+    // Balancear
+    balT: s.bal ? 'Sobres balanceados' : 'Restaurantes pasó su sobre por ₡8.500', balBub: s.bal ? 'pos' : 'warn',
+    restLim: this.fmt(limBal), restPct: 100, restCol: s.bal ? 'var(--accent)' : 'var(--c5)',
+    ocioLim: s.bal ? '71.500' : '80.000', ocioPct: s.bal ? 67 : 60,
+    balNota: s.bal ? 'Listo: los dos sobres quedaron en orden y tu libre para gastar no cambió.' : 'Así quedan después del ajuste: Restaurantes ₡78.500 de ₡78.500 y Ocio ₡48.000 de ₡71.500.',
+    balBtn: s.bal ? 'Listo' : 'Mover ₡8.500 de Ocio a Restaurantes', balBtnCls: s.bal ? 'hecho' : '',
+    aplicarBal: () => {
+      if (s.bal) { this.setState({ modal: null }); return; }
+      this.setState({ bal: true }); this.flash('Ajuste aplicado: ₡8.500 de Ocio a Restaurantes');
+      setTimeout(() => { if (this.state.modal === 'bal') this.setState({ modal: null }); }, 1400);
+    },
+    // Paleta
+    q: s.q, buscarPal: (e) => this.setState({ q: e.target.value }),
+    palItems: pal.map((x) => ({ g: x.g, t: x.t, s: x.s, cls: x.cls, ir: () => { this.setState({ modal: null }); x.ir(); } })), palVacio: pal.length === 0,
+    teclaPal: (e) => { if (e.key === 'Enter' && pal.length) { e.preventDefault(); this.setState({ modal: null }); pal[0].ir(); } else if (e.key === 'Escape') this.setState({ modal: null }); },
+    // Toast
+    toastCls: s.toast ? 'on' : '', toastTxt: s.toastTxt, toastAccion: s.toastAccion,
+    toastIr: () => { this.setState({ toast: false }); if (s.toastDest) this.go(s.toastDest); },
+    // Acceso
+    correo: s.correo, escribeCorreo: (e) => this.setState({ correo: e.target.value, enlace: false }),
+    enlaceCls: s.correo.indexOf('@') > 0 ? '' : 'apagado',
+    enlaceTxt: s.enlace ? 'Te enviamos el enlace a ' + s.correo : 'Enviarme un enlace para entrar',
+    enlace: () => { if (s.correo.indexOf('@') > 0) this.setState({ enlace: true }); },
+    entrar: () => { this.setState({ p: 'hoy_panel', dir: 'd-sube', llega: true, titK: s.titK + 1 }); this.flash('Bienvenida de vuelta, Ana'); }
+  };
+}
+}
+
+</script>
+</body>
+</html>

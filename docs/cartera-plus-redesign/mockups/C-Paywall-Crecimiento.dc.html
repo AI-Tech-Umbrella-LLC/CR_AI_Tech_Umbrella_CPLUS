@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Crecimiento es parte de Pro (dirección C)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+<link rel="stylesheet" href="./direccion-c.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph dirc {{tema}}">
+<div class="sc" aria-hidden="true" style="filter:blur(3px);opacity:.7">
+<div class="hd"><div><div class="ey">Crecimiento</div><h1 class="h1">Patrimonio</h1></div><span class="ib av">A</span></div>
+<div class="hero"><div class="lb">Tu patrimonio neto</div><div class="big"><span class="cur">₡</span>—</div></div>
+<div class="card" style="height:120px"></div>
+<div class="g2"><div class="k" style="height:78px"></div><div class="k" style="height:78px"></div></div>
+<div class="card" style="height:150px"></div>
+</div>
+<div class="scrim"></div>
+<div class="sh" role="dialog" aria-modal="true" aria-labelledby="pw-t" style="gap:14px">
+<div class="grab" aria-hidden="true"></div>
+<span class="ib" style="width:52px;height:52px;background:var(--pos-s);color:var(--pos)" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span>
+<div class="col" style="gap:6px"><h2 id="pw-t" class="h3">Crecimiento es parte de Pro</h2><p class="sub">Tu plan Essential+ ordena el mes. Pro suma lo que hace crecer lo que construiste.</p></div>
+<div class="card" style="padding:0 16px">
+<div class="rows">
+<div class="row"><svg class="ic tp" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6 4 4 6-7M14 8h6v6"></path></svg><div class="t"><b>Inversiones</b><span>Posiciones, aportes y monitor de fondos</span></div></div>
+<div class="row"><svg class="ic tp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"></path></svg><div class="t"><b>Protección</b><span>Pólizas, primas y lo que te falta cubrir</span></div></div>
+<div class="row"><svg class="ic tp" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><div class="t"><b>Libertad</b><span>Tus tres hitos y tu número de libertad</span></div></div>
+</div>
+</div>
+<div class="r sp"><span class="sub">Pro, hasta 6 cuentas</span><span><b class="num" style="font-size:17px">$99.99</b><span class="note"> al mes</span></span></div>
+<a class="btn" href="C-Mi-Plan.dc.html">Ver Pro y cambiar de plan</a>
+<a class="btn sec" href="C-Hoy-Panel.dc.html">Ahora no</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { tema: this.props.oscuro ? 'dark' : '' };
+}
+}
+</script>
+</body>
+</html>

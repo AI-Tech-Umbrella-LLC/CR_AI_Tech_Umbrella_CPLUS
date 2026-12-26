@@ -1,0 +1,142 @@
+/* CARTERA+ escritorio · la misma información del móvil, con lenguaje de escritorio.
+   Mismos tokens y tipografías que cartera.css (la marca no cambia); lo que cambia es la forma:
+   barra lateral, encabezado de página con acciones, pestañas subrayadas, fila de indicadores,
+   paneles con borde, gráficos con ejes y tablas. Debajo de 900 px la web es el móvil tal cual.
+   Regla de legibilidad: ningún texto por debajo de 12 px, nada posicionado encima de otro dato
+   (los rótulos de los ejes viven fuera del área del gráfico; el mapa de sobres es una grilla). */
+.ph.dk{width:auto;height:auto;min-height:100%;overflow:visible;display:grid;grid-template-columns:232px minmax(0,1fr);font-size:14px;line-height:1.45}
+.dk *{box-sizing:border-box}
+
+/* Barra lateral */
+.dk-nav{display:flex;flex-direction:column;gap:4px;padding:22px 14px 18px;background:var(--s2);border-right:1px solid var(--line)}
+.dk-marca{display:flex;align-items:center;gap:10px;padding:0 8px 18px}
+.dk-marca .cw{font-size:20px}
+.ph .dk-reg{height:40px;margin:0 0 14px;border-radius:10px;border:0;background:var(--accent);color:#fff;font:700 14px Manrope,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px}
+.ph.dark .dk-reg{color:#0f140f}
+.dk-reg .ic{width:18px;height:18px;stroke-width:2.2}
+.dk-rot{font:600 12px Manrope,sans-serif;color:var(--muted);padding:6px 10px 4px}
+.ph .dk-n{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:10px;font:600 14px Manrope,sans-serif;color:var(--muted)}
+.dk-n .ic{width:19px;height:19px}
+.dk-n:hover{background:var(--s3)}
+.ph .dk-n.on{background:var(--surface);color:var(--text);box-shadow:var(--e1)}
+.dk-n.on .ic{color:var(--accent)}
+.dk-yo{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid var(--line)}
+.dk-yo .ib{width:34px;height:34px;box-shadow:none;font-size:13px}
+.dk-yo b{display:block;font:600 13.5px Manrope,sans-serif}
+.dk-yo span span{font:500 12.5px Manrope,sans-serif;color:var(--muted)}
+
+/* Página */
+.dk-main{padding:28px 40px 56px;min-width:0}
+.dk-in{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.dk-hd{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.dk-h1{font:700 28px/1.15 Sora,sans-serif;letter-spacing:-.02em;margin:0}
+.dk-sub{font:500 14px/1.4 Manrope,sans-serif;color:var(--muted);margin-top:6px}
+.dk-acc{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ph .dk-b{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font:600 13.5px Manrope,sans-serif;color:var(--text);display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.dk-b .ic{width:17px;height:17px}
+.ph .dk-b.on{background:var(--text);color:var(--canvas);border-color:transparent}
+.dk-mes{display:inline-flex;align-items:center;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.ph .dk-mes button{width:36px;height:36px;border:0;background:none;display:grid;place-items:center;color:var(--muted)}
+.dk-mes b{font:600 13.5px Manrope,sans-serif;padding:0 6px;min-width:76px;text-align:center}
+.dk-busca{display:flex;align-items:center;gap:8px;height:38px;width:260px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--muted)}
+.dk-busca input{flex:1;min-width:0;border:0;background:none;font:500 13.5px Manrope,sans-serif;color:var(--text)}
+.dk-busca .ic{width:17px;height:17px}
+
+/* Pestañas */
+.dk-tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ph .dk-tabs a{display:inline-flex;align-items:center;gap:8px;padding:8px 0 12px;margin-bottom:-1px;border-bottom:2px solid transparent;font:600 14px Manrope,sans-serif;color:var(--muted)}
+.ph .dk-tabs a.on{color:var(--text);border-color:var(--accent)}
+.dk-cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--s3);font:600 12px Manrope,sans-serif;color:var(--muted)}
+
+/* Indicadores */
+.dk-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.dk-kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.dk-kl{display:flex;align-items:center;gap:6px;font:600 13px Manrope,sans-serif;color:var(--muted)}
+.dk-kl .ic{width:16px;height:16px}
+.dk-kv{font:700 26px/1.15 Sora,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dk-kpi.lead .dk-kv{font-size:30px}
+.dk-kd{font:500 13px/1.4 Manrope,sans-serif;color:var(--muted)}
+.dk .chip{height:26px;padding:0 10px;font-size:12.5px;align-self:flex-start}
+.dk .vd{font-size:13px;min-height:28px;border-radius:10px;line-height:1.35}
+
+/* Paneles y grilla */
+.dk-g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px;align-items:start}
+.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+.dk-p{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.dk-ph{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dk-pt{font:600 16px/1.3 Sora,sans-serif;letter-spacing:-.01em;margin:0}
+.ph .dk-lk{font:600 13.5px Manrope,sans-serif;color:var(--pos)}
+.dk-ley{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font:500 13px Manrope,sans-serif;color:var(--muted)}
+.dk-ley span{display:inline-flex;align-items:center;gap:6px}
+.dk-ley i{display:inline-block;width:14px;height:3px;border-radius:2px}
+.dk-ley i.pun{height:0;border-top:2px dashed var(--dim);background:none}
+
+/* Gráfico con ejes: los rótulos viven fuera del área del trazo */
+.dk-ch{display:grid;grid-template-columns:72px minmax(0,1fr);grid-template-rows:240px auto;column-gap:12px}
+.dk-y{position:relative;font:500 12px Manrope,sans-serif;color:var(--muted)}
+.dk-y span{position:absolute;right:0;transform:translateY(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dk-area{position:relative;min-width:0}
+.dk-area svg{display:block;width:100%;height:240px;overflow:visible}
+.dk-x{grid-column:2;display:flex;justify-content:space-between;padding-top:10px;font:500 12px Manrope,sans-serif;color:var(--muted);font-variant-numeric:tabular-nums}
+.dk-x .hoy{color:var(--pos);font-weight:700}
+.dk-pt-hoy{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--surface);border:3px solid var(--accent)}
+.dk-lin{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed var(--line)}
+
+/* Tabla */
+.dk-t{width:100%;border-collapse:collapse;font:500 14px Manrope,sans-serif}
+.dk-t th{font:600 12.5px Manrope,sans-serif;color:var(--muted);text-align:left;padding:0 0 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.dk-t td{padding:12px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.dk-t tr:last-child td{border-bottom:0}
+.dk-t th+th,.dk-t td+td{padding-left:20px}
+.dk-t .n{text-align:right;font-family:Sora,sans-serif;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dk-t th.n{font:600 12.5px Manrope,sans-serif}
+.dk-t a{font-weight:600}
+.dk-t .avc{width:34%}
+.dk-avance{display:flex;align-items:center;gap:10px}
+.dk-avance .bar{flex:1}
+.dk-avance span{font:600 12.5px Manrope,sans-serif;color:var(--muted);min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Mapa de sobres: una grilla, cada caja del tamaño de su gasto, sin nada encima de nada */
+.dk-tm{display:grid;grid-template-columns:420fr 500fr;gap:4px;height:260px}
+.dk-tm-c{display:grid;gap:4px;min-width:0;min-height:0}
+.ph .dk-tc{display:flex;flex-direction:column;justify-content:space-between;padding:10px 12px;border-radius:10px;color:#fff;min-width:0;min-height:0;overflow:hidden}
+.ph .dk-tc.dk2{color:#1e1c16}
+.dk-tc span{font:600 13px/1.2 Manrope,sans-serif;white-space:nowrap}
+.dk-tc b{font:600 14px Sora,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Lista de acciones */
+.dk-acs{display:flex;flex-direction:column}
+.dk-ac{display:flex;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.dk-ac:first-child{border-top:0;padding-top:2px}
+.dk-ac .bub{width:36px;height:36px;border-radius:11px}
+.dk-ac b{display:block;font:600 14px/1.35 Manrope,sans-serif}
+.dk-ac p{font:500 13px/1.45 Manrope,sans-serif;color:var(--muted);margin:3px 0 10px}
+.dk-ac .r{flex-wrap:wrap}
+.ph .dk-ac .pl{height:34px;padding:0 12px;font-size:13px}
+
+/* Composición */
+.dk-comp{display:flex;flex-direction:column}
+.dk-comp > *{display:grid;grid-template-columns:minmax(0,1fr) auto 52px;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font:500 14px Manrope,sans-serif}
+.dk-comp > *:first-child{border-top:0}
+.dk-comp .q{display:flex;align-items:center;gap:8px;min-width:0}
+.dk-comp .p{text-align:right;color:var(--muted);font:600 12.5px Manrope,sans-serif}
+
+/* Asesor: tres paneles */
+.dk-ase{display:grid;grid-template-columns:240px minmax(0,1fr) 288px;gap:20px;align-items:stretch;min-height:780px}
+.dk-hilos{display:flex;flex-direction:column;gap:2px}
+.ph .dk-hilo{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px}
+.ph .dk-hilo.on{background:var(--surface);box-shadow:var(--e1)}
+.dk-hilo b{font:600 13.5px/1.3 Manrope,sans-serif}
+.dk-hilo span{font:500 12.5px Manrope,sans-serif;color:var(--muted)}
+.dk-conv{display:flex;flex-direction:column;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px 28px 20px;min-width:0}
+.dk-msgs{flex:1;display:flex;flex-direction:column;gap:14px}
+.dk .bu{max-width:600px;font-size:14.5px}
+.dk .bu.ai{background:var(--s2);box-shadow:none;border:1px solid var(--line)}
+.dk .tag{height:24px;padding:0 8px;font-size:12px}
+.dk-cmp{display:flex;align-items:center;gap:8px;height:56px;padding:0 6px 0 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.dk-cmp input{flex:1;min-width:0;height:44px;border:0;background:none;font:500 15px Manrope,sans-serif;color:var(--text)}
+.ph .dk-env{width:44px;height:44px;border-radius:10px;border:0;background:var(--text);color:var(--canvas);display:grid;place-items:center}
+.dk-ctx{display:flex;flex-direction:column;gap:12px}
+.dk-ctx .dk-p{padding:16px 18px;gap:10px}
+.dk-dato{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:500 13.5px Manrope,sans-serif}
+.dk-dato .n{font:600 14px Sora,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Detalle del sobre Restaurantes (dirección C)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+<link rel="stylesheet" href="./direccion-c.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph dirc {{tema}}">
+<div class="sc">
+<div class="r sp">
+<div class="r" style="gap:12px">
+<a class="ib" href="C-Flujo-Gastos.dc.html" aria-label="Volver a Gastos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<span class="ey">Gastos</span>
+</div>
+<button class="pl go">Balancear</button>
+</div>
+<div class="hero">
+<h1 class="h3">Restaurantes</h1>
+<div class="lb">Gastado de un sobre de ₡70.000</div>
+<div class="big"><span class="cur">₡</span>78.500</div>
+<div class="vd neg"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18v.4"></path></svg>Pasado por ₡8.500. Faltan 13 días.</div>
+</div>
+<div class="card">
+<div class="r sp">
+<h2 class="h2">Cómo se fue llenando</h2>
+<div class="r" style="gap:12px">
+<span class="r note" style="gap:5px"><i class="dt" style="background:var(--c5)"></i>Real</span>
+<span class="r note" style="gap:5px"><i class="dt" style="background:var(--dim)"></i>Ideal</span>
+</div>
+</div>
+<div class="ch scr" onPointerDown="{{ exMover }}" onPointerMove="{{ exMover }}" onPointerLeave="{{ exSalir }}">
+<svg viewBox="0 0 318 120" role="img" aria-label="Gasto acumulado del sobre: cruzó su límite el día 15">
+<path class="gr" d="M0 110H318"></path>
+<path class="gr" d="M0 30H318" style="stroke:var(--c5);stroke-dasharray:6 5;opacity:.7"></path>
+<path class="ld" d="M6 110L312 30"></path>
+</svg>
+<div class="rv">
+<svg viewBox="0 0 318 120" aria-hidden="true">
+<path class="ar" d="M6 110L26 104L47 98L57 86L77 80L98 71L118 60L128 39L149 34L159 28L169 24L179 20L179 110Z" style="fill:var(--c5)"></path>
+<path class="ln" d="M6 110L26 104L47 98L57 86L77 80L98 71L118 60L128 39L149 34L159 28L169 24L179 20" style="stroke:var(--c5)"></path>
+<circle class="dot" cx="179" cy="20" r="5" style="stroke:var(--c5)"></circle>
+</svg>
+</div>
+<sc-if value="{{ exOn }}" hint-placeholder-val="{{ false }}"><div class="cx" style="left: {{exX}}%"></div><span style="position:absolute;left: {{exX}}%;top: {{exY}}%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--surface);border:2.5px solid var(--text);box-sizing:border-box;pointer-events:none"></span><div class="tip" style="left: {{exTipX}}%">{{exTip}}</div></sc-if></div>
+<div class="r sp mono"><span>1</span><span>10</span><span class="tn">18, hoy</span><span>25</span><span>31</span></div>
+<div class="r" style="align-items:flex-start"><span class="chip warn">Inusual</span><span class="note gr1">Sábado 13: una cena de ₡21.000, el triple de tu visita promedio.</span></div>
+</div>
+<div class="card" style="padding:12px 16px 6px;gap:2px">
+<div class="r sp"><h2 class="h2">Dónde más</h2><a class="lk" href="C-Flujo-Transacciones.dc.html">14 movimientos</a></div>
+<div class="rows">
+<div class="row"><div class="t"><b>[Comercio 1]</b><span>6 visitas</span></div><div class="a">₡24.500</div></div>
+<div class="row"><div class="t"><b>[Comercio 2]</b><span>1 visita, inusual</span></div><div class="a">₡21.000</div></div>
+<div class="row"><div class="t"><b>[Comercio 3]</b><span>5 visitas</span></div><div class="a">₡14.200</div></div>
+</div>
+</div>
+</div>
+<div class="fd"></div>
+<nav class="tb" aria-label="Núcleos">
+<a href="C-Hoy-Panel.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Hoy</a>
+<a class="on" href="C-Flujo-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4M7 4L3 8M7 4l4 4M17 4v16M17 20l-4-4M17 20l4-4"></path></svg>Flujo</a>
+<a href="C-Planes-Metas.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>Planes</a>
+<a href="C-Patrimonio-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"></path></svg>Patrimonio</a>
+<a href="C-Asesor.dc.html"><span class="cp" aria-hidden="true">C<i>+</i></span>Asesor</a>
+</nav>
+<a class="fab" href="C-Registrar.dc.html" aria-label="Registrar movimiento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { hv: null };
+PUNTOS = [{"x": 1.89, "y": 91.67, "t": "1 dic: ₡0 de ₡70.000"}, {"x": 8.18, "y": 86.67, "t": "3 dic: ₡5.000 de ₡70.000"}, {"x": 14.78, "y": 81.67, "t": "5 dic: ₡10.500 de ₡70.000"}, {"x": 17.92, "y": 71.67, "t": "6 dic: ₡21.000 de ₡70.000"}, {"x": 24.21, "y": 66.67, "t": "8 dic: ₡26.000 de ₡70.000"}, {"x": 30.82, "y": 59.17, "t": "10 dic: ₡34.000 de ₡70.000"}, {"x": 37.11, "y": 50.0, "t": "12 dic: ₡44.000 de ₡70.000"}, {"x": 40.25, "y": 32.5, "t": "13 dic: ₡62.000 de ₡70.000"}, {"x": 46.86, "y": 28.33, "t": "15 dic: ₡66.500 de ₡70.000"}, {"x": 50.0, "y": 23.33, "t": "16 dic: ₡72.000 de ₡70.000"}, {"x": 53.14, "y": 20.0, "t": "17 dic: ₡75.000 de ₡70.000"}, {"x": 56.29, "y": 16.67, "t": "18 dic: ₡78.500 de ₡70.000"}];
+explorar(P) {
+const s = this.state || {}, p = s.hv != null ? P[s.hv] : null;
+return {
+exMover: (e) => { const r = e.currentTarget.getBoundingClientRect(), f = (e.clientX - r.left) / r.width * 100; let k = 0, d = 1e9; for (let j = 0; j < P.length; j++) { const dd = Math.abs(P[j].x - f); if (dd < d) { d = dd; k = j; } } if (k !== (this.state || {}).hv) this.setState({ hv: k }); },
+exSalir: () => this.setState({ hv: null }),
+exOn: !!p, exX: p ? p.x.toFixed(2) : 0, exY: p ? p.y.toFixed(2) : 0, exTip: p ? p.t : '', exTipX: p ? Math.max(30, Math.min(70, p.x)).toFixed(2) : 50
+};
+}
+renderVals() {
+const __e = this.explorar(this.PUNTOS);
+return { ...__e, tema: this.props.oscuro ? 'dark' : '' };
+}
+}
+</script>
+</body>
+</html>

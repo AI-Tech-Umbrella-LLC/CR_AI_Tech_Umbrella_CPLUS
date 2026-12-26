@@ -1,0 +1,90 @@
+/* CARTERA+ Experience 2.0 · Dirección C (E2-04, propuesta).
+   Capa sobre cartera.css: solo se activa en artboards con la clase .dirc en .ph.
+   Tipografía actual (Sora y Manrope), sin fuentes nuevas. Vidrio líquido de 1 px en
+   gráficos, filas y libro mayor; vidrio de cifra y acción más opaco para el número grande. */
+.ph.dirc{--canvas:#efece4;--surface:#fffdf8;--s2:#f7f4ec;--s3:#e7e2d6;--muted:#5d5950;--line:rgba(30,28,22,.09);
+  --vidrio:rgba(255,253,248,.62);--vidrio-b:rgba(255,255,255,.75);
+  --lq:rgba(255,255,255,.15);--lq-b:rgba(255,255,255,.55);--lq-h:inset 0 1px 0 rgba(255,255,255,.6);
+  --e1:0 0 0 1px rgba(30,28,22,.05),0 18px 40px -30px rgba(20,18,14,.45);
+  background:radial-gradient(130% 55% at 50% -8%,#fbf9f4 0%,rgba(251,249,244,0) 62%),var(--canvas)}
+.ph.dirc.dark{--canvas:#0f0f0d;--surface:#1a1915;--s2:#151410;--s3:#29271f;--muted:#aaa498;--line:rgba(236,232,221,.09);
+  --vidrio:rgba(30,29,24,.62);--vidrio-b:rgba(255,255,255,.07);
+  --lq:rgba(255,255,255,var(--lq-a,.10));--lq-b:rgba(255,255,255,.12);--lq-h:inset 0 1px 0 rgba(255,255,255,.08);
+  --e1:0 0 0 1px rgba(236,232,221,.06),0 18px 40px -30px rgba(0,0,0,.9);
+  background:radial-gradient(130% 55% at 50% -8%,#24221c 0%,rgba(36,34,28,0) 62%),var(--canvas)}
+
+/* Ritmo y tipografía */
+.ph.dirc .sc{gap:10px;padding-top:50px}
+.ph.dirc .ey,.ph.dirc .dte{font:600 12px/1.25 Manrope,sans-serif;letter-spacing:0;text-transform:none;color:var(--muted)}
+.ph.dirc .h1{font:400 40px/1.02 Sora,sans-serif;letter-spacing:-.045em;margin-top:2px}
+.ph.dirc .h2{font:500 16px/1.2 Sora,sans-serif;letter-spacing:-.02em}
+.ph.dirc .mono,.ph.dirc .per span{font:500 11.5px/1.3 Manrope,sans-serif;font-variant-numeric:tabular-nums}
+
+/* Vistas: pestañas de texto subrayadas en verde; «prioridad+» cuando no caben */
+.ph.dirc .seg{gap:0}
+.ph.dirc .seg a{height:36px;padding:0 2px;margin-right:20px;border-radius:0;font:600 14px Manrope,sans-serif}
+.ph.dirc .seg a.on{background:none;color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.ph.dirc .seg.prio{flex-wrap:wrap;height:36px;position:relative;padding-right:64px}
+.ph.dirc .seg.prio .mas{position:absolute;right:20px;top:0;margin-right:0;gap:2px;color:var(--text)}
+.ph.dirc .seg.prio .mas .ic{width:16px;height:16px}
+.ph.dirc .seg.prio .fuera{display:none}
+
+/* Cifra principal sobre vidrio */
+.ph.dirc .hero{background:var(--vidrio);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+  border:1px solid var(--vidrio-b);border-radius:26px;box-shadow:var(--e1);padding:14px 16px 12px;gap:7px}
+.ph.dirc .big{font:600 54px/1 Sora,sans-serif;letter-spacing:-.045em}
+.ph.dirc .big.m{font-size:44px}
+.ph.dirc .big .cur{font-size:22px;font-weight:500;color:var(--muted);vertical-align:1em;margin-right:5px}
+.ph.dirc .vd,.ph.dirc .vd.pos,.ph.dirc .vd.neg,.ph.dirc .vd.warn{background:none;padding:0;min-height:0;font:600 13.5px Manrope,sans-serif}
+
+/* Vidrio líquido: gráficos, filas y libro mayor (1 px, 15 % en claro; 8–15 % en oscuro) */
+.ph.dirc .card,.ph.dirc .k,.ph.dirc .lq{background:var(--lq);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);
+  border:1px solid var(--lq-b);box-shadow:var(--lq-h);border-radius:22px}
+.ph.dirc .card{padding:8px 14px}
+.ph.dirc .col{gap:4px}
+.ph.dirc .row{min-height:46px;padding:6px 0}
+.ph.dirc .vb{max-height:70px}
+/* Lo que se toca (próxima acción, tarjetas enlace) va sobre el vidrio más opaco */
+.ph.dirc a.card,.ph.dirc .card.vidrio{background:var(--vidrio);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+  border:1px solid var(--vidrio-b);box-shadow:var(--e1)}
+.ph.dirc .ln{stroke-width:2.2}.ph.dirc .ar{opacity:.08}
+
+/* Libro mayor: las cifras en filas con regla fina, en un solo panel */
+.ph.dirc .ledger{display:flex;flex-direction:column;padding:2px 14px;flex:none}
+.ph.dirc .lr{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ph.dirc .lr:last-child{border-bottom:0}
+.ph.dirc .lr .l{font:600 14px Manrope,sans-serif}
+.ph.dirc .lr .d{font:500 12.5px Manrope,sans-serif;color:var(--muted);margin-left:6px}
+.ph.dirc .lr .v{font:600 17px Sora,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.ph.dirc .col>.r.sp+.r.sp{border-top:1px solid var(--line);padding-top:4px}
+
+/* Barra inferior flotante de vidrio; el destino activo lleva un punto verde */
+.ph.dirc .tb{left:16px;right:86px;bottom:24px;background:var(--vidrio);-webkit-backdrop-filter:blur(32px) saturate(180%);backdrop-filter:blur(32px) saturate(180%);border:1px solid var(--vidrio-b)}
+.ph.dirc .tb a.on{background:none;box-shadow:none}
+.ph.dirc .tb a.on::before{content:"";position:absolute;top:4px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.ph.dirc .fab{right:16px;bottom:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 16px 30px -14px rgba(55,132,81,.7)}
+.ph.dirc .fd{background:linear-gradient(to top,var(--canvas) 25%,transparent)}
+
+/* Sin transparencia: superficies opacas */
+@media (prefers-reduced-transparency:reduce){
+  .ph.dirc .hero,.ph.dirc .card,.ph.dirc .k,.ph.dirc .lq,.ph.dirc .tb{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+
+/* Etiquetas de cifras y marcas: oración en Manrope, sin mayúsculas monoespaciadas (E2-02) */
+.ph.dirc .k .l{font:600 12px/1.2 Manrope,sans-serif;letter-spacing:0;text-transform:none;color:var(--muted)}
+.ph.dirc .tag{font:600 11px Manrope,sans-serif;letter-spacing:0;text-transform:none}
+
+/* Escritorio (Escritorio-App y Escritorio-Acceso): las mismas reglas sobre las piezas dk-* */
+.ph.dirc .dk-h1{font:400 38px/1.05 Sora,sans-serif;letter-spacing:-.045em}
+.ph.dirc .dk-pt{font:500 16px/1.3 Sora,sans-serif;letter-spacing:-.02em}
+.ph.dirc .dk-kv{font-weight:600;letter-spacing:-.03em}
+.ph.dirc .dk-p,.ph.dirc .dk-kpi,.ph.dirc .dk-acg,.ph.dirc .dk-conv,.ph.dirc .dk-prev{background:var(--lq);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);
+  border:1px solid var(--lq-b);box-shadow:var(--lq-h);border-radius:22px}
+.ph.dirc .dk-kpi.lead{background:var(--vidrio);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);border:1px solid var(--vidrio-b);box-shadow:var(--e1)}
+.ph.dirc .dk-kpi.lead .dk-kv{font-size:clamp(22px,15cqi,38px)}
+.ph.dirc .dk-seg{background:none;padding:4px 0}
+.ph.dirc .dk-segi{background:none;box-shadow:inset 0 -2px 0 var(--accent);border-radius:0}
+.ph.dirc .dk-pill{background:var(--vidrio);box-shadow:var(--e1);border:1px solid var(--vidrio-b)}
+@media (prefers-reduced-transparency:reduce){
+  .ph.dirc .dk-p,.ph.dirc .dk-kpi,.ph.dirc .dk-acg,.ph.dirc .dk-conv,.ph.dirc .dk-prev{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
