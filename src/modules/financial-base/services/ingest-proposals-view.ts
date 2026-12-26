@@ -8,7 +8,10 @@ import "server-only";
  * por (cuenta, last4) contra account_cards.
  */
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formateadorFecha } from "@/lib/format";
 import { resolveCardLabel } from "@/lib/ingestion/cards-service";
+import { logger } from "@/lib/logger";
+import { getUserTimezone } from "@/lib/time/user-time";
 import {
   attachDuplicateHints,
   type DuplicateHint,
@@ -95,6 +98,55 @@ export async function listMyPendingProposals(): Promise<PendingProposalView[]> {
   // Conciliador: marca las que parecen un movimiento ya registrado por otra puerta.
   const hints = await attachDuplicateHints(views);
   return views.map((v) => ({ ...v, possibleDuplicate: hints.get(v.id) ?? null }));
+}
+
+/** Pago de Apple Wallet que llegó sin importe: la persona lo escribe o lo completa el banco. */
+export interface PagoSinMontoView {
+  id: string;
+  merchant: string | null;
+  occurredOn: string; // YYYY-MM-DD
+  /** Hora en que llegó, en la zona del perfil («3:37 p. m.»). */
+  hora: string;
+  /** La que se propone en el campo; se puede cambiar. */
+  currency: string;
+}
+
+/** La misma zona con la que la ingesta fecha el pago cuando el perfil no tiene una. */
+const TZ_POR_DEFECTO = "America/Costa_Rica";
+
+/**
+ * Pagos sin monto que ve la persona (RLS), más recientes primero. Best-effort: si algo falla
+ * (o la migración 20261226000001 no está aplicada), lista vacía y la pantalla sigue igual.
+ */
+export async function listMisPagosSinMonto(): Promise<PagoSinMontoView[]> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("ingest_proposals")
+      .select("id, merchant, occurred_on, currency, created_at")
+      .eq("status", "sin_monto")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    if (!data || data.length === 0) return [];
+    const hora = formateadorFecha({
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: (await getUserTimezone()) ?? TZ_POR_DEFECTO,
+    });
+    return data.map((p) => ({
+      id: p.id,
+      merchant: p.merchant,
+      occurredOn: p.occurred_on,
+      hora: hora.format(new Date(p.created_at)),
+      currency: p.currency,
+    }));
+  } catch (err) {
+    logger.warn("transacciones: no se pudieron leer los pagos sin monto", {
+      message: err instanceof Error ? err.message : "?",
+    });
+    return [];
+  }
 }
 
 /**
