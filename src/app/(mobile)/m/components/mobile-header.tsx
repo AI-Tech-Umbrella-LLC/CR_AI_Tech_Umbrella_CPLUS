@@ -44,6 +44,7 @@ export function MobileHeader({
   backHref,
   backLabel = "Volver",
   badge,
+  acciones = true,
 }: {
   variant?: "home" | "inner";
   /** Raíz de pestaña: en vez de flecha lleva el logo C+ como acceso a Inicio. Las raíces
@@ -59,6 +60,8 @@ export function MobileHeader({
   backLabel?: string;
   /** extra opcional a la izquierda de las acciones (p. ej. el % de Gastos) */
   badge?: React.ReactNode;
+  /** Chat, campana y menú. En falso solo donde no llevan a ningún lado (el muro de plan). */
+  acciones?: boolean;
 }) {
   // El `<header>` sigue siendo el PRIMER hijo de `.m-pad`: el fragmento no crea caja, así
   // que `.m-scroll:has(.m-topbar)` —que es quien aporta el inset superior— sigue casando.
@@ -133,26 +136,28 @@ export function MobileHeader({
         <div className="row" style={{ gap: 6, flex: "none" }}>
           {badge}
           {/* Chat del agente: misma ruta que Inicio, presente en todas las pantallas. */}
-          <Link
-            href="/m/asistente"
-            className="icon-btn"
-            aria-label="Asistente IA"
-            title="Asistente IA"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.9}
-              strokeLinecap="round"
-              strokeLinejoin="round"
+          {acciones ? (
+            <Link
+              href="/m/asistente"
+              className="icon-btn"
+              aria-label="Asistente IA"
+              title="Asistente IA"
             >
-              <path d="M21 15a2 2 0 0 1-2 2H8l-4 3V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z" />
-              <path d="M12 8.5v4M10 10.5h4" />
-            </svg>
-          </Link>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.9}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H8l-4 3V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z" />
+                <path d="M12 8.5v4M10 10.5h4" />
+              </svg>
+            </Link>
+          ) : null}
           {/* Campana + Menú (overlays por portal a body). */}
-          <MobileMenu />
+          {acciones ? <MobileMenu /> : null}
         </div>
       </header>
       {navV2Enabled() ? <NucleoTabsMovil /> : null}

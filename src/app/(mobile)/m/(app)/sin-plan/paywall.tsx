@@ -23,6 +23,7 @@ import { resumenDelPlan, tarjetaOfrecida } from "@/lib/billing/paywall-planes";
 import { OFERTA_AL_PAGAR, ofertaPara } from "@/lib/planes/oferta-al-pagar";
 import { PLAN_BENEFITS, PLAN_LABEL, type PaidPlan, type Periodo } from "@/lib/plan";
 import { formatDateLong } from "@/lib/format";
+import { Icon } from "@/components/ui/icon";
 import { registrarCambioDiferido } from "@/modules/account/api/cambio-diferido-actions";
 import { MContentCard } from "../../components/content-kit";
 import { BottomSheet, Segmented } from "../../components/form-kit";
@@ -339,14 +340,15 @@ export function Paywall({
                     Ahorrás {o.ahorro}% frente a pagar mes a mes
                   </div>
                 ) : null}
-                <ul
-                  style={{ margin: "10px 0 0", paddingLeft: 18, fontSize: 13.5, lineHeight: 1.5 }}
-                >
+                <ul className="m-beneficios">
                   {PLAN_BENEFITS[o.plan]
                     .filter((b) => !resumen.includes(b))
                     .slice(0, 3)
                     .map((b) => (
-                      <li key={b}>{b}</li>
+                      <li key={b}>
+                        <Icon name="check" width={2.6} />
+                        <span>{b}</span>
+                      </li>
                     ))}
                 </ul>
                 <button
@@ -438,9 +440,12 @@ function HojaDeOferta({
   return (
     <BottomSheet open onClose={onCerrar} title={textos.titulo}>
       <p style={{ margin: "0 0 10px", fontSize: 14, lineHeight: 1.5 }}>{textos.bajada}</p>
-      <ul style={{ margin: "0 0 12px", paddingLeft: 18, fontSize: 13.5, lineHeight: 1.5 }}>
+      <ul className="m-beneficios" style={{ margin: "0 0 14px" }}>
         {textos.beneficios.map((b) => (
-          <li key={b}>{b}</li>
+          <li key={b}>
+            <Icon name="check" width={2.6} />
+            <span>{b}</span>
+          </li>
         ))}
       </ul>
       <div style={{ marginBottom: 4 }}>

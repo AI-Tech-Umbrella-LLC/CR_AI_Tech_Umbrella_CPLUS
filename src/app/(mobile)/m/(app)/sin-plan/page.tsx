@@ -31,9 +31,10 @@ export const dynamic = "force-dynamic"; // depende de la sesión
 export default async function MobileSinPlan() {
   const [user, paga] = await Promise.all([getUser(), quienPaga()]);
   return (
-    <div className="m-scroll">
+    <div className="m-scroll" data-sin-plan>
       <div className="m-pad">
-        <MobileHeader variant="inner" title="Tu cuenta" />
+        {/* Sin acciones: el muro devuelve acá al Asesor, a la campana y a todo el menú. */}
+        <MobileHeader variant="inner" title="Tu cuenta" acciones={false} />
         <MEmptyState
           icon="protection"
           title="Tu cuenta no tiene un plan activo"
