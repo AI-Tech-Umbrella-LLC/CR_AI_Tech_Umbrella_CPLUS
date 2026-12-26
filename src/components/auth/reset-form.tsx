@@ -33,7 +33,7 @@ export function RequestResetForm() {
             <path d="m4 7 8 6 8-6" />
           </svg>
         </div>
-        <h2>Revisa tu correo</h2>
+        <h2>Revisá tu correo</h2>
         <p>{state.message}</p>
         <Link href="/login" className="btn btn-primary">
           Volver a iniciar sesión
@@ -64,6 +64,8 @@ export function UpdatePasswordForm() {
   return (
     <form action={action}>
       {state.message ? <div className="auth-msg warn">{state.message}</div> : null}
+      {/* La sesión del enlace se perdió al guardar: reintentar no sirve, hace falta otro enlace. */}
+      {state.motivo === "sin_sesion" ? <PedirOtroEnlace /> : null}
       <Field
         label="Nueva contraseña"
         name="password"
@@ -78,11 +80,24 @@ export function UpdatePasswordForm() {
         name="confirm"
         type="password"
         autoComplete="new-password"
-        placeholder="Repite tu contraseña"
+        placeholder="Repetí tu contraseña"
         error={state.fieldErrors?.confirm}
         required
       />
       <SubmitButton>Actualizar contraseña</SubmitButton>
     </form>
+  );
+}
+
+/** Salida cuando el enlace del correo ya no abre sesión: pedir uno nuevo. */
+export function PedirOtroEnlace() {
+  return (
+    <Link
+      href="/reset-password"
+      className="btn btn-primary"
+      style={{ width: "100%", justifyContent: "center" }}
+    >
+      Pedir otro enlace
+    </Link>
   );
 }

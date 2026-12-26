@@ -5,7 +5,7 @@ import { MobileResetForm } from "../components/mobile-reset-form";
  * Solicitar recuperación de contraseña en el móvil (/m/reset-password), misma piel que
  * /m/login. Vive fuera del grupo (app): alcanzable sin sesión. REUTILIZA
  * requestPasswordResetAction (vía MobileResetForm). El paso de fijar la nueva contraseña se
- * hace por el enlace del correo. es-MX "tú", tema claro.
+ * hace por el enlace del correo. Voseo, tema claro.
  */
 export const metadata: Metadata = { title: "Recuperar contraseña · CARTERA+" };
 
@@ -45,10 +45,10 @@ export default function MobileResetPassword() {
             margin: 0,
           }}
         >
-          Recupera tu acceso
+          Recuperá tu acceso
         </h1>
         <p className="muted" style={{ fontSize: 13.5, marginTop: 7, lineHeight: 1.45 }}>
-          Escribe tu correo y te enviaremos un enlace para restablecer tu contraseña.
+          Escribí tu correo y te enviamos un enlace para restablecer tu contraseña.
         </p>
       </div>
 
