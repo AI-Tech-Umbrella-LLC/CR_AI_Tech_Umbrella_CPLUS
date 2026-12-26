@@ -13,6 +13,7 @@ import {
   procesarPagoWallet,
   referenciaWallet,
   ultimos4,
+  type PagoSinMonto,
   type PagoWallet,
   type PropuestaParaConciliar,
   type TxnParaConciliar,
@@ -39,6 +40,7 @@ function fakeDeps(
 ) {
   const txns: Array<{ pago: PagoWallet; regla: WalletRegla }> = [];
   const props: PagoWallet[] = [];
+  const sinMonto: Array<PagoSinMonto & { creado: string }> = [];
   let reloj = AHORA;
   const deps: WalletDeps = {
     buscarToken: async (h) => (h === hashTokenWallet(TOKEN) ? { id: "tok-1", userId: UID } : null),
@@ -88,6 +90,16 @@ function fakeDeps(
       props.push(pago);
       return { id: `prop-${props.length}` };
     },
+    comerciosSinMonto: async (_u, desde) =>
+      sinMonto.filter((p) => p.creado >= desde).map((p) => p.merchant),
+    comerciosDeAvisosSueltos: async () => [],
+    recibeAvisosDelBanco: async () => false,
+    anotarSinMonto: async (_u, pago) => {
+      if (sinMonto.some((p) => p.externalRef === pago.externalRef)) return "duplicado";
+      sinMonto.push({ ...pago, creado: reloj.toISOString() });
+      return { id: `sin-${sinMonto.length}` };
+    },
+    log: { warn: vi.fn() },
     appUrl: "https://app.test",
     ahora: () => reloj,
     ...over,
@@ -96,6 +108,7 @@ function fakeDeps(
     deps,
     txns,
     props,
+    sinMonto,
     avanzar: (ms: number) => {
       reloj = new Date(reloj.getTime() + ms);
     },
@@ -249,16 +262,6 @@ describe("procesarPagoWallet", () => {
     expect((await procesarPagoWallet(AUTH, PAGO, deps)).body.estado).toBe("sin-plan");
   });
 
-  it("monto 0 o vacío → 200 sin-monto, sin crear nada", async () => {
-    const { deps, props, txns } = fakeDeps();
-    for (const monto of ["₡0,00", "", undefined]) {
-      const r = await procesarPagoWallet(AUTH, { comercio: "X", monto }, deps);
-      expect(r).toMatchObject({ status: 200, body: { estado: "sin-monto" } });
-    }
-    expect(props).toHaveLength(0);
-    expect(txns).toHaveLength(0);
-  });
-
   it("cuerpo que no es un objeto → 400 invalido", async () => {
     const { deps } = fakeDeps();
     expect(await procesarPagoWallet(AUTH, null, deps)).toMatchObject({
@@ -395,6 +398,121 @@ describe("procesarPagoWallet", () => {
     const r = await procesarPagoWallet(AUTH, PAGO, deps);
     expect(r.status).toBe(500);
     expect(r.body.mensaje).toBeTruthy();
+  });
+});
+
+describe("pago que llega sin monto", () => {
+  const SIN = { comercio: "Café Prueba", tarjeta: "Visa •• 1234" };
+
+  it("sin comercio ni monto («Probar conexión») no crea nada", async () => {
+    const { deps, props, txns, sinMonto } = fakeDeps();
+    for (const cuerpo of [{}, { monto: "" }, { comercio: "  ", monto: "₡0,00" }]) {
+      const r = await procesarPagoWallet(AUTH, cuerpo, deps);
+      expect(r).toEqual({
+        status: 200,
+        body: {
+          estado: "sin-monto",
+          mensaje: "No llegó ningún pago en este aviso, así que no anotamos nada.",
+        },
+      });
+    }
+    expect([props, txns, sinMonto]).toEqual([[], [], []]);
+  });
+
+  it.each(["₡0,00", "", undefined])("con comercio y monto %j queda anotado", async (monto) => {
+    const { deps, props, txns, sinMonto } = fakeDeps();
+    const r = await procesarPagoWallet(AUTH, { ...SIN, monto }, deps);
+    expect(r).toEqual({
+      status: 200,
+      body: {
+        estado: "monto-pendiente",
+        mensaje: "Anotamos tu pago en Café Prueba. Falta el monto: abrí CARTERA+ y escribilo.",
+        url: "https://app.test/m/transacciones",
+      },
+    });
+    expect(props).toHaveLength(0);
+    expect(txns).toHaveLength(0);
+    expect(sinMonto).toHaveLength(1);
+    expect(sinMonto[0]).toMatchObject({
+      merchant: "Café Prueba",
+      currency: "CRC",
+      occurredOn: "2026-12-15",
+      cardLast4: "1234",
+      externalRef: expect.stringMatching(/^wallet:[0-9a-f]{32}$/),
+    });
+    expect(sinMonto[0]).not.toHaveProperty("amount");
+  });
+
+  it("con el correo del banco conectado, dice que se completa solo", async () => {
+    const recibe = vi.fn(async () => true);
+    const { deps } = fakeDeps({ recibeAvisosDelBanco: recibe });
+    const r = await procesarPagoWallet(AUTH, SIN, deps);
+    expect(r.body.mensaje).toBe(
+      "Anotamos tu pago en Café Prueba. El monto se completa solo cuando llegue el correo de tu banco.",
+    );
+    expect(recibe).toHaveBeenCalledWith(UID, "2026-11-15T18:30:00.000Z"); // 30 días antes
+  });
+
+  it("el disparador que corre dos veces no crea otro, aunque cambie el minuto", async () => {
+    const { deps, sinMonto, avanzar } = fakeDeps();
+    await procesarPagoWallet(AUTH, SIN, deps);
+    avanzar(90_000);
+    const r = await procesarPagoWallet(AUTH, { comercio: "CAFE PRUEBA" }, deps);
+    expect(r).toMatchObject({ status: 200, body: { estado: "duplicado" } });
+    expect(sinMonto).toHaveLength(1);
+  });
+
+  it("pasados los 2 minutos, o en otro comercio, es otro pago", async () => {
+    const { deps, sinMonto, avanzar } = fakeDeps();
+    await procesarPagoWallet(AUTH, SIN, deps);
+    await procesarPagoWallet(AUTH, { comercio: "Librería Ejemplo" }, deps);
+    avanzar(121_000);
+    await procesarPagoWallet(AUTH, SIN, deps);
+    expect(sinMonto).toHaveLength(3);
+  });
+
+  it("si el banco ya avisó hace poco, no lo anota otra vez", async () => {
+    const avisos = vi.fn(async () => ["CAFE PRUEBA"]);
+    const { deps, sinMonto } = fakeDeps({ comerciosDeAvisosSueltos: avisos });
+    const r = await procesarPagoWallet(AUTH, SIN, deps);
+    expect(r.body).toEqual({
+      estado: "duplicado",
+      mensaje: "Ya teníamos este pago en Café Prueba por el correo de tu banco.",
+    });
+    // 30 minutos antes, y solo compras de ±1 día.
+    expect(avisos).toHaveBeenCalledWith(UID, "2026-12-15T18:00:00.000Z", {
+      desde: "2026-12-14",
+      hasta: "2026-12-16",
+    });
+    expect(sinMonto).toHaveLength(0);
+  });
+
+  it("si no se puede guardar (migración sin aplicar): 200 con mensaje y un aviso sin datos", async () => {
+    const { deps } = fakeDeps({
+      anotarSinMonto: async () => {
+        throw new Error("23514");
+      },
+    });
+    const r = await procesarPagoWallet(AUTH, SIN, deps);
+    expect(r).toEqual({
+      status: 200,
+      body: {
+        estado: "sin-monto",
+        mensaje: "No pudimos anotar tu pago en Café Prueba. Registralo en CARTERA+.",
+      },
+    });
+    expect(deps.log.warn).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(vi.mocked(deps.log.warn).mock.calls)).not.toMatch(/Prueba|1234/);
+  });
+
+  it("si solo falla la consulta del correo, el pago igual queda anotado", async () => {
+    const { deps, sinMonto } = fakeDeps({
+      recibeAvisosDelBanco: async () => {
+        throw new Error("bd");
+      },
+    });
+    expect((await procesarPagoWallet(AUTH, SIN, deps)).body.estado).toBe("monto-pendiente");
+    expect(sinMonto).toHaveLength(1);
   });
 });
 
