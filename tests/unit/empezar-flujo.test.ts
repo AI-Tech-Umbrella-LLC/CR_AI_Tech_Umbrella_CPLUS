@@ -20,7 +20,7 @@ const subsRetrieve = vi.fn();
 vi.mock("@/lib/billing/stripe", () => ({
   getStripe: () => ({
     checkout: { sessions: { create: sessionsCreate, retrieve: sessionsRetrieve } },
-    subscriptions: { retrieve: subsRetrieve },
+    subscriptions: { retrieve: subsRetrieve, list: async () => ({ data: [], has_more: false }) },
     customers: { create: vi.fn(async () => ({ id: "cus_nuevo" })) },
   }),
   precioDe: async (plan: string, periodo: string) => precioDe(plan, periodo),

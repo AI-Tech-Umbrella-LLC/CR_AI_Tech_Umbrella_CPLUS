@@ -10,6 +10,8 @@
  */
 import { requireUser } from "@/lib/auth/session";
 import { getClientEnv } from "@/lib/env";
+import { errorDetail } from "@/lib/errors";
+import { logger } from "@/lib/logger";
 import { crearCheckout, crearPortal } from "@/modules/account/services/checkout-service";
 import {
   getEstadoSuscripcion,
@@ -42,7 +44,21 @@ export async function elegirPlanAction(destino: string): Promise<UrlResult> {
   if (!esPlanDePago(destino)) return { ok: false, message: "Ese plan no existe." };
 
   const user = await requireUser();
-  const estado = await getEstadoSuscripcion(user.id);
+  try {
+    return await elegirPlan(user.id, user.email ?? null, destino);
+  } catch (err) {
+    // La base no respondió: sin saber cómo paga no se abre ningún pago.
+    logger.error("elegir plan falló", { message: errorDetail(err) });
+    return { ok: false, message: "No pudimos leer tu plan. Probá de nuevo en unos minutos." };
+  }
+}
+
+async function elegirPlan(
+  userId: string,
+  email: string | null,
+  destino: PaidPlan,
+): Promise<UrlResult> {
+  const estado = await getEstadoSuscripcion(userId);
 
   if (estado.origen === "store") {
     return {
@@ -53,17 +69,17 @@ export async function elegirPlanAction(destino: string): Promise<UrlResult> {
 
   if (estado.origen === "stripe" && estado.stripeSubscriptionId) {
     const r = await cambiarPlanStripe({
-      userId: user.id,
+      userId,
       subscriptionId: estado.stripeSubscriptionId,
       planActual: estado.plan,
       destino,
     });
     // Suscripción muerta: la cuenta ya quedó al día y sigue como alguien que no paga.
     if (r.motivo !== "sin_suscripcion") return { ok: r.ok, message: r.message };
-    return elegirSinSuscripcion(user.id, user.email ?? null, destino);
+    return elegirSinSuscripcion(userId, email, destino);
   }
 
-  return elegirSinSuscripcion(user.id, user.email ?? null, destino);
+  return elegirSinSuscripcion(userId, email, destino);
 }
 
 async function elegirSinSuscripcion(
@@ -104,7 +120,13 @@ export async function abrirFacturacionAction(): Promise<UrlResult> {
  */
 export async function cancelarBajadaAction(): Promise<{ ok: boolean; message?: string }> {
   const user = await requireUser();
-  const estado = await getEstadoSuscripcion(user.id);
+  let estado: Awaited<ReturnType<typeof getEstadoSuscripcion>>;
+  try {
+    estado = await getEstadoSuscripcion(user.id);
+  } catch (err) {
+    logger.error("deshacer bajada falló", { message: errorDetail(err) });
+    return { ok: false, message: "No pudimos deshacer el cambio. Intentá de nuevo." };
+  }
   if (estado.origen === "stripe" && estado.stripeSubscriptionId) {
     const r = await deshacerBajadaStripe({
       userId: user.id,
