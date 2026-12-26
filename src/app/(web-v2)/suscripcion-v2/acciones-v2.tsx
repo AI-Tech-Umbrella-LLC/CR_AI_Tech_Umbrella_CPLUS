@@ -38,12 +38,20 @@ function Aviso({ error, children }: { error?: boolean; children: string | null }
   ) : null;
 }
 
-export function TarjetasDePlanV2({ actual }: { actual: Plan }) {
+export function TarjetasDePlanV2({
+  actual,
+  programado = false,
+}: {
+  actual: Plan;
+  programado?: boolean;
+}) {
   const router = useRouter();
   const v2 = tiersV2Enabled();
   const destacado = planDestacado(v2);
   const [pendiente, empezar] = useTransition();
-  const [nota, setNota] = useState<string | null>(null);
+  // El aviso de una bajada vale mientras siga programada: con «Seguir en…» deja de ser cierto.
+  const [nota, setNota] = useState<{ texto: string; bajada: boolean } | null>(null);
+  const aviso = nota && (programado || !nota.bajada) ? nota.texto : null;
   const [error, setError] = useState<string | null>(null);
   const [eligiendo, setEligiendo] = useState<PaidPlan | null>(null);
 
@@ -63,7 +71,7 @@ export function TarjetasDePlanV2({ actual }: { actual: Plan }) {
         window.location.href = r.url;
         return;
       }
-      setNota(r.message ?? "Listo.");
+      setNota({ texto: r.message ?? "Listo.", bajada: PLAN_RANK[plan] < PLAN_RANK[actual] });
       // Para que la tarjeta de estado muestre el cambio recién programado.
       router.refresh();
     });
@@ -147,7 +155,7 @@ export function TarjetasDePlanV2({ actual }: { actual: Plan }) {
         className="mk-sub"
         ayuda={<AyudaV2 titulo={AYUDA_DEL_COBRO.titulo}>{AYUDA_DEL_COBRO.texto}</AyudaV2>}
       />
-      <Aviso>{nota}</Aviso>
+      <Aviso>{aviso}</Aviso>
       <Aviso error>{error}</Aviso>
       <p className="mk-sub">
         Al subir de plan, el cambio entra de una y se cobra la diferencia. Al bajar, seguís con tu

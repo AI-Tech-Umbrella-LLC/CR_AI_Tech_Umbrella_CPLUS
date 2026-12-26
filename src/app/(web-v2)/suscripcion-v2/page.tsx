@@ -80,7 +80,7 @@ export default async function SuscripcionV2Page({
       {enTienda || !sinPlan ? <EstadoDeCuenta e={e} /> : null}
 
       {enTienda ? null : stripeConfigurado() ? (
-        <TarjetasDePlanV2 actual={e.plan} />
+        <TarjetasDePlanV2 actual={e.plan} programado={e.planPendiente != null} />
       ) : (
         <section>
           <div className="mk-card">

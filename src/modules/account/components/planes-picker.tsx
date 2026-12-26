@@ -32,12 +32,20 @@ import { elegirPlanAction } from "@/modules/account/api/subscription-actions";
 // Aparte: trae @floating-ui, y el «?» no se necesita para arrancar la página.
 const HelpTip = dynamic(() => import("@/components/shared/help-tip").then((m) => m.HelpTip));
 
-export function PlanesPicker({ actual }: { actual: Plan }) {
+export function PlanesPicker({
+  actual,
+  programado = false,
+}: {
+  actual: Plan;
+  programado?: boolean;
+}) {
   const router = useRouter();
   const v2 = tiersV2Enabled();
   const destacado = planDestacado(v2);
   const [pendiente, empezar] = useTransition();
-  const [nota, setNota] = useState<string | null>(null);
+  // El aviso de una bajada vale mientras siga programada: con «Seguir en…» deja de ser cierto.
+  const [nota, setNota] = useState<{ texto: string; bajada: boolean } | null>(null);
+  const aviso = nota && (programado || !nota.bajada) ? nota.texto : null;
   const [error, setError] = useState<string | null>(null);
   const [eligiendo, setEligiendo] = useState<PaidPlan | null>(null);
 
@@ -57,7 +65,7 @@ export function PlanesPicker({ actual }: { actual: Plan }) {
         window.location.href = r.url;
         return;
       }
-      setNota(r.message ?? "Listo.");
+      setNota({ texto: r.message ?? "Listo.", bajada: PLAN_RANK[plan] < PLAN_RANK[actual] });
       // Sin esto, la tarjeta de arriba sigue mostrando el estado viejo y el
       // cambio programado no aparece hasta que la persona recarga a mano.
       router.refresh();
@@ -143,7 +151,7 @@ export function PlanesPicker({ actual }: { actual: Plan }) {
         ayuda={<HelpTip label={AYUDA_DEL_COBRO.titulo} text={AYUDA_DEL_COBRO.texto} />}
       />
 
-      {nota ? <p style={{ marginTop: 14, color: "var(--pos)", fontSize: 13.5 }}>{nota}</p> : null}
+      {aviso ? <p style={{ marginTop: 14, color: "var(--pos)", fontSize: 13.5 }}>{aviso}</p> : null}
       {error ? <p style={{ marginTop: 14, color: "var(--neg)", fontSize: 13.5 }}>{error}</p> : null}
 
       <p className="muted" style={{ fontSize: 12.5, marginTop: 18, lineHeight: 1.6 }}>

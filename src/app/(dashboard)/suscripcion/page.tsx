@@ -137,7 +137,7 @@ export default async function SuscripcionPage({
       ) : null}
 
       {enTienda ? null : stripeConfigurado() ? (
-        <PlanesPicker actual={e.plan} />
+        <PlanesPicker actual={e.plan} programado={e.planPendiente != null} />
       ) : (
         <div className="card card-pad">
           <p style={{ margin: 0 }}>
