@@ -1,6 +1,6 @@
 # 21 · Movimiento firma de CARTERA+ (M5 · paso 15)
 
-> Estado: **aprobado por Memo el 26-dic**: el plan de 4 PR, la validación sin temblor (150 ms, sin vibrar) y la háptica solo en selección, umbral y éxito. Memo prueba en iPhone y David en Android. Avance: PR 1 (tokens) en curso.
+> Estado: **aprobado por Memo el 26-dic**: el plan de 4 PR, la validación sin temblor (150 ms, sin vibrar) y la háptica solo en selección, umbral y éxito. Memo prueba en iPhone y David en Android. Avance: PR 1 (tokens, #1188) y PR 2 (estados de interacción) en curso.
 > Hace evolucionar el movimiento que ya existe, con el sistema de diseño 2.0 (doc 19 y doc 20) y el marco NeuroUX (doc 08). No crea un sistema paralelo ni migra pantallas.
 
 ## En una mirada
@@ -175,7 +175,9 @@ Una prueba en el CI recorre los estados y verifica tres cosas:
 
 ## 9. Riesgos
 
-- **Barras a `scaleX`:** el radio de las puntas se deforma al escalar. Mitigación: la punta va en un pseudo-elemento que no escala; se compara en el diff visual.
+- **Barras:** en vez de `scaleX`, que deforma las puntas redondeadas, la entrada se hace con `clip-path` (solo repinta, no recalcula el diseño) y termina sin recorte. El cambio de valor con la pantalla abierta sigue siendo la transición de ancho del mockup, porque el ancho lo pone cada pantalla: se revisa al portarlas (M6).
+- **Diálogo modal:** v2 no tiene diálogos centrados; la confirmación es la hoja inferior, que ya se anima. `--mov-modal` queda para cuando exista uno.
+- **Globo con el mouse:** hoy se abre al tocar o hacer clic; la espera de 300 ms al pasar el mouse (`--mov-tooltip-espera`) se usa si se agrega esa apertura.
 - **El diff visual** marcará las barras y el interruptor en el PR 2, aunque se vean igual. Se aprueban por captura, como siempre.
 - **Medición en teléfonos reales:** depende de un build de TestFlight y de que alguien lo pruebe a mano.
 
