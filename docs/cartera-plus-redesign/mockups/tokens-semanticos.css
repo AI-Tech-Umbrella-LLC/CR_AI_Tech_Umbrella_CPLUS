@@ -1,0 +1,37 @@
+/* CARTERA+ · tokens semánticos (Experience 2.0, M5 · paso 14).
+   Una sola fuente con nombre para lo que cartera.css y direccion-c.css escriben suelto.
+   Regla: cada token vale EXACTAMENTE lo que vale hoy; ninguno cambia un píxel de lo aprobado.
+   El bloque .ph es la base (decisión 20); .ph.dirc, la dirección C (E2-04 y E2-05).
+   Se porta a la app con scripts/design/portar-mockup.mjs (prefijo mk-, como el resto). */
+.ph{
+  /* Color: nombres por función sobre la paleta aprobada */
+  --color-fondo:var(--canvas);--color-superficie:var(--surface);--color-superficie-2:var(--s2);--color-superficie-3:var(--s3);
+  --texto:var(--text);--texto-secundario:var(--muted);--texto-tenue:var(--dim);--color-acento:var(--accent);--linea:var(--line);
+  --estado-positivo:var(--pos);--estado-negativo:var(--neg);--estado-aviso:var(--warn);--estado-info:var(--info);
+  /* Tipografía y cifras financieras (siempre tabulares) */
+  --titulo-1:700 30px/1.1 Sora,sans-serif;--titulo-2:600 15px/1.2 Sora,sans-serif;
+  --cuerpo:500 13px/1.4 Manrope,sans-serif;--etiqueta:600 13px Manrope,sans-serif;--nota:500 11.5px/1.4 Manrope,sans-serif;
+  --cifra-principal:700 46px/1 Sora,sans-serif;--cifra-media:700 38px/1 Sora,sans-serif;--cifra-fila:600 16px Sora,sans-serif;--cifra-tabla:600 14px Sora,sans-serif;
+  --cifra-numeros:tabular-nums;
+  /* Espacio, radio y puntos de quiebre (los de quiebre son referencia: CSS no los lee en @media) */
+  --esp-1:4px;--esp-2:8px;--esp-3:10px;--esp-4:14px;--esp-5:16px;--esp-6:20px;--esp-7:24px;
+  --radio-campo:14px;--radio-boton:16px;--radio-tarjeta:22px;--radio-vidrio:26px;--radio-hoja:34px;--radio-pildora:999px;
+  --bp-minimo:320px;--bp-telefono:390px;--bp-escritorio:900px;--bp-ancho:1180px;
+  /* Elevación, transparencia, desenfoque y materiales */
+  --elev-0:none;--elev-1:var(--e1);--elev-3:var(--e3);
+  --alfa-vidrio:.76;--alfa-liquido:1;--blur-vidrio:24px;--blur-liquido:0px;--blur-barra:24px;
+  --material-opaco:var(--surface);--material-vidrio:var(--glass);--material-liquido:var(--surface);
+  /* Iconos */
+  --icono-trazo:1.8;--icono-s:16px;--icono-m:22px;
+  /* Movimiento (11-movimiento) */
+  --dur-rapida:.15s;--dur-media:.25s;--dur-entrada:.8s;--curva-salida:var(--ease);--curva-resorte:var(--spring);
+  /* Estados interactivos */
+  --foco-anillo:0 0 0 2px var(--canvas),0 0 0 4px var(--accent);--presionado-escala:.97;--deshabilitado-opacidad:.45;
+  /* Visualización financiera */
+  --serie-real:var(--accent);--serie-ideal:var(--dim);--serie-proyeccion:var(--accent);--serie-1:var(--c1);--serie-2:var(--c2);--serie-3:var(--c3);--serie-4:var(--c4);--serie-5:var(--c5);--serie-6:var(--c6)}
+.ph.dirc{
+  --titulo-1:400 40px/1.02 Sora,sans-serif;--titulo-2:500 16px/1.2 Sora,sans-serif;--etiqueta:600 12px/1.25 Manrope,sans-serif;
+  --cifra-principal:600 54px/1 Sora,sans-serif;--cifra-media:600 44px/1 Sora,sans-serif;--cifra-fila:600 17px Sora,sans-serif;
+  --radio-boton:16px;--alfa-vidrio:.62;--alfa-liquido:.15;--blur-vidrio:22px;--blur-liquido:1px;--blur-barra:32px;
+  --material-vidrio:var(--vidrio);--material-liquido:var(--lq)}
+.ph.dirc.dark{--alfa-liquido:.10}

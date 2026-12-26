@@ -22,6 +22,8 @@ const DEFINEN_TOKENS = [
   /^src\/styles\/tokens\.css$/,
   /^src\/app\/globals\.css$/,
   /^src\/app\/\(mobile\)\/m\/mockup-v2(-vivo)?\.css$/,
+  // Generadas desde los mockups (portar-mockup.mjs): definen tokens, no los usan sueltos.
+  /^src\/app\/\(mobile\)\/m\/(direccion-c|tokens-semanticos)-v2\.css$/,
   /^src\/components\/charts\/core\/theme\.ts$/,
   /^src\/lib\/email\//,
   /(^|\/)(opengraph-image|twitter-image|icon|apple-icon)\.tsx$/,
