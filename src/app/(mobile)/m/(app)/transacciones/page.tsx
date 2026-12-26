@@ -1,6 +1,7 @@
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
 import { getExpenseJarsAsOf } from "@/modules/financial-base/services/expense-jars-service";
 import {
+  listMisPagosSinMonto,
   listMyPendingProposals,
   type PendingProposalView,
 } from "@/modules/financial-base/services/ingest-proposals-view";
@@ -132,6 +133,7 @@ export default async function MobileTransacciones({
   } catch {
     proposals = [];
   }
+  const sinMonto = await listMisPagosSinMonto();
   const uncategorized = selectUncategorized(transactions);
   const selectableCategories = selectableCategoryLeaves(view.categories);
   // Categorías de ingreso (mismas que el composer web) para exigir categoría en el ingreso manual.
@@ -235,6 +237,7 @@ export default async function MobileTransacciones({
 
         {/* Bandeja de revisión y conciliación (arriba de la lista, sin alterarla). */}
         <RevisionInbox
+          sinMonto={sinMonto}
           proposals={proposals}
           uncategorized={uncategorized}
           categories={selectableCategories}
