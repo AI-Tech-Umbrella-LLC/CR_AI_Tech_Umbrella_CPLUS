@@ -57,6 +57,7 @@ vi.mock("@/lib/billing/stripe", () => ({ stripeConfigurado: () => db.stripe }));
 vi.mock("@/modules/account/api/subscription-actions", () => ({
   elegirPlanAction: vi.fn(),
   abrirFacturacionAction: vi.fn(),
+  cancelarBajadaAction: vi.fn(),
 }));
 vi.mock("@/lib/auth/actions", () => ({ signOutAction: vi.fn() }));
 vi.mock("@/lib/legal/aceptacion", () => ({ motivoAceptacion: async () => null }));
@@ -140,7 +141,7 @@ const ESTADOS: [string, Partial<EstadoSuscripcion>, string | undefined, string[]
     "cambio programado",
     { plan: "progrupo", planPendiente: "ess", cambiaEl: "2027-01-15T12:00:00Z" },
     undefined,
-    ["Programado: pasás a Essential", "Facturación y método de pago"],
+    ["Programado: pasás a Essential", "Seguir en Pro", "Facturación y método de pago"],
   ],
   [
     "suscripción de tienda",
@@ -295,6 +296,20 @@ describe("bandera encendida: los estados", () => {
       }
     },
   );
+
+  it("«Seguir en…» sale solo con un cambio a otro plan pagado por la web", async () => {
+    const cambio = { planPendiente: "ess", cambiaEl: "2027-01-15T12:00:00Z" } as const;
+    for (const [estado, sale] of [
+      [{ plan: "progrupo", ...cambio }, true],
+      [{ plan: "progrupo" }, false],
+      [{ plan: "progrupo", ...cambio, planPendiente: "ninguno" }, false],
+      [{ plan: "progrupo", ...cambio, origen: "store" }, false],
+    ] as [Partial<EstadoSuscripcion>, boolean][]) {
+      poner(estado);
+      for (const h of [await pagina(), await anterior()])
+        expect(h.includes("Seguir en Pro")).toBe(sale);
+    }
+  });
 
   // Las dos páginas conviven mientras exista la bandera: que no se separen.
   it.each(ESTADOS)("%s: dice todo lo que dice la página de siempre", async (_n, e, plan) => {

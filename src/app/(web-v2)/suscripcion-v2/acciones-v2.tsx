@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Lo que se toca en `/suscripcion` v2: elegir plan, continuar al pago y abrir la facturación.
- * Mismas acciones y mismos textos que `PlanesPicker`, `ContinuarPago` y `FacturacionButton`; lo
- * que cambia es el marcado. Reglas de texto: nunca «ilimitado» y nunca «tokens».
+ * Lo que se toca en `/suscripcion` v2: elegir plan, deshacer un cambio, continuar al pago y abrir
+ * la facturación. Mismas acciones y mismos textos que `PlanesPicker`, `SeguirEnPlanButton`,
+ * `ContinuarPago` y `FacturacionButton`; lo que cambia es el marcado. Reglas de texto: nunca «ilimitado» y nunca «tokens».
  */
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -26,6 +26,7 @@ import {
 import { notaSinCrecimiento, planDestacado } from "@/lib/planes/vitrina";
 import {
   abrirFacturacionAction,
+  cancelarBajadaAction,
   elegirPlanAction,
 } from "@/modules/account/api/subscription-actions";
 
@@ -37,12 +38,20 @@ function Aviso({ error, children }: { error?: boolean; children: string | null }
   ) : null;
 }
 
-export function TarjetasDePlanV2({ actual }: { actual: Plan }) {
+export function TarjetasDePlanV2({
+  actual,
+  programado = false,
+}: {
+  actual: Plan;
+  programado?: boolean;
+}) {
   const router = useRouter();
   const v2 = tiersV2Enabled();
   const destacado = planDestacado(v2);
   const [pendiente, empezar] = useTransition();
-  const [nota, setNota] = useState<string | null>(null);
+  // El aviso de una bajada vale mientras siga programada: con «Seguir en…» deja de ser cierto.
+  const [nota, setNota] = useState<{ texto: string; bajada: boolean } | null>(null);
+  const aviso = nota && (programado || !nota.bajada) ? nota.texto : null;
   const [error, setError] = useState<string | null>(null);
   const [eligiendo, setEligiendo] = useState<PaidPlan | null>(null);
 
@@ -62,7 +71,7 @@ export function TarjetasDePlanV2({ actual }: { actual: Plan }) {
         window.location.href = r.url;
         return;
       }
-      setNota(r.message ?? "Listo.");
+      setNota({ texto: r.message ?? "Listo.", bajada: PLAN_RANK[plan] < PLAN_RANK[actual] });
       // Para que la tarjeta de estado muestre el cambio recién programado.
       router.refresh();
     });
@@ -146,7 +155,7 @@ export function TarjetasDePlanV2({ actual }: { actual: Plan }) {
         className="mk-sub"
         ayuda={<AyudaV2 titulo={AYUDA_DEL_COBRO.titulo}>{AYUDA_DEL_COBRO.texto}</AyudaV2>}
       />
-      <Aviso>{nota}</Aviso>
+      <Aviso>{aviso}</Aviso>
       <Aviso error>{error}</Aviso>
       <p className="mk-sub">
         Al subir de plan, el cambio entra de una y se cobra la diferencia. Al bajar, seguís con tu
@@ -193,6 +202,46 @@ export function ContinuarPagoV2({ plan }: { plan: PaidPlan }) {
   );
 }
 
+/**
+ * Deshace un cambio a un plan menor antes de que entre. La página lo monta siempre que pueda haber
+ * uno, no solo cuando lo hay: al deshacerlo el botón se va, y el «Listo» tiene que quedar a la vista.
+ */
+export function SeguirEnPlanV2({ actual, programado }: { actual: Plan; programado: boolean }) {
+  const router = useRouter();
+  const [pendiente, empezar] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [listo, setListo] = useState<string | null>(null);
+
+  return (
+    <>
+      {programado ? (
+        <button
+          type="button"
+          className="mk-pl"
+          disabled={pendiente}
+          onClick={() =>
+            empezar(async () => {
+              setError(null);
+              setListo(null);
+              const r = await cancelarBajadaAction();
+              if (!r.ok) {
+                setError(r.message ?? "No pudimos deshacer el cambio. Intentá de nuevo.");
+                return;
+              }
+              setListo(r.message ?? `Listo: seguís en ${PLAN_LABEL[actual]}.`);
+              router.refresh();
+            })
+          }
+        >
+          {pendiente ? "Deshaciendo…" : `Seguir en ${PLAN_LABEL[actual]}`}
+        </button>
+      ) : null}
+      <Aviso>{programado ? null : listo}</Aviso>
+      <Aviso error>{error}</Aviso>
+    </>
+  );
+}
+
 /** Abre el portal de Stripe: tarjeta, facturas y cancelación. */
 export function FacturacionV2() {
   const [pendiente, empezar] = useTransition();
@@ -202,7 +251,7 @@ export function FacturacionV2() {
     <>
       <button
         type="button"
-        className="mk-pl sus2-facturacion"
+        className="mk-pl"
         disabled={pendiente}
         onClick={() =>
           empezar(async () => {
