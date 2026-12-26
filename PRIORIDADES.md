@@ -135,3 +135,5 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   restablecer, camino sin plan y ancho de teléfono en el preview, compra completa en Stripe de prueba, tiendas y
   encender. Pendiente menor: «Administrar metas» conserva el aspecto anterior y la pestaña de la hoja de registrar
   tapa «Cerrar sesión» en escritorio. Aviso de Dependabot #192 (`es-toolkit`, alta) abierto, sin PR automático todavía.
+- 26-dic-2026 · Las muestras de prueba pasan a datos sintéticos y la guarda de higiene revisa también los IBAN, en todo
+  lo versionado. Sin cambios en la lógica de los lectores. Sigue: revisión y mezcla por David o Memo.
