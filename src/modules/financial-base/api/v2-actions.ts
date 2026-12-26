@@ -111,6 +111,7 @@ import {
   unirAvisoConPago,
   type AutoMerged,
 } from "@/modules/financial-base/services/reconcile-service";
+import { deshacerRegistroSolo } from "@/modules/financial-base/services/registro-solo-service";
 import { AppError } from "@/lib/errors";
 import { getCargosRepetidos } from "@/modules/financial-base/services/cargos-repetidos-service";
 import { syncDerivedBudget } from "@/modules/financial-base/services/derived-budget-service";
@@ -481,7 +482,7 @@ export async function registerPassiveIncomeWithStubAction(raw: unknown): Promise
  */
 export async function addTransactionAction(
   raw: unknown,
-): Promise<ActionResult & { sobre?: SobreRemaining; unido?: AutoMerged }> {
+): Promise<ActionResult & { id?: string; sobre?: SobreRemaining; unido?: AutoMerged }> {
   const parsed = txnInputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
@@ -536,7 +537,7 @@ export async function addTransactionAction(
         })) ?? undefined;
       if (unido) revalidarRuta("/transacciones");
     }
-    return { ok: true, sobre, unido };
+    return { ok: true, id: created.id, sobre, unido };
   } catch (err) {
     logger.error("addTransaction fallido", { message: err instanceof Error ? err.message : "?" });
     const msg =
@@ -573,7 +574,7 @@ const proposalOverridesSchema = z.object({
   categoryId: proposalUuidOrNull.optional(),
   accountId: proposalUuidOrNull.optional(),
   /** «Recordar este comercio»: con sobre elegido, crea/actualiza la regla del comercio
-   *  para que la próxima vez entre sola (pagos de Apple Wallet). */
+   *  para que la próxima vez ya se sepa a qué sobre va (Apple Pay y correos del banco). */
   recordarComercio: z.boolean().optional(),
 });
 export type ProposalOverrides = z.infer<typeof proposalOverridesSchema>;
@@ -640,7 +641,11 @@ export async function confirmIngestProposalAction(
       await supabase.from("ingest_proposals").update({ status: "pending" }).eq("id", id);
       return res;
     }
-    // «Recordar este comercio»: best-effort, el movimiento ya quedó registrado.
+    // Qué gasto salió de este aviso: best-effort, el movimiento ya quedó registrado.
+    if (res.id) {
+      await supabase.from("ingest_proposals").update({ merged_into: res.id }).eq("id", id);
+    }
+    // «Recordar este comercio»: también best-effort.
     if (ov.recordarComercio && ov.categoryId && view.merchant) {
       try {
         await upsertRuleForMerchant(
@@ -848,6 +853,29 @@ export async function discardIngestProposalAction(id: string): Promise<ActionRes
       message: err instanceof Error ? err.message : "?",
     });
     return { ok: false, message: "No pudimos descartar el movimiento." };
+  }
+}
+
+/** «Deshacer» de «Entraron solos»: borra el gasto y el aviso vuelve a «Por revisar». */
+export async function deshacerRegistroSoloAction(id: string): Promise<ActionResult> {
+  const NO_SE_PUDO = "No pudimos deshacerlo. Probá de nuevo.";
+  if (!z.string().uuid().safeParse(id).success || !isSupabaseConfigured()) {
+    return { ok: false, message: NO_SE_PUDO };
+  }
+  try {
+    const res = await deshacerRegistroSolo(id);
+    // También si no se pudo: la lista que ve la persona puede estar vieja.
+    revalidate();
+    revalidarRuta("/transacciones");
+    revalidarRuta("/gastos");
+    revalidarRuta("/deudas");
+    revalidarRuta("/ahorro");
+    return res;
+  } catch (err) {
+    logger.error("deshacerRegistroSolo fallido", {
+      message: err instanceof Error ? err.message : "?",
+    });
+    return { ok: false, message: NO_SE_PUDO };
   }
 }
 

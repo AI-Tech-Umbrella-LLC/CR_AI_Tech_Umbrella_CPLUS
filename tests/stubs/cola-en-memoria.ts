@@ -1,7 +1,8 @@
 /**
  * Un PostgREST mínimo en memoria: los filtros que usa la ingesta, `update` que solo toca lo que
- * calza (los reclamos atómicos) y las dos reglas de `ingest_proposals` que importan acá: el único
- * (cuenta, external_ref) y el monto obligatorio fuera de 'sin_monto' y 'discarded'.
+ * calza (los reclamos atómicos) y las reglas de `ingest_proposals` que importan acá: el único
+ * (cuenta, external_ref), el monto obligatorio fuera de 'sin_monto' y 'discarded', y `merged_into`,
+ * que vuelve a null cuando se borra ese movimiento (`on delete set null`).
  */
 export type FilaMem = Record<string, unknown>;
 type Error = { code: string; message: string };
@@ -10,7 +11,7 @@ type Filtro = (f: FilaMem) => boolean;
 export interface BaseEnMemoria {
   tablas: Record<string, FilaMem[]>;
   /** Corre antes de cada escritura; si devuelve un error, la escritura falla. */
-  fallar: (tabla: string, op: "insert" | "update", datos: FilaMem) => Error | null;
+  fallar: (tabla: string, op: "insert" | "update" | "delete", datos: FilaMem) => Error | null;
   from(tabla: string): unknown;
 }
 
@@ -24,7 +25,7 @@ export function baseEnMemoria(tablas: Record<string, FilaMem[]> = {}): BaseEnMem
     from(tabla) {
       const filas = (tablas[tabla] ??= []);
       const filtros: Filtro[] = [];
-      let op: "select" | "insert" | "update" = "select";
+      let op: "select" | "insert" | "update" | "delete" = "select";
       let datos: FilaMem = {};
       let orden: { col: string; asc: boolean } | null = null;
       let tope = Infinity;
@@ -57,6 +58,13 @@ export function baseEnMemoria(tablas: Record<string, FilaMem[]> = {}): BaseEnMem
             return { data: null, error: CHECK };
           out.forEach((f) => Object.assign(f, datos));
         }
+        if (op === "delete") {
+          tablas[tabla] = filas.filter((f) => !out.includes(f));
+          const borrados = new Set(out.map((f) => f.id));
+          if (tabla === "transactions")
+            for (const p of tablas.ingest_proposals ?? [])
+              if (borrados.has(p.merged_into)) p.merged_into = null;
+        }
         if (orden) {
           const { col, asc } = orden;
           out = [...out].sort(
@@ -74,12 +82,14 @@ export function baseEnMemoria(tablas: Record<string, FilaMem[]> = {}): BaseEnMem
         select: () => q,
         insert: (d: FilaMem) => ((op = "insert"), (datos = d), q),
         update: (d: FilaMem) => ((op = "update"), (datos = d), q),
+        delete: () => ((op = "delete"), q),
+        not: (c: string, _is: "is", v: null) => (filtros.push((f) => (f[c] ?? null) !== v), q),
         eq: (c: string, v: unknown) => (filtros.push((f) => f[c] === v), q),
         neq: (c: string, v: unknown) => (filtros.push((f) => f[c] !== v), q),
         in: (c: string, v: unknown[]) => (filtros.push((f) => v.includes(f[c])), q),
         is: (c: string, v: unknown) => (filtros.push((f) => (f[c] ?? null) === v), q),
-        gte: (c: string, v: string) => (filtros.push((f) => String(f[c]) >= v), q),
-        lte: (c: string, v: string) => (filtros.push((f) => String(f[c]) <= v), q),
+        gte: (c: string, v: string) => (filtros.push((f) => f[c] != null && String(f[c]) >= v), q),
+        lte: (c: string, v: string) => (filtros.push((f) => f[c] != null && String(f[c]) <= v), q),
         order: (col: string, o?: { ascending?: boolean }) => (
           (orden = { col, asc: o?.ascending !== false }),
           q
