@@ -9,6 +9,12 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 26-dic-2026 · M2 y M3
 
+- **M3 · paso 12 · Mapas de viaje emocional (doc 17).**
+  - 12 flujos: alta, cuenta, registro, presupuesto, recurrentes, planificación, patrimonio, inversiones, metas, reportes, Asesor y suscripción.
+  - Cada mapa cubre 16 dimensiones, con momentos distintivos por logros reales, las reglas transversales y la clasificación de qué se conserva, refina, eleva o extiende. Ningún REBUILD.
+  - El backlog suma el grupo F (B-27 a B-44) y marca B-09 como hecho.
+  - Sin cambios en la app.
+
 - **M2 · Skills & Tooling cerrado 7/7.** Entraron a `main` con el PR #1155 (merge por rebase, `d84e9cfb`) la gobernanza, las skills, los revisores, la cadena mínima de herramientas y los controles automáticos.
 - **M3 · Marco NeuroUX (doc 08 v2):**
   - la postura científica, con su escala de evidencia de A a D;

@@ -8,8 +8,8 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 | | |
 |---|---|
-| Etapa | **M3 · Marco NeuroUX**: el doc 08 v2, las skills, el agente y la regla, en revisión de Memo. **M2 · Skills & Tooling** cerrado 7/7 el 26-dic: PR #1155 mergeado (`d84e9cfb`). M1 cerrado 5/5 y M0, 8/8 |
-| Rama de trabajo | `docs/experience-2.0-m3-neuroux`, sobre `main`, en el worktree `~/ca-elsa/experience-2.0` |
+| Etapa | **M3 · paso 12 · Mapas de viaje emocional**: el doc 17, con 12 flujos en 16 dimensiones, y el backlog con el grupo F (B-27 a B-44), en revisión de Memo. **M3 · paso 11 · Marco NeuroUX**: el doc 08 v2, las skills, el agente y la regla, en revisión de Memo. **M2 · Skills & Tooling** cerrado 7/7 el 26-dic: PR #1155 mergeado (`d84e9cfb`). M1 cerrado 5/5 y M0, 8/8 |
+| Ramas de trabajo | - `docs/experience-2.0-m3-neuroux` (PR #1156), en `~/ca-elsa/experience-2.0`.<br>- `docs/experience-2.0-m3-viajes`, sobre la anterior, en `~/ca-elsa/exp2-m3-viajes`. |
 | Respaldo | `~/ca-respaldos/2026-12-25-pre-experience-2.0/` (bundles verificados, `LEEME.txt`) |
 
 ## Gate M0 · Fundación del proyecto (cerrado 8/8)
