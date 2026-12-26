@@ -13,7 +13,11 @@ export function LoginForm({ next }: { next?: string } = {}) {
   return (
     <form action={action}>
       {next ? <input type="hidden" name="next" value={next} /> : null}
-      {state.message ? <div className="auth-msg warn">{state.message}</div> : null}
+      {state.message ? (
+        <div className="auth-msg warn" role="alert">
+          {state.message}
+        </div>
+      ) : null}
       <Field
         label="Correo"
         name="email"
