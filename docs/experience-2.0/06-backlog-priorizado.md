@@ -37,7 +37,7 @@ Orden: valor para la persona sobre riesgo de regresión, con una regla previa: *
 | B-07 | Esqueletos v2 por núcleo | E-06 | REFINE | B–M | Bajo | CLS < 0,05 y captura |
 | B-08 | Voseo en toda la interfaz, con su guarda | E-08 | REFINE | B | Bajo | La guarda en verde |
 | B-26 | Refinar en el lienzo los «·» y las cejas en mayúsculas de los 22 mockups (`E2-02`), aprobar y portar | E2-02 | REFINE | M | Medio (diff de las 22 pantallas) | Mockups aprobados, captura lado a lado y anti-slop sin hallazgos |
-| B-09 | Quitar `@tabler/icons-react` (sin uso; Lucide queda como librería de íconos y Motion se conserva por el catálogo del paso 9) | E-15 | REFINE | B | Bajo | Build y peso |
+| B-09 ✅ | Quitar `@tabler/icons-react` (hecho en el PR #1155) (sin uso; Lucide queda como librería de íconos y Motion se conserva por el catálogo del paso 9) | E-15 | REFINE | B | Bajo | Build y peso |
 | B-10 | Peso de Hoy, Perfil, Acciones e Inversiones (importaciones diferidas) | E-07 | REFINE | M | Bajo–medio | Topes bajados un 15 % o más |
 
 ## Grupo C (→ M5 y M6) · Activación y conversión (pantallas con mockup nuevo)
@@ -69,6 +69,38 @@ Orden: valor para la persona sobre riesgo de regresión, con una regla previa: *
 | B-23 | Tokens en una sola fuente | E-02 | ELEVATE | M | Medio |
 | B-24 | `/bienvenida` y el puente landing → app en v2 | E-17 | REFINE | M | Medio |
 | B-25 | Guion de accesibilidad en un dispositivo real y texto grande | E-19 | EXTEND | B | Nulo |
+
+## Grupo F (paso 12) · Experiencia emocional
+
+Salen de los mapas de viaje (doc 17) y del Marco NeuroUX (doc 08, oportunidades N-1 a N-9). Las etapas se nombran por su contenido mientras llegan los prompts que las numeran (doc 07).
+
+| # | Ítem | Mapa | Clase | Complejidad | Riesgo | Etapa |
+|---|---|---|---|---|---|---|
+| B-27 | Hoy sin datos con un solo «siguiente paso», y el primer asistente lleva al primer «Libre para gastar» real | 1 | REFINE | M | Bajo | Activación |
+| B-28 | Sugerencias destacadas en Registrar (sobres y medios probables), elegidas con un toque y sin preselección (N-2) | 3 | REFINE | M | Medio (no debe repetir el error que se corrigió en `f37f9851`) | Entrada sin fricción |
+| B-29 | El aviso al guardar dice el efecto («te quedan ₡42.000») y trae deshacer; se suma a B-22 | 3 | REFINE | B | Bajo | Coherencia |
+| B-30 | Corregir `parseMonto("2 mil")` (F-2, N-1): o se lee bien o se avisa, y nunca se guarda otro valor | 3 | REFINE | B | Medio (lógica financiera: requiere aprobación) | Entrada sin fricción |
+| B-31 | La fórmula de toda cifra principal a un toque («?») | 4, 7 | REFINE | B | Bajo | Coherencia |
+| B-32 | Tono de los estados negativos (sobre pasado, atraso, neto negativo): qué pasó y la acción al lado, sin culpa | 4, 7 | REFINE | B | Bajo | Coherencia |
+| B-33 | El costo anual de cada cargo que se repite, y «pagado» al llegar el movimiento | 5 | REFINE | M | Bajo | Activación |
+| B-34 | Vista previa de cuánto adelanta un aporte o un pago (N-3), hitos reales en las metas y retirar sin culpa | 6, 9 | REFINE | M | Bajo | Activación |
+| B-35 | Ritual de cierre de mes en 3 pantallas | 10 | EXTEND | M–A | Medio | Activación |
+| B-36 | Resumen anual con avances reales y sin comparaciones | 10 | EXTEND | M | Bajo | Pulido (diciembre) |
+| B-37 | Momentos distintivos, con un componente sobrio común y una vez por logro: primer «Libre para gastar» real, meta cumplida, deuda saldada, neto positivo, primer dividendo, suscripción olvidada, año de libertad que se adelanta | Todos | EXTEND | M | Bajo | Activación |
+| B-38 | Patrimonio: F-12 (el «+» no tapa contenido y voseo), la tendencia del neto en palabras y lo estimado rotulado | 7 | REFINE | B | Bajo | Coherencia |
+| B-39 | Inversiones: el período que importa primero, y el precio con su fecha y fuente | 8 | REFINE | B | Bajo | Coherencia |
+| B-40 | Asesor: las consultas restantes visibles con anticipación, y sugerencias de pregunta según el momento | 11 | REFINE | B–M | Bajo | Activación |
+| B-41 | Mi plan: lo usado y la próxima fecha de cobro, y cancelar o bajar igual de fácil que subir (con B-13) | 12 | REFINE | M | Medio (planes: solo interfaz) | Activación |
+| B-42 | Textos cortados a 320 px (F-9, F-10 y F-11): sacarlos de la lista de defectos conocidos | 3, 4, 7 | REFINE | B | Bajo | Coherencia |
+| B-43 | Eventos del catálogo para medir las hipótesis (`registro_guardado`, `aporte_guardado`, `deshacer`), sin datos sensibles (N-9) | Todos | EXTEND | M | Medio (requiere aprobación) | Red de seguridad y medición |
+| B-44 | Primera ronda de prueba moderada (5 personas) sobre los mapas 1, 3, 4 y 9, para confirmar emociones y fricciones antes de construir | 1, 3, 4, 9 | EXTEND | B | Nulo | Antes de la próxima etapa visible |
+
+**Orden sugerido dentro del grupo:**
+1. B-44 y B-43, para medir antes.
+2. B-30 y B-29, para prevenir errores y dar respuesta inmediata.
+3. B-31, B-32, B-38, B-39 y B-42, que son coherencia y van con M4 de antes.
+4. B-27, B-28, B-33, B-34, B-37, B-40 y B-41, de activación.
+5. B-35 y B-36.
 
 ## Reglas del backlog
 
