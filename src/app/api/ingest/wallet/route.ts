@@ -15,17 +15,60 @@ import { can } from "@/lib/plan";
 import { rateLimit, RATE_LIMITS, clientIp } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 import {
-  movimientosComparables,
   procesarPagoWallet,
   WALLET_SOURCE_KIND,
+  type PagoSinMonto,
+  type PagoWallet,
   type WalletDeps,
 } from "@/lib/ingestion/wallet/ingest";
-import { createTransaction, findMatchingRuleForUser } from "@/modules/financial-base";
+import {
+  ajustesWallet,
+  crearTransaccion,
+  movimientosDelHogar,
+  reglaPara,
+} from "@/lib/ingestion/wallet/registro";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Db = ReturnType<typeof createServiceRoleClient>;
+
+/** Deja el pago en la cola, con su hogar. "duplicado" = el mismo pago, reenviado. */
+async function insertarPago(
+  db: Db,
+  userId: string,
+  pago: PagoWallet | (PagoSinMonto & { amount: null }),
+  status: "pending" | "sin_monto",
+): Promise<{ id: string } | "duplicado"> {
+  const householdId = await getActiveHouseholdId(db, userId);
+  const { data, error } = await db
+    .from("ingest_proposals")
+    .insert({
+      user_id: userId,
+      household_id: householdId,
+      kind: "gasto",
+      amount: pago.amount,
+      currency: pago.currency,
+      occurred_on: pago.occurredOn,
+      merchant: pago.merchant,
+      description: pago.merchant ?? "Pago con Apple Wallet",
+      bank_code: null,
+      external_ref: pago.externalRef,
+      source_kind: WALLET_SOURCE_KIND,
+      confidence: 0.9,
+      status,
+      card_last4: pago.cardLast4,
+      wallet_card: pago.walletCard,
+      raw_text: pago.rawText,
+    })
+    .select("id")
+    .single();
+  // 23505: el único (cuenta, external_ref) ya estaba.
+  if (error?.code === "23505") return "duplicado";
+  // Solo el código: el detalle de Postgres puede traer la fila entera.
+  if (error || !data) throw new Error(error?.code ?? "insert sin fila");
+  return { id: data.id };
+}
 
 function construirDeps(db: Db): WalletDeps {
   return {
@@ -55,20 +98,7 @@ function construirDeps(db: Db): WalletDeps {
       return plan === null ? null : can(plan, "email_ingest");
     },
 
-    async ajustes(userId) {
-      const { data, error } = await db
-        .from("user_settings")
-        .select("wallet_import_enabled, wallet_auto_confirm, primary_currency, timezone")
-        .eq("user_id", userId)
-        .maybeSingle();
-      if (error || !data) return null;
-      return {
-        enabled: data.wallet_import_enabled === true,
-        autoConfirm: data.wallet_auto_confirm === true,
-        primaryCurrency: data.primary_currency || "CRC",
-        timezone: data.timezone ?? null,
-      };
-    },
+    ajustes: (userId) => ajustesWallet(db, userId),
 
     async existeReferencia(userId, externalRef) {
       const ids = await householdMemberIds(db, userId);
@@ -89,100 +119,54 @@ function construirDeps(db: Db): WalletDeps {
       return (txn.data?.length ?? 0) > 0 || (prop.data?.length ?? 0) > 0;
     },
 
-    async movimientosDelHogar(userId, desde, hasta) {
-      const ids = await householdMemberIds(db, userId);
-      // Lo que vino de Wallet no cuenta para el dedup ±1 día (dos cafés iguales son dos
-      // pagos); se excluye en la consulta y otra vez en movimientosComparables.
-      const [txns, props] = await Promise.all([
-        db
-          .from("transactions")
-          .select("id, amount, currency, occurred_on, merchant_or_source, description, origin")
-          .in("user_id", ids)
-          .eq("kind", "gasto")
-          .neq("origin", WALLET_SOURCE_KIND)
-          .gte("occurred_on", desde)
-          .lte("occurred_on", hasta),
-        db
-          .from("ingest_proposals")
-          .select("id, amount, currency, occurred_on, merchant, source_kind")
-          .in("user_id", ids)
-          .eq("kind", "gasto")
-          .eq("status", "pending")
-          .neq("source_kind", WALLET_SOURCE_KIND)
-          .gte("occurred_on", desde)
-          .lte("occurred_on", hasta),
-      ]);
-      if (txns.error || props.error) throw new Error("no se pudieron leer los movimientos");
-      return movimientosComparables(txns.data ?? [], props.data ?? []);
-    },
+    movimientosDelHogar: (userId, desde, hasta) => movimientosDelHogar(db, userId, desde, hasta),
+    reglaPara: (userId, merchant) => reglaPara(db, userId, merchant),
+    crearTransaccion: (userId, pago, regla) => crearTransaccion(db, userId, pago, regla),
+    crearPropuesta: (userId, pago) => insertarPago(db, userId, pago, "pending"),
+    anotarSinMonto: (userId, pago) =>
+      insertarPago(db, userId, { ...pago, amount: null }, "sin_monto"),
 
-    async reglaPara(userId, merchant) {
-      const regla = await findMatchingRuleForUser(userId, merchant, "expense");
-      if (!regla?.suggestedCategoryId) return null;
-      const { data: cat } = await db
-        .from("expense_categories")
-        .select("name")
-        .eq("id", regla.suggestedCategoryId)
-        .maybeSingle();
-      return {
-        categoryId: regla.suggestedCategoryId,
-        categoryName: cat?.name ?? null,
-        accountId: regla.suggestedAccountId,
-      };
-    },
-
-    async crearTransaccion(userId, pago, regla) {
-      const created = await createTransaction(
-        {
-          kind: "gasto",
-          amount: pago.amount,
-          currency: pago.currency,
-          occurredOn: pago.occurredOn,
-          ...(pago.merchant ? { merchantOrSource: pago.merchant } : {}),
-          description: pago.merchant ?? "Pago con Apple Wallet",
-          status: "confirmed",
-          origin: "apple_wallet",
-          source: "apple_wallet",
-          categoryId: regla.categoryId,
-          ...(regla.accountId ? { accountId: regla.accountId } : {}),
-          externalRef: pago.externalRef,
-          ...(pago.cardLast4 ? { cardLast4: pago.cardLast4 } : {}),
-        },
-        { db, userId },
-      );
-      return { id: created.id };
-    },
-
-    async crearPropuesta(userId, pago) {
-      const householdId = await getActiveHouseholdId(db, userId);
+    async comerciosSinMonto(userId, desdeISO) {
       const { data, error } = await db
         .from("ingest_proposals")
-        .insert({
-          user_id: userId,
-          household_id: householdId,
-          kind: "gasto",
-          amount: pago.amount,
-          currency: pago.currency,
-          occurred_on: pago.occurredOn,
-          merchant: pago.merchant,
-          description: pago.merchant ?? "Pago con Apple Wallet",
-          bank_code: null,
-          external_ref: pago.externalRef,
-          source_kind: WALLET_SOURCE_KIND,
-          confidence: 0.9,
-          status: "pending" as const,
-          card_last4: pago.cardLast4,
-          wallet_card: pago.walletCard,
-          raw_text: pago.rawText,
-        })
-        .select("id")
-        .single();
-      // 23505: el único (cuenta, external_ref) ya estaba → el mismo pago, reenviado.
-      if (error?.code === "23505") return "duplicado";
-      if (error || !data) throw new Error(error?.message ?? "insert sin fila");
-      return { id: data.id };
+        .select("merchant")
+        .eq("user_id", userId)
+        .eq("source_kind", WALLET_SOURCE_KIND)
+        .eq("status", "sin_monto")
+        .gte("created_at", desdeISO);
+      if (error) throw new Error(error.code);
+      return (data ?? []).flatMap((p) => p.merchant ?? []);
     },
 
+    async comerciosDeAvisosSueltos(userId, desdeISO, fechas) {
+      const ids = await householdMemberIds(db, userId);
+      const { data, error } = await db
+        .from("ingest_proposals")
+        .select("merchant")
+        .in("user_id", ids)
+        .eq("kind", "gasto")
+        .neq("source_kind", WALLET_SOURCE_KIND)
+        .in("status", ["pending", "confirmed"])
+        .gte("created_at", desdeISO)
+        .gte("occurred_on", fechas.desde)
+        .lte("occurred_on", fechas.hasta);
+      if (error) throw new Error(error.code);
+      return (data ?? []).flatMap((p) => p.merchant ?? []);
+    },
+
+    async recibeAvisosDelBanco(userId, desdeISO) {
+      const ids = await householdMemberIds(db, userId);
+      const { data } = await db
+        .from("ingest_proposals")
+        .select("id")
+        .in("user_id", ids)
+        .neq("source_kind", WALLET_SOURCE_KIND)
+        .gte("created_at", desdeISO)
+        .limit(1);
+      return (data?.length ?? 0) > 0;
+    },
+
+    log: logger,
     appUrl: process.env.NEXT_PUBLIC_APP_URL ?? null,
     ahora: () => new Date(),
   };

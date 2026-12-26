@@ -13,6 +13,11 @@
  * Una propuesta de Wallet que ya recibió su aviso no vuelve a ser candidata: dos cafés iguales por
  * Wallet y un aviso → el aviso se une a UNO; el segundo aviso, al otro.
  *
+ * Si no hay propuesta pendiente de Wallet, el aviso se guarda como pendiente y RECIÉN AHÍ se busca:
+ *  · un gasto de Wallet ya registrado que sea claramente el mismo y no haya recibido su aviso;
+ *  · un pago de Wallet que llegó sin monto ('sin_monto'): el aviso le pone el monto.
+ * El orden importa: si algo se corta a la mitad queda un pendiente de más, nunca un gasto perdido.
+ *
  * Al revés también: si la persona DESCARTA ese pago de Wallet, los avisos unidos vuelven a
  * «Por revisar» (`descartarPropuesta`), para que el gasto no se pierda.
  *
@@ -21,7 +26,14 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { buscarCandidato, type Movimiento } from "@/lib/ingestion/reconcile";
+import { comercioParecido } from "@/lib/ai/duplicate-guard";
+import {
+  buscarCandidato,
+  parecenElMismo,
+  ventanaDeFechas,
+  type Movimiento,
+} from "@/lib/ingestion/reconcile";
+import type { WalletAjustes, WalletRegla } from "@/lib/ingestion/wallet/ingest";
 import type { RawMovement } from "@/lib/ingestion/types";
 
 /** `source_kind` de las propuestas que crea el atajo de Apple Wallet (POST /api/ingest/wallet). */
@@ -45,6 +57,54 @@ export interface Enriquecimiento {
   bank_code?: string;
 }
 
+/** Gasto ya registrado que vino de Wallet y todavía no recibió su aviso (bank_code null). */
+export interface MovimientoWallet extends Movimiento {
+  cardLast4: string | null;
+}
+
+/** Pago de Wallet anotado sin monto. `userId` = la persona que pagó, no la dueña del correo. */
+export interface PagoWalletSinMonto {
+  id: string;
+  userId: string;
+  occurredOn: string;
+  merchant: string | null;
+  cardLast4: string | null;
+  externalRef: string | null;
+}
+
+/** Lo que el aviso le pone a un pago sin monto. Comercio y fecha son los del pago. */
+export interface MontoDelAviso {
+  amount: number;
+  currency: string;
+  confidence: number;
+  card_last4?: string;
+  bank_code?: string;
+}
+
+/** Un pago de Wallet que recién recibió su monto, listo para registrar. */
+export interface PagoCompletado {
+  amount: number;
+  currency: string;
+  occurredOn: string;
+  merchant: string | null;
+  cardLast4: string | null;
+  bankCode: string | null;
+  externalRef: string | null;
+}
+
+/** Registrar solo un pago recién completado. Todo con el usuario del PAGO. */
+export interface RegistroDePagos {
+  ajustes(userId: string): Promise<Pick<WalletAjustes, "enabled" | "autoConfirm"> | null>;
+  reglaPara(userId: string, merchant: string): Promise<WalletRegla | null>;
+  /** Gastos del hogar que entraron por otra puerta (a mano, recibo, correo). */
+  movimientosDelHogar(userId: string, desde: string, hasta: string): Promise<Movimiento[]>;
+  /** pending → confirmed, atómico. false = alguien más ya la tomó. */
+  reclamarPendiente(id: string): Promise<boolean>;
+  crearTransaccion(userId: string, pago: PagoCompletado, regla: WalletRegla): Promise<unknown>;
+  /** confirmed → pending, si no se pudo crear el movimiento. false = no se pudo devolver. */
+  devolverAPendiente(id: string): Promise<boolean>;
+}
+
 export interface AlmacenPropuestas {
   /**
    * Propuestas PENDIENTES de Wallet de la cuenta con occurred_on en [desde, hasta] que todavía no
@@ -56,16 +116,35 @@ export interface AlmacenPropuestas {
     m: RawMovement,
     dueno: DuenoAviso,
     unidoA: string | null,
-  ): Promise<"ok" | "duplicado" | "error">;
+  ): Promise<{ id: string } | "duplicado" | "error">;
   /** Completa la propuesta de Wallet (solo los campos dados). */
   completar(id: string, cambios: Enriquecimiento): Promise<void>;
+  /** Gastos de Wallet de la cuenta, de esa fecha, sin aviso todavía. Más viejos primero. */
+  movimientosWalletSinAviso(dueno: DuenoAviso, fecha: string): Promise<MovimientoWallet[]>;
+  /** Le pone el banco (y la tarjeta) al movimiento SI sigue sin aviso. false = ya no. */
+  reclamarMovimiento(
+    id: string,
+    cambios: Enriquecimiento & { bank_code: string },
+  ): Promise<boolean>;
+  /** Pagos 'sin_monto' de la cuenta en [desde, hasta]. Más viejos primero. */
+  pagosSinMonto(dueno: DuenoAviso, desde: string, hasta: string): Promise<PagoWalletSinMonto[]>;
+  /** sin_monto → pending con el monto. false = ya no estaba sin monto (nunca pisa uno escrito). */
+  reclamarSinMonto(id: string, monto: MontoDelAviso): Promise<boolean>;
+  /** El aviso pasa de 'pending' a 'merged'. false = quedó pendiente. */
+  marcarUnido(
+    avisoId: string,
+    destino: { merged_into: string } | { merged_into_proposal: string },
+  ): Promise<boolean>;
+  registro: RegistroDePagos;
 }
 
 export interface ResultadoGuardado {
   inserted: number;
   duplicated: number;
-  /** Avisos unidos a una propuesta de Wallet (no quedan como pendientes). */
+  /** Avisos unidos a un pago de Wallet que ya tenía monto (no quedan como pendientes). */
   unidos: number;
+  /** Pagos de Wallet sin monto que un aviso completó. */
+  completados: number;
 }
 
 function correrDia(d: string, dias: number): string {
@@ -85,17 +164,145 @@ export function enriquecimientoDesdeAviso(
   return cambios;
 }
 
+/** Los dos traen tarjeta y no es la misma: es la compra de otra persona del hogar o de otra tarjeta.
+ *  Si a uno le falta, no se puede saber y mandan las demás condiciones. */
+function esOtraTarjeta(a: string | null | undefined, b: string | null | undefined): boolean {
+  return Boolean(a && b && a !== b);
+}
+
+/** Confianza mínima del aviso para registrar el gasto sin que la persona lo confirme. */
+export const CONFIANZA_PARA_REGISTRAR = 0.9;
+
 /**
- * Guarda los movimientos de un correo. Cada uno se une a una propuesta pendiente de Wallet si la
- * hay; si no, entra como propuesta pendiente, igual que antes.
+ * El aviso es de un gasto de Wallet que YA está registrado. Se une solo si es claramente el mismo:
+ * mismo monto, moneda y fecha, comercio parecido con los dos comercios presentes y ninguna señal de
+ * que sea otra tarjeta. Cada movimiento recibe un solo aviso: dos cafés iguales esperan dos avisos.
+ */
+async function unirAMovimiento(
+  m: RawMovement,
+  dueno: DuenoAviso,
+  almacen: AlmacenPropuestas,
+): Promise<string | null> {
+  if (m.kind !== "gasto" || !m.bankCode) return null;
+  const aviso: Movimiento = { ...comoMovimiento(m), id: "" };
+  for (const mov of await almacen.movimientosWalletSinAviso(dueno, m.occurredOn)) {
+    if (mov.occurredOn !== m.occurredOn || !parecenElMismo(aviso, mov)) continue;
+    if (!comercioParecido(mov.merchant ?? "", m.merchant ?? "")) continue;
+    if (esOtraTarjeta(mov.cardLast4, m.cardLast4)) continue;
+    const reclamado = await almacen.reclamarMovimiento(mov.id, {
+      bank_code: m.bankCode,
+      ...(!mov.cardLast4 && m.cardLast4 ? { card_last4: m.cardLast4 } : {}),
+    });
+    if (reclamado) return mov.id;
+  }
+  return null;
+}
+
+/** El aviso le pone el monto a un pago de Wallet que llegó sin él. */
+async function completarPago(
+  m: RawMovement,
+  dueno: DuenoAviso,
+  almacen: AlmacenPropuestas,
+): Promise<PagoWalletSinMonto | null> {
+  if (m.kind !== "gasto") return null;
+  const pagos = await almacen.pagosSinMonto(
+    dueno,
+    correrDia(m.occurredOn, -1),
+    correrDia(m.occurredOn, 1),
+  );
+  const parecidos = pagos.filter(
+    (p) =>
+      comercioParecido(p.merchant ?? "", m.merchant ?? "") &&
+      !esOtraTarjeta(p.cardLast4, m.cardLast4),
+  );
+  // Primero los de la misma fecha; dentro de cada grupo se conserva el orden (más viejo primero).
+  const enOrden = [
+    ...parecidos.filter((p) => p.occurredOn === m.occurredOn),
+    ...parecidos.filter((p) => p.occurredOn !== m.occurredOn),
+  ];
+  for (const pago of enOrden) {
+    const reclamado = await almacen.reclamarSinMonto(pago.id, {
+      amount: m.amount,
+      currency: m.currency,
+      confidence: m.confidence,
+      ...(m.cardLast4 ? { card_last4: m.cardLast4 } : {}),
+      ...(m.bankCode ? { bank_code: m.bankCode } : {}),
+    });
+    if (reclamado) return pago;
+  }
+  return null;
+}
+
+/**
+ * Registra solo el pago recién completado, con las mismas condiciones que la ruta de Wallet: la
+ * persona que pagó lo tiene encendido, hay regla con sobre para el comercio y el gasto no entró ya
+ * por otra puerta (alguien pudo anotarlo a mano al ver que faltaba el monto). Ante cualquier duda
+ * o falla, el pago queda en «Por revisar» con su monto.
+ *
+ * Devuelve false solo si el pago pudo quedar sin gasto y fuera de «Por revisar»: ahí el aviso del
+ * banco tiene que seguir pendiente, porque es lo único que queda a la vista.
+ */
+async function registrarSiCorresponde(
+  pago: PagoWalletSinMonto,
+  m: RawMovement,
+  avisoId: string,
+  registro: RegistroDePagos,
+): Promise<boolean> {
+  if (m.confidence < CONFIANZA_PARA_REGISTRAR || !pago.merchant) return true;
+  let reclamado = false;
+  try {
+    const ajustes = await registro.ajustes(pago.userId);
+    if (!ajustes?.enabled || !ajustes.autoConfirm) return true;
+    const regla = await registro.reglaPara(pago.userId, pago.merchant);
+    if (!regla) return true;
+
+    const completo: PagoCompletado = {
+      amount: m.amount,
+      currency: m.currency,
+      occurredOn: pago.occurredOn,
+      merchant: pago.merchant,
+      cardLast4: m.cardLast4 ?? pago.cardLast4,
+      bankCode: m.bankCode,
+      externalRef: pago.externalRef,
+    };
+    const ventana = ventanaDeFechas([completo])!;
+    const otros = (
+      await registro.movimientosDelHogar(pago.userId, ventana.desde, ventana.hasta)
+    ).filter((o) => o.id !== avisoId); // el propio aviso todavía está pendiente
+    if (buscarCandidato({ ...completo, id: pago.id, kind: "gasto" }, otros)) return true;
+
+    reclamado = await registro.reclamarPendiente(pago.id);
+    if (!reclamado) return true;
+    await registro.crearTransaccion(pago.userId, completo, regla);
+    return true;
+  } catch {
+    // Sin registrar: el pago vuelve a «Por revisar» y los demás avisos del correo continúan.
+    return reclamado ? registro.devolverAPendiente(pago.id).catch(() => false) : true;
+  }
+}
+
+function comoMovimiento(m: RawMovement): Omit<Movimiento, "id"> {
+  return {
+    kind: m.kind,
+    amount: m.amount,
+    currency: m.currency,
+    occurredOn: m.occurredOn,
+    merchant: m.merchant,
+  };
+}
+
+/**
+ * Guarda los movimientos de un correo. Cada uno se une a un pago de Wallet si lo hay (pendiente,
+ * ya registrado o sin monto); si no, entra como propuesta pendiente, igual que antes.
  */
 export async function guardarAvisos(
   movimientos: RawMovement[],
   dueno: DuenoAviso,
   almacen: AlmacenPropuestas,
 ): Promise<ResultadoGuardado> {
-  const res: ResultadoGuardado = { inserted: 0, duplicated: 0, unidos: 0 };
+  const res: ResultadoGuardado = { inserted: 0, duplicated: 0, unidos: 0, completados: 0 };
   for (const m of movimientos) {
+    // 1) Propuesta de Wallet pendiente, con monto.
     let wallet: PropuestaWallet | null = null;
     if (m.occurredOn) {
       const candidatos = await almacen.pendientesWallet(
@@ -103,30 +310,51 @@ export async function guardarAvisos(
         correrDia(m.occurredOn, -1),
         correrDia(m.occurredOn, 1),
       );
-      const cand: Movimiento = {
-        id: "",
-        kind: m.kind,
-        amount: m.amount,
-        currency: m.currency,
-        occurredOn: m.occurredOn,
-        merchant: m.merchant,
-      };
-      wallet = buscarCandidato(cand, candidatos);
+      wallet = buscarCandidato({ ...comoMovimiento(m), id: "" }, candidatos);
     }
 
-    const r = await almacen.insertar(m, dueno, wallet?.id ?? null);
-    if (r === "duplicado") {
+    // 2) El aviso se guarda siempre, antes de reclamar nada más.
+    const aviso = await almacen.insertar(m, dueno, wallet?.id ?? null);
+    if (aviso === "duplicado") {
       res.duplicated += 1;
       continue;
     }
-    if (r === "error") continue;
-    if (!wallet) {
+    if (aviso === "error") continue;
+    if (wallet) {
+      res.unidos += 1;
+      const cambios = enriquecimientoDesdeAviso(wallet, m);
+      if (Object.keys(cambios).length > 0) await almacen.completar(wallet.id, cambios);
+      continue;
+    }
+    if (!m.occurredOn) {
       res.inserted += 1;
       continue;
     }
-    res.unidos += 1;
-    const cambios = enriquecimientoDesdeAviso(wallet, m);
-    if (Object.keys(cambios).length > 0) await almacen.completar(wallet.id, cambios);
+
+    // 3) Gasto de Wallet ya registrado.
+    const movimientoId = await unirAMovimiento(m, dueno, almacen);
+    if (movimientoId) {
+      const unido = await almacen.marcarUnido(aviso.id, { merged_into: movimientoId });
+      if (unido) res.unidos += 1;
+      else res.inserted += 1;
+      continue;
+    }
+
+    // 4) Pago de Wallet que llegó sin monto.
+    const pago = await completarPago(m, dueno, almacen);
+    if (pago) {
+      res.completados += 1;
+      // El aviso sale de «Por revisar» al final: si algo se corta mientras se registra, sigue ahí
+      // (con la pregunta «¿es el mismo?» si el gasto alcanzó a crearse).
+      const aSalvo = await registrarSiCorresponde(pago, m, aviso.id, almacen.registro);
+      const unido =
+        aSalvo && (await almacen.marcarUnido(aviso.id, { merged_into_proposal: pago.id }));
+      if (!unido) res.inserted += 1;
+      continue;
+    }
+
+    // 5) Nada calza: queda en «Por revisar», como siempre.
+    res.inserted += 1;
   }
   return res;
 }
@@ -134,9 +362,9 @@ export async function guardarAvisos(
 // ── Descartar un pago de Wallet que tenía avisos unidos ─────────────────────────────────────────
 
 /**
- * Lo que necesita el descarte. `reclamar` pasa la propuesta de 'pending' a 'discarded' de forma
- * atómica y dice de qué fuente era (null = ya no estaba pendiente). `liberarAvisos` devuelve a
- * 'pending' los avisos 'merged' que apuntaban a ella.
+ * Lo que necesita el descarte. `reclamar` pasa la propuesta de 'pending' (o 'sin_monto') a
+ * 'discarded' de forma atómica y dice de qué fuente era (null = ya no estaba disponible).
+ * `liberarAvisos` devuelve a 'pending' los avisos 'merged' que apuntaban a ella.
  */
 export interface AlmacenDescarte {
   reclamar(id: string): Promise<{ sourceKind: string } | null>;
@@ -169,7 +397,7 @@ export function almacenDescarte(
         .from("ingest_proposals")
         .update({ status: "discarded" })
         .eq("id", id)
-        .eq("status", "pending")
+        .in("status", ["pending", "sin_monto"])
         .select("source_kind")
         .maybeSingle();
       return data ? { sourceKind: data.source_kind } : null;

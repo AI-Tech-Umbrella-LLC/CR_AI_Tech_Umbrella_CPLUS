@@ -29,6 +29,12 @@ import {
   WALLET_SOURCE_KIND,
   type AlmacenPropuestas,
 } from "@/lib/ingestion/email/une-wallet";
+import {
+  ajustesWallet,
+  crearTransaccion,
+  movimientosDelHogar,
+  reglaPara,
+} from "@/lib/ingestion/wallet/registro";
 import { readEffectivePlan } from "@/lib/auth/effective-plan";
 import { can } from "@/lib/plan";
 
@@ -61,7 +67,10 @@ export function almacenPropuestas(
         });
         return [];
       }
-      const filas = data ?? [];
+      // Lo pendiente siempre tiene monto (check de la base); el filtro es para el tipo.
+      const filas = (data ?? []).flatMap((f) =>
+        f.amount === null ? [] : [{ ...f, amount: f.amount }],
+      );
       if (filas.length === 0) return [];
 
       // Las que ya recibieron su aviso no vuelven a ser candidatas (dos cafés iguales).
@@ -98,30 +107,36 @@ export function almacenPropuestas(
       // (coalesce(household_id,user_id), external_ref) y parcial, así que no se
       // puede targetear con onConflict de PostgREST. Una violación 23505 = la misma
       // compra (cuenta, referencia) ya estaba → se cuenta como duplicado.
-      const { error } = await supabase.from("ingest_proposals").insert({
-        user_id: dueno.userId,
-        household_id: dueno.householdId,
-        kind: m.kind,
-        amount: m.amount,
-        currency: m.currency,
-        occurred_on: m.occurredOn,
-        merchant: m.merchant,
-        description: m.description,
-        bank_code: m.bankCode,
-        external_ref: m.externalRef,
-        source_kind: m.sourceKind,
-        confidence: m.confidence,
-        card_last4: m.cardLast4 ?? null,
-        raw_text: m.rawText,
-        // La columna solo se nombra al unir: sin la migración aplicada (y sin pagos de Wallet,
-        // que la traen después), el insert de siempre sigue funcionando igual.
-        ...(unidoA
-          ? { status: "merged" as const, merged_into_proposal: unidoA }
-          : { status: "pending" as const }),
+      const { data, error } = await supabase
+        .from("ingest_proposals")
+        .insert({
+          user_id: dueno.userId,
+          household_id: dueno.householdId,
+          kind: m.kind,
+          amount: m.amount,
+          currency: m.currency,
+          occurred_on: m.occurredOn,
+          merchant: m.merchant,
+          description: m.description,
+          bank_code: m.bankCode,
+          external_ref: m.externalRef,
+          source_kind: m.sourceKind,
+          confidence: m.confidence,
+          card_last4: m.cardLast4 ?? null,
+          raw_text: m.rawText,
+          // La columna solo se nombra al unir: sin la migración aplicada (y sin pagos de Wallet,
+          // que la traen después), el insert de siempre sigue funcionando igual.
+          ...(unidoA
+            ? { status: "merged" as const, merged_into_proposal: unidoA }
+            : { status: "pending" as const }),
+        })
+        .select("id")
+        .single();
+      if (data) return { id: data.id };
+      if (error?.code === "23505") return "duplicado";
+      logger.warn("email-ingest: fallo al insertar propuesta", {
+        message: error?.message ?? "insert sin fila",
       });
-      if (!error) return "ok";
-      if (error.code === "23505") return "duplicado";
-      logger.warn("email-ingest: fallo al insertar propuesta", { message: error.message });
       return "error";
     },
 
@@ -137,6 +152,154 @@ export function almacenPropuestas(
           message: error.message,
         });
       }
+    },
+
+    async movimientosWalletSinAviso(dueno, fecha) {
+      const q = supabase
+        .from("transactions")
+        .select("id, amount, currency, occurred_on, merchant_or_source, card_last4")
+        .eq("origin", WALLET_SOURCE_KIND)
+        .eq("kind", "gasto")
+        .is("bank_code", null)
+        .eq("occurred_on", fecha)
+        .order("created_at", { ascending: true });
+      const { data, error } = await (dueno.householdId
+        ? q.eq("household_id", dueno.householdId)
+        : q.eq("user_id", dueno.userId).is("household_id", null));
+      if (error) {
+        logger.warn("email-ingest: no se pudieron leer los gastos de Wallet", {
+          message: error.message,
+        });
+        return [];
+      }
+      return (data ?? []).map((t) => ({
+        id: t.id,
+        kind: "gasto" as const,
+        amount: Number(t.amount),
+        currency: t.currency,
+        occurredOn: t.occurred_on,
+        merchant: t.merchant_or_source,
+        cardLast4: t.card_last4,
+      }));
+    },
+
+    async reclamarMovimiento(id, cambios) {
+      const { data, error } = await supabase
+        .from("transactions")
+        .update(cambios)
+        .eq("id", id)
+        .is("bank_code", null)
+        .select("id")
+        .maybeSingle();
+      if (error) {
+        logger.warn("email-ingest: no se pudo unir el aviso a un gasto", {
+          message: error.message,
+        });
+      }
+      return Boolean(data);
+    },
+
+    async pagosSinMonto(dueno, desde, hasta) {
+      const q = supabase
+        .from("ingest_proposals")
+        .select("id, user_id, occurred_on, merchant, card_last4, external_ref")
+        .eq("source_kind", WALLET_SOURCE_KIND)
+        .eq("status", "sin_monto")
+        .gte("occurred_on", desde)
+        .lte("occurred_on", hasta)
+        .order("created_at", { ascending: true });
+      const { data, error } = await (dueno.householdId
+        ? q.eq("household_id", dueno.householdId)
+        : q.eq("user_id", dueno.userId).is("household_id", null));
+      if (error) {
+        logger.warn("email-ingest: no se pudieron leer los pagos sin monto", {
+          message: error.message,
+        });
+        return [];
+      }
+      return (data ?? []).map((p) => ({
+        id: p.id,
+        userId: p.user_id,
+        occurredOn: p.occurred_on,
+        merchant: p.merchant,
+        cardLast4: p.card_last4,
+        externalRef: p.external_ref,
+      }));
+    },
+
+    async reclamarSinMonto(id, monto) {
+      const { data, error } = await supabase
+        .from("ingest_proposals")
+        .update({ ...monto, status: "pending" })
+        .eq("id", id)
+        .eq("status", "sin_monto")
+        .select("id")
+        .maybeSingle();
+      if (error) {
+        logger.warn("email-ingest: no se pudo completar un pago sin monto", {
+          code: error.code,
+        });
+      }
+      return Boolean(data);
+    },
+
+    async marcarUnido(avisoId, destino) {
+      const { data, error } = await supabase
+        .from("ingest_proposals")
+        .update({ ...destino, status: "merged" })
+        .eq("id", avisoId)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
+      if (error) {
+        logger.warn("email-ingest: el aviso quedó pendiente, no se pudo unir", {
+          code: error.code,
+        });
+      }
+      return Boolean(data);
+    },
+
+    registro: {
+      ajustes: (userId) => ajustesWallet(supabase, userId),
+      reglaPara: (userId, merchant) => reglaPara(supabase, userId, merchant),
+      movimientosDelHogar: (userId, desde, hasta) =>
+        movimientosDelHogar(supabase, userId, desde, hasta),
+
+      async reclamarPendiente(id) {
+        const { data } = await supabase
+          .from("ingest_proposals")
+          .update({ status: "confirmed" })
+          .eq("id", id)
+          .eq("status", "pending")
+          .select("id")
+          .maybeSingle();
+        return Boolean(data);
+      },
+
+      async crearTransaccion(userId, pago, regla) {
+        try {
+          return await crearTransaccion(supabase, userId, pago, regla);
+        } catch (err) {
+          logger.warn("email-ingest: no se pudo registrar un pago completado", {
+            message: err instanceof Error ? err.message : "?",
+          });
+          throw err;
+        }
+      },
+
+      async devolverAPendiente(id) {
+        const { error } = await supabase
+          .from("ingest_proposals")
+          .update({ status: "pending" })
+          .eq("id", id)
+          .eq("status", "confirmed");
+        if (error) {
+          logger.error("email-ingest: un pago sin registrar no volvió a pendiente", {
+            code: error.code,
+          });
+        }
+        return !error;
+      },
     },
   };
 }

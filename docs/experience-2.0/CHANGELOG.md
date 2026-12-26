@@ -7,6 +7,14 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 26-dic-2026 · Fuera de etapa (EXTEND, aprobado por David)
+
+- **Pagos de Apple Wallet sin monto (W-1).**
+  - Un pago que llega sin importe queda anotado en «Falta el monto», arriba de «Por revisar», en la web y en `/m`. Lo completa el aviso del banco o la persona.
+  - Si el gasto de Wallet ya está registrado, el aviso claro del banco se une solo.
+  - Migración `20261226000001_wallet_sin_monto.sql`: la aplica David a mano.
+  - Rama `feat/wallet-monto-pendiente`. Sin pagos sin monto, ninguna pantalla cambia.
+
 ## 26-dic-2026 · M5
 
 - **M5 · PR 2 · estados con token.** `estados-v2.css` da a todo /m v2 foco visible con teclado (anillo de 2 px del acento; antes no había ninguna regla de foco), presionado (.97), deshabilitado (.45) y cargando (`aria-busy`, con indicador que gira y que se queda quieto con menos movimiento). Los tokens `--foco-color`, `--foco-ancho` y `--foco-separacion` se suman a `tokens-semanticos.css`.

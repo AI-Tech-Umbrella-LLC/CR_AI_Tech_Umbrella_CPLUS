@@ -87,6 +87,10 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 - Salvaguarda: Lighthouse CI antes y después en `/m` y escritorio; si empeora, la cifra principal y la acción pasan a superficie opaca.
 - 26-dic: lienzo portado por tandas (4, 13, 13 y 3 pantallas) en una página aparte, con los originales intactos. Memo lo aprobó sin ajustes (E2-05). Los `C-*`, `direccion-c.css` y el lienzo entran al repo en `docs/cartera-plus-redesign/mockups/`.
 
+## Fuera de etapa
+
+- **W-1 · Pagos de Apple Wallet sin monto (26-dic, aprobado por David).** Rama `feat/wallet-monto-pendiente`, sin mezclar. David aplica la migración `20261226000001_wallet_sin_monto.sql` **antes** de mezclar (sin ella, el pago sin monto no se guarda y la persona recibe el pedido de registrarlo a mano).
+
 ## Esperando a Memo
 
 1. Subir los 3 parches pendientes (moneda de visualización, adelantar cuotas, monitor de fondos) por su propio PR.

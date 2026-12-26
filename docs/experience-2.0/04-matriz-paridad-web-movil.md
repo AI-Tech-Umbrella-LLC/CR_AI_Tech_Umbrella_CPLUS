@@ -20,6 +20,7 @@ Leyenda: ✔ igual · ◐ igual con otra forma · ✖ no está · L hecho en loc
 | Asesor y escaneo de recibos | ✔ (archivo) | ✔ (cámara) | ✔ (cámara) | — |
 | Ingesta por correo | ✔ | ✔ | ✔ | — |
 | Atajo de Apple Wallet | ◐ (QR para el iPhone) | ✔ | ✖ (no aplica) | — |
+| Completar un pago de Wallet sin monto | ✔ | ✔ | ✔ | El pago nace en el iPhone; el monto se completa desde cualquier plataforma, en Transacciones |
 | Biometría y bloqueo de la app | ✖ (no aplica) | ✔ | ✔ | — |
 | Push | ✖ | ✔ | ✔ | [S] Avisos web: fuera de alcance |
 | Compra y cambio de plan | Stripe (`/suscripcion`, `/empezar`) | App Store (RevenueCat) | Play (RevenueCat, en borrador) | Paywall con mockup nuevo |
