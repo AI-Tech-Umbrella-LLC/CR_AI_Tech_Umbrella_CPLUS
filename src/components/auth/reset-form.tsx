@@ -71,7 +71,11 @@ export function UpdatePasswordForm({
   const [state, action] = useActionState(updatePasswordAction, initial);
   return (
     <form action={action}>
-      {state.message ? <div className="auth-msg warn">{state.message}</div> : null}
+      {state.message ? (
+        <div className="auth-msg warn" role="alert">
+          {state.message}
+        </div>
+      ) : null}
       {/* La sesión del enlace se perdió al guardar: reintentar no sirve, hace falta otro enlace. */}
       {state.motivo === "sin_sesion" ? <PedirOtroEnlace /> : null}
       <Field

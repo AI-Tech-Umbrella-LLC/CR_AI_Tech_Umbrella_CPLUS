@@ -132,7 +132,7 @@ a.auth-brand {
 }
 .auth-msg.warn {
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warn-texto);
 }
 .auth-foot {
   font-size: 13.5px;
