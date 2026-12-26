@@ -216,8 +216,9 @@ body .m-shell:has(.m-rhythm-nudge) .mk-sc {
   touch-action: pan-y;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
+  /* Al soltar, vuelve o se abre con --mov-arrastre-suelta (doc 21); mientras arrastra, nada. */
   transition:
-    transform 0.42s var(--push),
+    transform var(--mov-arrastre-suelta),
     box-shadow 0.3s var(--ease);
 }
 .m-shell .mkv-desliza.mkv-abierta > .mk-row,

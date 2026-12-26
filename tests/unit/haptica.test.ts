@@ -11,6 +11,9 @@ function crearPlugin() {
   return {
     impact: vi.fn(async (_o: unknown) => {}),
     notification: vi.fn(async (_o: unknown) => {}),
+    selectionStart: vi.fn(async () => {}),
+    selectionChanged: vi.fn(async () => {}),
+    selectionEnd: vi.fn(async () => {}),
   };
 }
 
@@ -32,6 +35,20 @@ afterEach(() => {
 });
 
 describe("qué se siente", () => {
+  it("«seleccion» es el tic de un selector: empezar, cambiar y terminar, en ese orden", async () => {
+    const plugin = crearPlugin();
+    instalar(plugin);
+    const orden: string[] = [];
+    plugin.selectionStart.mockImplementation(async () => void orden.push("start"));
+    plugin.selectionChanged.mockImplementation(async () => void orden.push("changed"));
+    plugin.selectionEnd.mockImplementation(async () => void orden.push("end"));
+    expect(vibrar("seleccion")).toBeUndefined();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(orden).toEqual(["start", "changed", "end"]);
+    expect(plugin.impact).not.toHaveBeenCalled();
+    expect(plugin.notification).not.toHaveBeenCalled();
+  });
+
   it("«guardado» es la notificación de éxito, una vez", () => {
     const plugin = crearPlugin();
     instalar(plugin);
@@ -110,5 +127,46 @@ describe("si el plugin falla, no se nota", () => {
     } finally {
       process.off("unhandledRejection", anotar);
     }
+  });
+});
+
+describe("dónde vibra la app (doc 21: elegir, cruzar un umbral y el éxito confirmado)", () => {
+  it("solo en estos lugares; nunca al presionar un botón común ni ante un error", async () => {
+    const { readFileSync, readdirSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const archivos = (d: string): string[] =>
+      readdirSync(d).flatMap((n) => {
+        const p = join(d, n);
+        return statSync(p).isDirectory() ? archivos(p) : /\.tsx?$/.test(n) ? [p] : [];
+      });
+    const llamadas = archivos("src")
+      .filter((f) => !f.endsWith("haptica.ts"))
+      .flatMap((f) =>
+        [...readFileSync(f, "utf8").matchAll(/vibrar\("([a-z]+)"\)/g)].map(
+          (m) => `${f.replace(/^src\//, "")} · ${m[1]}`,
+        ),
+      )
+      .sort();
+    expect(llamadas).toEqual(
+      [
+        "app/(mobile)/m/components/mobile-rhythm-nudge.tsx · toque",
+        "app/(mobile)/m/components/sistema/menu-v2.tsx · seleccion",
+        "app/(mobile)/m/components/sistema/selector-v2.tsx · seleccion",
+        "app/(mobile)/m/components/v2/ajustar-sobre-v2.tsx · guardado",
+        "app/(mobile)/m/components/v2/lista-de-movimientos-v2.tsx · seleccion",
+        "app/(mobile)/m/components/v2/registrar-v2.tsx · guardado",
+      ].sort(),
+    );
+  });
+});
+
+describe("el umbral del renglón que se desliza", () => {
+  it("un tercio para abrir y dos tercios para cerrar uno abierto", async () => {
+    const { quedariaAbierto } =
+      await import("@/app/(mobile)/m/components/v2/lista-de-movimientos-v2");
+    expect(quedariaAbierto(0, -47)).toBe(false);
+    expect(quedariaAbierto(0, -49)).toBe(true);
+    expect(quedariaAbierto(-144, -97)).toBe(true);
+    expect(quedariaAbierto(-144, -95)).toBe(false);
   });
 });

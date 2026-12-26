@@ -3,6 +3,8 @@
 import "../../sistema-v2.css";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 
+import { vibrar } from "@/lib/capacitor/haptica";
+
 import { PopoverV2, usePopover } from "./popover-v2";
 
 export type AccionDeMenu = { texto: string; alElegir: () => void; peligro?: boolean };
@@ -69,6 +71,7 @@ export function MenuV2({ etiqueta, acciones }: { etiqueta: string; acciones: Acc
               onClick={() => {
                 setAbierto(false);
                 disparador.current?.focus();
+                vibrar("seleccion");
                 a.alElegir();
               }}
             >

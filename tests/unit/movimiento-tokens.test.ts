@@ -122,6 +122,9 @@ describe("los tokens valen lo que el mockup aprobado ya escribe (nada cambia en 
     expect(token("subvista")).toEqual(anim(".mk-inA"));
     expect(vivo).toContain("mkv-push 0.42s var(--push)");
     expect(token("navegacion")).toEqual({ s: 0.42, curva: "var(--push)" });
+    // Soltar el renglón que se desliza: los 0,42 s con --push que ya tenía (PR 3).
+    expect(vivo).toMatch(/transform var\(--mov-arrastre-suelta\),\s+box-shadow 0\.3s var\(--ease\);/);
+    expect(token("arrastre-suelta")).toEqual({ s: 0.42, curva: "var(--push)" });
     // El pulso del esqueleto valía 1,4 s escrito a mano; desde el PR 2 usa el token.
     expect(sistema).toMatch(/mks-late var\(--mov-carga-pulso\)/);
     expect(token("carga-pulso")).toEqual({ s: 1.4, curva: "var(--ease)" });

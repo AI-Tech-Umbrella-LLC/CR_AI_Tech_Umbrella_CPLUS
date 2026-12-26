@@ -3,6 +3,8 @@
 import "../../sistema-v2.css";
 import { useId } from "react";
 
+import { vibrar } from "@/lib/capacitor/haptica";
+
 export type OpcionV2 = { valor: string; texto: string };
 
 /**
@@ -33,7 +35,10 @@ export function SelectorV2({
           id={id}
           value={valor}
           aria-describedby={ayuda ? `${id}-ayuda` : undefined}
-          onChange={(e) => alCambiar(e.target.value)}
+          onChange={(e) => {
+            vibrar("seleccion");
+            alCambiar(e.target.value);
+          }}
         >
           {opciones.map((o) => (
             <option key={o.valor} value={o.valor}>
