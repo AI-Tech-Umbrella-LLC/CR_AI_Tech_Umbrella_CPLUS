@@ -172,7 +172,8 @@
       "kb": 261
     },
     "/m/sin-plan": {
-      "kb": 324
+      "kb": 334,
+      "porque": "PR #1160: la ruta suma la pantalla «Primera vez» (suscripciones cerradas) y conserva la de planes para cuando se abran. Medido 324,3 kB + 3 % (antes 324 kB)."
     },
     "/m/transacciones": {
       "kb": 366,
