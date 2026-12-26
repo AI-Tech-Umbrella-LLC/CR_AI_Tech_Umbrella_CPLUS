@@ -135,7 +135,7 @@ Salen de `npm run calidad:todo`. Son del código que ya existe, no bloquean nada
 | # | Hallazgo | Propuesta |
 |---|---|---|
 | F-1 | `formatPercent` usa punto decimal y guion («5.2%», «-12.5%»), mientras `formatDecimal` y `formatMoney` usan coma y el signo menos tipográfico | Decidir si se alinea con la casa. Cambia texto visible en varias pantallas |
-| F-2 | `parseMonto("2 mil")` devuelve 2: un monto escrito en palabras se lee en silencio como otro valor | Revisar con `revisor-integridad-financiera`. Se dejó fuera de los casos dorados para no congelar el defecto |
+| F-2 | `parseMonto("2 mil")` devuelve 2: un monto escrito en palabras se lee en silencio como otro valor | Revisar con `revisor-integridad-financiera`. Se dejó fuera de los casos dorados para no congelar el defecto. **M5 · PR 3:** en los campos de la app lo corrige `leerMontoTecleado` («2 mil» es 2.000; otra palabra es un error con nombre), sin cambiar `parseMonto`, que siguen usando bancos y CSV |
 | F-3 | 11 correos de proveedores personales en docs, pruebas, una migración y la ingesta de correo, en un repo público | Revisar uno por uno: sustituir por dominios de ejemplo o justificar |
 | F-4 | 5 líneas con formato de IBAN en `cr-banks-real-samples.test.ts` | Confirmar que son sintéticas. Si no lo son, anonimizarlas |
 | F-5 | 149 tuteos en texto visible, sobre todo en el kit anterior y en web | Se corrigen al portar a v2 (M4 y M7) |
