@@ -5,8 +5,8 @@
  * reenvío (forwarder_email en la allowlist), deduplica, parsea y deja la
  * propuesta en cola (ingest_proposals, status 'pending').
  *
- * Este delta NO entrega nada al usuario (eso es el Delta 2). Nada se confirma
- * solo: las propuestas quedan 'pending' hasta que el usuario las acepte.
+ * Las propuestas quedan 'pending' hasta que el usuario las acepte, salvo que haya
+ * encendido el registro automático y ya conozcamos el comercio (registra-solo.ts).
  *
  * Acceso: SOLO cron. X-Cron-Secret = CRON_SECRET, o Authorization: Bearer
  * <CRON_SECRET> (el que añade Vercel Cron). `?expunge=1` agrega el expurgo de

@@ -46,13 +46,14 @@ export async function pollIngestNow(): Promise<PollNowResult> {
     out.propuestos > 0 ||
     out.unidosWallet > 0 ||
     out.completadosWallet > 0 ||
+    out.registradosSolos > 0 ||
     out.confirmacionesGmail > 0 ||
     out.sinParsear > 0;
   return {
     ok: true,
     encontrado,
     message: encontrado
-      ? "Listo: revisá arriba y en Por revisar."
+      ? "Listo: revisá arriba y en Transacciones."
       : "Buzón revisado: todavía no ha llegado nada nuevo para tu cuenta.",
   };
 }

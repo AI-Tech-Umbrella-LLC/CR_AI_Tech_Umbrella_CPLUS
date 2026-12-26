@@ -5,8 +5,9 @@
  * aquí no se importa imapflow. Esto permite probar `fetchUnseen` y
  * `processInboundEmails` con un cliente y dependencias falsas, sin red ni BD.
  *
- * Nada se confirma solo: el poller identifica al dueño, deduplica, parsea y deja
- * la propuesta en cola (ingest_proposals, 'pending'). La confirmación es del usuario.
+ * El poller identifica al dueño, deduplica, parsea y deja la propuesta en cola
+ * (ingest_proposals, 'pending'). La confirmación es del usuario, salvo que haya
+ * encendido el registro automático y ya conozcamos el comercio (registra-solo.ts).
  *
  * IDENTIFICAR AL DUEÑO ES LA PARTE DELICADA. Un correo lo escribe quien lo manda,
  * así que sus cabeceras son afirmaciones, no pruebas. Por eso hay tres niveles,
@@ -238,12 +239,18 @@ export interface EmailIngestDeps {
   markProcessed(eventId: string): Promise<void>;
   /** Inserta las propuestas en cola. Devuelve cuántas se insertaron, cuántas
    *  chocaron con el único (cuenta, external_ref) — la misma compra en 2 correos — y
-   *  cuántas se unieron a un pago de Apple Wallet (no quedan pendientes) y cuántas le pusieron
-   *  el monto a un pago que había llegado sin él. */
+   *  cuántas se unieron a un pago de Apple Wallet (no quedan pendientes), cuántas le pusieron
+   *  el monto a un pago que había llegado sin él y cuántas entraron solas como gasto. */
   saveProposals(
     movements: RawMovement[],
     owner: EmailOwner,
-  ): Promise<{ inserted: number; duplicated: number; unidos?: number; completados?: number }>;
+  ): Promise<{
+    inserted: number;
+    duplicated: number;
+    unidos?: number;
+    completados?: number;
+    registrados?: number;
+  }>;
   /** Marca el correo como leído en el buzón (best-effort). */
   markSeen(message: ImapMessage): Promise<void>;
   /** ¿El plan EFECTIVO del dueño incluye `email_ingest`? null = no se pudo saber (error de la
@@ -260,6 +267,7 @@ export interface IngestSummary {
   propuestos: number; // propuestas insertadas en ingest_proposals
   unidosWallet: number; // avisos unidos a un pago de Apple Wallet (sin propuesta nueva)
   completadosWallet: number; // pagos de Apple Wallet sin monto que un aviso completó
+  registradosSolos: number; // avisos que entraron solos como gasto (sin propuesta por revisar)
   ignorados: number; // ningún candidato está en la allowlist (se deja sin leer, por si acaso)
   duplicados: number; // correo ya procesado (por id) o propuesta repetida (cuenta, ref)
   ambiguos: number; // candidatos de DOS cuentas distintas: no se procesa, se alerta
@@ -334,6 +342,7 @@ export async function processInboundEmails(
     propuestos: 0,
     unidosWallet: 0,
     completadosWallet: 0,
+    registradosSolos: 0,
     ignorados: 0,
     duplicados: 0,
     ambiguos: 0,
@@ -393,12 +402,16 @@ export async function processInboundEmails(
       const conFecha = movements.map((m) =>
         m.occurredOn
           ? m
-          : { ...m, occurredOn: fecharConReceivedAt(message.receivedAt, owner.timezone) },
+          : {
+              ...m,
+              occurredOn: fecharConReceivedAt(message.receivedAt, owner.timezone),
+              fechaEstimada: true as const,
+            },
       );
       // d) Encolar propuestas. Los choques (cuenta, external_ref) — la misma compra
       //    llegada a 2 correos — cuentan como duplicados, no como propuestas.
       //    Un aviso de un pago que ya entró por Apple Wallet se une a esa propuesta.
-      const { inserted, duplicated, unidos, completados } = await deps.saveProposals(
+      const { inserted, duplicated, unidos, completados, registrados } = await deps.saveProposals(
         conFecha,
         owner,
       );
@@ -406,6 +419,7 @@ export async function processInboundEmails(
       summary.duplicados += duplicated;
       summary.unidosWallet += unidos ?? 0;
       summary.completadosWallet += completados ?? 0;
+      summary.registradosSolos += registrados ?? 0;
     } else {
       // Sin movimiento. O es la confirmación de reenvío de Gmail (hay que
       // mostrársela al usuario para que la complete) o es un banco que todavía
