@@ -111,8 +111,8 @@ const STEPS: Step[] = [
       {
         kind: "text",
         key: "displayName",
-        label: "¿Cómo quieres que te llamemos?",
-        placeholder: "Memo, Caro…",
+        label: "¿Cómo querés que te llamemos?",
+        placeholder: "David, Ale o Familia Castro",
         maxLength: 80,
       },
       { kind: "number", key: "age", label: "Tu edad", placeholder: "Ej. 32", min: 0, max: 120 },
