@@ -79,6 +79,8 @@ export type CuentaV2 = {
   /** «Plan Max+ · mensual», «Plan Pro+ · de tu hogar», «Sin plan». */
   plan: string;
   chip: { texto: string; tono: "pos" | "warn" | "neu" };
+  /** «Cancelaste tu plan: lo conservás hasta el …»; `null` si no canceló. */
+  cancelacion: string | null;
   /** «Colones (₡)». */
   moneda: string;
   /** «2 activos». */
@@ -98,6 +100,8 @@ export type EntradaDeCuenta = {
   periodo: "mensual" | "anual" | null;
   /** La suscripción propia no se renueva: termina al vencer lo pagado. */
   termina: boolean;
+  /** Si `termina`, la frase que lo cuenta (`textoDeCancelacion`), con su fecha. */
+  cancelacion: string | null;
   moneda: { codigo: string; simbolo: string };
   avisos: Record<string, boolean>;
 };
@@ -108,13 +112,13 @@ export function cuentaV2(e: EntradaDeCuenta): CuentaV2 {
 
   let plan = "Sin plan";
   let chip: CuentaV2["chip"] = { texto: "Sin plan", tono: "neu" };
+  let cancelacion: string | null = null;
   if (e.conPlan) {
     const detalle = e.heredado ? "de tu hogar" : e.periodo;
     plan = `Plan ${e.nombreDelPlan}${detalle ? ` · ${detalle}` : ""}`;
-    chip =
-      !e.heredado && e.termina
-        ? { texto: "No se renueva", tono: "warn" }
-        : { texto: "Activo", tono: "pos" };
+    const termina = !e.heredado && e.termina;
+    chip = termina ? { texto: "No se renueva", tono: "warn" } : { texto: "Activo", tono: "pos" };
+    if (termina) cancelacion = e.cancelacion;
   }
 
   return {
@@ -122,6 +126,7 @@ export function cuentaV2(e: EntradaDeCuenta): CuentaV2 {
     nombre,
     plan,
     chip,
+    cancelacion,
     moneda: monedaALaVista(e.moneda.codigo, e.moneda.simbolo),
     avisos: avisosALaVista(e.avisos),
   };

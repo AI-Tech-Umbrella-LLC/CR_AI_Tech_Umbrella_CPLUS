@@ -10,6 +10,7 @@ import { CerrarSesionForm } from "@/app/(mobile)/m/components/cerrar-sesion-form
 import { PantallaV2 } from "@/app/(mobile)/m/components/v2/pantalla-v2";
 import { requireUser } from "@/lib/auth/session";
 import { stripeConfigurado } from "@/lib/billing/stripe";
+import { textoDeCancelacion } from "@/lib/billing/subscription-detail-rules";
 import { tiersV2Enabled, webV2Enabled } from "@/lib/flags";
 import { formatDateLong } from "@/lib/format";
 import { esPlanEnVenta, PLAN_LABEL, TRIAL_DAYS } from "@/lib/plan";
@@ -110,6 +111,8 @@ export default async function SuscripcionV2Page({
 /** «Estás en Essential · próximo cobro el…», el cambio programado y la facturación. */
 function EstadoDeCuenta({ e }: { e: EstadoSuscripcion }) {
   const enTienda = e.origen === "store";
+  // Lo pendiente es quedarse sin plan: canceló. No hay próximo cobro ni prueba que anunciar.
+  const cancelo = e.planPendiente === "ninguno";
   return (
     <section aria-label="Estado de tu suscripción">
       <div className="mk-card">
@@ -118,7 +121,7 @@ function EstadoDeCuenta({ e }: { e: EstadoSuscripcion }) {
             <p>Tu suscripción se gestiona desde la app (App Store / Google Play).</p>
             <p className="mk-sub">
               Estás en <strong>{PLAN_LABEL[e.plan]}</strong>
-              {e.tienda?.finDePeriodo
+              {!cancelo && e.tienda?.finDePeriodo
                 ? ` · se renueva el ${formatDateLong(e.tienda.finDePeriodo)}`
                 : ""}
               . Para cambiar de plan o cancelar, entrá a las suscripciones de{" "}
@@ -133,14 +136,23 @@ function EstadoDeCuenta({ e }: { e: EstadoSuscripcion }) {
         ) : (
           <p>
             Estás en <strong>{PLAN_LABEL[e.plan]}</strong>
-            {e.enPrueba && e.finDePrueba
-              ? ` · en prueba hasta el ${formatDateLong(e.finDePrueba)}`
-              : e.finDePeriodo
-                ? ` · próximo cobro el ${formatDateLong(e.finDePeriodo)}`
-                : ""}
+            {cancelo
+              ? ""
+              : e.enPrueba && e.finDePrueba
+                ? ` · en prueba hasta el ${formatDateLong(e.finDePrueba)}`
+                : e.finDePeriodo
+                  ? ` · próximo cobro el ${formatDateLong(e.finDePeriodo)}`
+                  : ""}
           </p>
         )}
-        {e.planPendiente && e.cambiaEl ? (
+        {cancelo ? (
+          <p className="mk-sub">
+            {textoDeCancelacion(e.cambiaEl)}.
+            {e.origen === "stripe"
+              ? " Si cambiás de idea, reactivalo en «Facturación y método de pago»."
+              : ""}
+          </p>
+        ) : e.planPendiente && e.cambiaEl ? (
           <p className="mk-sub">
             Programado: pasás a <strong>{PLAN_LABEL[e.planPendiente]}</strong> el{" "}
             {formatDateLong(e.cambiaEl)}. Hasta entonces conservás todo lo de tu plan actual.

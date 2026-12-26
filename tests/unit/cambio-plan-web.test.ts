@@ -181,6 +181,40 @@ describe("bajar de plan", () => {
   });
 });
 
+describe("con la suscripción cancelada desde el portal", () => {
+  const CANCELADA = [
+    ["modo flexible", { cancel_at: FIN, cancel_at_period_end: false }],
+    ["modo clásico", { cancel_at: FIN, cancel_at_period_end: true }],
+  ] as const;
+
+  it.each(CANCELADA)("%s: deshacer no toca nada y manda a Facturación", async (_m, baja) => {
+    retrieve.mockResolvedValue(sub("carteraplus_essplus_mensual", baja));
+    const r = await deshacerBajadaStripe({ ...BASE, planActual: "essplus" });
+    expect(r).toEqual({
+      ok: false,
+      message:
+        "Cancelaste tu plan: lo conservás hasta el 15 de enero de 2027. Para seguir con él, reactivalo en «Facturación y método de pago».",
+    });
+    expect(update).not.toHaveBeenCalled();
+    expect(cancelarBajada).not.toHaveBeenCalled();
+  });
+
+  it.each(["progrupo", "ess", "essplus"] as const)(
+    "elegir %s no cobra, no programa y manda a Facturación",
+    async (destino) => {
+      retrieve.mockResolvedValue(sub("carteraplus_essplus_mensual", { cancel_at: FIN }));
+      const r = await cambiarPlanStripe({ ...BASE, planActual: "essplus", destino });
+      expect(r.ok).toBe(false);
+      expect(r.message).toContain(
+        "Para cambiarlo, primero reactivalo en «Facturación y método de pago».",
+      );
+      expect(update).not.toHaveBeenCalled();
+      expect(programarBajada).not.toHaveBeenCalled();
+      expect(cancelarBajada).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe("lo que no se cambia acá", () => {
   it("mensual ↔ anual se rechaza sin tocar Stripe", async () => {
     retrieve.mockResolvedValue(sub("carteraplus_ess_mensual"));
