@@ -8,8 +8,8 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 | | |
 |---|---|
-| Etapa | **M5 · paso 14 · Sistema de diseño 2.0**: plan aprobado el 26-dic (doc 19, 5 PR). PR 1 (#1163), PR 2 (#1166), PR 3 (#1168) y PR 4 (#1180, vitrina y doc 20) mergeados. En curso el PR 5: «Reducir transparencia» (ajuste de la app y puente iOS) y la barra de estado con el tema; el puente y la barra necesitan una versión nueva de la app en las tiendas. **M4** cerrado el 26-dic (E2-04 y E2-05). **M3** cerrado 6/6. **M2** cerrado 7/7. M1 cerrado 5/5 y M0, 8/8 |
-| Rama de trabajo | `feat/sistema-2-0-transparencia`, en `~/ca-elsa/exp2-m5-transparencia` |
+| Etapa | **M5 · paso 15 · Movimiento firma**: plan aprobado el 26-dic (doc 21, 4 PR). En curso el PR 1: tokens `--mov-*`. **Paso 14** cerrado el 26-dic: 5 PR (#1163, #1166, #1168, #1180, #1182) y la vitrina en el diff visual (#1181). **M4** cerrado el 26-dic (E2-04 y E2-05). **M3** cerrado 6/6. **M2** cerrado 7/7. M1 cerrado 5/5 y M0, 8/8 |
+| Rama de trabajo | `feat/movimiento-tokens`, en `~/ca-elsa/exp2-m5-mov1` |
 | Respaldo | `~/ca-respaldos/2026-12-25-pre-experience-2.0/` (bundles verificados, `LEEME.txt`) |
 
 ## Gate M0 · Fundación del proyecto (cerrado 8/8)
