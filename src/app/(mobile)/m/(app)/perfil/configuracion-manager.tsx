@@ -399,6 +399,9 @@ function PasswordSheet() {
     fd.set("password", v.password);
     fd.set("confirm", v.confirm);
     fd.set("next", "/m/perfil"); // interno: al terminar, regresa al perfil móvil
+    // Sin enlace de por medio: si la sesión venció, la acción dice «Tu sesión venció. Volvé a
+    // entrar.» y no «El enlace pudo expirar».
+    fd.set("origen", "cuenta");
     // updatePasswordAction: (prevState, FormData) → ActionState (mismo shape que ActionResult).
     // Al éxito hace redirect(next) y navega; el toast lo cubre ese regreso a /m/perfil.
     return updatePasswordAction({ ok: false }, fd);

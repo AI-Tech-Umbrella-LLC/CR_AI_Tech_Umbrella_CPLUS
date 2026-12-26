@@ -12,7 +12,7 @@ import { AuthSuccess } from "./mobile-auth-success";
  * misma Server Action de la web (`requestPasswordResetAction`): mismo rate-limit y la
  * MISMA respuesta genérica (no revela si el correo existe). El paso de fijar la nueva
  * contraseña se hace por el enlace del correo, no aquí. La action no redirige: al ok
- * muestra "Revisa tu correo".
+ * muestra «Revisá tu correo».
  */
 const initial: ActionState = { ok: false };
 
@@ -22,7 +22,7 @@ export function MobileResetForm() {
   if (state.ok && state.message) {
     return (
       <AuthSuccess
-        title="Revisa tu correo"
+        title="Revisá tu correo"
         message={state.message}
         linkHref="/m/login"
         linkLabel="Volver a iniciar sesión"

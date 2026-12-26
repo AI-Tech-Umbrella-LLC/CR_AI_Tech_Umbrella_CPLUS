@@ -24,12 +24,12 @@ import { logger } from "@/lib/logger";
 import { safeInternalPath } from "@/lib/security/safe-redirect";
 import { leerEnlaceCorreo } from "@/lib/auth/enlace-correo";
 import { registrarAceptacionConServicio } from "@/lib/legal/aceptacion";
-import { tiersV2Enabled } from "@/lib/flags";
+import { tiersV2Enabled, webV2Enabled } from "@/lib/flags";
 import { esPlanEnVenta } from "@/lib/plan";
 import { planDestacado } from "@/lib/planes/vitrina";
 
 /** Mensaje genérico cuando se excede el rate limit (no revela detalles). */
-const TOO_MANY = "Demasiados intentos. Espera un momento e inténtalo de nuevo.";
+const TOO_MANY = "Demasiados intentos. Esperá un momento e intentá de nuevo.";
 
 /**
  * GoTrue devuelve `weak_password` cuando la contraseña es débil o aparece en filtraciones
@@ -49,6 +49,11 @@ export type ActionState = {
    * error en la contraseña borraba también el correo y el plan elegido.
    */
   values?: Record<string, string>;
+  /**
+   * Por qué falló, cuando la pantalla tiene que ofrecer algo distinto del mensaje. `sin_sesion`:
+   * el enlace del correo ya no abre sesión, y el formulario ofrece «Pedir otro enlace».
+   */
+  motivo?: "sin_sesion";
 };
 
 function zodToFieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
@@ -195,9 +200,14 @@ export async function requestPasswordResetAction(
   }
 
   const supabase = await createSupabaseServerClient();
-  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${appUrl()}/auth/callback?next=/reset-password/nueva`,
   });
+  // Se registra para poder ver si el correo no sale (límite de envíos, SMTP…), sin el correo de
+  // la persona. La respuesta no cambia: decir que falló revelaría si la cuenta existe.
+  if (error) {
+    logger.error("resetPasswordForEmail fallido", { code: error.code, status: error.status });
+  }
 
   // Respuesta idéntica exista o no la cuenta.
   return {
@@ -251,6 +261,15 @@ export async function confirmarEnlaceAction(
   redirect(enlace.next, RedirectType.replace);
 }
 
+/** Sin sesión: el cliente no la encontró (AuthSessionMissingError) o GoTrue no la reconoce. */
+function sinSesion(error: { code?: string; name?: string }): boolean {
+  return (
+    error.name === "AuthSessionMissingError" ||
+    error.code === "session_not_found" ||
+    error.code === "session_expired"
+  );
+}
+
 export async function updatePasswordAction(
   _prev: ActionState,
   formData: FormData,
@@ -275,13 +294,33 @@ export async function updatePasswordAction(
   if (error) {
     logger.warn("updatePassword fallido", { code: error.code });
     if (error.code === "weak_password") return { ok: false, message: CONTRASENA_FILTRADA };
-    return { ok: false, message: "No pudimos actualizar la contraseña. El enlace pudo expirar." };
+    if (error.code === "same_password") {
+      return { ok: false, message: "Esa ya es tu contraseña. Elegí una distinta." };
+    }
+    // «El enlace pudo expirar» solo cuando falta la sesión que abrió el enlace; antes era la
+    // respuesta de cualquier error y confundía (p. ej. al repetir la contraseña de siempre).
+    if (sinSesion(error)) {
+      // Desde Cuenta no hay enlace de por medio: lo que venció es la sesión de siempre.
+      if (formData.get("origen") === "cuenta") {
+        return { ok: false, message: "Tu sesión venció. Volvé a entrar." };
+      }
+      return {
+        ok: false,
+        motivo: "sin_sesion",
+        message: "No pudimos actualizar la contraseña. El enlace pudo expirar.",
+      };
+    }
+    return { ok: false, message: "No pudimos actualizar la contraseña. Intentá de nuevo." };
   }
 
-  // `next` (interno) permite que el móvil regrese a /m/perfil en vez de saltar a la web.
-  // Aditivo: sin `next` (flujo web de reset) sigue yendo a /dashboard. `replace`: Atrás no debe
-  // volver al formulario de la contraseña nueva.
-  redirect(safeInternalPath(formData.get("next"), "/dashboard"), RedirectType.replace);
+  // `next` (interno) permite que el móvil regrese a /m/perfil en vez de saltar a la web. Sin
+  // `next` (flujo web de reset), la casa: con la web nueva es /m, porque /dashboard llevaba a una
+  // cuenta sin plan a /empezar y de ahí a la portada. `replace`: Atrás no debe volver al
+  // formulario de la contraseña nueva.
+  redirect(
+    safeInternalPath(formData.get("next"), webV2Enabled() ? "/m" : "/dashboard"),
+    RedirectType.replace,
+  );
 }
 
 export async function signInWithGoogleAction(formData?: FormData): Promise<void> {
