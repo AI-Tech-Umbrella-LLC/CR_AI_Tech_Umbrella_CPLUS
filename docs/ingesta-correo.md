@@ -125,15 +125,15 @@ abrir la pantalla: no hay cron ni aviso al teléfono. La regla está en
 | --- | --- |
 | Hay un pago de Apple Pay de esa persona sin su aviso | `bank_code` null en la cola (`pending` o `sin_monto`) o en el gasto ya registrado |
 | Pasaron 30 minutos y no más de 3 días | Se cuenta desde que entró el pago, no desde que se confirmó. El aviso suele tardar minutos. Tres días alcanzan para verlo el lunes si se pagó el viernes; más viejo, ya no dice cómo está el correo hoy |
-| Se sabe de qué banco es la tarjeta | Los últimos 4 ya vinieron en un aviso de ese banco, o el nombre de la tarjeta en Apple Pay dice el banco. Si apuntan a dos, no se avisa |
+| Se sabe de qué banco es la tarjeta | Los últimos 4 ya vinieron en un aviso de ese banco, o el nombre de la tarjeta en Apple Pay dice el banco. En un hogar de más de una persona, solo por los últimos 4. Si apuntan a dos bancos, no se avisa |
 | De ese banco ya llegaban avisos | Al menos uno en los últimos 30 días, que es lo que se guarda |
-| No llegó ningún correo de ese banco después del pago | Cuenta cualquiera, también uno que no supimos leer (`ingest_notices`) |
+| No llegó ningún correo de ese banco después del pago | Ni en los 30 minutos anteriores, porque a veces el correo le gana a Apple Pay. Cuenta cualquiera, también uno que no supimos leer (`ingest_notices`) |
 | La persona no lo cerró | `user_settings.correo_callado_cerrado`, por banco. Cerrarlo calla todos los pagos hechos hasta ese momento |
 
 Los correos se miran por cuenta (el hogar comparte la dirección); los pagos y el cierre, por persona.
 
-En «Correos del banco», **Último aviso de cada banco** dice cuándo llegó el último, en la hora de la
-persona. Como los avisos se borran a los 30 días, de un banco más viejo solo se sabe por los gastos que
+En «Correos del banco», **Último aviso de cada banco** dice cuándo llegó el último que supimos leer, en la
+hora de la persona. Como los avisos se borran a los 30 días, de un banco más viejo solo se sabe por los gastos que
 un aviso confirmó, y dice «Hace más de 30 días».
 
 Migración `20261226000003_correo_vigilancia.sql`. Sin ella, el aviso no aparece, porque no se podría
@@ -142,10 +142,8 @@ cerrar; la lista por banco sí.
 Límites conocidos:
 
 - Si la tarjeta llega sin últimos 4 y con un nombre que no dice el banco («Visa Platinum»), no se avisa.
-- En un hogar, si una persona paga con una tarjeta de un banco cuyos correos solo reenvía otra, y el
-  nombre de la tarjeta dice ese banco, el aviso le puede salir a quien pagó.
-- Si el correo del banco le gana al pago de Apple Pay y no se reconocen como el mismo, el aviso puede
-  salir hasta el siguiente correo de ese banco.
+- Con dos compras seguidas en menos de 30 minutos, si llega el correo de la primera y no el de la
+  segunda, no se avisa hasta el siguiente pago.
 
 ---
 
