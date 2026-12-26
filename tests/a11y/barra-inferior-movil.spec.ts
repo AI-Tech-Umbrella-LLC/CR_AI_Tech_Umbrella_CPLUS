@@ -2123,6 +2123,7 @@ test("Cuenta v2 es el mockup: quién es, las preferencias, la seguridad y cerrar
     "Moneda principal",
     "Apariencia",
     "Reducir movimiento",
+    "Reducir transparencia",
     "Pedir Face ID al abrir",
     "Ocultar montos al abrir",
     "Avisos",
@@ -2145,6 +2146,19 @@ test("Cuenta v2 es el mockup: quién es, las preferencias, la seguridad y cerrar
   await movimiento.click();
   await expect(movimiento).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("html")).not.toHaveAttribute("data-reducir-movimiento", "");
+
+  // Reducir transparencia (M5 · PR 5): igual, con su propia marca en <html>. En un navegador no hay
+  // puente iOS, así que la fila se puede tocar.
+  const transparencia = cuenta.getByRole("button", { name: "Reducir transparencia" });
+  await expect(transparencia).toBeEnabled();
+  await expect(async () => {
+    if ((await transparencia.getAttribute("aria-pressed")) !== "true") await transparencia.click();
+    await expect(transparencia).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(page.locator("html")).toHaveAttribute("data-reducir-transparencia", "");
+  await transparencia.click();
+  await expect(transparencia).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("html")).not.toHaveAttribute("data-reducir-transparencia", "");
 
   // La biometría es de la app del teléfono: en un navegador la fila está, apagada y quieta.
   const biometria = cuenta.getByRole("button", { name: "Pedir Face ID al abrir" });
