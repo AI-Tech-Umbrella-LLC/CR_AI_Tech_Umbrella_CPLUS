@@ -27,18 +27,20 @@ const PENDING_COLS = "id, kind, amount, currency, occurred_on, merchant, card_la
 type ProposalRow = {
   id: string;
   kind: "gasto" | "ingreso";
-  amount: number;
+  amount: number | null;
   currency: string;
   occurred_on: string;
   merchant: string | null;
   card_last4: string | null;
 };
 
-/** Mapea fila + tarjetas de la cuenta a PendingProposal (etiqueta resuelta). */
+/** Mapea fila + tarjetas de la cuenta a PendingProposal (etiqueta resuelta). null si no tiene
+ *  monto: lo pendiente siempre lo tiene (check de la base) y una fila sin él no se ofrece. */
 function toPendingProposal(
   row: ProposalRow,
   cards: Awaited<ReturnType<typeof listAccountCards>>,
-): PendingProposal {
+): PendingProposal | null {
+  if (row.amount === null) return null;
   return {
     id: row.id,
     kind: row.kind,
@@ -66,7 +68,7 @@ export async function listPendingProposals(
     : await q.eq("user_id", userId).is("household_id", null);
   if (error || !data) return [];
   const cards = await listAccountCards({ userId, householdId });
-  return (data as ProposalRow[]).map((r) => toPendingProposal(r, cards));
+  return (data as ProposalRow[]).flatMap((r) => toPendingProposal(r, cards) ?? []);
 }
 
 /** Cantidad de propuestas 'pending' de la cuenta. */

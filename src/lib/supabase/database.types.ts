@@ -1238,7 +1238,8 @@ export type IngestNoticeRow = Audited & {
   resolved_at: string | null;
 };
 
-export type IngestProposalStatus = "pending" | "confirmed" | "discarded" | "merged";
+/** 'sin_monto' (migración 20261226000001): pago de Apple Wallet que llegó sin importe. */
+export type IngestProposalStatus = "pending" | "confirmed" | "discarded" | "merged" | "sin_monto";
 
 /** Cola de propuestas de ingesta por confirmar (migración 0027). */
 export type IngestProposalRow = Audited & {
@@ -1246,7 +1247,8 @@ export type IngestProposalRow = Audited & {
   user_id: string;
   household_id: string | null;
   kind: "gasto" | "ingreso";
-  amount: number;
+  /** null solo con status 'sin_monto' o 'discarded' (check ingest_proposals_monto_chk). */
+  amount: number | null;
   currency: string;
   occurred_on: string;
   merchant: string | null;

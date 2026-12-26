@@ -88,7 +88,10 @@ export async function listMyPendingProposals(): Promise<PendingProposalView[]> {
     .from("account_cards")
     .select("last4, label, holder_name");
   const cards = (cardRows ?? []) as CardRow[];
-  const views = (data as ProposalRow[]).map((r) => mapProposalRow(r, cards));
+  // Lo pendiente siempre tiene monto (check de la base); una fila sin él no se muestra acá.
+  const views = data.flatMap((r) =>
+    r.amount === null ? [] : [mapProposalRow({ ...r, amount: r.amount }, cards)],
+  );
   // Conciliador: marca las que parecen un movimiento ya registrado por otra puerta.
   const hints = await attachDuplicateHints(views);
   return views.map((v) => ({ ...v, possibleDuplicate: hints.get(v.id) ?? null }));

@@ -113,7 +113,11 @@ function construirDeps(db: Db): WalletDeps {
           .lte("occurred_on", hasta),
       ]);
       if (txns.error || props.error) throw new Error("no se pudieron leer los movimientos");
-      return movimientosComparables(txns.data ?? [], props.data ?? []);
+      // Lo pendiente siempre tiene monto (check de la base); el filtro es para el tipo.
+      const conMonto = (props.data ?? []).flatMap((p) =>
+        p.amount === null ? [] : [{ ...p, amount: p.amount }],
+      );
+      return movimientosComparables(txns.data ?? [], conMonto);
     },
 
     async reglaPara(userId, merchant) {

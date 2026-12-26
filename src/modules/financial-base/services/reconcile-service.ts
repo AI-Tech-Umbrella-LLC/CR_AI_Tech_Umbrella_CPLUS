@@ -196,17 +196,24 @@ export async function autoMergePendingProposal(
       .eq("kind", created.kind)
       .gte("occurred_on", ventana.desde)
       .lte("occurred_on", ventana.hasta);
-    const pendientes = (data ?? []).map((p) => ({
-      id: p.id as string,
-      kind: p.kind as "gasto" | "ingreso",
-      amount: Number(p.amount),
-      currency: p.currency as string,
-      occurredOn: p.occurred_on as string,
-      merchant: (p.merchant as string | null) ?? null,
-      external_ref: (p.external_ref as string | null) ?? null,
-      card_last4: (p.card_last4 as string | null) ?? null,
-      bank_code: (p.bank_code as string | null) ?? null,
-    }));
+    // Lo pendiente siempre tiene monto (check de la base); una fila sin él no se compara.
+    const pendientes = (data ?? []).flatMap((p) =>
+      p.amount === null
+        ? []
+        : [
+            {
+              id: p.id as string,
+              kind: p.kind as "gasto" | "ingreso",
+              amount: Number(p.amount),
+              currency: p.currency as string,
+              occurredOn: p.occurred_on as string,
+              merchant: (p.merchant as string | null) ?? null,
+              external_ref: (p.external_ref as string | null) ?? null,
+              card_last4: (p.card_last4 as string | null) ?? null,
+              bank_code: (p.bank_code as string | null) ?? null,
+            },
+          ],
+    );
     const match = pendientes.find((p) => parecenElMismo(created, p));
     if (!match) return null;
 

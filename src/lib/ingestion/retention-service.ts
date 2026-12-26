@@ -4,7 +4,7 @@ import "server-only";
  * Purga de la retención de la ingesta por correo, para TODOS los usuarios (service-role: corre
  * desde el cron, sin sesión). Borra por corte de fecha de `created_at`, sin mirar el estado:
  *
- *   - `ingest_proposals` — las propuestas (pending, confirmed, discarded, merged) y su `raw_text`.
+ *   - `ingest_proposals` — las propuestas (pending, sin_monto, confirmed, discarded, merged) y su `raw_text`.
  *   - `ingest_notices`   — los avisos con remitente, asunto y recorte del correo.
  *
  * Por LOTES de INGEST_PURGE_BATCH ids (select → delete in), para no mandar un DELETE sin techo
