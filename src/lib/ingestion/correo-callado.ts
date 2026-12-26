@@ -1,6 +1,7 @@
 /**
  * ¿El correo de un banco se quedó callado? Se mira al leer: un pago de Apple Pay que espera su aviso
- * desde hace media hora o más, sin que haya llegado ningún correo de ese banco después.
+ * desde hace media hora o más, sin que haya llegado ningún correo de ese banco después (ni un rato
+ * antes: a veces el correo le gana a Apple Pay).
  *
  * No prueba que algo falló (hay pagos que no generan correo), así que quien lo muestra no lo afirma.
  *
@@ -17,6 +18,9 @@ export const ESPERA_DEL_AVISO_MS = 30 * 60_000;
  * viernes; más viejo, ya no dice nada de cómo está el correo hoy.
  */
 export const PAGO_VIEJO_MS = 3 * 24 * 60 * 60_000;
+
+/** Cuánto le puede ganar el correo a Apple Pay. El mismo plazo que usa `wallet/ingest`. */
+const EL_CORREO_GANA_MS = 30 * 60_000;
 
 /** Pago de Apple Pay que no recibió el aviso del banco. */
 export interface PagoEsperando {
@@ -84,7 +88,7 @@ export function bancosCallados(datos: {
     const banco = bancoDeLaTarjeta(pago, conocidas);
     if (!banco) continue;
     const llego = ultimo.get(banco);
-    if (llego === undefined || llego > creado) continue;
+    if (llego === undefined || llego > creado - EL_CORREO_GANA_MS) continue;
     const cerrado = cerrados[banco];
     if (cerrado && Date.parse(cerrado) >= creado) continue;
     out.add(banco);
