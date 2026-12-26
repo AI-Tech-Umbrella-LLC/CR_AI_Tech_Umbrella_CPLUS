@@ -28,6 +28,7 @@ import {
   type MoneyFlow,
   type MoneyFlowEffect,
 } from "@/modules/financial-base/engine/money-flow";
+import { origenDelGasto } from "@/modules/financial-base/engine/origen-del-gasto";
 import type { MonthMarker } from "@/modules/financial-base/engine/period";
 import { TRANSACTIONS_LIST_CAP } from "@/modules/financial-base/constants";
 import type { Account, Transaction } from "@/modules/financial-base/types";
@@ -532,6 +533,7 @@ function MoneyFlowDetail({
         ? `+ ${money} · entra a tu liquidez`
         : "No toca tu liquidez";
   const after = liquidityAfterDisplay({ effect: flow.effect, balanceAfter });
+  const llego = origenDelGasto(t.origin, t.bankCode);
   return (
     <div
       style={{
@@ -541,6 +543,7 @@ function MoneyFlowDetail({
       }}
     >
       <DetailField label="Fecha">{fullDate(t.occurredOn)}</DetailField>
+      {llego ? <DetailField label="Cómo llegó">{llego}</DetailField> : null}
       {flow.isJarSpend ? (
         <>
           <DetailField label="Salió del frasco">

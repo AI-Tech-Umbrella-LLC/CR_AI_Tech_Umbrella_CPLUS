@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { formatDayMonthTiny, formatMoney } from "@/lib/format";
+import { origenDeLoPendiente } from "@/modules/financial-base/engine/origen-del-gasto";
 import {
   completarMontoAction,
   confirmIngestProposalAction,
@@ -421,6 +422,9 @@ export function RevisionInbox({
                 <span className={`mono ${p.kind === "ingreso" ? "pos" : "neg"}`} style={AMT}>
                   {formatMoney(p.amount, p.currency)}
                 </span>
+              </div>
+              <div className="muted" style={{ fontSize: 11.5 }}>
+                {origenDeLoPendiente(p.sourceKind, p.bankCode)}
               </div>
               {p.possibleDuplicate && !ignorarDup.has(p.id) ? (
                 <div

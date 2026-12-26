@@ -509,6 +509,7 @@ describe("la hoja del movimiento: corregirlo sin ir a la pantalla anterior", () 
       cuentaId: "c1",
       sobreId: "s",
       origen: "scanned",
+      llego: null,
     });
     expect(fila("p").edicion).toBeNull();
     expect(fila("t").edicion).toBeNull();

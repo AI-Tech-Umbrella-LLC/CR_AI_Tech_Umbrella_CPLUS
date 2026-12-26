@@ -20,6 +20,7 @@ import {
   type MoneyFlow,
   type MoneyFlowEffect,
 } from "@/modules/financial-base/engine/money-flow";
+import { origenDelGasto } from "@/modules/financial-base/engine/origen-del-gasto";
 import type { MonthMarker } from "@/modules/financial-base/engine/period";
 import { formatDateLong, formatMoney } from "@/lib/format";
 
@@ -526,6 +527,7 @@ function TxnDetail({
         : "No toca tu liquidez";
   const fullDate = formatDateLong(t.occurredOn);
   const after = liquidityAfterDisplay({ effect: flow.effect, balanceAfter });
+  const llego = origenDelGasto(t.origin, t.bankCode);
   return (
     <div
       style={{
@@ -536,6 +538,7 @@ function TxnDetail({
       }}
     >
       <DetailRow label="Fecha" value={fullDate} />
+      {llego ? <DetailRow label="Cómo llegó" value={llego} /> : null}
       {flow.isJarSpend ? (
         <>
           <DetailRow

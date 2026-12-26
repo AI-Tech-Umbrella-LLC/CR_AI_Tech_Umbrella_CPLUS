@@ -59,7 +59,7 @@ export type TxnFormValues = {
   merchantOrSource: string | undefined;
   description: string | undefined;
   status: "confirmed";
-  origin: "manual";
+  origin: Transaction["origin"];
 };
 
 export function TxnForm({
@@ -141,7 +141,8 @@ export function TxnForm({
     merchantOrSource: isExpense ? (merchant.trim() === "" ? undefined : merchant.trim()) : source,
     description: note.trim() === "" ? undefined : note.trim(),
     status: "confirmed",
-    origin: "manual",
+    // Corregirlo no cambia por dónde llegó.
+    origin: initial?.origin ?? "manual",
   };
 
   // Registro manual COMPLETO: gasto exige sobre, ingreso exige categoría — MISMA fn que el web
