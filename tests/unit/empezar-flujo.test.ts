@@ -19,7 +19,13 @@ const sessionsRetrieve = vi.fn();
 const subsRetrieve = vi.fn();
 vi.mock("@/lib/billing/stripe", () => ({
   getStripe: () => ({
-    checkout: { sessions: { create: sessionsCreate, retrieve: sessionsRetrieve } },
+    checkout: {
+      sessions: {
+        create: sessionsCreate,
+        retrieve: sessionsRetrieve,
+        list: async () => ({ data: [], has_more: false }),
+      },
+    },
     subscriptions: { retrieve: subsRetrieve, list: async () => ({ data: [], has_more: false }) },
     customers: { create: vi.fn(async () => ({ id: "cus_nuevo" })) },
   }),
@@ -150,7 +156,8 @@ describe("crearCheckout desde /empezar", () => {
     expect(params.subscription_data.trial_period_days).toBe(14);
     expect(params.locale).toBe("es-419");
     expect(params.custom_text.submit.message).toMatch(/Hoy no pagás nada/);
-    expect(params.after_expiration.recovery.enabled).toBe(true);
+    // El enlace de recuperación abriría otra sesión sin pasar por los controles de acá.
+    expect(params.after_expiration).toBeUndefined();
     // Sin período, mensual: es lo que sigue pidiendo /suscripcion.
     expect(precioDe).toHaveBeenCalledWith("pro", "mensual");
     expect(params.line_items).toEqual([{ price: "price_pro_mensual", quantity: 1 }]);

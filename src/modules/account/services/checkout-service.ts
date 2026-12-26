@@ -105,6 +105,87 @@ async function suscripcionVigente(
   return vigentes.find((s) => !bajaProgramada(s)) ?? vigentes[0] ?? null;
 }
 
+/** ¿Este cliente ya paga, según Stripe? Si es así, pone la cuenta al día. */
+async function alDiaSiYaPaga(stripe: Stripe, customer: string): Promise<boolean> {
+  const vigente = await suscripcionVigente(stripe, customer);
+  if (!vigente) return false;
+  logger.warn("crearCheckout: Stripe tiene una suscripción que la cuenta no");
+  try {
+    await manejarSuscripcion(vigente);
+  } catch (err) {
+    logger.error("crearCheckout: pagó y no se pudo poner al día", { message: errorDetail(err) });
+  }
+  return true;
+}
+
+/** Cuánto dura una clave de sesión. Si Stripe falló al crearla, repetiría ese error hasta 24 h. */
+const VENTANA_CLAVE_MS = 10 * 60 * 1000;
+
+/** Las sesiones de pago de este cliente. Recorre todas las páginas. */
+async function sesionesDe(
+  stripe: Stripe,
+  customer: string,
+  filtro: { status?: "open" } = {},
+): Promise<Stripe.Checkout.Session[]> {
+  const sesiones: Stripe.Checkout.Session[] = [];
+  let desde: string | undefined;
+  do {
+    const pagina = await stripe.checkout.sessions.list({
+      customer,
+      limit: 100,
+      ...filtro,
+      ...(desde ? { starting_after: desde } : {}),
+    });
+    sesiones.push(...pagina.data);
+    desde = pagina.has_more ? pagina.data.at(-1)?.id : undefined;
+  } while (desde);
+  return sesiones;
+}
+
+/**
+ * Cierra los pagos que este cliente dejó abiertos: con dos pestañas, cada una con el suyo, se
+ * podían pagar los dos. Queda en pie solo el que se abre después de esto.
+ *
+ * Devuelve la clave de idempotencia de esa sesión nueva. Sale de las sesiones que el cliente tenía
+ * AL LISTAR: dos pedidos a la vez ven las mismas, mandan la misma clave y Stripe les da una sola
+ * sesión. Un intento posterior ya ve una más, así que otro plan u otro período abre el suyo. Por
+ * eso se piden las de cualquier estado y no solo las abiertas: con dos consultas, un pago abierto
+ * entre una y otra quedaría sin cerrar.
+ *
+ * `completada`: alguno se pagó antes de que lo pudiéramos cerrar.
+ */
+async function cerrarPagosAbiertos(
+  stripe: Stripe,
+  customer: string,
+): Promise<{ clave: string; completada: boolean }> {
+  const sesiones = await sesionesDe(stripe, customer);
+  let completada = false;
+  for (const { id, status, mode } of sesiones) {
+    if (status !== "open" || mode !== "subscription") continue;
+    try {
+      await stripe.checkout.sessions.expire(id);
+    } catch (err) {
+      // El error no dice por qué: se mira cómo quedó. Si sigue abierta (o no se puede leer), tira y
+      // no se abre otro pago.
+      const ahora = await stripe.checkout.sessions.retrieve(id);
+      if (ahora.status === "complete") completada = true;
+      else if (ahora.status !== "expired") throw err;
+    }
+  }
+
+  const huella = createHash("sha256")
+    .update(
+      sesiones
+        .map((s) => s.id)
+        .sort()
+        .join(),
+    )
+    .digest("hex")
+    .slice(0, 32);
+  const ventana = Math.floor(Date.now() / VENTANA_CLAVE_MS);
+  return { clave: `checkout-${customer}-${huella}-${ventana}`, completada };
+}
+
 /**
  * Sesión de checkout para suscribirse o subir de plan.
  * Devuelve la URL a la que hay que mandar al usuario.
@@ -190,18 +271,7 @@ export async function crearCheckout(input: {
     const customer = await clienteDe(input.userId, input.email);
     // Nuestra fila dice que no paga; antes de cobrar se le pregunta a Stripe. Si la consulta falla,
     // cae al catch y no se abre el pago: es preferible no cobrar a cobrar dos veces.
-    const vigente = await suscripcionVigente(stripe, customer);
-    if (vigente) {
-      logger.warn("crearCheckout: Stripe tiene una suscripción que la cuenta no");
-      try {
-        await manejarSuscripcion(vigente);
-      } catch (err) {
-        logger.error("crearCheckout: pagó y no se pudo poner al día", {
-          message: errorDetail(err),
-        });
-      }
-      return yaSuscrito;
-    }
+    if (await alDiaSiYaPaga(stripe, customer)) return yaSuscrito;
 
     const referido = await conCodigoDeReferido(input.userId, input.plan);
     // Solo el precio del período elegido (y de la variante con código si corresponde). Si no
@@ -209,7 +279,17 @@ export async function crearCheckout(input: {
     // vio el precio con código, es peor que no abrir el pago.
     const price = await precioDe(input.plan, periodo, referido);
 
-    const sesion = await stripe.checkout.sessions.create({
+    // Recién acá, con todo listo para abrir el nuevo, se cierran los pagos que quedaron abiertos. Y
+    // se vuelve a preguntar: pudo pagar uno de ellos en el medio.
+    const { clave, completada } = await cerrarPagosAbiertos(stripe, customer);
+    if (await alDiaSiYaPaga(stripe, customer)) return yaSuscrito;
+    if (completada) {
+      // Pagó recién y Stripe todavía no muestra la suscripción: no se le vuelve a pedir el pago.
+      logger.warn("crearCheckout: pago completado, falta ver la suscripción");
+      return yaSuscrito;
+    }
+
+    const params: Stripe.Checkout.SessionCreateParams = {
       mode: "subscription",
       customer,
       line_items: [{ price, quantity: 1 }],
@@ -239,13 +319,24 @@ export async function crearCheckout(input: {
       // Latinoamérica.
       locale: "es-419",
       custom_text: { submit: { message: aviso } },
-      // Si la sesión expira sin pagar (24 h), Stripe manda el evento
-      // `checkout.session.expired` con una URL de recuperación que recrea la
-      // sesión; vale 30 días. Es la base del correo «te quedó el pago a medias».
-      after_expiration: { recovery: { enabled: true } },
+      // Sin `after_expiration.recovery`: ese enlace vale 30 días y crea una copia de la sesión sin
+      // pasar por acá, así que alguien que ya paga podría abrir otra suscripción. Quien dejó el pago
+      // a medias vuelve por /empezar.
       ...vuelta,
       allow_promotion_codes: true,
-    });
+    };
+    const sesion = await stripe.checkout.sessions.create(params, { idempotencyKey: clave });
+
+    // Dos pedidos a la vez justo en el cambio de ventana llevan claves distintas y abren dos. El que
+    // creó último siempre ve la otra: cierra la suya y pide probar de nuevo. Quien llama nunca
+    // recibe la dirección de un pago que no sea el único abierto.
+    const otra = (await sesionesDe(stripe, customer, { status: "open" })).some(
+      (s) => s.mode === "subscription" && s.id !== sesion.id,
+    );
+    if (otra) {
+      await stripe.checkout.sessions.expire(sesion.id);
+      throw new Error("había otro pago abierto a la vez");
+    }
 
     if (!sesion.url) return { ok: false, message: "Stripe no devolvió una URL de pago." };
     return { ok: true, url: sesion.url };
