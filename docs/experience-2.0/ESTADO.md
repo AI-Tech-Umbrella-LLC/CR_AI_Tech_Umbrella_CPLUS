@@ -8,8 +8,8 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 | | |
 |---|---|
-| Etapa | **M3 · paso 12 · Mapas de viaje emocional**: el doc 17, con 12 flujos en 16 dimensiones, y el backlog con el grupo F (B-27 a B-44), en revisión de Memo. **M3 · paso 11 · Marco NeuroUX**: el doc 08 v2, las skills, el agente y la regla, en revisión de Memo. **M2 · Skills & Tooling** cerrado 7/7 el 26-dic: PR #1155 mergeado (`d84e9cfb`). M1 cerrado 5/5 y M0, 8/8 |
-| Rama de trabajo | `docs/experience-2.0-m3-viajes`, en `~/ca-elsa/exp2-m3-viajes`. El PR #1156 del Marco NeuroUX ya está mergeado |
+| Etapa | **M4 · paso 13 · Evolución visual**: Memo eligió el 25-dic la **opción C sin serif, con vidrio líquido** (gráficos y libro mayor con desenfoque de 1 px y 15 % de opacidad). Doc 18 y prototipos en `prototipos/m4/`, por PR. Falta portar la dirección al lienzo de mockups (E2-02 y E2-04) y su aprobación. **M3** cerrado 6/6 (PR #1157, `ceb66f26`). **M2** cerrado 7/7 (PR #1155). M1 cerrado 5/5 y M0, 8/8 |
+| Rama de trabajo | `docs/experience-2.0-m4-visual`, en `~/ca-elsa/exp2-m4-visual` |
 | Respaldo | `~/ca-respaldos/2026-12-25-pre-experience-2.0/` (bundles verificados, `LEEME.txt`) |
 
 ## Gate M0 · Fundación del proyecto (cerrado 8/8)
@@ -78,6 +78,13 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
   - Registró como defectos conocidos F-9, F-10 y F-11 (texto o scroll a 320 px) y anotó F-12, todos para M4 u M8.
   - Memo aprobó por escrito 1 diff visual de 1 píxel.
 - Falta la aprobación final de Memo para el merge, que es por rebase.
+
+## M4 · paso 13 · Evolución visual (25-dic)
+
+- Tres propuestas sobre el mockup aprobado: A conservadora, B equilibrada y C ambiciosa. Se compararon en 24 marcos (Hoy y Patrimonio en el teléfono, Hoy en escritorio; claro y oscuro), con datos sintéticos.
+- Decisión de Memo: **C sin Newsreader** (títulos en Sora 400; cero fuentes nuevas), sin degradar el rendimiento actual, y **vidrio líquido** de 1 px y 15 % en gráficos y libro mayor (E2-04).
+- Correcciones comunes ya incluidas: E2-02 (sin cejas en mayúsculas ni cadenas con «·»), F-12 (el contenido termina antes de la barra) y pestañas «prioridad+» sin texto cortado.
+- Salvaguarda: Lighthouse CI antes y después en `/m` y escritorio; si empeora, la cifra principal y la acción pasan a superficie opaca.
 
 ## Esperando a Memo
 
