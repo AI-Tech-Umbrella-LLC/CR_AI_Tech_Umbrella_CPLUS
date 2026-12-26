@@ -210,7 +210,8 @@ export function PorRevisarCard({
       } else {
         toast(res?.message ?? "No pudimos guardar tu respuesta. Probá de nuevo.", "error");
       }
-      router.refresh();
+      // Sin conexión, refrescar cambiaría la pantalla por el error del navegador.
+      if (res) router.refresh();
     });
   };
 
