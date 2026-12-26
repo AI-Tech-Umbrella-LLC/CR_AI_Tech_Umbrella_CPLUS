@@ -72,6 +72,16 @@ describe("el middleware la aplica", () => {
     return loc ? new URL(loc).pathname + new URL(loc).search : null;
   };
 
+  it("deja pasar una Server Action: el login nativo guarda ahí la aceptación y el nombre", async () => {
+    const accion = (path: string, headers: Record<string, string>) =>
+      updateSession(new NextRequest(`http://localhost${path}`, { method: "POST", headers }));
+    for (const p of ["/m/login", "/m/signup", "/login"]) {
+      expect(destino(await accion(p, { "next-action": "abc" })), p).toBeNull();
+      // Un POST cualquiera sigue la regla de siempre.
+      expect(destino(await accion(p, {})), p).not.toBeNull();
+    }
+  });
+
   beforeEach(() => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "http://supabase.test";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
