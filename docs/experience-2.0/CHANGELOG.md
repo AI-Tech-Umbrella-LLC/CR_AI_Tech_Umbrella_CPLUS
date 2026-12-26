@@ -9,6 +9,8 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 26-dic-2026 · M5
 
+- **M5 · PR 2 · estados con token.** `estados-v2.css` da a todo /m v2 foco visible con teclado (anillo de 2 px del acento; antes no había ninguna regla de foco), presionado (.97), deshabilitado (.45) y cargando (`aria-busy`, con indicador que gira y que se queda quieto con menos movimiento). Los tokens `--foco-color`, `--foco-ancho` y `--foco-separacion` se suman a `tokens-semanticos.css`.
+
 - **M5 · paso 14 · Sistema de diseño 2.0 (doc 19), plan aprobado.**
   - PR 1: los tokens semánticos (`tokens-semanticos.css`) y la dirección C se generan desde los mockups con `portar-mockup.mjs`, con pruebas que exigen que la app sea la salida exacta y que nada aplique sin la bandera.
   - La bandera `NEXT_PUBLIC_DIRECCION_C` pone `data-direccion="c"` en `<html>`: encendida sola en las vistas previas de Vercel, apagada en producción.
