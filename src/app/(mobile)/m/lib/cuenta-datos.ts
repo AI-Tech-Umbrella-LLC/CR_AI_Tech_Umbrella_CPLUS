@@ -45,7 +45,7 @@ export async function getCuentaV2(): Promise<CuentaDatos> {
       heredado: cuenta.heredadoDe !== null,
       periodo: detalle?.periodo ?? null,
       termina: detalle?.alVencer.tipo === "termina",
-      cancelacion: detalle ? `${textoDeCancelacion(detalle.renuevaEl)}.` : null,
+      cancelacion: detalle ? `${textoDeCancelacion(detalle.renuevaEl, detalle.origen)}.` : null,
       moneda: { codigo: cuenta.currency, simbolo: currencySymbol(cuenta.currency) },
       avisos,
     }),

@@ -73,7 +73,7 @@ describe("detalleDeTienda", () => {
         store_period_end: FIN,
         plan_pending: null,
       }),
-    ).toEqual({ periodo, renuevaEl: FIN, alVencer: RENUEVA });
+    ).toEqual({ origen: "store", periodo, renuevaEl: FIN, alVencer: RENUEVA });
   });
 
   it("producto desconocido o ausente: sin detalle", () => {
@@ -112,7 +112,7 @@ describe("detalleDeTienda", () => {
         store_period_end: null,
         plan_pending: null,
       }),
-    ).toEqual({ periodo: "anual", renuevaEl: null, alVencer: RENUEVA });
+    ).toEqual({ origen: "store", periodo: "anual", renuevaEl: null, alVencer: RENUEVA });
   });
 });
 
@@ -125,6 +125,7 @@ describe("detalleDeStripe", () => {
 
   it("traslada período, fecha y cancelación al final", () => {
     expect(detalleDeStripe({ ...base, periodo: "anual", cancelaAlFinal: true })).toEqual({
+      origen: "stripe",
       periodo: "anual",
       renuevaEl: "2027-01-05T00:00:00.000Z",
       alVencer: { tipo: "termina" },
@@ -145,14 +146,25 @@ describe("lineaDeRenovacion", () => {
   const fin = "2026-11-12T18:00:00.000Z";
 
   it("renueva, termina o cambia, con la fecha larga y sin hora", () => {
-    expect(lineaDeRenovacion({ periodo: "mensual", renuevaEl: fin, alVencer: RENUEVA })).toBe(
-      "Se renueva el 12 de noviembre de 2026",
-    );
     expect(
-      lineaDeRenovacion({ periodo: "anual", renuevaEl: fin, alVencer: { tipo: "termina" } }),
+      lineaDeRenovacion({
+        origen: "stripe",
+        periodo: "mensual",
+        renuevaEl: fin,
+        alVencer: RENUEVA,
+      }),
+    ).toBe("Se renueva el 12 de noviembre de 2026");
+    expect(
+      lineaDeRenovacion({
+        origen: "stripe",
+        periodo: "anual",
+        renuevaEl: fin,
+        alVencer: { tipo: "termina" },
+      }),
     ).toBe("Cancelaste tu plan: lo conservás hasta el 12 de noviembre de 2026");
     expect(
       lineaDeRenovacion({
+        origen: "stripe",
         periodo: "anual",
         renuevaEl: fin,
         alVencer: { tipo: "cambia", a: "esencial" },
@@ -160,11 +172,27 @@ describe("lineaDeRenovacion", () => {
     ).toBe("Cambia a Esencial+ el 12 de noviembre de 2026");
   });
   it("sin fecha, no hay línea", () => {
-    expect(lineaDeRenovacion({ periodo: "anual", renuevaEl: null, alVencer: RENUEVA })).toBeNull();
+    expect(
+      lineaDeRenovacion({ origen: "stripe", periodo: "anual", renuevaEl: null, alVencer: RENUEVA }),
+    ).toBeNull();
   });
   it("canceló y no se sabe la fecha: lo dice igual, sin inventar una", () => {
     expect(
-      lineaDeRenovacion({ periodo: "anual", renuevaEl: null, alVencer: { tipo: "termina" } }),
-    ).toBe("Cancelaste tu plan: lo conservás hasta que termine el período que ya pagaste");
+      lineaDeRenovacion({
+        origen: "stripe",
+        periodo: "anual",
+        renuevaEl: null,
+        alVencer: { tipo: "termina" },
+      }),
+    ).toBe("Cancelaste tu plan: lo conservás hasta que termine tu período actual");
+  });
+  it("en la tienda no dice «cancelaste»: la misma baja llega cuando falla un cobro", () => {
+    const d = { origen: "store", periodo: "anual", alVencer: { tipo: "termina" } } as const;
+    expect(lineaDeRenovacion({ ...d, renuevaEl: fin })).toBe(
+      "Tu plan no se renueva: lo conservás hasta el 12 de noviembre de 2026",
+    );
+    expect(lineaDeRenovacion({ ...d, renuevaEl: null })).toBe(
+      "Tu plan no se renueva: lo conservás hasta que termine tu período actual",
+    );
   });
 });

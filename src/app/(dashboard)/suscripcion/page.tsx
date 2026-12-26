@@ -81,7 +81,8 @@ export default async function SuscripcionPage({
             {!cancelo && e.tienda?.finDePeriodo
               ? ` · se renueva el ${fecha(e.tienda.finDePeriodo)}`
               : ""}
-            . Para cambiar de plan o cancelar, entrá a las suscripciones de{" "}
+            . {cancelo ? "Para reactivarlo o cambiar de plan" : "Para cambiar de plan o cancelar"},
+            entrá a las suscripciones de{" "}
             {e.tienda?.plataforma === "android"
               ? "Google Play"
               : e.tienda?.plataforma === "ios"
@@ -91,7 +92,7 @@ export default async function SuscripcionPage({
           </p>
           {cancelo ? (
             <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
-              {textoDeCancelacion(e.cambiaEl)}.
+              {textoDeCancelacion(e.cambiaEl, e.origen)}.
             </p>
           ) : e.planPendiente && e.cambiaEl ? (
             <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
@@ -114,7 +115,7 @@ export default async function SuscripcionPage({
           </p>
           {cancelo ? (
             <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
-              {textoDeCancelacion(e.cambiaEl)}.
+              {textoDeCancelacion(e.cambiaEl, e.origen)}.
               {e.origen === "stripe"
                 ? " Si cambiás de idea, reactivalo en «Facturación y método de pago»."
                 : ""}

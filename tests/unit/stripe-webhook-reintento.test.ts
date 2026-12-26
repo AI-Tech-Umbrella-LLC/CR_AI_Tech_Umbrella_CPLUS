@@ -1,9 +1,10 @@
 /**
- * El webhook de Stripe con todo lo de abajo REAL (idempotencia y cumplimiento) sobre
+ * El webhook de Stripe con todo lo de abajo REAL (idempotencia, cumplimiento, tienda y cron) sobre
  * una base en memoria que se puede hacer fallar:
  *
  *  1. Orden: se aplica lo que Stripe dice ahora, no la copia que trae el evento.
  *  2. Reintento: un evento que falló no queda dado por bueno.
+ *  3. Doble canal: quien canceló en Stripe y ya paga en la tienda conserva el plan de la tienda.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -75,7 +76,12 @@ vi.mock("@/lib/supabase/service-role", () => ({
 }));
 
 import { POST } from "@/app/api/webhooks/stripe/route";
+import {
+  manejarEventoTienda,
+  transferirTienda,
+} from "@/modules/account/services/store-fulfillment";
 import { cumplirCheckout } from "@/modules/account/services/stripe-fulfillment";
+import { aplicarCambiosVencidos } from "@/modules/account/services/subscription-service";
 
 const USER = "11111111-2222-4333-8444-555555555555";
 const OTRA = "11111111-2222-4333-8444-666666666666";
@@ -123,6 +129,23 @@ async function entregar(id: string, type: string, object: unknown) {
 function evento(id: string, tipo: string, ahora: unknown, copia: unknown = ahora) {
   stripe.retrieve.mockResolvedValue(ahora);
   return entregar(id, `customer.subscription.${tipo}`, copia);
+}
+const compra = (extra: Fila = {}) => ({
+  id: "rc_1",
+  type: "INITIAL_PURCHASE",
+  app_user_id: USER,
+  product_id: "cartera_progrupo_anual",
+  expiration_at_ms: dia(365),
+  store: "APP_STORE",
+  ...extra,
+});
+
+/** Pasan `n` días: todo lo guardado se corre hacia atrás, y entra el cron. */
+async function pasanDias(n: number) {
+  for (const p of base.profiles!)
+    for (const c of ["plan_effective_at", "period_end", "store_period_end"])
+      if (p[c]) p[c] = new Date(Date.parse(String(p[c])) - n * DIA).toISOString();
+  return aplicarCambiosVencidos();
 }
 
 beforeEach(() => {
@@ -214,6 +237,18 @@ describe("un evento que falla se puede reintentar", () => {
     ],
     ["aplicar una subida", (_t, _v, p) => p?.plan === "wealth", sub(), { plan: "ess" }],
     ["dejar sin plan", (_t, _v, p) => p?.plan === "ninguno", sub({ status: "canceled" }), {}],
+    [
+      "aplicar el plan de la tienda",
+      (_t, _v, p) => p?.plan === "progrupo",
+      sub({ status: "canceled" }),
+      { store_subscription_active: true, store_product_id: "cartera_progrupo_anual" },
+    ],
+    [
+      "borrar la baja si no se reconoce el producto",
+      (_t, _v, p) => p !== undefined && p.plan_pending === null && !("plan" in p),
+      sub({ status: "canceled" }),
+      { store_subscription_active: true, plan_pending: "ninguno", plan_effective_at: iso(1) },
+    ],
   ];
   it.each(FALLAS)("falla la base al %s: error, y el reintento entra", async (_n, cual, s, fila) => {
     Object.assign(perfil(), fila);
@@ -242,5 +277,136 @@ describe("un evento que falla se puede reintentar", () => {
     falla = (_t, v) => v === "update";
     expect(await cumplirCheckout("cs_1", USER)).toMatchObject({ ok: false });
     expect(bienvenida).not.toHaveBeenCalled();
+  });
+});
+
+describe("cancela en Stripe y después paga en la tienda", () => {
+  it("el cron no le quita el plan, y cuando Stripe termina queda el de la tienda", async () => {
+    await evento("ev_1", "updated", sub(CANCELADA));
+    expect(perfil().plan_pending).toBe("ninguno");
+
+    await manejarEventoTienda(compra(), USER);
+    // Hasta la fecha de Stripe conserva lo que pagó ahí, ya sin la baja pendiente.
+    expect(perfil()).toMatchObject({ plan: "wealth", plan_pending: null, plan_effective_at: null });
+
+    expect(await pasanDias(15)).toMatchObject({ aplicados: 0 });
+    expect(perfil().plan).toBe("wealth");
+
+    await evento("ev_2", "deleted", sub({ status: "canceled" }));
+    expect(perfil()).toMatchObject({ plan: "progrupo", plan_pending: null });
+    expect(await pasanDias(30)).toMatchObject({ aplicados: 0 });
+    expect(perfil().plan).toBe("progrupo");
+  });
+
+  it("un «ninguno» de Stripe que ya estaba guardado tampoco entra por el cron", async () => {
+    Object.assign(perfil(), {
+      plan_pending: "ninguno",
+      plan_effective_at: iso(-1),
+      store_subscription_active: true,
+      store_product_id: "cartera_progrupo_anual",
+      store_period_end: iso(300),
+    });
+    expect(await aplicarCambiosVencidos()).toMatchObject({ aplicados: 0 });
+    expect(perfil().plan).toBe("wealth");
+    // Sin fecha de la tienda, tampoco.
+    perfil().store_period_end = null;
+    await aplicarCambiosVencidos();
+    expect(perfil().plan).toBe("wealth");
+    // Y se borra cuando Stripe termina.
+    await evento("ev_1", "deleted", sub({ status: "canceled" }));
+    expect(perfil()).toMatchObject({ plan: "progrupo", plan_pending: null });
+  });
+
+  it("la renovación de la tienda viene atrasada: el «ninguno» de Stripe no se toma por suyo", async () => {
+    Object.assign(perfil(), {
+      plan_pending: "ninguno",
+      plan_effective_at: iso(-1),
+      store_subscription_active: true,
+      store_product_id: "cartera_progrupo_mensual",
+      store_period_end: iso(-3),
+    });
+    expect(await aplicarCambiosVencidos()).toMatchObject({ aplicados: 0 });
+    await evento("ev_1", "deleted", sub({ status: "canceled" }));
+    expect(perfil()).toMatchObject({ plan: "progrupo", plan_pending: null });
+  });
+
+  it("tenía una bajada pedida en Stripe, paga en la tienda y cancela Stripe: la bajada no entra", async () => {
+    const aPro = "carteraplus_pro_mensual";
+    await evento("ev_1", "updated", sub({}, aPro));
+    expect(perfil().plan_pending).toBe("pro");
+    await manejarEventoTienda(compra(), USER);
+    await evento("ev_2", "updated", sub(CANCELADA, aPro));
+    expect(perfil()).toMatchObject({ plan: "wealth", plan_pending: null });
+    expect(await pasanDias(15)).toMatchObject({ aplicados: 0 });
+    expect(base.household_members![1]!.status).toBe("active");
+  });
+
+  it("el plan de la tienda no es de hogar: los demás salen, como en cualquier bajada", async () => {
+    await manejarEventoTienda(compra({ product_id: "cartera_proplus_anual" }), USER);
+    await evento("ev_1", "deleted", sub({ status: "canceled" }));
+    expect(perfil().plan).toBe("pro");
+    expect(base.household_members![1]!.status).toBe("removed");
+  });
+
+  it("la compra llega por transferencia a la cuenta que canceló en Stripe", async () => {
+    await evento("ev_1", "updated", sub(CANCELADA));
+    Object.assign(perfil(OTRA), {
+      plan: "progrupo",
+      store_subscription_active: true,
+      store_product_id: "cartera_progrupo_anual",
+      store_period_end: iso(300),
+    });
+    await transferirTienda({
+      id: "rc_t",
+      type: "TRANSFER",
+      transferred_from: [OTRA],
+      transferred_to: [USER],
+    });
+    expect(perfil()).toMatchObject({ plan: "wealth", plan_pending: null });
+    expect(perfil(OTRA).plan).toBe("ninguno");
+  });
+});
+
+describe("lo que se pide en la tienda sigue igual", () => {
+  const enTienda = async () => {
+    Object.assign(perfil(), { plan: "ninguno", stripe_subscription_id: null });
+    await manejarEventoTienda(
+      compra({ product_id: "cartera_wealth_mensual", expiration_at_ms: dia(20) }),
+      USER,
+    );
+    expect(perfil().plan).toBe("wealth");
+  };
+
+  it("cancelar: el cron lo deja sin plan cuando vence lo pagado, no antes", async () => {
+    await enTienda();
+    await manejarEventoTienda(compra({ type: "CANCELLATION", expiration_at_ms: dia(20) }), USER);
+    expect(perfil()).toMatchObject({ plan: "wealth", plan_pending: "ninguno" });
+    expect(await pasanDias(19)).toMatchObject({ aplicados: 0 });
+    expect(await pasanDias(2)).toMatchObject({ aplicados: 1 });
+    expect(perfil().plan).toBe("ninguno");
+  });
+
+  it("bajar de plan: el cron aplica el menor cuando vence", async () => {
+    await enTienda();
+    await manejarEventoTienda(
+      compra({ type: "PRODUCT_CHANGE", new_product_id: "cartera_progrupo_mensual" }),
+      USER,
+    );
+    expect(perfil().plan_pending).toBe("progrupo");
+    expect(await pasanDias(21)).toMatchObject({ aplicados: 1 });
+    expect(perfil().plan).toBe("progrupo");
+  });
+
+  it("canceló en la tienda y después termina Stripe: la baja de la tienda sigue en pie", async () => {
+    await manejarEventoTienda(compra({ expiration_at_ms: dia(20) }), USER);
+    await manejarEventoTienda(compra({ type: "CANCELLATION", expiration_at_ms: dia(20) }), USER);
+    await evento("ev_1", "deleted", sub({ status: "canceled" }));
+    expect(perfil()).toMatchObject({
+      plan: "progrupo",
+      plan_pending: "ninguno",
+      plan_effective_at: iso(20),
+    });
+    await pasanDias(21);
+    expect(perfil().plan).toBe("ninguno");
   });
 });

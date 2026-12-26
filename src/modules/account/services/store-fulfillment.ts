@@ -16,7 +16,8 @@ import "server-only";
  *  · Vencimiento → se apaga la suscripción de tienda y, si era ella la que daba el plan,
  *    la cuenta pasa a `ninguno`.
  *  · Si la cuenta paga por Stripe, la tienda NO le toca el plan («doble canal»): se anota la
- *    compra y se avisa en el log. La regla espejo vive en `manejarSuscripcion`.
+ *    compra y se avisa en el log. La regla espejo vive en `manejarSuscripcion`. Si en Stripe ya
+ *    había cancelado, esa baja se borra: ahora paga acá, y no se queda sin plan.
  *
  * Un evento que no se puede mapear a un plan nuestro no toca la cuenta.
  */
@@ -69,6 +70,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type PerfilTienda = {
   id: string;
   plan: Plan;
+  plan_pending: Plan | null;
   stripe_subscription_id: string | null;
   store_subscription_active: boolean;
   store_platform: "ios" | "android" | null;
@@ -79,7 +81,7 @@ type PerfilTienda = {
 };
 
 const COLUMNAS =
-  "id, plan, stripe_subscription_id, store_subscription_active, store_platform, store_product_id, store_product_pending, store_period_end, revenuecat_app_user_id";
+  "id, plan, plan_pending, stripe_subscription_id, store_subscription_active, store_platform, store_product_id, store_product_pending, store_period_end, revenuecat_app_user_id";
 
 export function plataformaDe(store: string | null | undefined): "ios" | "android" | null {
   if (store === "APP_STORE" || store === "MAC_APP_STORE") return "ios";
@@ -104,6 +106,17 @@ function finParaBajada(guardado: string | null, delEvento: string | null): strin
   if (guardado) return guardado;
   if (delEvento && Date.parse(delEvento) > Date.now() + UNA_HORA_MS) return delEvento;
   return null;
+}
+
+/**
+ * Quien canceló en Stripe tiene «ninguno» pendiente. Al empezar a pagar en la tienda ese pendiente
+ * ya no vale: cuando Stripe termine, `manejarSuscripcion` le deja el plan de la tienda (o antes,
+ * si la tienda renueva primero).
+ */
+function sinLaBajaDeStripe(p: PerfilTienda): { plan_pending?: null; plan_effective_at?: null } {
+  return origenDeSuscripcion(p) === "stripe" && p.plan_pending === "ninguno"
+    ? { plan_pending: null, plan_effective_at: null }
+    : {};
 }
 
 async function perfil(userId: string): Promise<PerfilTienda | null> {
@@ -185,6 +198,7 @@ export async function manejarEventoTienda(
       store_platform: plataformaDe(ev.store) ?? actual.store_platform,
       revenuecat_app_user_id:
         ev.original_app_user_id ?? actual.revenuecat_app_user_id ?? ev.app_user_id ?? null,
+      ...sinLaBajaDeStripe(actual),
     };
     await db
       .from("profiles")
@@ -328,6 +342,7 @@ export async function transferirTienda(ev: EventoTienda): Promise<ResultadoTiend
       store_product_pending: desde.store_product_pending,
       store_period_end: desde.store_period_end,
       revenuecat_app_user_id: ev.transferred_to?.[0] ?? desde.revenuecat_app_user_id,
+      ...(desde.store_subscription_active ? sinLaBajaDeStripe(hacia) : {}),
     })
     .eq("id", haciaId);
 
