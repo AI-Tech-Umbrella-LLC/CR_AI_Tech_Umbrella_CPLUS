@@ -1,6 +1,6 @@
 # 21 · Movimiento firma de CARTERA+ (M5 · paso 15)
 
-> Estado: **aprobado por Memo el 26-dic**: el plan de 4 PR, la validación sin temblor (150 ms, sin vibrar) y la háptica solo en selección, umbral y éxito. Memo prueba en iPhone y David en Android. Avance: PR 1 (tokens, #1188) y PR 2 (estados de interacción) en curso.
+> Estado: **aprobado por Memo el 26-dic**: el plan de 4 PR, la validación sin temblor (150 ms, sin vibrar) y la háptica solo en selección, umbral y éxito. Memo prueba en iPhone y David en Android. Avance: PR 1 (tokens, #1188) y PR 2 (estados de interacción, #1189) mergeados; PR 3 (háptica) en curso.
 > Hace evolucionar el movimiento que ya existe, con el sistema de diseño 2.0 (doc 19 y doc 20) y el marco NeuroUX (doc 08). No crea un sistema paralelo ni migra pantallas.
 
 ## En una mirada
@@ -110,7 +110,7 @@ Cada token es un par duración y curva en `tokens-semanticos`, con una forma cor
 | Progreso de una meta | `--mov-progreso` | 900 ms (`grow`), pasado a `scaleX` | `--ease` | La barra, solo al verse por primera vez o cuando cambia el valor | — |
 | Carga | `--mov-carga` | 200 ms del esqueleto al contenido; el pulso del esqueleto, 1,4 s | `--ease` | Opacidad cruzada sin cambiar la altura | — |
 | Contenido que se expande | `--mov-expandir` | 220 ms | `--ease` | `grid-template-rows` de 0fr a 1fr y la flecha que gira | — |
-| Arrastrar | `--mov-arrastre` | Directo bajo el dedo; 350 ms de resorte al soltar | `--spring` | El renglón o la hoja | Selección al cruzar el umbral |
+| Arrastrar | `--mov-arrastre-suelta` | Directo bajo el dedo; al soltar, los 420 ms con `--push` que el renglón ya tenía | `--push` | El renglón que se desliza (la hoja no se arrastra hoy) | Selección al cruzar el umbral |
 
 **Tokens que ya existían sueltos en el mockup y quedan con nombre:** `--mov-velo` (0,3 s), `--mov-aviso` (0,55 s), `--mov-boton-flotante` (0,25 s), `--mov-progreso-cambio` (0,7 s), `--mov-columnas` (0,8 s), `--mov-trazo` (1 s), `--mov-interruptor` (0,3 s), `--mov-color` (0,2 s) y `--mov-desenfoque` (0,3 s). Los `--dur-*` del paso 14 siguen, como alias de referencia.
 

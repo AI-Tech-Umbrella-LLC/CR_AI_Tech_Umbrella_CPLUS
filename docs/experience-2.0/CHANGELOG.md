@@ -17,6 +17,8 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 26-dic-2026 · M5
 
+- **M5 · paso 15 · PR 3 · háptica.** `vibrar("seleccion")` (empezar, cambiar y terminar, como un selector del sistema) al elegir en `SelectorV2` y en `MenuV2`, y al cruzar el umbral del renglón que se desliza; `vibrar("guardado")` también al ajustar un sobre con el «ok» del servidor. Nunca ante un error ni en botones comunes: una prueba lista cada lugar donde vibra la app. Soltar el renglón usa `--mov-arrastre-suelta` (los 0,42 s que ya tenía).
+
 - **M5 · paso 15 · PR 2 · estados de interacción.** `movimiento-v2.css` con los tokens `--mov-*`: presionar (baja en 90 ms, sube con resorte), pasar el mouse solo en escritorio, foco con fundido, validación sin temblor, el `pop` en la confirmación, fundido del esqueleto al contenido, vidrio que brilla al presionar. Menú y popover con entrada y salida (`PopoverV2` queda montado lo que dura su salida). `ExpandibleV2` nuevo. Las barras se llenan con `clip-path` y la perilla del interruptor con `transform`: nada de lo nuevo recalcula el diseño en cada cuadro.
 
 - **M5 · paso 15 · PR 1 · tokens de movimiento.** Doc 21 aprobado. `--mov-*` en `tokens-semanticos` (30 interacciones, duración y curva), con los mismos valores que el mockup ya escribía suelto; con «Reducir movimiento» (sistema o ajuste de la app) todos valen 0. `tests/unit/movimiento-tokens.test.ts` ancla cada token a su regla del mockup y vigila los tiempos.

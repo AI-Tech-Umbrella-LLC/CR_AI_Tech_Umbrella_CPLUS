@@ -8,8 +8,8 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 | | |
 |---|---|
-| Etapa | **M5 · paso 15 · Movimiento firma**: plan aprobado el 26-dic (doc 21, 4 PR). PR 1 (tokens `--mov-*`, #1188) en merge. En curso el PR 2: estados de interacción. **Paso 14** cerrado el 26-dic: 5 PR (#1163, #1166, #1168, #1180, #1182) y la vitrina en el diff visual (#1181). **M4** cerrado el 26-dic (E2-04 y E2-05). **M3** cerrado 6/6. **M2** cerrado 7/7. M1 cerrado 5/5 y M0, 8/8 |
-| Rama de trabajo | `feat/movimiento-interaccion`, en `~/ca-elsa/exp2-m5-mov2` |
+| Etapa | **M5 · paso 15 · Movimiento firma**: plan aprobado el 26-dic (doc 21, 4 PR). PR 1 (#1188) y PR 2 (#1189) mergeados. En curso el PR 3: háptica. **Paso 14** cerrado el 26-dic: 5 PR (#1163, #1166, #1168, #1180, #1182) y la vitrina en el diff visual (#1181). **M4** cerrado el 26-dic (E2-04 y E2-05). **M3** cerrado 6/6. **M2** cerrado 7/7. M1 cerrado 5/5 y M0, 8/8 |
+| Rama de trabajo | `feat/movimiento-haptica`, en `~/ca-elsa/exp2-m5-mov3` |
 | Respaldo | `~/ca-respaldos/2026-12-25-pre-experience-2.0/` (bundles verificados, `LEEME.txt`) |
 
 ## Gate M0 · Fundación del proyecto (cerrado 8/8)
