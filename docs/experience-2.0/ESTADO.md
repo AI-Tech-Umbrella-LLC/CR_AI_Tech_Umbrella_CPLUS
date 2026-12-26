@@ -8,8 +8,8 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 | | |
 |---|---|
-| Etapa | **M4 · paso 13 · Evolución visual**: Memo eligió el 25-dic la **opción C sin serif, con vidrio líquido** (gráficos y libro mayor con desenfoque de 1 px; 15 % de opacidad en claro y 10 % en oscuro). Doc 18 y prototipos en `prototipos/m4/`, por PR. Falta portar la dirección al lienzo de mockups (E2-02 y E2-04) y su aprobación. **M3** cerrado 6/6 (PR #1157, `ceb66f26`). **M2** cerrado 7/7 (PR #1155). M1 cerrado 5/5 y M0, 8/8 |
-| Rama de trabajo | `docs/experience-2.0-m4-visual`, en `~/ca-elsa/exp2-m4-visual` |
+| Etapa | **M4 · paso 13 · Evolución visual**: cerrado el 26-dic. Memo eligió la **opción C sin serif, con vidrio líquido** (1 px; 15 % en claro, 10 % en oscuro; E2-04) y aprobó en el lienzo los 33 artboards `C-*`, que reemplazan a los mockups aprobados como especificación (E2-05). **M3** cerrado 6/6 (PR #1157). **M2** cerrado 7/7 (PR #1155). M1 cerrado 5/5 y M0, 8/8 |
+| Rama de trabajo | `docs/experience-2.0-m4-mockups-c`, en `~/ca-elsa/exp2-m4-mockups` |
 | Respaldo | `~/ca-respaldos/2026-12-25-pre-experience-2.0/` (bundles verificados, `LEEME.txt`) |
 
 ## Gate M0 · Fundación del proyecto (cerrado 8/8)
@@ -85,6 +85,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 - Decisión de Memo: **C sin Newsreader** (títulos en Sora 400; cero fuentes nuevas), sin degradar el rendimiento actual, y **vidrio líquido** de 1 px y 15 % en gráficos y libro mayor (E2-04).
 - Correcciones comunes ya incluidas: E2-02 (sin cejas en mayúsculas ni cadenas con «·»), F-12 (el contenido termina antes de la barra) y pestañas «prioridad+» sin texto cortado.
 - Salvaguarda: Lighthouse CI antes y después en `/m` y escritorio; si empeora, la cifra principal y la acción pasan a superficie opaca.
+- 26-dic: lienzo portado por tandas (4, 13, 13 y 3 pantallas) en una página aparte, con los originales intactos. Memo lo aprobó sin ajustes (E2-05). Los `C-*`, `direccion-c.css` y el lienzo entran al repo en `docs/cartera-plus-redesign/mockups/`.
 
 ## Esperando a Memo
 

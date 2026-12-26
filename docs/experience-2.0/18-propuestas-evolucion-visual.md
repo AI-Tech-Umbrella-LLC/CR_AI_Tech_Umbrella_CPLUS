@@ -1,7 +1,7 @@
 # 18 · Tres evoluciones visuales controladas (M4 · paso 13)
 
 > CARTERA+ Experience 2.0 · PRESERVE. REFINE. ELEVATE.
-> Estado: **dirección decidida por Memo el 25-dic-2026: C, sin serif, con vidrio líquido**. Prototipos aislados con datos sintéticos (Ana Rojas, diciembre); no tocan pantallas de producción ni el canvas aprobado.
+> Estado: **dirección decidida por Memo el 25-dic-2026: C, sin serif, con vidrio líquido**. El 26-dic Memo aprobó en el lienzo los 33 artboards de la dirección C como la especificación visual vigente (E2-05; `docs/cartera-plus-redesign/mockups/C-*.dc.html`). Prototipos aislados con datos sintéticos (Ana Rojas, diciembre); no tocan pantallas de producción ni el canvas aprobado.
 
 ## Decisión (25-dic-2026)
 
