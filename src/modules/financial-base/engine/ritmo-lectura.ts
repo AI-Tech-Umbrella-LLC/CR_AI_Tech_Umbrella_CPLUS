@@ -11,6 +11,19 @@ export type TonoRitmo = "pos" | "neg" | "aviso" | "neutro";
 
 export type LecturaRitmo = { frase: string; tono: TonoRitmo };
 
+/**
+ * La cuenta todavía no tiene ingresos cargados —ni esperados ni recibidos— pero ya gastó o
+ * comprometió algo. El monto sale negativo, pero no es que se pasó: la app no sabe cuánto entra.
+ * Toda pantalla que decide una etiqueta o un color con `monto < 0` pregunta esto antes.
+ */
+export function sinIngresos(
+  libre: Pick<LibreParaGastar, "ingresoEsperado" | "gastoAHoy" | "compromisosPendientes">,
+): boolean {
+  return !(libre.ingresoEsperado > 0) && libre.gastoAHoy + libre.compromisosPendientes > 0;
+}
+
+export const FRASE_SIN_INGRESOS = "Agregá tus ingresos y acá vas a ver cuánto te queda libre.";
+
 export function lecturaDelRitmo(libre: LibreParaGastar, fmt: (n: number) => string): LecturaRitmo {
   if (libre.veredicto === "sin_presupuesto") {
     return {
@@ -19,6 +32,7 @@ export function lecturaDelRitmo(libre: LibreParaGastar, fmt: (n: number) => stri
       tono: "aviso",
     };
   }
+  if (sinIngresos(libre)) return { frase: FRASE_SIN_INGRESOS, tono: "aviso" };
   // Que ya no quede nada libre manda sobre el ritmo: es la noticia.
   if (libre.monto < 0) {
     return {

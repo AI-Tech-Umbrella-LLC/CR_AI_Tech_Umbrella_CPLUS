@@ -5,7 +5,7 @@
  * La pantalla contesta una pregunta en el titular —«¿cuánto puedo gastar sin desviarme?»— y debajo
  * las tres que la explican. Todo lo que es texto sale de acá para que se pueda probar sin navegador.
  */
-import { lecturaDelRitmo, serieDelRitmo } from "@/modules/financial-base";
+import { lecturaDelRitmo, serieDelRitmo, sinIngresos } from "@/modules/financial-base";
 import type { LibreParaGastar, PuntoRitmoGrafico, TonoRitmo } from "@/modules/financial-base";
 import type { DashboardKpis } from "@/modules/dashboard/engine/kpis";
 
@@ -60,10 +60,12 @@ export function titularDeHoy(
     };
   }
 
+  // Sin ingresos cargados, el negativo no es «te pasaste»: se muestra lo gastado y comprometido.
+  const sinIngreso = sinIngresos(libre);
   return {
     modo: "libre",
-    etiqueta: "Libre para gastar este mes",
-    valor: libre.monto,
+    etiqueta: sinIngreso ? "Gastado y comprometido" : "Libre para gastar este mes",
+    valor: sinIngreso ? -libre.monto : libre.monto,
     moneda: libre.moneda,
     frase,
     tono,

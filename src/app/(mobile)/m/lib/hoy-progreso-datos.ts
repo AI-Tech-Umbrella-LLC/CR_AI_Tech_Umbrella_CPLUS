@@ -18,6 +18,7 @@ import {
   gastosDeLaVentana,
   getDisplayCurrency,
   getLibreParaGastar,
+  sinIngresos,
   getRealHistory,
 } from "@/modules/financial-base";
 import { getNetWorthHistory } from "@/modules/rich-life";
@@ -66,6 +67,7 @@ export async function getHoyProgresoV2(): Promise<HoyProgresoV2> {
       ventana?.gastos ?? [],
     ),
     libreEnCurso: libre?.monto ?? null,
+    enCursoSinIngresos: libre ? sinIngresos(libre) : false,
     fondo: fondos ? fondoDeProgreso(fondos) : null,
     deudas: cambioEnElAnio(serie("totalLiabilities"), enCurso),
     patrimonio: cambioEnElAnio(serie("netWorth"), enCurso),
