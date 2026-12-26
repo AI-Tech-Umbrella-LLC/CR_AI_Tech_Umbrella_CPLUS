@@ -4,7 +4,7 @@
  * Puro y sin IO a propósito: la lista se la pasa el llamador (el servicio la trae de
  * `listSobresForKind`, la MISMA fuente que alimenta el selector del chat, así que incluye los
  * sobres de fábrica Y los que el usuario creó). Nada hardcodeado por nombre: "Padel" o "Corte
- * Pelo David" se resuelven igual que "Restaurantes".
+ * Pelo Bruno" se resuelven igual que "Restaurantes".
  *
  * Por qué importa acertar o abstenerse: si el término no resuelve, la consulta NO debe caer en
  * "sin filtro" — eso devuelve TODAS las categorías y contesta otra cosa de la que se preguntó.
@@ -96,7 +96,7 @@ const tokens = (s: string): string[] =>
 
 /**
  * ¿Cuántos tokens comparten? Es el "fuzzy" del último escalón: alcanza para que "corte pelo"
- * encuentre "Corte Pelo David" sin abrir la puerta a coincidencias por una sola letra.
+ * encuentre "Corte Pelo Bruno" sin abrir la puerta a coincidencias por una sola letra.
  */
 function solapamiento(a: string[], b: string[]): number {
   const setB = new Set(b);

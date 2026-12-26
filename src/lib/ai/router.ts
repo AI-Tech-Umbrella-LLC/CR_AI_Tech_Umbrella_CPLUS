@@ -325,7 +325,7 @@ export function pideTodoElHistorial(text: string): boolean {
 
 /**
  * SOBRE mencionado en una consulta del libro diario: "dame las transacciones DE RESTAURANTES del
- * mes pasado", "movimientos de transporte de julio", "gastos de Corte Pelo David".
+ * mes pasado", "movimientos de transporte de julio", "gastos de Corte Pelo Bruno".
  *
  * Devuelve el CANDIDATO en crudo; quién decide si existe es el servicio, que lo resuelve contra
  * los sobres REALES del usuario (`matchSobre`). Acá no puede haber lista de nombres: el usuario
@@ -1584,8 +1584,8 @@ export function answerFromContext(
   //
   // HONESTIDAD (lo que este lane hacía mal): sumaba en un solo "resultado sobre lo invertido" el
   // P&L de mercado, las valuaciones que el usuario escribió a mano y los PLACEHOLDERS de las
-  // posiciones sin precio. Con eso una cartera con la cripto en −44% llegó a reportarse en +$1.013,
-  // porque una marca manual de +$25.981 tapaba la caída. Ahora los grupos van separados y el de
+  // posiciones sin precio. Con eso una cartera con la cripto en fuerte baja llegó a reportarse en
+  // positivo, porque una marca manual tapaba la caída. Ahora los grupos van separados y el de
   // "sin precio" no publica resultado: lo arma `valuacion-portafolio`, que es puro y testeado.
   if (intent === "resumen_inversiones") {
     const inv = ctx?.investmentInvested ?? [];

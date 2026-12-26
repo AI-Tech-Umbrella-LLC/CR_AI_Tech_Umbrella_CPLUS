@@ -6,7 +6,7 @@
  * el usuario termina registrando plata que no gastó. El fallback al LLM (si algún día hace falta
  * para un formato raro) va en el caller, nunca acá.
  *
- * Formato objetivo:  `246276  2026-07-17  SUBWAY LAGUNILLA  3,900.00  COL  D`
+ * Formato objetivo:  `100201  2026-07-17  SUBWAY MONTELUNA  3,900.00  COL  D`
  * Tolera: sin referencia, fechas DD/MM/AAAA, montos 1.234,56 o 1,234.56, y D/C o DEB/CRE.
  */
 import { parseMonto } from "@/lib/parse-monto";

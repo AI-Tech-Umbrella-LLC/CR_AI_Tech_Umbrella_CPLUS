@@ -1,12 +1,13 @@
 /**
  * Fuente de ingesta: alertas de Davivienda / DAVIbank Costa Rica, calibrada con
  * correos REALES (Alertas@davibank.cr, asunto «Alerta Transacción Tarjeta de
- * Crédito Titular», mar–jun 2026). Es prosa en una sola oración:
+ * Crédito Titular», mar–jun 2026). Es prosa en una sola oración
+ * (los valores del ejemplo son inventados):
  *
- *   «DAVIbank le notifica que la transacción realizada en CASTILLO COUNTRY CLUB
- *    HEREDIA Costa Rica, el día 25/06/2026 a las 10:49 PM con su tarjeta de
- *    crédito titular MC terminada en 9938 con número de autorización 496613 y
- *    referencia 617622814875 por CRC 20,550.00, fue aprobada.»
+ *   «DAVIbank le notifica que la transacción realizada en BOLICHES EJEMPLO CLUB
+ *    CARTAGO Costa Rica, el día 19/07/2026 a las 08:20 PM con su tarjeta de
+ *    crédito titular MC terminada en 5791 con número de autorización 400500 y
+ *    referencia 600400500600 por CRC 17,250.00, fue aprobada.»
  *
  * PURO: solo texto. Si no parece Davivienda o no calza, devuelve [].
  */
@@ -39,7 +40,7 @@ function isDavivienda(text: string, meta?: NotificationMeta): boolean {
   return /davibank|davivienda/i.test(`${meta?.subject ?? ""}\n${text}`);
 }
 
-/** "DLC*UBER EATS San Jose Costa Rica" → "DLC*UBER EATS"; "… HEREDIA Costa Rica" → "… HEREDIA". */
+/** "DLC*UBER EATS San Jose Costa Rica" → "DLC*UBER EATS"; "… CARTAGO Costa Rica" → "… CARTAGO". */
 function cleanMerchant(s: string): string {
   return s
     .replace(/\s+/g, " ")

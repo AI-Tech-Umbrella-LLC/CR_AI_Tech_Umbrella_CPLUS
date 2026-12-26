@@ -34,9 +34,9 @@ const env = Object.fromEntries(
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 
 const APLICAR = process.argv.includes("--aplicar");
-const MI_HOGAR = "cc526753-f776-4442-ab39-0330ceda4e0b"; // el hogar de David: sus filas NO se tocan
+const MI_HOGAR = "cc526753-f776-4442-ab39-0330ceda4e0b"; // hogar excluido: sus filas NO se tocan
 
-// Fuentes de ingreso con frecuencia != mensual, fuera del hogar de David.
+// Fuentes de ingreso con frecuencia != mensual, fuera del hogar excluido.
 const { data: filas } = await db
   .from("budget_items")
   .select("id,name,amount,currency,frequency,period_year,period_month,user_id,household_id,recurring_item_id")

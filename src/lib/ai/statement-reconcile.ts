@@ -63,7 +63,7 @@ export function diasEntre(a: string, b: string): number {
 }
 
 /**
- * ¿Los nombres se parecen? Se compara por PALABRAS y no por substring: "SUBWAY LAGUNILLA" y
+ * ¿Los nombres se parecen? Se compara por PALABRAS y no por substring: "SUBWAY MONTELUNA" y
  * "Subway" comparten token, mientras que un substring ingenuo emparejaría "POPS" con "POPSICLE".
  * Es solo confianza — un match no depende de esto.
  */
@@ -90,7 +90,7 @@ const etiquetaDe = (t: RegistradaLike): string =>
  * Concilia. Reglas:
  *
  * - Un match exige MISMA MONEDA, monto igual (±centavos) y fecha dentro de TOLERANCIA_DIAS. El
- *   comercio NO es condición: los bancos escriben "SUBWAY LAGUNILLA #221" donde el usuario anotó
+ *   comercio NO es condición: los bancos escriben "SUBWAY MONTELUNA #221" donde el usuario anotó
  *   "Subway", y exigirlo llenaría el reporte de falsos faltantes.
  * - Cada transacción registrada se CONSUME una sola vez. Sin esto, dos cargos idénticos en días
  *   distintos (el mismo café dos veces) matchearían ambos contra el único registro que existe, y
@@ -150,15 +150,15 @@ export function conciliar(
  * El caso real: el usuario pega un export que trae la misma compra en DOS formatos —la fila
  * tabular limpia y la fila "sucia" con fecha de posteo y ruido del banco—:
  *
- *   2026-07-25   POPS LAGUNILLA HEREDIA   4,100.00  COL  D
- *   27/07/2026   4,100.00   25-07-2026 POPS LAGUNILLA HEREDIA HEREDIA CRI/BNCR
+ *   2026-07-25   POPS MONTELUNA CARTAGO   2,600.00  COL  D
+ *   27/07/2026   2,600.00   25-07-2026 POPS MONTELUNA CARTAGO CARTAGO CRI/BNCR
  *
  * El extractor produce dos filas correctas, el conciliador empareja la primera con la transacción
  * registrada, la CONSUME, y la segunda se queda sin candidato → "falta" → se registra de nuevo.
- * Así se duplicó un POPS de ₡4.100.
+ * Así se duplicaba el gasto.
  *
  * El criterio distingue este caso del duplicado LEGÍTIMO: se colapsa solo si los comercios son
- * DISTINTOS pero uno contiene al otro ("POPS LAGUNILLA" ⊂ "POPS LAGUNILLA HEREDIA") — dos
+ * DISTINTOS pero uno contiene al otro ("POPS MONTELUNA" ⊂ "POPS MONTELUNA CARTAGO") — dos
  * grafías del mismo negocio. Si el texto es IDÉNTICO son dos consumos de verdad (dos cafés el
  * mismo día por el mismo monto existen) y se conservan los dos.
  *

@@ -207,7 +207,7 @@ export function findReference(text: string): string | null {
   return m?.[1] ?? null;
 }
 
-/** Últimos 4 de la tarjeta: "****2062", "terminada en 2062", "tarjeta ...2062", "XXXX-2062". */
+/** Últimos 4 de la tarjeta: "****1470", "terminada en 1470", "tarjeta ...1470", "XXXX-1470". */
 export function findCardLast4(text: string): string | null {
   const flat = flatten(deburr(text));
   return (

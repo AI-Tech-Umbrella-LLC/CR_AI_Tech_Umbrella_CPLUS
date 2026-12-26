@@ -8,7 +8,7 @@
  *   1. **Misma clave**: sin tildes, mayúsculas, puntuación ni razón social («Auto Mercado S.A.» =
  *      «AUTO MERCADO»). La normalización es la de la guarda anti-duplicado: una sola definición
  *      de «mismo comercio» en todo el repo.
- *   2. **El banco alarga los nombres**: «SUBWAY» y «SUBWAY LAGUNILLA» son la misma cadena. Se une
+ *   2. **El banco alarga los nombres**: «SUBWAY» y «SUBWAY MONTELUNA» son la misma cadena. Se une
  *      solo cuando una clave es PREFIJO POR PALABRAS de la otra (no «contenida»: «mas» no se
  *      traga a «mas x menos», ni «super» a «hipermas super»), y la corta tiene al menos 4 letras.
  *
