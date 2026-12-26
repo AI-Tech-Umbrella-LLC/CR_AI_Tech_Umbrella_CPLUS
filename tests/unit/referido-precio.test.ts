@@ -4,7 +4,8 @@
  *  1. Las 8 keys `_ref` existen y dan su plan y período (el webhook las reconoce).
  *  2. Checkout: con un referido vigente cobra la key `_ref` del período elegido; sin él, la de
  *     lista. La atribución corre ANTES de elegir el precio. Si el precio con código no existe,
- *     no cae al de lista: falla. Con la bandera apagada no hay precio con código.
+ *     no cae al de lista: falla. Con la bandera apagada no hay precio con código. Y siempre se
+ *     cobra en dólares (`adaptive_pricing` apagado), con código o sin él.
  *  3. El correo de bienvenida dice el monto real que cobra Stripe (el del precio con código).
  *  4. `my_referrals()`: SECURITY DEFINER, search_path vacío, sin EXECUTE para anon, el correo
  *     sale enmascarado desde SQL y nunca el id.
@@ -173,6 +174,27 @@ describe("checkout con código de referido", () => {
       ]);
     });
   }
+
+  it.each([
+    { periodo: "mensual", codigo: false, key: "carteraplus_essplus_mensual" },
+    { periodo: "mensual", codigo: true, key: "carteraplus_essplus_mensual_ref" },
+    { periodo: "anual", codigo: false, key: "carteraplus_essplus_anual" },
+    { periodo: "anual", codigo: true, key: "carteraplus_essplus_anual_ref" },
+  ] as const)(
+    "$periodo, con código: $codigo → se cobra en dólares, sin Adaptive Pricing",
+    async ({ periodo, codigo, key }) => {
+      vigente = codigo;
+      const r = await crearCheckout({ ...BASE, plan: "essplus", periodo });
+      expect(r).toMatchObject({ ok: true });
+      expect(sessionsCreate).toHaveBeenCalledTimes(1);
+      expect(sessionsCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          line_items: [{ price: `price_${key}`, quantity: 1 }],
+          adaptive_pricing: { enabled: false },
+        }),
+      );
+    },
+  );
 
   it("la atribución de la cookie corre antes de decidir el precio", async () => {
     vigente = true;
