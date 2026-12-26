@@ -776,6 +776,9 @@ export function buildSystemPrompt(ctx: FinancialContext): string {
       `REGLA de los fondos de defensa: usá el estado REAL de arriba. Si un fondo dice REGISTRADO, NUNCA digas que el usuario "no tiene" ese fondo — reportá su acumulado/objetivo/progreso. Si está incompleto, decilo con la brecha y el aporte sugerido (no que "no existe"). Fondo activo ahora: ${df.activeFund === "emergency" ? "emergencia" : df.activeFund === "peace" ? "paz" : "ambos completos"}.`,
     );
     facts.push(
+      `QUÉ SON «TUS FONDOS» (igual que la pantalla Planes · Fondos): el de emergencia, el de paz Y las metas ANUALES o que se reinician por período (marchamo, mantenimiento del carro, Navidad…) que aparecen en tus metas de ahorro. Si te pregunta por sus fondos, nombralos todos, no solo los de defensa. Un fondo que dice NO registrado NUNCA se presenta como registrado ni como «tu único fondo»: su objetivo se dice como SUGERIDO.`,
+    );
+    facts.push(
       `DISTINCIÓN colchón vs fondo formal (NUNCA los confundas ni los conflés en una misma frase): los «meses de colchón/independencia» miden el RUNWAY de tu liquidez TOTAL; estos fondos de defensa miden lo que tenés APARTADO como fondo FORMAL. Son complementarios, no contradictorios. Si un fondo dice NO registrado pero tu runway de liquidez es holgado (≥3 meses), NO digas "no tenés colchón" ni lo reportes en ₡0 como si estuvieras desprotegido: reconocé que tenés la liquidez y que lo que falta es APARTARLA como fondo formal, y ofrecé formalizarla (create_goal con su goalType). Al revés, tampoco cuentes el runway como si ya fuera el fondo formal.`,
     );
     facts.push(

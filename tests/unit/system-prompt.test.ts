@@ -703,6 +703,15 @@ describe("buildSystemPrompt · fondos de defensa (estado REAL supersede el auto-
     expect(prompt).toMatch(/Fondo de paz: NO registrado/);
   });
 
+  it("«tus fondos» incluye los anuales; uno NO registrado nunca es registrado y su objetivo es sugerido", () => {
+    const prompt = buildSystemPrompt(df());
+    expect(prompt).toMatch(/QUÉ SON «TUS FONDOS»/);
+    expect(prompt).toMatch(/el de emergencia, el de paz Y las metas ANUALES/);
+    expect(prompt).toMatch(/marchamo, mantenimiento del carro/);
+    expect(prompt).toMatch(/NO registrado NUNCA se presenta como registrado/);
+    expect(prompt).toMatch(/su objetivo se dice como SUGERIDO/);
+  });
+
   it("con estado real presente NO emite la línea de auto-reporte del onboarding", () => {
     const prompt = buildSystemPrompt({ ...df(), hasEmergencyFund: "no" } as FinancialContext);
     expect(prompt).not.toMatch(/auto-reporte del onboarding/i);
