@@ -101,7 +101,7 @@
   --mov-carga: 200ms var(--ease);
   --mov-carga-pulso: 1.4s var(--ease);
   --mov-expandir: 220ms var(--ease);
-  --mov-arrastre-suelta: 350ms var(--spring);
+  --mov-arrastre-suelta: 0.42s var(--push);
   --mov-interruptor: 0.3s var(--spring);
   --mov-color: 0.2s var(--ease);
   --mov-desenfoque: 0.3s var(--ease);

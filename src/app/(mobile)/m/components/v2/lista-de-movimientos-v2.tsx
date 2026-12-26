@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition, type PointerEvent } from "react";
 
 import { formatMoney } from "@/lib/format";
+import { vibrar } from "@/lib/capacitor/haptica";
 // Ruta directa y no el barrel del módulo: éste es un componente de cliente, y el barrel
 // re-exporta servicios ("server-only").
 import {
@@ -33,6 +34,14 @@ import { HojaV2, useAvisoV2 } from "./hoja-v2";
 
 /** Lo que se corre un renglón para dejar ver «Sobre» y «Borrar»: 72 px cada uno, como el mockup. */
 const CORRIDA = 144;
+
+/**
+ * Si soltar en `corrido` dejaría el renglón abierto: un tercio del recorrido para abrir, dos tercios
+ * para cerrar uno abierto (no hace falta arrastrar hasta el final). Es el umbral que vibra al cruzarse.
+ */
+export function quedariaAbierto(desde: number, corrido: number): boolean {
+  return desde === 0 ? corrido < -CORRIDA / 3 : corrido < (-CORRIDA * 2) / 3;
+}
 
 /**
  * El buscador, las píldoras y los movimientos por día de Flujo · Transacciones, con el marcado del
@@ -366,7 +375,14 @@ function RenglonQueSeDesliza({
   alPedirBorrar: () => void;
   alPedirEditar: () => void;
 }) {
-  const gesto = useRef<{ x: number; y: number; desde: number; arrastra: boolean } | null>(null);
+  const gesto = useRef<{
+    x: number;
+    y: number;
+    desde: number;
+    arrastra: boolean;
+    /** De qué lado del umbral está el dedo: cruzarlo vibra una vez (doc 21). */
+    abriria: boolean;
+  } | null>(null);
   const huboArrastre = useRef(false);
   const [corrido, setCorrido] = useState<number | null>(null);
 
@@ -378,6 +394,7 @@ function RenglonQueSeDesliza({
       y: e.clientY,
       desde: abierta ? -CORRIDA : 0,
       arrastra: false,
+      abriria: abierta,
     };
   };
   const alMover = (e: PointerEvent<HTMLButtonElement>) => {
@@ -390,7 +407,13 @@ function RenglonQueSeDesliza({
       g.arrastra = true;
       e.currentTarget.setPointerCapture(e.pointerId);
     }
-    setCorrido(Math.max(-CORRIDA, Math.min(0, g.desde + dx)));
+    const nuevo = Math.max(-CORRIDA, Math.min(0, g.desde + dx));
+    const abriria = quedariaAbierto(g.desde, nuevo);
+    if (abriria !== g.abriria) {
+      g.abriria = abriria;
+      vibrar("seleccion");
+    }
+    setCorrido(nuevo);
   };
   const alSoltar = () => {
     const g = gesto.current;
@@ -400,7 +423,7 @@ function RenglonQueSeDesliza({
     const fin = corrido ?? g.desde;
     setCorrido(null);
     // Se abre o se cierra con un tercio del recorrido: no hace falta arrastrar hasta el final.
-    alAbrir(g.desde === 0 ? fin < -CORRIDA / 3 : fin < (-CORRIDA * 2) / 3);
+    alAbrir(quedariaAbierto(g.desde, fin));
   };
 
   const clases = [

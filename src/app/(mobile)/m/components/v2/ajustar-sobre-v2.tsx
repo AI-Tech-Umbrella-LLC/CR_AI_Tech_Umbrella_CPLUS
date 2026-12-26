@@ -6,6 +6,7 @@ import { useMemo, useState, useTransition } from "react";
 // Ruta directa y no el barrel: componente de cliente, y el barrel re-exporta servicios.
 import { setEnvelopeBudgetAction } from "@/modules/financial-base/api/v2-actions";
 import { formatMoney } from "@/lib/format";
+import { vibrar } from "@/lib/capacitor/haptica";
 
 import {
   CASILLAS_FUERA_DE_VENTANA,
@@ -56,7 +57,9 @@ export function AjustarSobreV2({ ajuste, pasado }: { ajuste: AjusteDelSobre; pas
   const moviendo = modo === "mover" && donantes.length > 0;
   const movida = donanteId ? movidaEntreSobres(ajuste, donanteId, aMover, confirmado, fmt) : null;
 
+  // Llega acá solo con el «ok» del servidor: es el momento de la vibración de éxito.
   const terminar = (texto: string) => {
+    vibrar("guardado");
     avisar(texto, "bien");
     setAbierta(false);
     setFueraDeVentana(null);

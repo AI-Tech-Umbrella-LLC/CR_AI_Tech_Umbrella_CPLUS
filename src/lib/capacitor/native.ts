@@ -251,6 +251,13 @@ export type PushNotificationsPlugin = {
 export type HapticsPlugin = {
   impact(options: { style: "LIGHT" }): Promise<void>;
   notification(options: { type: "SUCCESS" }): Promise<void>;
+  /**
+   * La vibración de un selector. En iOS el generador se crea en `selectionStart` y en Android
+   * `selectionChanged` no vibra si no hubo `selectionStart`: van los tres, en orden.
+   */
+  selectionStart(): Promise<void>;
+  selectionChanged(): Promise<void>;
+  selectionEnd(): Promise<void>;
 };
 
 /**
