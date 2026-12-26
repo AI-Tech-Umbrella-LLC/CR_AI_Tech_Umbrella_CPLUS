@@ -9,6 +9,8 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 26-dic-2026 · M4
 
+- **E2-05 · la dirección C es la especificación visual.** Memo aprobó en el lienzo los 33 artboards `C-*`. Entran a `docs/cartera-plus-redesign/mockups/` con `direccion-c.css`, `canvas.json` (dos páginas: vigente e histórico) y los originales de las pantallas que faltaban en el repo, como histórico. Sin cambios en la app.
+
 - **E2-04 · vidrio líquido en oscuro al 10 %.** Memo comparó 8, 10 y 15 % y fijó el 10 %. Se actualizan el doc 18, la decisión, la capa `opt-c.css`, el comparador y las láminas de la decisión. Sin cambios en la app.
 
 - **M4 · paso 13 · Evolución visual (doc 18).**
