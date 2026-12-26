@@ -415,7 +415,7 @@ function PasswordSheet() {
       successMessage="Contraseña actualizada"
     >
       <div className="muted" style={{ fontSize: 12.5, lineHeight: 1.5 }}>
-        Elige una contraseña de al menos 8 caracteres. La usarás para entrar a tu cuenta.
+        Elegí una contraseña de al menos 8 caracteres. La vas a usar para entrar a tu cuenta.
       </div>
       <TextField
         name="password"
