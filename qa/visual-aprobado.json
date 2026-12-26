@@ -1,12 +1,42 @@
 {
-  "pr": 1153,
-  "corrida": 51859233118,
+  "pr": 1167,
+  "corrida": 51899319867,
   "capturas": [
     {
-      "ruta": "/m/patrimonio",
+      "ruta": "/empezar",
       "tema": "light",
       "ancho": 390,
-      "sha256_despues": "35a0130c98e08eb26ed5b352e2cf7e4aa291892b27a6b121c2391a534cbeb14a"
+      "sha256_despues": "feacd59703c8d01b20196d7d27fa88c7dcf3130bb9f680a8131cd422ebe15fea"
+    },
+    {
+      "ruta": "/empezar",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "0e7b1389a6cb754d442c374a5eb8b7549952bc292af57658b259b9af145fe230"
+    },
+    {
+      "ruta": "/empezar",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "aa6049ea6e7ab82e715bc068c0384618ef2db70c629cecf530064c80e4a5837f"
+    },
+    {
+      "ruta": "/empezar",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "ec12fe782b7a4bd5ad013ea5521e542d990931946d9a219218f413f7b155815b"
+    },
+    {
+      "ruta": "/empezar",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "185aab21fa00e7ac94a5235b19e63cace8bac3b43f382e82baf85788d39f6c0c"
+    },
+    {
+      "ruta": "/empezar",
+      "tema": "dark",
+      "ancho": 1280,
+      "sha256_despues": "e69a09622377337a06e8e52b8b24b1672fb4cd791157e82227da9a60c0c7181c"
     }
   ]
 }
