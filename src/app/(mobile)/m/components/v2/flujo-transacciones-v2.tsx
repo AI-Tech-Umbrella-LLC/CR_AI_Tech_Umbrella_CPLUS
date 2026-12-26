@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import type { FlujoTransaccionesDatos } from "../../lib/flujo-transacciones-datos";
+import { EntraronSolos } from "../entraron-solos";
 import { ListaDeMovimientosV2 } from "./lista-de-movimientos-v2";
 import { PantallaV2 } from "./pantalla-v2";
 import { SelectorDeMesV2 } from "./selector-de-mes-v2";
@@ -12,7 +13,7 @@ import { vistasDe } from "./vistas-v2";
  * en `ListaDeMovimientosV2`, de cliente.
  */
 export function FlujoTransaccionesV2({ datos }: { datos: FlujoTransaccionesDatos }) {
-  const { vm, selector, moneda, sobres, porRevisar, hrefAdministrar, cuentas } = datos;
+  const { vm, selector, moneda, sobres, porRevisar, solos, hrefAdministrar, cuentas } = datos;
   return (
     <PantallaV2
       ojo={vm.ojo}
@@ -22,6 +23,9 @@ export function FlujoTransaccionesV2({ datos }: { datos: FlujoTransaccionesDatos
       derecha={<SelectorDeMesV2 selector={selector} />}
       separacion={12}
     >
+      {/* Tampoco está en el mockup: aparece solo si entró algo sin pasar por «Por revisar». */}
+      <EntraronSolos filas={solos} v2 />
+
       <ListaDeMovimientosV2
         dias={vm.dias}
         filtros={vm.filtros}

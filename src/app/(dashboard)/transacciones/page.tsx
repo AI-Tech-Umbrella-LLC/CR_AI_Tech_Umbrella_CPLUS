@@ -4,8 +4,10 @@ import {
   listMyPendingProposals,
   type PendingProposalView,
 } from "@/modules/financial-base/services/ingest-proposals-view";
+import { listRegistradosSolos } from "@/modules/financial-base/services/registro-solo-service";
 import { BaseHeader } from "@/modules/financial-base/components/v2/base-header";
 import { TransaccionesSection } from "@/modules/financial-base/components/v2/sections";
+import { EntraronSolosCard } from "@/modules/financial-base/components/v2/entraron-solos-card";
 import { FaltaMontoCard } from "@/modules/financial-base/components/v2/falta-monto-card";
 import { PorRevisarCard } from "@/modules/financial-base/components/v2/por-revisar-card";
 import { selectableCategoryLeaves } from "@/modules/financial-base/engine/classify";
@@ -34,7 +36,7 @@ export default async function Page({
   } catch {
     proposals = [];
   }
-  const sinMonto = await listMisPagosSinMonto();
+  const [sinMonto, solos] = await Promise.all([listMisPagosSinMonto(), listRegistradosSolos()]);
 
   return (
     <div className="grid">
@@ -49,6 +51,7 @@ export default async function Page({
         categories={selectableCategoryLeaves(view.categories)}
         accounts={view.accounts}
       />
+      <EntraronSolosCard filas={solos} />
       <TransaccionesSection view={view} />
     </div>
   );

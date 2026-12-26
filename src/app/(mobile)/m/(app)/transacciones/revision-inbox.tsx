@@ -27,6 +27,7 @@ import {
   categoryMatchesKind,
   type SelectableCategory,
 } from "@/modules/financial-base/engine/classify";
+import { ofreceRecordar } from "@/modules/financial-base/engine/recordar-comercio";
 import type {
   UnlinkedCandidate,
   EntityAlert,
@@ -136,11 +137,6 @@ function shortDate(iso: string): string {
   return formatDayMonthTiny(d);
 }
 
-/** Pago de Apple Wallet con sobre elegido: se ofrece crear la regla del comercio. */
-function ofreceRecordar(p: PendingProposalView, categoryId: string): boolean {
-  return p.sourceKind === "apple_wallet" && Boolean(categoryId) && Boolean(p.merchant);
-}
-
 /** «Sí, es el mismo»: con un gasto que ya está, o con el pago de Apple Pay por el que se preguntó. */
 function unir(id: string, con: DuplicateHint) {
   return con.duda
@@ -185,7 +181,7 @@ export function RevisionInbox({
     merchant: string;
     note: string;
     categoryId: string;
-    /** «Recordar este comercio» (pagos de Apple Wallet). */
+    /** «Recordar este comercio». */
     recordar: boolean;
   } | null>(null);
 
@@ -757,7 +753,7 @@ export function RevisionInbox({
               <Toggle
                 name="recordar"
                 label="Recordar este comercio"
-                hint="La próxima vez entra solo a este sobre."
+                hint="La próxima vez ya vamos a saber a qué sobre va."
                 value={draft.recordar}
                 onChange={(v) => setDraft({ ...draft, recordar: v })}
               />
