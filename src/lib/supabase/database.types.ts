@@ -135,6 +135,8 @@ export type UserSettingsRow = Timestamps & {
   wallet_auto_confirm: boolean;
   /** Lo mismo para los avisos del banco por correo (migración 20261226000002). Default false. */
   email_auto_confirm: boolean;
+  /** Cuándo cerró el aviso del correo callado, por banco: {"BAC": ISO} (migración 20261226000003). */
+  correo_callado_cerrado: Record<string, string>;
 };
 
 export type HouseholdRow = Timestamps & {
@@ -1272,6 +1274,9 @@ export type IngestProposalRow = Audited & {
   merged_into_proposal: string | null;
   /** Migración 20261226000002: cuándo se registró sola. null = la confirmó la persona. */
   registrado_solo_at: string | null;
+  /** En un aviso del banco: referencias de los pagos de Apple Pay que la persona dijo que son otra
+   *  compra (migración 20261226000003). null = no respondió nada. */
+  pagos_distintos: string[] | null;
 };
 
 /** Token del atajo de Apple Wallet: solo el sha256 (migración 20261215000001).
