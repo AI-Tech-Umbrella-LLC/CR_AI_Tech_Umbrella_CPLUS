@@ -8,8 +8,8 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 | | |
 |---|---|
-| Etapa | **M4 · paso 13 · Evolución visual**: cerrado el 26-dic. Memo eligió la **opción C sin serif, con vidrio líquido** (1 px; 15 % en claro, 10 % en oscuro; E2-04) y aprobó en el lienzo los 33 artboards `C-*`, que reemplazan a los mockups aprobados como especificación (E2-05). **M3** cerrado 6/6 (PR #1157). **M2** cerrado 7/7 (PR #1155). M1 cerrado 5/5 y M0, 8/8 |
-| Rama de trabajo | `docs/experience-2.0-m4-mockups-c`, en `~/ca-elsa/exp2-m4-mockups` |
+| Etapa | **M5 · paso 14 · Sistema de diseño 2.0**: plan aprobado el 26-dic (doc 19, 5 PR). En curso el PR 1: tokens semánticos y dirección C generados desde los mockups, y la bandera `NEXT_PUBLIC_DIRECCION_C` (encendida en vistas previas, apagada en producción). **M4** cerrado el 26-dic: dirección C aprobada como especificación (E2-04 y E2-05, PR #1159, #1161 y #1162). **M3** cerrado 6/6. **M2** cerrado 7/7. M1 cerrado 5/5 y M0, 8/8 |
+| Rama de trabajo | `feat/sistema-2-0-tokens`, en `~/ca-elsa/exp2-m5-tokens` |
 | Respaldo | `~/ca-respaldos/2026-12-25-pre-experience-2.0/` (bundles verificados, `LEEME.txt`) |
 
 ## Gate M0 · Fundación del proyecto (cerrado 8/8)

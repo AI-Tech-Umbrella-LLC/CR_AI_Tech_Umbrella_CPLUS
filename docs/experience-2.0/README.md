@@ -21,6 +21,7 @@ Programa de evolución de producto: **conservar, refinar, elevar**. No es un red
 | `14-auditoria-herramientas.md` | Plugins, skills, MCP, hooks, dependencias y herramientas de prueba; qué reutilizar y qué falta. |
 | `17-mapas-de-viaje-emocional.md` | Los 12 flujos principales en 16 dimensiones: intención, emoción, ansiedad, fricción, mejoras mínimas, momentos distintivos, accesibilidad, escritorio, móvil y validación. |
 | `18-propuestas-evolucion-visual.md` | Tres evoluciones visuales (A, B y C) comparadas en 16 aspectos y la dirección elegida: C sin serif, con vidrio líquido. Prototipos en `prototipos/m4/`. |
+| `19-sistema-de-diseno-2-0.md` | M5 · paso 14: inventario real del sistema de diseño, tokens semánticos, reglas de materiales, componentes que se refinan y que se agregan, nativo, vitrina, validación y plan por PR. |
 | `16-control-de-calidad.md` | Qué hace cumplir cada control automático (hooks, scripts y CI), cómo se probó y qué no garantiza; hallazgos de la línea base. |
 | `15-ecosistema-de-skills.md` | Las 12 skills `cartera-*` y los 7 revisores: para qué sirve cada uno, cuándo es obligatorio, los comandos y la prueba de invocación. |
 | `ESTADO.md` | **Estado vivo del programa.** Lo primero que se lee. |
