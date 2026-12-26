@@ -1,5 +1,33 @@
 # Mockups aprobados — la especificación visual de CARTERA+
 
+> **Vigente desde el 26-dic-2026 (E2-05): la dirección C.** Memo aprobó en el lienzo los 33 artboards `C-*.dc.html`
+> con la capa `direccion-c.css` (decisión E2-04 y doc `docs/experience-2.0/18-propuestas-evolucion-visual.md`).
+> Desde ahora **la regla de la decisión 70 se aplica a los `C-*`**: la app tiene que quedar tal cual esos artboards.
+> Los archivos sin prefijo quedan como **histórico** de lo aprobado el 3-dic; no se portan.
+
+## Dirección C (vigente)
+
+| Archivo | Qué es |
+| --- | --- |
+| `C-*.dc.html` | Las 33 pantallas: Hoy (3), Flujo (6), Planes (3), Patrimonio (5), Asesor, Registrar, Cuenta, Acceso, configuración (2), perfil financiero, mi plan, paywall, crear cuenta, restablecer, primera vez (2), el prototipo en movimiento y las dos de escritorio. |
+| `direccion-c.css` | La capa de la dirección C sobre `cartera.css` (y `escritorio.css` y `escritorio-app.css` en escritorio). Se activa con la clase `dirc` en `.ph`. |
+| `canvas.json` | El lienzo: la página «Vigente · dirección C» y la página «Anterior · decisión 20 (histórico)». |
+
+Qué cambia frente al histórico, en una línea cada cosa:
+
+- **Tipografía:** la misma (Sora y Manrope, sin fuentes nuevas). Los títulos van en Sora 400 y sin Space Mono en cejas, etiquetas ni ejes.
+- **Material:** la cifra principal y lo que se toca van sobre vidrio. Los gráficos, las filas y el libro mayor van sobre vidrio líquido de 1 px de desenfoque y 15 % de opacidad en claro, 10 % en oscuro. Con «Reducir transparencia», las superficies son opacas.
+- **Navegación:** pestañas de texto con subrayado verde. Con más de tres vistas, «prioridad+» deja visibles las dos primeras y la activa; el resto va en «Más».
+- **Escritura (E2-02):** sin cadenas con «·» ni cejas en mayúsculas.
+- **Defectos corregidos:**
+  - el contenido ya no queda debajo de la barra inferior;
+  - las sugerencias del Asesor ya no se cortan;
+  - el isotipo ya no va junto al nombre escrito en Crear cuenta ni en el acceso de escritorio.
+
+Los cambios de la app copian los `C-*`; la evidencia de cada PR de pantalla es el lado a lado con su `C-*` a 390 px.
+
+## Histórico (aprobado el 3-dic, decisión 20)
+
 **Decisión 70 (Memo, 4-dic-2026): la aplicación tiene que quedar tal cual estos mockups, con su
 movimiento.** No son una referencia ni un punto de partida: son el diseño. Una pantalla está
 terminada cuando, puesta al lado de su mockup a 390 px, es la misma — mismos bloques, en el mismo

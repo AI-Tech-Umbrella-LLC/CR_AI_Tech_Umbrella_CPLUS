@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mi plan</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph {{tema}}">
+<div class="sc" style="gap:12px;padding-bottom:130px">
+<div class="r" style="gap:12px">
+<a class="ib" href="Cuenta.dc.html" aria-label="Volver a Cuenta"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<span class="ey">Cuenta</span>
+</div>
+<h1 class="h1" style="margin:0">Mi plan</h1>
+<div class="card" style="flex-direction:row;align-items:center;gap:12px;padding:14px 16px">
+<div class="col gr1" style="gap:2px"><b style="font:600 16px Sora,sans-serif">Essential+ · mensual</b><span class="sub">Próximo cobro el [FECHA] · $19.99</span></div>
+<span class="chip pos">Activo</span>
+</div>
+<div class="r" style="gap:6px" role="group" aria-label="Período de pago">
+<button class="pl {{mCls}}" aria-pressed="{{ mensual }}" onClick="{{ aMensual }}">Mensual</button>
+<button class="pl {{aCls}}" aria-pressed="{{ anual }}" onClick="{{ aAnual }}">Anual · ahorrás 16 %</button>
+</div>
+<sc-for list="{{ planes }}" as="p" hint-placeholder-count="3">
+<button class="card" style="gap:6px;padding:14px 16px;text-align:left;{{ p.borde }}" aria-pressed="{{ p.on }}" onClick="{{ p.pick }}">
+<span class="r sp" style="width:100%"><span class="r" style="gap:8px"><b style="font:700 17px Sora,sans-serif">{{ p.nombre }}</b><sc-if value="{{ p.actual }}" hint-placeholder-val="{{ false }}"><span class="chip neu">Tu plan</span></sc-if></span><span><b class="num" style="font-size:17px">{{ p.precio }}</b><span class="note"> {{ p.per }}</span></span></span>
+<span class="sub" style="color:var(--text)">{{ p.promesa }}</span>
+<span class="note">{{ p.resumen }}</span>
+</button>
+</sc-for>
+</div>
+<div class="col" style="position:absolute;left:20px;right:20px;bottom:18px;gap:8px">
+<button class="btn {{btnCls}}" onClick="{{ cambiar }}">{{ btnTxt }}</button>
+<div class="r" style="justify-content:center;gap:16px"><button class="lk" style="background:none;border:0;min-height:44px">Restaurar compras</button><a class="lk" href="#" style="min-height:44px;display:inline-flex;align-items:center">Tengo un código</a></div>
+</div>
+<sc-if value="{{ aviso }}" hint-placeholder-val="{{ false }}"><div class="toast on" role="status">{{ avisoTxt }}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { anual: false, elegido: 'essplus', aviso: '' };
+renderVals() {
+const s = this.state;
+const P = [
+{ id: 'ess', nombre: 'Essential', m: '$14.99', a: '$149.99', promesa: 'Para tomar el control, solo o en pareja.', resumen: 'Hasta 2 cuentas · 150 escaneos al mes · Unas 90 consultas · Sin Crecimiento' },
+{ id: 'essplus', nombre: 'Essential+', m: '$19.99', a: '$199.99', promesa: 'Para que todo el hogar tome el control.', resumen: 'Hasta 6 cuentas · 250 escaneos al mes · Unas 120 consultas · Sin Crecimiento' },
+{ id: 'progrupo', nombre: 'Pro', m: '$99.99', a: '$999.99', promesa: 'Para hacer crecer lo que construiste.', resumen: 'Hasta 6 cuentas · 400 escaneos al mes · Unas 300 consultas · Con Crecimiento' }
+];
+const actual = 'essplus';
+const elegido = P.find((p) => p.id === s.elegido);
+const mismo = s.elegido === actual && !s.anual;
+return {
+tema: this.props.oscuro ? 'dark' : '',
+mensual: !s.anual, anual: s.anual, mCls: s.anual ? '' : 'on', aCls: s.anual ? 'on' : '',
+aMensual: () => this.setState({ anual: false }), aAnual: () => this.setState({ anual: true }),
+planes: P.map((p) => ({ ...p, precio: s.anual ? p.a : p.m, per: s.anual ? 'al año' : 'al mes', actual: p.id === actual, on: s.elegido === p.id, borde: s.elegido === p.id ? 'box-shadow:0 0 0 2px var(--accent);' : '', pick: () => this.setState({ elegido: p.id, aviso: '' }) })),
+btnTxt: mismo ? 'Tu plan actual' : 'Cambiar a ' + elegido.nombre + (s.anual ? ' anual' : ''),
+btnCls: mismo ? 'sec' : '',
+cambiar: () => { if (!mismo) this.setState({ aviso: 'Listo: tu plan cambia a ' + elegido.nombre + (s.anual ? ' anual' : '') + '.' }); },
+aviso: !!s.aviso, avisoTxt: s.aviso
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Crear cuenta</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph {{tema}}">
+<div class="sc" style="padding:58px 24px 30px;gap:12px">
+<div class="r" style="gap:10px"><span class="cp l" aria-hidden="true">C<i>+</i></span><span class="cw" style="font-size:22px">CARTERA<i>+</i></span></div>
+<div class="card" style="flex-direction:row;align-items:center;gap:12px;padding:12px 14px;background:var(--pos-s);box-shadow:none">
+<span class="ib av" style="width:40px;height:40px" aria-hidden="true">L</span>
+<span class="sub" style="color:var(--text)"><b>Luis</b> te invitó a su hogar. Al crear tu cuenta entrás directo.</span>
+</div>
+<h1 class="h3" style="margin-top:4px">Creá tu cuenta</h1>
+<div class="g2">
+<a class="btn ink" href="Main.dc.html" style="font-size:14.5px">Con Apple</a>
+<a class="btn sec" href="Main.dc.html" style="font-size:14.5px">Con Google</a>
+</div>
+<div class="r" style="gap:12px"><span style="flex:1;height:1px;background:var(--line)"></span><span class="mono">o con tu correo</span><span style="flex:1;height:1px;background:var(--line)"></span></div>
+<label class="fld">¿Cómo te llamás?<input autocomplete="given-name" placeholder="Tu nombre"></label>
+<label class="fld">Correo electrónico<input type="email" autocomplete="email" placeholder="nombre@correo.com"></label>
+<div class="fld" style="position:relative">
+<label for="cc-pw">Contraseña</label>
+<input id="cc-pw" type="{{ tipo }}" autocomplete="new-password" placeholder="Al menos 8 caracteres" value="{{ pw }}" onChange="{{ escribir }}" style="padding-right:56px">
+<button class="ib" style="position:absolute;right:3px;bottom:3px;width:44px;height:44px;background:none;border:0;box-shadow:none" aria-label="{{ verTxt }}" onClick="{{ ver }}"><svg class="ic s tm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+</div>
+<div class="r" style="gap:6px;flex-wrap:wrap" aria-live="polite">
+<sc-for list="{{ reglas }}" as="r" hint-placeholder-count="3"><span class="chip {{ r.cls }}">{{ r.marca }} {{ r.label }}</span></sc-for>
+</div>
+<div style="flex:1"></div>
+<a class="btn {{btnCls}}" href="Main.dc.html" aria-disabled="{{ noListo }}">Crear cuenta y unirme</a>
+<a class="lk c" href="Acceso.dc.html" style="align-self:center;min-height:44px;display:inline-flex;align-items:center">¿Ya tenés cuenta? Entrá</a>
+<p class="note c">Al continuar aceptás los Términos y la Política de privacidad.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { pw: '', ver: false };
+renderVals() {
+const s = this.state, pw = s.pw;
+const R = [['Ocho caracteres', pw.length >= 8], ['Una mayúscula', /[A-ZÁÉÍÓÚÑ]/.test(pw)], ['Un número', /\d/.test(pw)]];
+const ok = R.every((r) => r[1]);
+return {
+tema: this.props.oscuro ? 'dark' : '',
+pw, tipo: s.ver ? 'text' : 'password',
+verTxt: s.ver ? 'Ocultar contraseña' : 'Mostrar contraseña',
+ver: () => this.setState({ ver: !s.ver }),
+escribir: (e) => this.setState({ pw: e.target.value }),
+reglas: R.map(([l, v]) => ({ label: l, cls: v ? 'pos' : 'neu', marca: v ? '✓' : '·' })),
+btnCls: ok ? '' : 'sec', noListo: !ok
+};
+}
+}
+</script>
+</body>
+</html>

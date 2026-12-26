@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Patrimonio, Inversiones (dirección C)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+<link rel="stylesheet" href="./direccion-c.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph dirc {{tema}}">
+<div class="sc">
+<div class="hd">
+<div><div class="ey">4 posiciones</div><h1 class="h1">Patrimonio</h1></div>
+<a class="ib av" href="C-Cuenta.dc.html" aria-label="Cuenta y configuración">A</a>
+</div>
+<nav class="seg prio" aria-label="Vistas de Patrimonio">
+<a href="C-Patrimonio-Resumen.dc.html">Resumen</a>
+<a class="on" href="C-Patrimonio-Inversiones.dc.html">Inversiones</a>
+<a href="C-Patrimonio-Proteccion.dc.html">Protección</a>
+<a class="fuera" href="C-Patrimonio-Libertad.dc.html">Libertad</a>
+<a class="fuera" href="C-Patrimonio-Indicadores.dc.html">Indicadores</a>
+<a class="mas" href="#" aria-label="Más vistas: Libertad, Indicadores">Más <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
+</nav>
+<div class="hero">
+<div class="lb">Valor de tus inversiones</div>
+<div class="big"><span class="cur">₡</span>6.420.000</div>
+<div class="vd pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"></path></svg>+₡820.000 sobre lo aportado (+14,6 %)</div>
+</div>
+<div class="card">
+<div class="r sp">
+<h2 class="h2">Valor frente a aportes</h2>
+<div class="r" style="gap:12px">
+<span class="r note" style="gap:5px"><i class="dt" style="background:var(--accent)"></i>Valor</span>
+<span class="r note" style="gap:5px"><i class="dt" style="background:var(--dim)"></i>Aportado</span>
+</div>
+</div>
+<div class="ch scr" onPointerDown="{{ exMover }}" onPointerMove="{{ exMover }}" onPointerLeave="{{ exSalir }}">
+<svg viewBox="0 0 318 120" role="img" aria-label="Doce meses: el valor termina por encima de lo aportado">
+<path class="gr" d="M0 20H318M0 65H318M0 110H318"></path>
+<path class="ld" d="M6 96L312 52"></path>
+</svg>
+<div class="rv">
+<svg viewBox="0 0 318 120" aria-hidden="true">
+<path class="ar" d="M6 96L34 93L62 86L90 90L117 78L145 72L173 74L201 60L229 54L256 44L284 46L312 30L312 110L6 110Z"></path>
+<path class="ln" d="M6 96L34 93L62 86L90 90L117 78L145 72L173 74L201 60L229 54L256 44L284 46L312 30"></path>
+<circle class="dot" cx="312" cy="30" r="5"></circle>
+</svg>
+</div>
+<sc-if value="{{ exOn }}" hint-placeholder-val="{{ false }}"><div class="cx" style="left: {{exX}}%"></div><span style="position:absolute;left: {{exX}}%;top: {{exY}}%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--surface);border:2.5px solid var(--text);box-sizing:border-box;pointer-events:none"></span><div class="tip" style="left: {{exTipX}}%">{{exTip}}</div></sc-if></div>
+<p class="note">La distancia entre las dos líneas es lo que ganaste: ₡820.000.</p>
+</div>
+<div class="card" style="padding:14px 16px 6px;gap:10px">
+<div class="r sp"><h2 class="h2">En qué está</h2><a class="lk" href="C-Patrimonio-Inversiones.dc.html">Ver las 4</a></div>
+<div class="stk" role="img" aria-label="Renta variable 55 %, pensión 29 %, renta fija 16 %">
+<i style="width:55%;background:var(--c1)"></i><i style="width:29%;background:var(--c2)"></i><i style="width:16%;background:var(--c3)"></i>
+</div>
+<div class="rows">
+<div class="row"><i class="dt" style="background:var(--c1)"></i><div class="t"><b>Fondo indexado global</b><span>Renta variable, 46 %</span></div><div class="a">₡2.950.000<span class="tp">+18,2 %</span></div></div>
+<div class="row"><i class="dt" style="background:var(--c2)"></i><div class="t"><b>Pensión voluntaria</b><span>Largo plazo, 29 %</span></div><div class="a">₡1.870.000<span class="tp">+9,4 %</span></div></div>
+<div class="row"><i class="dt" style="background:var(--c3)"></i><div class="t"><b>Bono a tasa fija</b><span>Renta fija, 16 %</span></div><div class="a">₡1.050.000<span class="tp">+6,1 %</span></div></div>
+</div>
+</div>
+</div>
+<div class="fd"></div>
+<nav class="tb" aria-label="Núcleos">
+<a href="C-Hoy-Panel.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Hoy</a>
+<a href="C-Flujo-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4M7 4L3 8M7 4l4 4M17 4v16M17 20l-4-4M17 20l4-4"></path></svg>Flujo</a>
+<a href="C-Planes-Metas.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>Planes</a>
+<a class="on" href="C-Patrimonio-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"></path></svg>Patrimonio</a>
+<a href="C-Asesor.dc.html"><span class="cp" aria-hidden="true">C<i>+</i></span>Asesor</a>
+</nav>
+<a class="fab" href="C-Registrar.dc.html" aria-label="Registrar movimiento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { hv: null };
+PUNTOS = [{"x": 1.89, "y": 80.0, "t": "Ene: ₡3,96 M, aportado ₡3,96 M"}, {"x": 10.69, "y": 77.5, "t": "Feb: ₡4,07 M, aportado ₡4,11 M"}, {"x": 19.5, "y": 71.67, "t": "Mar: ₡4,33 M, aportado ₡4,26 M"}, {"x": 28.3, "y": 75.0, "t": "Abr: ₡4,18 M, aportado ₡4,41 M"}, {"x": 36.79, "y": 65.0, "t": "May: ₡4,63 M, aportado ₡4,56 M"}, {"x": 45.6, "y": 60.0, "t": "Jun: ₡4,85 M, aportado ₡4,71 M"}, {"x": 54.4, "y": 61.67, "t": "Jul: ₡4,78 M, aportado ₡4,85 M"}, {"x": 63.21, "y": 50.0, "t": "Ago: ₡5,30 M, aportado ₡5,00 M"}, {"x": 72.01, "y": 45.0, "t": "Set: ₡5,53 M, aportado ₡5,15 M"}, {"x": 80.5, "y": 36.67, "t": "Oct: ₡5,90 M, aportado ₡5,30 M"}, {"x": 89.31, "y": 38.33, "t": "Nov: ₡5,82 M, aportado ₡5,45 M"}, {"x": 98.11, "y": 25.0, "t": "Dic: ₡6,42 M, aportado ₡5,60 M"}];
+explorar(P) {
+const s = this.state || {}, p = s.hv != null ? P[s.hv] : null;
+return {
+exMover: (e) => { const r = e.currentTarget.getBoundingClientRect(), f = (e.clientX - r.left) / r.width * 100; let k = 0, d = 1e9; for (let j = 0; j < P.length; j++) { const dd = Math.abs(P[j].x - f); if (dd < d) { d = dd; k = j; } } if (k !== (this.state || {}).hv) this.setState({ hv: k }); },
+exSalir: () => this.setState({ hv: null }),
+exOn: !!p, exX: p ? p.x.toFixed(2) : 0, exY: p ? p.y.toFixed(2) : 0, exTip: p ? p.t : '', exTipX: p ? Math.max(30, Math.min(70, p.x)).toFixed(2) : 50
+};
+}
+renderVals() {
+const __e = this.explorar(this.PUNTOS);
+return { ...__e, tema: this.props.oscuro ? 'dark' : '' };
+}
+}
+</script>
+</body>
+</html>

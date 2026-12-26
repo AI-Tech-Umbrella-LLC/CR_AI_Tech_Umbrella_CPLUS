@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Asistente de Presupuesto (dirección C)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+<link rel="stylesheet" href="./direccion-c.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph dirc {{tema}}">
+<div class="sc" style="gap:14px;padding-bottom:110px">
+<div class="r sp">
+<a class="ib" href="C-Configurar.dc.html" aria-label="Cerrar el asistente"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+<span class="mono">Presupuesto: {{n}} de 4</span>
+<span style="width:44px" aria-hidden="true"></span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px" aria-hidden="true">
+<sc-for list="{{ marcas }}" as="m" hint-placeholder-count="4"><span style="height:5px;border-radius:3px;background:{{ m.color }};transition:background .3s"></span></sc-for>
+</div>
+<div class="col" style="gap:4px">
+<span class="ey">{{ceja}}</span>
+<h1 class="h3">{{titulo}}</h1>
+</div>
+
+<sc-if value="{{ p0 }}" hint-placeholder-val="{{ true }}">
+<div class="card" style="padding:0 16px">
+<div class="rows">
+<div class="row"><div class="t"><b>Salario</b><span>Activo, cada mes</span></div><span class="num">₡850.000</span><button class="ib" style="width:36px;height:36px;background:none;border:0" aria-label="Quitar Salario"><svg class="ic s tm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div class="row"><div class="t"><b>Diseño freelance</b><span>Activo, cada mes</span></div><span class="num">₡150.000</span><button class="ib" style="width:36px;height:36px;background:none;border:0" aria-label="Quitar Diseño freelance"><svg class="ic s tm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+</div>
+</div>
+<div class="card" style="gap:12px">
+<b class="h2">Agregar otro ingreso</b>
+<label class="fld">¿De dónde viene?<input placeholder="Salario, alquiler, freelance…"></label>
+<label class="fld">¿Cuánto por mes?<input inputmode="numeric" placeholder="₡0"></label>
+<div class="col" style="gap:6px"><span class="fld">Tipo</span>
+<div class="r" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Tipo de ingreso">
+<sc-for list="{{ tipos }}" as="t" hint-placeholder-count="3"><button class="pl {{ t.cls }}" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}">{{ t.label }}</button></sc-for>
+</div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p1 }}" hint-placeholder-val="{{ false }}">
+<p class="sub">Elegí los sobres que usás. Después les ponés un monto.</p>
+<div class="r" style="gap:8px;flex-wrap:wrap" role="group" aria-label="Sobres">
+<sc-for list="{{ sobres }}" as="s" hint-placeholder-count="10"><button class="pl {{ s.cls }}" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}">{{ s.label }}</button></sc-for>
+</div>
+<span class="note">{{elegidos}} sobres elegidos. Podés crear otros desde Flujo.</span>
+</sc-if>
+
+<sc-if value="{{ p2 }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;padding:12px 16px"><span class="sub">Te queda por repartir</span><b class="num {{restaCls}}" style="font-size:18px">₡{{resta}}</b></div>
+<div class="card" style="padding:0 16px">
+<div class="rows">
+<sc-for list="{{ reparto }}" as="s" hint-placeholder-count="5">
+<div class="row"><div class="t"><b>{{ s.label }}</b></div>
+<button class="ib" style="width:36px;height:36px" aria-label="Restar a {{ s.label }}" onClick="{{ s.menos }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+<span class="num" style="min-width:86px;text-align:right">₡{{ s.monto }}</span>
+<button class="ib" style="width:36px;height:36px" aria-label="Sumar a {{ s.label }}" onClick="{{ s.mas }}"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+</sc-for>
+</div>
+</div>
+<span class="note">Cada toque mueve ₡10.000. Tocá el monto para escribirlo.</span>
+</sc-if>
+
+<sc-if value="{{ p3 }}" hint-placeholder-val="{{ false }}">
+<div class="hero"><div class="lb">Entra este mes</div><div class="big m"><span class="tm" style="font-size:24px;margin-right:2px">₡</span>1.000.000</div></div>
+<div class="g2">
+<div class="k"><span class="l">A sobres</span><span class="v">₡{{asignado}}</span></div>
+<div class="k"><span class="l">Sin asignar</span><span class="v {{restaCls}}">₡{{resta}}</span></div>
+</div>
+<div class="card" style="flex-direction:row;gap:12px;align-items:center"><span class="ib" style="background:var(--pos-s);color:var(--pos)" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"></path></svg></span><span class="sub" style="color:var(--text)">Repartido. Cada colón tiene un destino.</span></div>
+<span class="note">Lo que no asignes queda como «Libre para gastar» en Hoy.</span>
+</sc-if>
+</div>
+<div class="r" style="position:absolute;left:20px;right:20px;bottom:30px;gap:10px">
+<sc-if value="{{ hayAtras }}" hint-placeholder-val="{{ false }}"><button class="btn sec" style="flex:1" onClick="{{ atras }}">Atrás</button></sc-if>
+<sc-if value="{{ noFin }}" hint-placeholder-val="{{ true }}"><button class="btn" style="flex:2" onClick="{{ sig }}">Siguiente</button></sc-if>
+<sc-if value="{{ fin }}" hint-placeholder-val="{{ false }}"><a class="btn" style="flex:2" href="C-Configurar.dc.html">Seguir con Control</a></sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { paso: 0, tipo: 'activo', sel: ['Vivienda', 'Supermercado', 'Transporte', 'Servicios', 'Ahorro'], montos: { Vivienda: 350000, Supermercado: 220000, Transporte: 90000, Servicios: 80000, Ahorro: 150000 } };
+renderVals() {
+const s = this.state;
+const fmt = (n) => String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const CEJA = ['Paso 1: lo que entra', 'Paso 2: tus sobres', 'Paso 3: el reparto', 'Paso 4: tu mes'];
+const TIT = ['¿Cuánto entra este mes?', '¿En qué se te va la plata?', '¿Cuánto va a cada sobre?', 'Así queda tu mes'];
+const TODOS = ['Vivienda', 'Supermercado', 'Transporte', 'Servicios', 'Salud', 'Educación', 'Comer fuera', 'Ocio', 'Mascotas', 'Ahorro'];
+const asignado = s.sel.reduce((a, k) => a + (s.montos[k] || 0), 0);
+const resta = 1000000 - asignado;
+const setMonto = (k, d) => this.setState({ montos: { ...s.montos, [k]: Math.max(0, (s.montos[k] || 0) + d) } });
+return {
+tema: this.props.oscuro ? 'dark' : '',
+n: s.paso + 1, ceja: CEJA[s.paso], titulo: TIT[s.paso],
+p0: s.paso === 0, p1: s.paso === 1, p2: s.paso === 2, p3: s.paso === 3,
+marcas: [0, 1, 2, 3].map((i) => ({ color: i <= s.paso ? 'var(--accent)' : 'var(--s3)' })),
+tipos: [['activo', 'Activo (trabajo)'], ['pasivo', 'Pasivo (renta)'], ['extra', 'Extraordinario']].map(([v, l]) => ({ label: l, on: s.tipo === v, cls: s.tipo === v ? 'on' : '', pick: () => this.setState({ tipo: v }) })),
+sobres: TODOS.map((k) => { const on = s.sel.includes(k); return { label: k, on, cls: on ? 'on' : '', pick: () => this.setState({ sel: on ? s.sel.filter((x) => x !== k) : [...s.sel, k] }) }; }),
+elegidos: s.sel.length,
+reparto: s.sel.map((k) => ({ label: k, monto: fmt(s.montos[k] || 0), menos: () => setMonto(k, -10000), mas: () => setMonto(k, 10000) })),
+asignado: fmt(asignado),
+resta: (resta < 0 ? '−' : '') + fmt(resta),
+restaCls: resta < 0 ? 'tn' : 'tp',
+hayAtras: s.paso > 0, noFin: s.paso < 3, fin: s.paso === 3,
+atras: () => this.setState({ paso: Math.max(0, s.paso - 1) }),
+sig: () => this.setState({ paso: Math.min(3, s.paso + 1) })
+};
+}
+}
+</script>
+</body>
+</html>

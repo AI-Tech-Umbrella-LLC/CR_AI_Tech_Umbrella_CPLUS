@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Hoy, Panel (dirección C)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+<link rel="stylesheet" href="./direccion-c.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph dirc {{tema}}">
+<div class="sc">
+<div class="hd">
+<div><div class="dte">Jueves 18 de diciembre</div><h1 class="h1">Hoy</h1></div>
+<div class="r">
+<button class="ib" aria-label="Ocultar montos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+<a class="ib av" href="C-Cuenta.dc.html" aria-label="Cuenta y configuración">A</a>
+</div>
+</div>
+<nav class="seg" aria-label="Vistas de Hoy">
+<a class="on" href="C-Hoy-Panel.dc.html">Panel</a>
+<a href="C-Hoy-Acciones.dc.html">Acciones</a>
+<a href="C-Hoy-Progreso.dc.html">Progreso</a>
+</nav>
+<div class="hero">
+<div class="lb">Libre para gastar <svg class="ic s" viewBox="0 0 24 24" role="img" aria-label="Qué significa"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.3a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17v.4"></path></svg></div>
+<div class="big"><span class="cur">₡</span>505.000</div>
+<div class="vd pos"><svg class="ic s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>₡38.000 por debajo del ritmo ideal</div>
+<p class="sub">₡38.800 por día. Quedan 13 días de diciembre.</p>
+</div>
+<div class="card">
+<div class="r sp">
+<h2 class="h2">Ritmo del mes</h2>
+<div class="r" style="gap:12px">
+<span class="r note" style="gap:5px"><i class="dt" style="background:var(--accent)"></i>Real</span>
+<span class="r note" style="gap:5px"><i class="dt" style="background:var(--dim)"></i>Ideal</span>
+</div>
+</div>
+<div class="ch scr" onPointerDown="{{ exMover }}" onPointerMove="{{ exMover }}" onPointerLeave="{{ exSalir }}">
+<svg viewBox="0 0 318 120" role="img" aria-label="Gasto acumulado real frente al ritmo ideal del mes">
+<path class="gr" d="M0 20H318M0 65H318M0 110H318"></path>
+<path class="ld" d="M6 76L312 14"></path>
+<path class="lp" d="M179 45L312 21"></path>
+</svg>
+<div class="rv">
+<svg viewBox="0 0 318 120" aria-hidden="true">
+<path class="ar" d="M6 78L16 77L26 74L37 73L47 70L57 68L67 66L77 62L88 61L98 58L108 57L118 54L128 53L139 50L149 49L159 47L169 46L179 45L179 110L6 110Z"></path>
+<path class="ln" d="M6 78L16 77L26 74L37 73L47 70L57 68L67 66L77 62L88 61L98 58L108 57L118 54L128 53L139 50L149 49L159 47L169 46L179 45"></path>
+<circle class="dot" cx="179" cy="45" r="5"></circle>
+</svg>
+</div>
+<sc-if value="{{ exOn }}" hint-placeholder-val="{{ false }}"><div class="cx" style="left: {{exX}}%"></div><span style="position:absolute;left: {{exX}}%;top: {{exY}}%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--surface);border:2.5px solid var(--text);box-sizing:border-box;pointer-events:none"></span><div class="tip" style="left: {{exTipX}}%">{{exTip}}</div></sc-if></div>
+<div class="r sp mono"><span>1</span><span>10</span><span class="tp">18, hoy</span><span>25</span><span>31</span></div>
+</div>
+<div class="lq ledger" role="list" aria-label="Cifras del mes">
+<div class="lr" role="listitem"><span class="l">Ingreso <span class="d">esperado</span></span><span class="v">₡1,85 M</span></div>
+<div class="lr" role="listitem"><span class="l">Gastado <span class="d">a hoy</span></span><span class="v">₡920 mil</span></div>
+<div class="lr" role="listitem"><span class="l">Compromisos <span class="d">4 pendientes</span></span><span class="v">₡425 mil</span></div>
+</div>
+<a class="card" href="C-Hoy-Acciones.dc.html" style="flex-direction:row;align-items:center;padding:12px 14px">
+<span class="bub warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></span>
+<span class="col gr1" style="gap:2px"><span class="ey">Tu próxima mejor acción</span><b style="font-size:14.5px">Restaurantes pasó su sobre por ₡8.500</b></span>
+<svg class="ic tm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+</a>
+</div>
+<div class="fd"></div>
+<nav class="tb" aria-label="Núcleos">
+<a class="on" href="C-Hoy-Panel.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Hoy</a>
+<a href="C-Flujo-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4M7 4L3 8M7 4l4 4M17 4v16M17 20l-4-4M17 20l4-4"></path></svg>Flujo</a>
+<a href="C-Planes-Metas.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1"></circle></svg>Planes</a>
+<a href="C-Patrimonio-Resumen.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"></path></svg>Patrimonio</a>
+<a href="C-Asesor.dc.html"><span class="cp" aria-hidden="true">C<i>+</i></span>Asesor</a>
+</nav>
+<a class="fab" href="C-Registrar.dc.html" aria-label="Registrar movimiento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { hv: null };
+PUNTOS = [{"x": 1.89, "y": 65.0, "t": "1 dic: ₡430.000, ideal ₡766.000"}, {"x": 5.09, "y": 64.17, "t": "2 dic: ₡445.000, ideal ₡777.000"}, {"x": 8.3, "y": 61.67, "t": "3 dic: ₡470.000, ideal ₡788.500"}, {"x": 11.51, "y": 60.83, "t": "4 dic: ₡490.000, ideal ₡799.500"}, {"x": 14.72, "y": 58.33, "t": "5 dic: ₡520.000, ideal ₡811.000"}, {"x": 17.92, "y": 56.67, "t": "6 dic: ₡545.000, ideal ₡822.500"}, {"x": 21.13, "y": 55.0, "t": "7 dic: ₡575.000, ideal ₡833.500"}, {"x": 24.34, "y": 51.67, "t": "8 dic: ₡610.000, ideal ₡845.000"}, {"x": 27.55, "y": 50.83, "t": "9 dic: ₡640.000, ideal ₡856.500"}, {"x": 30.75, "y": 48.33, "t": "10 dic: ₡668.000, ideal ₡867.500"}, {"x": 33.96, "y": 47.5, "t": "11 dic: ₡700.000, ideal ₡879.000"}, {"x": 37.17, "y": 45.0, "t": "12 dic: ₡735.000, ideal ₡890.000"}, {"x": 40.38, "y": 44.17, "t": "13 dic: ₡760.000, ideal ₡901.500"}, {"x": 43.58, "y": 41.67, "t": "14 dic: ₡790.000, ideal ₡913.000"}, {"x": 46.79, "y": 40.83, "t": "15 dic: ₡820.000, ideal ₡924.000"}, {"x": 50.0, "y": 39.17, "t": "16 dic: ₡850.000, ideal ₡935.500"}, {"x": 53.21, "y": 38.33, "t": "17 dic: ₡885.000, ideal ₡946.500"}, {"x": 56.42, "y": 37.5, "t": "18 dic: ₡920.000, ideal ₡958.000"}, {"x": 59.62, "y": 35.91, "t": "19 dic: proyección ₡931.500"}, {"x": 62.83, "y": 34.37, "t": "20 dic: proyección ₡943.000"}, {"x": 66.04, "y": 32.84, "t": "21 dic: proyección ₡954.500"}, {"x": 69.25, "y": 31.3, "t": "22 dic: proyección ₡966.000"}, {"x": 72.45, "y": 29.77, "t": "23 dic: proyección ₡977.500"}, {"x": 75.66, "y": 28.24, "t": "24 dic: proyección ₡989.000"}, {"x": 78.87, "y": 26.7, "t": "25 dic: proyección ₡1.001.000"}, {"x": 82.08, "y": 25.17, "t": "26 dic: proyección ₡1.012.500"}, {"x": 85.28, "y": 23.64, "t": "27 dic: proyección ₡1.024.000"}, {"x": 88.49, "y": 22.1, "t": "28 dic: proyección ₡1.035.500"}, {"x": 91.7, "y": 20.57, "t": "29 dic: proyección ₡1.047.000"}, {"x": 94.91, "y": 19.03, "t": "30 dic: proyección ₡1.058.500"}, {"x": 98.11, "y": 17.5, "t": "31 dic: proyección ₡1.070.000"}];
+explorar(P) {
+const s = this.state || {}, p = s.hv != null ? P[s.hv] : null;
+return {
+exMover: (e) => { const r = e.currentTarget.getBoundingClientRect(), f = (e.clientX - r.left) / r.width * 100; let k = 0, d = 1e9; for (let j = 0; j < P.length; j++) { const dd = Math.abs(P[j].x - f); if (dd < d) { d = dd; k = j; } } if (k !== (this.state || {}).hv) this.setState({ hv: k }); },
+exSalir: () => this.setState({ hv: null }),
+exOn: !!p, exX: p ? p.x.toFixed(2) : 0, exY: p ? p.y.toFixed(2) : 0, exTip: p ? p.t : '', exTipX: p ? Math.max(30, Math.min(70, p.x)).toFixed(2) : 50
+};
+}
+renderVals() {
+const __e = this.explorar(this.PUNTOS);
+return { ...__e, tema: this.props.oscuro ? 'dark' : '' };
+}
+}
+</script>
+</body>
+</html>

@@ -1,49 +1,979 @@
 {
-  "v": 3,
-  "createdOnFiles": {"v": 1, "at": "2026-12-03T18:00:00Z"},
-  "title": "CARTERA+ móvil · rediseño",
-  "launch": {"view": "canvas"},
-  "pages": [],
-  "boards": {
-    "Main.dc.html": {"x": 0, "y": 1200, "w": 390, "h": 844, "title": "Hoy · Panel", "radius": 44, "is_interactive": true},
-    "Movimiento.dc.html": {"x": 0, "y": 0, "w": 390, "h": 844, "title": "Prototipo en movimiento", "radius": 44, "is_interactive": true},
-    "Hoy-Acciones.dc.html": {"x": 470, "y": 1200, "w": 390, "h": 844, "title": "Hoy · Acciones", "radius": 44, "is_interactive": true},
-    "Hoy-Progreso.dc.html": {"x": 940, "y": 1200, "w": 390, "h": 844, "title": "Hoy · Progreso", "radius": 44, "is_interactive": true},
-    "Flujo-Resumen.dc.html": {"x": 0, "y": 2400, "w": 390, "h": 844, "title": "Flujo · Resumen del mes", "radius": 44, "is_interactive": true},
-    "Flujo-Gastos.dc.html": {"x": 470, "y": 2400, "w": 390, "h": 844, "title": "Flujo · Gastos y sobres", "radius": 44, "is_interactive": true},
-    "Flujo-Sobre.dc.html": {"x": 940, "y": 2400, "w": 390, "h": 844, "title": "Detalle de un sobre", "radius": 44, "is_interactive": true},
-    "Flujo-Ingresos.dc.html": {"x": 1410, "y": 2400, "w": 390, "h": 844, "title": "Flujo · Ingresos", "radius": 44, "is_interactive": true},
-    "Flujo-Transacciones.dc.html": {"x": 1880, "y": 2400, "w": 390, "h": 844, "title": "Flujo · Transacciones", "radius": 44, "is_interactive": true},
-    "Flujo-Recurrentes.dc.html": {"x": 2350, "y": 2400, "w": 390, "h": 844, "title": "Flujo · Recurrentes", "radius": 44, "is_interactive": true},
-    "Planes-Metas.dc.html": {"x": 0, "y": 3600, "w": 390, "h": 844, "title": "Planes · Metas", "radius": 44, "is_interactive": true},
-    "Planes-Deudas.dc.html": {"x": 470, "y": 3600, "w": 390, "h": 844, "title": "Planes · Deudas", "radius": 44, "is_interactive": true},
-    "Planes-Fondos.dc.html": {"x": 940, "y": 3600, "w": 390, "h": 844, "title": "Planes · Fondos", "radius": 44, "is_interactive": true},
-    "Patrimonio-Resumen.dc.html": {"x": 0, "y": 4800, "w": 390, "h": 844, "title": "Patrimonio · Resumen", "radius": 44, "is_interactive": true},
-    "Patrimonio-Inversiones.dc.html": {"x": 470, "y": 4800, "w": 390, "h": 844, "title": "Patrimonio · Inversiones", "radius": 44, "is_interactive": true},
-    "Patrimonio-Proteccion.dc.html": {"x": 940, "y": 4800, "w": 390, "h": 844, "title": "Patrimonio · Protección", "radius": 44, "is_interactive": true},
-    "Patrimonio-Libertad.dc.html": {"x": 1410, "y": 4800, "w": 390, "h": 844, "title": "Patrimonio · Libertad", "radius": 44, "is_interactive": true},
-    "Patrimonio-Indicadores.dc.html": {"x": 1880, "y": 4800, "w": 390, "h": 844, "title": "Patrimonio · Indicadores", "radius": 44, "is_interactive": true},
-    "Asesor.dc.html": {"x": 0, "y": 6000, "w": 390, "h": 844, "title": "Asesor · My Agent C+", "radius": 44, "is_interactive": true},
-    "Registrar.dc.html": {"x": 470, "y": 6000, "w": 390, "h": 844, "title": "Registrar (hoja del botón +)", "radius": 44, "is_interactive": true},
-    "Cuenta.dc.html": {"x": 940, "y": 6000, "w": 390, "h": 844, "title": "Cuenta y configuración", "radius": 44, "is_interactive": true},
-    "Acceso.dc.html": {"x": 1410, "y": 6000, "w": 390, "h": 844, "title": "Acceso", "radius": 44, "is_interactive": true}
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-03T18:00:00Z"
+ },
+ "title": "CARTERA+ móvil · rediseño",
+ "launch": {
+  "view": "canvas",
+  "page": "direccion-c"
+ },
+ "pages": [
+  {
+   "id": "direccion-c",
+   "name": "Vigente · dirección C (E2-04)"
   },
-  "order": [
-    "Main.dc.html", "Movimiento.dc.html", "Hoy-Acciones.dc.html", "Hoy-Progreso.dc.html",
-    "Flujo-Resumen.dc.html", "Flujo-Gastos.dc.html", "Flujo-Sobre.dc.html", "Flujo-Ingresos.dc.html", "Flujo-Transacciones.dc.html", "Flujo-Recurrentes.dc.html",
-    "Planes-Metas.dc.html", "Planes-Deudas.dc.html", "Planes-Fondos.dc.html",
-    "Patrimonio-Resumen.dc.html", "Patrimonio-Inversiones.dc.html", "Patrimonio-Proteccion.dc.html", "Patrimonio-Libertad.dc.html", "Patrimonio-Indicadores.dc.html",
-    "Asesor.dc.html", "Registrar.dc.html", "Cuenta.dc.html", "Acceso.dc.html"
-  ],
-  "notes": {
-    "t0": {"x": 0, "y": -260, "text": "Empezá aquí · movimiento", "kind": "title1", "maxW": 1330},
-    "g0": {"x": 470, "y": 0, "w": 420, "text": "Dale Play al prototipo y probá: 1) las cinco pestañas de la barra, 2) las flechas del mes (la cifra rueda y la línea se redibuja), 3) arrastrá el dedo sobre el gráfico, 4) el ojo oculta los montos, 5) tocá «Tu próxima mejor acción» para ver el empuje de página, 6) el botón + abre la hoja; al guardar, el sobre avanza y el titular baja.", "fill": "green"},
-    "g1": {"x": 940, "y": 0, "w": 390, "text": "Las cifras son de la cuenta demo (familia de ejemplo) y son ilustrativas. «Libre para gastar» todavía no existe en el código: es el primer servicio de la fase 3.", "fill": "gray"},
-    "t1": {"x": 0, "y": 940, "text": "Hoy", "kind": "title1", "maxW": 1330},
-    "t2": {"x": 0, "y": 2140, "text": "Flujo", "kind": "title1", "maxW": 2740},
-    "t3": {"x": 0, "y": 3340, "text": "Planes", "kind": "title1", "maxW": 1330},
-    "t4": {"x": 0, "y": 4540, "text": "Patrimonio", "kind": "title1", "maxW": 2270},
-    "t5": {"x": 0, "y": 5740, "text": "Asesor, registro y cuenta", "kind": "title1", "maxW": 1800}
+  {
+   "id": "aprobado",
+   "name": "Anterior · decisión 20 (histórico)"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Hoy · Panel",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
   },
-  "designSystems": []
+  "Movimiento.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Prototipo en movimiento",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Hoy-Acciones.dc.html": {
+   "x": 470,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Hoy · Acciones",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Hoy-Progreso.dc.html": {
+   "x": 940,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Hoy · Progreso",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Flujo-Resumen.dc.html": {
+   "x": 0,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Flujo · Resumen del mes",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Flujo-Gastos.dc.html": {
+   "x": 470,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Flujo · Gastos y sobres",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Flujo-Sobre.dc.html": {
+   "x": 940,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Detalle de un sobre",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Flujo-Ingresos.dc.html": {
+   "x": 1410,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Flujo · Ingresos",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Flujo-Transacciones.dc.html": {
+   "x": 1880,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Flujo · Transacciones",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Flujo-Recurrentes.dc.html": {
+   "x": 2350,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Flujo · Recurrentes",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Planes-Metas.dc.html": {
+   "x": 0,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Planes · Metas",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Planes-Deudas.dc.html": {
+   "x": 470,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Planes · Deudas",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Planes-Fondos.dc.html": {
+   "x": 940,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Planes · Fondos",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Patrimonio-Resumen.dc.html": {
+   "x": 0,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Patrimonio · Resumen",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Patrimonio-Inversiones.dc.html": {
+   "x": 470,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Patrimonio · Inversiones",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Patrimonio-Proteccion.dc.html": {
+   "x": 940,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Patrimonio · Protección",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Patrimonio-Libertad.dc.html": {
+   "x": 1410,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Patrimonio · Libertad",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Patrimonio-Indicadores.dc.html": {
+   "x": 1880,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Patrimonio · Indicadores",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Asesor.dc.html": {
+   "x": 0,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Asesor · My Agent C+",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Registrar.dc.html": {
+   "x": 470,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Registrar (hoja del botón +)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Cuenta.dc.html": {
+   "x": 940,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Cuenta y configuración",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Acceso.dc.html": {
+   "x": 1410,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Acceso",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Escritorio-App.dc.html": {
+   "x": 0,
+   "y": 7360,
+   "w": 1440,
+   "h": 900,
+   "title": "Escritorio · las 22 pantallas (prototipo navegable)",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Configurar.dc.html": {
+   "x": 0,
+   "y": 8820,
+   "w": 390,
+   "h": 844,
+   "title": "Configurar · los cuatro asistentes",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Configurar-Asistente.dc.html": {
+   "x": 470,
+   "y": 8820,
+   "w": 390,
+   "h": 844,
+   "title": "Asistente · Presupuesto (4 pasos)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Perfil-Financiero.dc.html": {
+   "x": 940,
+   "y": 8820,
+   "w": 390,
+   "h": 844,
+   "title": "Perfil financiero (11 pasos)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Mi-Plan.dc.html": {
+   "x": 1410,
+   "y": 8820,
+   "w": 390,
+   "h": 844,
+   "title": "Mi plan · cambiar de plan",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Paywall-Crecimiento.dc.html": {
+   "x": 1880,
+   "y": 8820,
+   "w": 390,
+   "h": 844,
+   "title": "Paywall · Crecimiento bloqueado",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Crear-Cuenta.dc.html": {
+   "x": 2350,
+   "y": 8820,
+   "w": 390,
+   "h": 844,
+   "title": "Crear cuenta (invitación)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Restablecer.dc.html": {
+   "x": 2820,
+   "y": 8820,
+   "w": 390,
+   "h": 844,
+   "title": "Restablecer contraseña (3 estados)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Escritorio-Acceso.dc.html": {
+   "x": 0,
+   "y": 10180,
+   "w": 1440,
+   "h": 900,
+   "title": "Escritorio · acceso, alta y restablecer",
+   "expand": "fill",
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Primera-Vez.dc.html": {
+   "x": 0,
+   "y": 11540,
+   "w": 390,
+   "h": 844,
+   "title": "Primera vez · elegir plan",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "Primera-Vez-Cerrada.dc.html": {
+   "x": 470,
+   "y": 11540,
+   "w": 390,
+   "h": 844,
+   "title": "Primera vez · mientras no abrimos",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "aprobado"
+  },
+  "C-Hoy-Panel.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Hoy · Panel (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Hoy-Acciones.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Hoy · Acciones (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Hoy-Progreso.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Hoy · Progreso (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Flujo-Resumen.dc.html": {
+   "x": 0,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Flujo · Resumen del mes (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Flujo-Gastos.dc.html": {
+   "x": 470,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Flujo · Gastos y sobres (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Flujo-Sobre.dc.html": {
+   "x": 940,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Detalle de un sobre (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Flujo-Ingresos.dc.html": {
+   "x": 1410,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Flujo · Ingresos (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Flujo-Transacciones.dc.html": {
+   "x": 1880,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Flujo · Transacciones (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Flujo-Recurrentes.dc.html": {
+   "x": 2350,
+   "y": 1200,
+   "w": 390,
+   "h": 844,
+   "title": "Flujo · Recurrentes (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Planes-Metas.dc.html": {
+   "x": 0,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Planes · Metas (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Planes-Deudas.dc.html": {
+   "x": 470,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Planes · Deudas (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Planes-Fondos.dc.html": {
+   "x": 940,
+   "y": 2400,
+   "w": 390,
+   "h": 844,
+   "title": "Planes · Fondos (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Patrimonio-Resumen.dc.html": {
+   "x": 0,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Patrimonio · Resumen (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Patrimonio-Inversiones.dc.html": {
+   "x": 470,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Patrimonio · Inversiones (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Patrimonio-Proteccion.dc.html": {
+   "x": 940,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Patrimonio · Protección (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Patrimonio-Libertad.dc.html": {
+   "x": 1410,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Patrimonio · Libertad (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Patrimonio-Indicadores.dc.html": {
+   "x": 1880,
+   "y": 3600,
+   "w": 390,
+   "h": 844,
+   "title": "Patrimonio · Indicadores (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Asesor.dc.html": {
+   "x": 0,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Asesor · My Agent C+ (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Registrar.dc.html": {
+   "x": 470,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Registrar (hoja del botón +) (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Cuenta.dc.html": {
+   "x": 940,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Cuenta y configuración (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Acceso.dc.html": {
+   "x": 1410,
+   "y": 4800,
+   "w": 390,
+   "h": 844,
+   "title": "Acceso (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Configurar.dc.html": {
+   "x": 0,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Configurar · los cuatro asistentes (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Configurar-Asistente.dc.html": {
+   "x": 470,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Asistente · Presupuesto (4 pasos) (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Perfil-Financiero.dc.html": {
+   "x": 940,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Perfil financiero (11 pasos) (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Mi-Plan.dc.html": {
+   "x": 1410,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Mi plan · cambiar de plan (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Paywall-Crecimiento.dc.html": {
+   "x": 1880,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Paywall · Crecimiento bloqueado (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Crear-Cuenta.dc.html": {
+   "x": 2350,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Crear cuenta (invitación) (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Restablecer.dc.html": {
+   "x": 2820,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Restablecer contraseña (3 estados) (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Primera-Vez.dc.html": {
+   "x": 3290,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Primera vez · elegir plan (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Primera-Vez-Cerrada.dc.html": {
+   "x": 3760,
+   "y": 6000,
+   "w": 390,
+   "h": 844,
+   "title": "Primera vez · mientras no abrimos (C)",
+   "radius": 44,
+   "is_interactive": true,
+   "page": "direccion-c"
+  },
+  "C-Movimiento.dc.html": {
+   "x": 0,
+   "y": 7200,
+   "w": 390,
+   "h": 844,
+   "title": "Prototipo en movimiento (C)",
+   "is_interactive": true,
+   "page": "direccion-c",
+   "radius": 44
+  },
+  "C-Escritorio-App.dc.html": {
+   "x": 0,
+   "y": 8460,
+   "w": 1440,
+   "h": 900,
+   "title": "Escritorio · las 22 pantallas (prototipo navegable) (C)",
+   "is_interactive": true,
+   "page": "direccion-c",
+   "expand": "fill"
+  },
+  "C-Escritorio-Acceso.dc.html": {
+   "x": 0,
+   "y": 9820,
+   "w": 1440,
+   "h": 900,
+   "title": "Escritorio · acceso, alta y restablecer (C)",
+   "is_interactive": true,
+   "page": "direccion-c",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Movimiento.dc.html",
+  "Hoy-Acciones.dc.html",
+  "Hoy-Progreso.dc.html",
+  "Flujo-Resumen.dc.html",
+  "Flujo-Gastos.dc.html",
+  "Flujo-Sobre.dc.html",
+  "Flujo-Ingresos.dc.html",
+  "Flujo-Transacciones.dc.html",
+  "Flujo-Recurrentes.dc.html",
+  "Planes-Metas.dc.html",
+  "Planes-Deudas.dc.html",
+  "Planes-Fondos.dc.html",
+  "Patrimonio-Resumen.dc.html",
+  "Patrimonio-Inversiones.dc.html",
+  "Patrimonio-Proteccion.dc.html",
+  "Patrimonio-Libertad.dc.html",
+  "Patrimonio-Indicadores.dc.html",
+  "Asesor.dc.html",
+  "Registrar.dc.html",
+  "Cuenta.dc.html",
+  "Acceso.dc.html",
+  "Escritorio-App.dc.html",
+  "Configurar.dc.html",
+  "Configurar-Asistente.dc.html",
+  "Perfil-Financiero.dc.html",
+  "Mi-Plan.dc.html",
+  "Paywall-Crecimiento.dc.html",
+  "Crear-Cuenta.dc.html",
+  "Restablecer.dc.html",
+  "Escritorio-Acceso.dc.html",
+  "Primera-Vez.dc.html",
+  "Primera-Vez-Cerrada.dc.html",
+  "C-Hoy-Panel.dc.html",
+  "C-Hoy-Acciones.dc.html",
+  "C-Hoy-Progreso.dc.html",
+  "C-Flujo-Resumen.dc.html",
+  "C-Flujo-Gastos.dc.html",
+  "C-Flujo-Sobre.dc.html",
+  "C-Flujo-Ingresos.dc.html",
+  "C-Flujo-Transacciones.dc.html",
+  "C-Flujo-Recurrentes.dc.html",
+  "C-Planes-Metas.dc.html",
+  "C-Planes-Deudas.dc.html",
+  "C-Planes-Fondos.dc.html",
+  "C-Patrimonio-Resumen.dc.html",
+  "C-Patrimonio-Inversiones.dc.html",
+  "C-Patrimonio-Proteccion.dc.html",
+  "C-Patrimonio-Libertad.dc.html",
+  "C-Patrimonio-Indicadores.dc.html",
+  "C-Asesor.dc.html",
+  "C-Registrar.dc.html",
+  "C-Cuenta.dc.html",
+  "C-Acceso.dc.html",
+  "C-Configurar.dc.html",
+  "C-Configurar-Asistente.dc.html",
+  "C-Perfil-Financiero.dc.html",
+  "C-Mi-Plan.dc.html",
+  "C-Paywall-Crecimiento.dc.html",
+  "C-Crear-Cuenta.dc.html",
+  "C-Restablecer.dc.html",
+  "C-Primera-Vez.dc.html",
+  "C-Primera-Vez-Cerrada.dc.html",
+  "C-Movimiento.dc.html",
+  "C-Escritorio-App.dc.html",
+  "C-Escritorio-Acceso.dc.html"
+ ],
+ "notes": {
+  "t0": {
+   "x": 0,
+   "y": -260,
+   "text": "Empezá aquí · movimiento",
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "aprobado"
+  },
+  "g0": {
+   "x": 470,
+   "y": 0,
+   "w": 420,
+   "text": "Dale Play al prototipo y probá: 1) las cinco pestañas de la barra, 2) las flechas del mes (la cifra rueda y la línea se redibuja), 3) arrastrá el dedo sobre el gráfico, 4) el ojo oculta los montos, 5) tocá «Tu próxima mejor acción» para ver el empuje de página, 6) el botón + abre la hoja; al guardar, el sobre avanza y el titular baja.",
+   "fill": "green",
+   "page": "aprobado"
+  },
+  "g1": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "text": "Las cifras son de la cuenta demo (familia de ejemplo) y son ilustrativas. «Libre para gastar» todavía no existe en el código: es el primer servicio de la fase 3.",
+   "fill": "gray",
+   "page": "aprobado"
+  },
+  "t1": {
+   "x": 0,
+   "y": 940,
+   "text": "Hoy",
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "aprobado"
+  },
+  "t2": {
+   "x": 0,
+   "y": 2140,
+   "text": "Flujo",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "aprobado"
+  },
+  "t3": {
+   "x": 0,
+   "y": 3340,
+   "text": "Planes",
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "aprobado"
+  },
+  "t4": {
+   "x": 0,
+   "y": 4540,
+   "text": "Patrimonio",
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "aprobado"
+  },
+  "t5": {
+   "x": 0,
+   "y": 5740,
+   "text": "Asesor, registro y cuenta",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "aprobado"
+  },
+  "t6": {
+   "x": 0,
+   "y": 7100,
+   "text": "Escritorio · web (≥ 900 px)",
+   "kind": "title1",
+   "maxW": 2000,
+   "page": "aprobado"
+  },
+  "g6": {
+   "x": 1520,
+   "y": 7360,
+   "w": 460,
+   "fill": "green",
+   "text": "Escritorio · las 22 pantallas en un solo prototipo. Dale Play y navegá sin salir del escritorio: 1) la barra lateral (el indicador se desliza entre los cinco núcleos), 2) las pestañas de cada núcleo (cada pantalla entra desde su lado), 3) ⌘K o «Buscar o ir a…» abre la paleta con las 22, 4) Registrar movimiento: al guardar, «Libre para gastar» rueda y la fila nueva brilla en Transacciones, 5) Balancear en Hoy: los sobres se reacomodan y el límite se mueve en el detalle del sobre, 6) tocá un sobre en Gastos (entra empujando desde la derecha), 7) el Asesor responde con «Basado en», 8) Cuenta: claro, oscuro o sistema, reducir movimiento, ocultar montos y Cerrar sesión, que lleva a Acceso.",
+   "page": "aprobado"
+  },
+  "g7": {
+   "x": 1520,
+   "y": 7760,
+   "w": 460,
+   "fill": "gray",
+   "text": "Las 22: Hoy (Panel, Acciones, Progreso) · Flujo (Resumen, Ingresos, Gastos, Detalle del sobre, Transacciones, Recurrentes) · Planes (Metas, Deudas, Fondos) · Patrimonio (Resumen, Inversiones, Protección, Libertad, Indicadores) · Asesor · Registrar · Balancear sobres · Cuenta · Acceso. Ningún texto por debajo de 12 px y nada encima de otro dato (revisado pantalla por pantalla, en claro y en oscuro). «Reducir movimiento» apaga todas las animaciones.",
+   "page": "aprobado"
+  },
+  "t8": {
+   "x": 0,
+   "y": 8560,
+   "text": "Pantallas nuevas · para aprobar",
+   "kind": "title1",
+   "maxW": 3200,
+   "page": "aprobado"
+  },
+  "g8": {
+   "x": 3290,
+   "y": 8820,
+   "w": 420,
+   "fill": "green",
+   "text": "Memo: estas son las pantallas que no tenían mockup. Dale Play y probá: 1) Configurar → cualquier asistente, 2) en el asistente, Siguiente/Atrás recorre los 4 pasos y el reparto suma en vivo, 3) en Perfil financiero elegí opciones y avanzá, 4) en Mi plan cambiá Mensual/Anual y elegí otro plan, 5) en Restablecer pedí el enlace y seguí hasta la contraseña nueva. Precios, cuentas y escaneos salen de plan.ts. Los montos y nombres son de ejemplo.",
+   "page": "aprobado"
+  },
+  "t9": {
+   "x": 0,
+   "y": 9920,
+   "text": "Escritorio · acceso y cuenta (≥ 900 px)",
+   "kind": "title1",
+   "maxW": 1440,
+   "page": "aprobado"
+  },
+  "t10": {
+   "x": 0,
+   "y": 11280,
+   "text": "Primera pantalla de una cuenta nueva · para aprobar",
+   "kind": "title1",
+   "maxW": 1400,
+   "page": "aprobado"
+  },
+  "g10": {
+   "x": 940,
+   "y": 11540,
+   "w": 420,
+   "fill": "green",
+   "text": "Memo: reemplazan «Tu cuenta no tiene un plan activo». La primera es para cuando se abran las cuentas nuevas: tocá un plan y cambiá Mensual/Anual. La segunda es para mientras sigan cerradas: no muestra planes ni precios. Los planes y precios son los de plan.ts; el nombre es de ejemplo.",
+   "page": "aprobado"
+  },
+  "c-t0": {
+   "x": 0,
+   "y": -260,
+   "text": "Hoy",
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "direccion-c"
+  },
+  "c-t1": {
+   "x": 0,
+   "y": 940,
+   "text": "Flujo",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "direccion-c"
+  },
+  "c-t2": {
+   "x": 0,
+   "y": 2140,
+   "text": "Planes",
+   "kind": "title1",
+   "maxW": 1330,
+   "page": "direccion-c"
+  },
+  "c-t3": {
+   "x": 0,
+   "y": 3340,
+   "text": "Patrimonio",
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "direccion-c"
+  },
+  "c-tt": {
+   "x": 0,
+   "y": -560,
+   "text": "Vigente · dirección C (aprobada el 26-dic, E2-04)",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "direccion-c"
+  },
+  "c-g0": {
+   "x": 1410,
+   "y": 0,
+   "w": 440,
+   "fill": "green",
+   "page": "direccion-c",
+   "text": "Dirección C en las 33 pantallas: los cuatro núcleos, el Asesor, el registro, la cuenta, la configuración, los planes, el alta, el prototipo en movimiento y las dos de escritorio. Sora en los títulos (sin fuentes nuevas); la cifra principal y lo que se toca, sobre vidrio; gráficos, filas y libro mayor sobre vidrio líquido de 1 px (15 % en claro, 10 % en oscuro). Las pestañas que no caben pasan a «Más», que siempre deja visible la vista activa. Los originales siguen intactos en la página «Aprobado»."
+  },
+  "c-g1": {
+   "x": 1410,
+   "y": 720,
+   "w": 440,
+   "fill": "gray",
+   "page": "direccion-c",
+   "text": "Para ver el oscuro: Tweaks del artboard, «oscuro» (en escritorio, el botón de luna). Memo aprobó esta página el 26-dic como la especificación visual vigente. La página «Anterior» queda como histórico."
+  },
+  "c-t4": {
+   "x": 0,
+   "y": 4540,
+   "text": "Asesor, registro y cuenta",
+   "kind": "title1",
+   "maxW": 1800,
+   "page": "direccion-c"
+  },
+  "c-t5": {
+   "x": 0,
+   "y": 5740,
+   "text": "Configuración, planes y alta",
+   "kind": "title1",
+   "maxW": 4150,
+   "page": "direccion-c"
+  },
+  "c-t6": {
+   "x": 0,
+   "y": 6940,
+   "text": "Prototipo en movimiento",
+   "kind": "title1",
+   "maxW": 1440,
+   "page": "direccion-c"
+  },
+  "c-t7": {
+   "x": 0,
+   "y": 8200,
+   "text": "Escritorio · web (≥ 900 px)",
+   "kind": "title1",
+   "maxW": 1440,
+   "page": "direccion-c"
+  },
+  "h-0": {
+   "x": 0,
+   "y": -560,
+   "text": "Histórico: mockups aprobados el 3-dic (decisión 20). Reemplazados por la dirección C el 26-dic.",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "aprobado"
+  }
+ },
+ "designSystems": []
 }

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Perfil financiero</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@600;700&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph {{tema}}">
+<div class="sc" style="gap:14px;padding-bottom:110px">
+<div class="r sp">
+<a class="ib" href="Cuenta.dc.html" aria-label="Cerrar el perfil financiero"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+<span class="mono">{{contador}}</span>
+<span style="width:44px" aria-hidden="true"></span>
+</div>
+<div class="bar" aria-hidden="true"><i style="width:{{avance}}%"></i></div>
+
+<sc-if value="{{ e0 }}" hint-placeholder-val="{{ true }}">
+<div class="col" style="gap:4px"><span class="ey">Paso 1 · Vos</span><h1 class="h3">Contanos un poco de vos</h1></div>
+<label class="fld">¿Cómo querés que te llamemos?<input value="Ana" autocomplete="given-name"></label>
+<div class="g2">
+<label class="fld">Edad<input inputmode="numeric" value="34"></label>
+<label class="fld">País<input value="Costa Rica" autocomplete="country-name"></label>
+</div>
+<div class="col" style="gap:8px"><span class="fld">¿Manejás tus finanzas…?</span>
+<div class="r" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Con quién manejás tus finanzas">
+<sc-for list="{{ quien }}" as="o" hint-placeholder-count="3"><button class="pl {{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for>
+</div></div>
+</sc-if>
+
+<sc-if value="{{ e1 }}" hint-placeholder-val="{{ false }}">
+<div class="col" style="gap:4px"><span class="ey">Paso 2 · Tu momento</span><h1 class="h3">¿Cuál describe mejor tu situación?</h1></div>
+<span class="note">Elegí hasta 3, en orden de importancia.</span>
+<div class="col" style="gap:8px">
+<sc-for list="{{ etapas }}" as="o" hint-placeholder-count="5">
+<button class="card" style="flex-direction:row;align-items:center;gap:12px;padding:12px 14px;min-height:52px;{{ o.borde }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">
+<span class="num" style="width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px;{{ o.badge }}">{{ o.orden }}</span>
+<span style="font:600 14px/1.3 Manrope,sans-serif">{{ o.label }}</span>
+</button>
+</sc-for>
+</div>
+<div class="col" style="gap:8px"><span class="fld">¿Qué tan en control sentís tus finanzas hoy?</span>
+<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px" role="group" aria-label="Control percibido, de 1 a 5">
+<sc-for list="{{ escala }}" as="o" hint-placeholder-count="5"><button class="pl {{ o.cls }}" style="justify-content:center;padding:0" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for>
+</div>
+<div class="r sp"><span class="note">Sin control</span><span class="note">Total control</span></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ e2 }}" hint-placeholder-val="{{ false }}">
+<div class="col" style="gap:4px"><span class="ey">Paso 8 · Tolerancia al riesgo</span><h1 class="h3">Si una inversión baja un 15 % por un tiempo…</h1></div>
+<div class="col" style="gap:8px" role="group" aria-label="Qué harías">
+<sc-for list="{{ perdida }}" as="o" hint-placeholder-count="5">
+<button class="card" style="flex-direction:row;align-items:center;gap:12px;padding:12px 14px;min-height:50px;{{ o.borde }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">
+<span style="width:20px;height:20px;flex:none;border-radius:50%;{{ o.radio }}" aria-hidden="true"></span>
+<span style="font:600 14px/1.3 Manrope,sans-serif">{{ o.label }}</span>
+</button>
+</sc-for>
+</div>
+<div class="col" style="gap:8px"><span class="fld">¿En cuánto tiempo necesitarías ese dinero?</span>
+<div class="r" style="gap:6px;flex-wrap:wrap" role="group" aria-label="Horizonte">
+<sc-for list="{{ horizonte }}" as="o" hint-placeholder-count="5"><button class="pl {{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for>
+</div></div>
+</sc-if>
+
+<sc-if value="{{ e3 }}" hint-placeholder-val="{{ false }}">
+<div class="col" style="gap:4px"><span class="ey">Tu perfil financiero</span><h1 class="h3">Ana, sos Organizadora en construcción</h1></div>
+<p class="sub">Querés orden y ya diste el primer paso. Lo que más te ayuda ahora es un presupuesto que se cumpla solo y un fondo de emergencia.</p>
+<div class="card" style="padding:0 16px">
+<div class="rows">
+<div class="row"><div class="t"><b>Perfil de riesgo</b><span>Esperás cuando el mercado baja</span></div><span class="chip info">{{riesgo}}</span></div>
+<div class="row"><div class="t"><b>Control percibido</b><span>Del 1 al 5</span></div><span class="num">{{control}}/5</span></div>
+<div class="row"><div class="t"><b>Prioridad principal</b><span>Lo que elegiste primero</span></div><span class="sub" style="max-width:130px;text-align:right">{{prioridad}}</span></div>
+</div>
+</div>
+<span class="note">El Asesor usa este perfil para darte consejos a tu medida. Podés cambiarlo cuando quieras.</span>
+</sc-if>
+</div>
+<div class="r" style="position:absolute;left:20px;right:20px;bottom:30px;gap:10px">
+<sc-if value="{{ hayAtras }}" hint-placeholder-val="{{ false }}"><button class="btn sec" style="flex:1" onClick="{{ atras }}">Atrás</button></sc-if>
+<sc-if value="{{ noFin }}" hint-placeholder-val="{{ true }}"><button class="btn" style="flex:2" onClick="{{ sig }}">{{ sigTxt }}</button></sc-if>
+<sc-if value="{{ fin }}" hint-placeholder-val="{{ false }}"><a class="btn" style="flex:2" href="Configurar.dc.html">Ir a mi configuración</a></sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { e: 0, quien: 'pareja', etapas: ['ordenar', 'ahorrar'], control: 2, perdida: 'espero', horizonte: '3_5' };
+renderVals() {
+const s = this.state;
+const PASO = [1, 2, 8, 11];
+const ETAPAS = [['ordenar', 'Estoy tratando de ordenar mis finanzas'], ['al_dia', 'Vivo al día y quiero dejar de sentir presión'], ['deudas', 'Tengo deudas y quiero salir de ellas'], ['ahorrar', 'Tengo estabilidad, pero quiero ahorrar mejor'], ['invertir', 'Ya ahorro, pero quiero empezar a invertir']];
+const PERD = [['vendo', 'Vendo de inmediato, me asusto'], ['espero', 'Me preocupa, pero espero'], ['mantengo', 'Mantengo, sé que puede pasar'], ['mas', 'Aprovecho para invertir más'], ['no_se', 'No sé qué haría']];
+const RIESGO = { vendo: 'Conservador', espero: 'Moderado', mantengo: 'Balanceado', mas: 'Crecimiento', no_se: 'Moderado' };
+const sel = 'box-shadow:0 0 0 2px var(--accent);';
+const toggleEtapa = (v) => {
+const on = s.etapas.includes(v);
+if (on) return this.setState({ etapas: s.etapas.filter((x) => x !== v) });
+if (s.etapas.length < 3) this.setState({ etapas: [...s.etapas, v] });
+};
+const primera = ETAPAS.find(([v]) => v === s.etapas[0]);
+return {
+tema: this.props.oscuro ? 'dark' : '',
+e0: s.e === 0, e1: s.e === 1, e2: s.e === 2, e3: s.e === 3,
+contador: s.e === 3 ? 'Listo · 11 de 11' : 'Paso ' + PASO[s.e] + ' de 11',
+avance: Math.round(PASO[s.e] / 11 * 100),
+quien: [['solo', 'Solo'], ['pareja', 'En pareja'], ['familia', 'En familia']].map(([v, l]) => ({ label: l, on: s.quien === v, cls: s.quien === v ? 'on' : '', pick: () => this.setState({ quien: v }) })),
+etapas: ETAPAS.map(([v, l]) => { const i = s.etapas.indexOf(v); const on = i >= 0; return { label: l, on, orden: on ? String(i + 1) : '', borde: on ? sel : '', badge: on ? 'background:var(--accent);color:#fff' : 'background:var(--s3);color:var(--muted)', pick: () => toggleEtapa(v) }; }),
+escala: [1, 2, 3, 4, 5].map((n) => ({ label: String(n), on: s.control === n, cls: s.control === n ? 'on' : '', pick: () => this.setState({ control: n }) })),
+perdida: PERD.map(([v, l]) => { const on = s.perdida === v; return { label: l, on, borde: on ? sel : '', radio: on ? 'border:6px solid var(--accent)' : 'border:2px solid var(--line)', pick: () => this.setState({ perdida: v }) }; }),
+horizonte: [['menos_1', 'Menos de 1 año'], ['1_3', '1 a 3 años'], ['3_5', '3 a 5 años'], ['mas_5', 'Más de 5'], ['no_se', 'No lo sé']].map(([v, l]) => ({ label: l, on: s.horizonte === v, cls: s.horizonte === v ? 'on' : '', pick: () => this.setState({ horizonte: v }) })),
+riesgo: RIESGO[s.perdida], control: s.control, prioridad: primera ? primera[1] : 'Sin elegir',
+hayAtras: s.e > 0, noFin: s.e < 3, fin: s.e === 3,
+sigTxt: s.e === 2 ? 'Ver mi perfil' : 'Siguiente',
+atras: () => this.setState({ e: Math.max(0, s.e - 1) }),
+sig: () => this.setState({ e: Math.min(3, s.e + 1) })
+};
+}
+}
+</script>
+</body>
+</html>

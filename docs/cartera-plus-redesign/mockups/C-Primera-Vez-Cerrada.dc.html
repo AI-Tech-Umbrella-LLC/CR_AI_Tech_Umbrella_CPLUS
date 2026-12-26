@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Todavía no abrimos (dirección C)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./cartera.css">
+<link rel="stylesheet" href="./direccion-c.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="ph dirc {{tema}}">
+<div class="sc" style="gap:16px;padding-bottom:170px">
+<div class="r sp"><span class="cp l" aria-hidden="true">C<i>+</i></span><a class="lk" href="C-Cuenta.dc.html" style="min-height:44px;display:inline-flex;align-items:center">Mi cuenta</a></div>
+<div class="col" style="gap:10px;margin-top:28px"><h1 class="h1" style="margin:0">Tu cuenta está lista, José. Nosotros, casi</h1><p class="sub" style="font-size:15px">Estamos terminando los planes nuevos. Todavía no hay nada que pagar ni que elegir.</p></div>
+<h2 class="h2" style="margin-top:12px">Lo que vas a poder hacer</h2>
+<div class="card" style="padding:4px 16px">
+<div class="rows">
+<div class="row" style="min-height:72px"><span class="bub"><svg class="ic tp" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10h18M16 14.5h2"></path></svg></span><div class="t"><b>Saber cuánto podés gastar hoy</b><span>Sin descuidar lo que viene en el mes</span></div></div>
+<div class="row" style="min-height:72px"><span class="bub"><svg class="ic tp" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"></rect><circle cx="12" cy="13.5" r="3.5"></circle><path d="M8 7l1.5-3h5L16 7"></path></svg></span><div class="t"><b>Registrar con una foto</b><span>El recibo se lee solo y vos confirmás</span></div></div>
+<div class="row" style="min-height:72px"><span class="bub"><svg class="ic tp" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-4 3V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"></path></svg></span><div class="t"><b>Preguntarle a tu Asesor</b><span>Responde con tus números</span></div></div>
+</div>
+</div>
+</div>
+<div class="col" style="position:absolute;left:20px;right:20px;bottom:14px;gap:8px">
+<button class="btn {{btnCls}}" aria-pressed="{{ avisado }}" onClick="{{ avisar }}">{{ btnTxt }}</button>
+<p class="note c" style="font-size:12.5px;min-height:35px">{{ letra }}</p>
+<div class="r" style="justify-content:center;gap:18px"><button class="lk" style="background:none;border:0;padding:0;min-height:44px">Restaurar compras</button><a class="lk" href="C-Acceso.dc.html" style="min-height:44px;display:inline-flex;align-items:center">Cerrar sesión</a></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { avisado: false };
+renderVals() {
+const s = this.state;
+return {
+tema: this.props.oscuro ? 'dark' : '',
+avisado: s.avisado, btnCls: s.avisado ? 'sec' : '',
+btnTxt: s.avisado ? 'Listo, te avisamos' : 'Avisame cuando abra',
+letra: s.avisado ? 'Te escribimos una sola vez, al correo de tu cuenta.' : 'Un solo correo, el día que puedas empezar.',
+avisar: () => this.setState({ avisado: !s.avisado })
+};
+}
+}
+</script>
+</body>
+</html>
