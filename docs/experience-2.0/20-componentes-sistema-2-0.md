@@ -39,11 +39,13 @@ Cada familia tiene su valor de hoy. La dirección C cambia solo lo que figura en
 
 ## 2. Materiales
 
-| Material | Dónde va | Dónde no va | Con «Reducir transparencia» |
+| Material | Dónde va | Dónde no va | Con «Reducir transparencia» (ajuste de la app, puente iOS o media query) |
 |---|---|---|---|
 | Opaco | Por defecto: tarjetas, hojas, campos, popovers y menús | — | Igual |
 | Vidrio | La cifra principal y la acción más importante, en C | Debajo de texto largo | Superficie opaca |
 | Vidrio líquido | Gráficos, filas del libro y la barra, en C | Debajo de una cifra que haya que leer | Superficie opaca, sin desenfoque |
+
+«Reducir transparencia» llega por tres caminos: el ajuste de la app (Cuenta › Preferencias, `data-reducir-transparencia`), el puente iOS que lee Ajustes › Accesibilidad (`data-sistema-sin-transparencia`, desde la versión de la app que lo trae) y la media query `prefers-reduced-transparency` en Chrome y Android. Cada regla de la media query existe también colgada de las dos marcas del `<html>`; `tests/unit/transparencia-v2.test.ts` falla si falta una.
 
 Las capas de las hojas son fijas, del tamaño de la ventana, y **nunca llevan fondo**. Ver el hallazgo H-5 en la sección 5.
 
