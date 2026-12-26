@@ -189,6 +189,35 @@ const REASONING_SIN_COMO =
   /deber[ií]a|conviene|qu[eé] hago|estrategia|plan\b|recomend|proyec|si (?:invierto|aporto|abono|pago|ahorro)|abon|extra|escenario|comparar?|vs\.?|mejor opci|cu[aá]nto tendr[ií]a|\ben cu[aá]nto\b|en \d+\s*a[nñ]os|simula|recort|reduc(?:ir)?\s+(?:mis\s+)?gast|optimiz/i;
 const REASONING_CUES = new RegExp(`\\bc[oó]mo\\b|${REASONING_SIN_COMO.source}`, "i");
 
+/** «fondo(s)» como palabra suelta. */
+const FONDOS_RE = /\bfondos?\b/i;
+/** Fondos que NO son los de Planes · Fondos: los de defensa tienen su carril, y los de inversión
+ *  (mutuos, indexados, de pensión) son otra cosa. */
+const FONDOS_AJENOS_RE =
+  /\bdefensa\b|\bemergencia\b|\bpaz\b|\bcolch[oó]n\b|inversi[oó]n|invert|\bmutuos?\b|\bindexad\w*|\bpensi[oó]n\w*|\bburs[aá]til|\betfs?\b|\bacciones\b/i;
+/** Consejo sobre los fondos: lo decide el modelo, no una plantilla. «debería» NO está: «cuánto
+ *  debería apartar por mes» pide el aporte que ya tiene cada fondo. */
+const FONDOS_CONSEJO_RE =
+  /\ben\s+qu[eé]\s+fondo|\bcu[aá]l\s+(?:fondo\s+)?(?:primero|antes)|\bprimero\b|priori|conviene|recomend|estrategia|\bmejor\b|\bplan\b|si\s+(?:aporto|ahorro|pongo|aparto)|\bm[aá]s\s+(?:r[aá]pido|pronto)|proyec|simula|compar|\bvs\.?|cu[aá]nto\s+tendr|\ben\s+cu[aá]nto\b|\bextra\b/i;
+/** Apartar/aportar/poner para los fondos: el aporte de cada uno (metas_a_aportar). */
+const FONDOS_APORTE_RE =
+  /\b(?:apart|apor|pon|pong|guard|ahorr)\w*\b[\s\S]{0,40}?(?:\bpor\s+mes\b|\bal\s+mes\b|\bcada\s+mes\b|\bmensual|\beste\s+mes\b)|\bme\s+toca\s+(?:apartar|aportar|poner)/i;
+/** «qué/cuáles fondos tengo», «mis fondos», «cómo van mis fondos»: el estado de cada uno (metas). */
+const FONDOS_LISTA_RE =
+  /(?:qu[eé]|cu[aá]les)\s+fondos\s+(?:tengo|hay|tenemos)|\bmis\s+fondos\b|c[oó]mo\s+(?:va|van)\s+(?:mis\s+)?(?:los\s+)?fondos\b/i;
+
+/**
+ * ¿Pregunta por los fondos de Planes · Fondos? Devuelve el carril (`metas_a_aportar` si pide cuánto
+ * apartar, `metas` si pide cuáles tiene o cómo van) o `null` si no es eso: otra clase de fondo,
+ * consejo, o una frase con «fondo» que no es ninguna de las dos consultas.
+ */
+function fondosDelPlan(t: string): "metas" | "metas_a_aportar" | null {
+  if (!FONDOS_RE.test(t) || FONDOS_AJENOS_RE.test(t) || FONDOS_CONSEJO_RE.test(t)) return null;
+  if (FONDOS_APORTE_RE.test(t)) return "metas_a_aportar";
+  if (FONDOS_LISTA_RE.test(t)) return "metas";
+  return null;
+}
+
 /** Meses en español, para reconocer "en marzo" como periodo. */
 const MESES_RE =
   /\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/i;
@@ -798,6 +827,15 @@ export function matchIntent(
     return { intent: "defensa_fondo", params: { focus } };
   }
 
+  // «FONDOS» como los dice Planes · Fondos: los de defensa Y los frascos que se reinician por
+  // período (marchamo, mantenimiento del carro…). Va DESPUÉS de defensa (que se queda con
+  // emergencia/paz/colchón) y ANTES del guard de REASONING_CUES: «¿qué fondos tengo y cuánto
+  // debería apartar por mes?» es un dato, pero el «debería» lo mandaba al modelo, que solo veía el
+  // fondo de emergencia. Los fondos de INVERSIÓN (mutuos, indexados, de pensión) no son estos, y
+  // las preguntas de consejo («¿en qué fondo pongo primero?») siguen yendo al modelo.
+  const fondos = fondosDelPlan(t);
+  if (fondos) return { intent: fondos, params: { palabra: "fondos" } };
+
   // INFORME de inversiones (carril DEEP, determinista): "analizame el portafolio", "revisión de mis
   // inversiones", "hacé un informe de mi cartera". Va ANTES de resumen_inversiones (que matchea
   // "cuánto/cómo va/valor" y se lo comería) y antes del guard de REASONING_CUES ("análisis"/"cómo"
@@ -1219,6 +1257,7 @@ async function classifyWithLite(text: string): Promise<LiteClassification | null
     "ultimos_movimientos=sus transacciones recientes; " +
     "listar_sobres=enumerar sus sobres/frascos/metas (no su progreso). metas=el progreso de sus metas. " +
     "metas_a_aportar=a cuáles metas de ahorro RECURRENTES le toca aportar este mes (con su monto); NO son los sobres de gasto. " +
+    "«Sus fondos» (qué fondos tiene, cómo van, cuánto apartar por mes para ellos) son metas o metas_a_aportar: incluyen los anuales (marchamo, mantenimiento) además de emergencia y paz. Los fondos de inversión, mutuos, indexados o de pensión NO lo son: otro. " +
     "meta_cercana=cuál meta está más cerca de completarse. defensa_fondo=estado de su fondo de emergencia/paz o meses de colchón. " +
     "ahorro_mensual=cuánto ahorra al mes (aportes a metas). resumen_inversiones=cuánto tiene invertido / cómo va el portafolio / ganancia. " +
     "dca_mensual=cuánto aporta de DCA al mes. " +
@@ -1393,13 +1432,48 @@ export function answerFromContext(
   // con aporte mensual > 0, cada una con su monto a apartar + el total. NADA de sobres de gasto:
   // "metas" = savings_goals (tab Ahorro). El aporte_mensual ES el monto mensual (prorrateado) para
   // todas las cadencias; en no-mensuales se aclara que es el apartado de cada mes hacia el período.
+  // Si preguntó por «fondos», se contesta en fondos (como Planes · Fondos): los frascos que se
+  // reinician por período y, aparte, el estado de los de defensa. Un fondo de defensa que no está
+  // registrado se nombra como tal, con su objetivo SUGERIDO; nunca como si existiera.
+  const enFondos = params.palabra === "fondos";
+  const defensa = (): string[] => {
+    const df = ctx?.defenseFunds;
+    if (!df) return [];
+    const m2 = (n: number) => formatMoney(n, df.currency);
+    return (
+      [
+        ["Fondo de emergencia", df.emergency],
+        ["Fondo de paz", df.paz],
+      ] as const
+    ).map(([nombre, f]) =>
+      !f.registrado
+        ? `• ${nombre}: todavía no está registrado (objetivo sugerido: ${m2(f.objetivo)}).`
+        : f.cubierto
+          ? `• ${nombre}: ${m2(f.actual)} de ${m2(f.objetivo)}, completo.`
+          : `• ${nombre}: ${m2(f.actual)} de ${m2(f.objetivo)} (${f.progresoPct}%); aporte sugerido ${m2(f.aporteRecomendado)}/mes.`,
+    );
+  };
+  // Los de defensa van APARTE de los anuales, nunca contados entre ellos. Si no se pudieron leer
+  // (sin defenseFunds), se dice eso: no se afirma que no tenga ninguno.
+  const conDefensa = (texto: string): string => {
+    if (!enFondos) return texto;
+    if (!ctx?.defenseFunds) {
+      return `${texto}\nNo pude leer el estado de tus fondos de emergencia y de paz.`;
+    }
+    return `${texto}\nTus fondos de defensa:\n${defensa().join("\n")}`;
+  };
+
   if (intent === "metas_a_aportar") {
     const recurring = (tc.goals ?? []).filter(
       (g) => g.recurrence != null && g.recurrence !== "ninguna" && (g.aporte_mensual ?? 0) > 0,
     );
     if (recurring.length === 0) {
       return say(
-        "No tenés metas de ahorro recurrentes con aporte mensual configurado. (Son las metas del tab Ahorro, no los sobres de gasto.) Creá una con su recurrencia y aporte, y te digo cuánto apartar cada mes.",
+        enFondos
+          ? conDefensa(
+              "Todavía no tenés fondos para gastos del año con aporte mensual (como el marchamo o el mantenimiento del carro). Podés crearlos en Planes · Fondos.",
+            )
+          : "No tenés metas de ahorro recurrentes con aporte mensual configurado. (Son las metas del tab Ahorro, no los sobres de gasto.) Creá una con su recurrencia y aporte, y te digo cuánto apartar cada mes.",
       );
     }
     const lines = recurring.slice(0, 8).map((g) => {
@@ -1410,13 +1484,42 @@ export function answerFromContext(
       return `• ${g.nombre}: ${money(g.aporte_mensual)}${nota}`;
     });
     const total = recurring.reduce((s, g) => s + (g.aporte_mensual ?? 0), 0);
+    const cuales = enFondos
+      ? recurring.length === 1
+        ? "fondo para gastos del año"
+        : "fondos para gastos del año"
+      : recurring.length === 1
+        ? "meta de ahorro"
+        : "metas de ahorro";
     return say(
-      `Este mes te toca apartar en ${recurring.length} ${recurring.length === 1 ? "meta de ahorro" : "metas de ahorro"}:\n${lines.join("\n")}\nTotal a apartar: ${money(total)}.`,
+      conDefensa(
+        `Este mes te toca apartar en ${recurring.length} ${cuales}:\n${lines.join("\n")}\nTotal a apartar: ${money(total)}.`,
+      ),
     );
   }
 
   if (intent === "metas") {
-    const goals = (tc.goals ?? []).filter((g) => (g.objetivo ?? 0) > 0);
+    // En «fondos», solo los frascos que se reinician por período: las metas de una vez no son fondos.
+    const goals = (tc.goals ?? []).filter(
+      (g) =>
+        (g.objetivo ?? 0) > 0 &&
+        (!enFondos || (g.recurrence != null && g.recurrence !== "ninguna")),
+    );
+    if (enFondos) {
+      const lines = goals
+        .slice(0, 6)
+        .map(
+          (g) =>
+            `• ${g.nombre}: ${money(g.actual)} de ${money(g.objetivo)} (${pct(g.actual, g.objetivo)}%)`,
+        );
+      return say(
+        conDefensa(
+          goals.length === 0
+            ? "Todavía no tenés fondos para gastos del año (como el marchamo o el mantenimiento del carro)."
+            : `Tenés ${goals.length} ${goals.length === 1 ? "fondo para gastos del año" : "fondos para gastos del año"}:\n${lines.join("\n")}`,
+        ),
+      );
+    }
     if (goals.length === 0)
       return say("Todavía no tenés metas de ahorro con objetivo registradas.");
     const lines = goals
