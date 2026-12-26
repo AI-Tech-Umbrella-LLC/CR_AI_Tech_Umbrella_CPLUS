@@ -59,6 +59,7 @@ function rowToTransaction(r: TransactionRow): Transaction {
     recurringItemId: r.recurring_item_id ?? null,
     incomeSourceId: r.income_source_id ?? null,
     countsInBudget: r.counts_in_budget ?? true,
+    bankCode: r.bank_code ?? null,
   };
 }
 

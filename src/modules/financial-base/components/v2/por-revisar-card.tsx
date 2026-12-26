@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { formatMoney } from "@/lib/format";
+import { origenDeLoPendiente } from "@/modules/financial-base/engine/origen-del-gasto";
 import {
   confirmIngestProposalAction,
   discardIngestProposalAction,
@@ -421,6 +422,7 @@ export function PorRevisarCard({
                 <span className="muted" style={{ flex: "none" }}>
                   {p.occurredOn}
                 </span>
+                <span className="muted">{origenDeLoPendiente(p.sourceKind, p.bankCode)}</span>
                 <span style={{ display: "inline-flex", gap: 6, marginLeft: "auto", flex: "none" }}>
                   {sobres.length > 0 ? (
                     <select

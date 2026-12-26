@@ -72,6 +72,8 @@ export type EdicionDeMovimiento = {
   sobreId: string | null;
   /** De dónde vino (`manual`, `scanned`, `imported`…): editarlo no le cambia el origen. */
   origen: string;
+  /** «Cómo llegó», para leer: «Apple Pay y correo de BAC». null si no hay nada que decir. */
+  llego: string | null;
 };
 
 export type DiaDeMovimientos = {
@@ -189,6 +191,8 @@ export type MovimientoDeEntrada = {
   cuentaId?: string | null;
   /** De dónde vino el movimiento (`manual`, `scanned`, `imported`…). */
   origen?: string;
+  /** Lo mismo, dicho para la persona. */
+  llego?: string | null;
 };
 
 export function flujoTransaccionesV2(
@@ -263,6 +267,7 @@ export function flujoTransaccionesV2(
             cuentaId: m.cuentaId ?? null,
             sobreId: m.sobreId,
             origen: m.origen ?? "manual",
+            llego: m.llego ?? null,
           }
         : null,
     };
