@@ -69,7 +69,7 @@ beforeEach(() => {
   sessionsCreate.mockReset();
   sessionsRetrieve.mockReset();
   subsRetrieve.mockReset();
-  aplicarPlan.mockReset();
+  aplicarPlan.mockReset().mockResolvedValue({ ok: true, huerfanos: 0 });
   enviarBienvenida.mockClear();
   precioDe.mockClear();
 });
