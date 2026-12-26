@@ -2,7 +2,7 @@ import { HelpTip } from "@/components/shared/help-tip";
 import type { UltimoAviso } from "@/modules/account/services/ultimos-avisos-service";
 
 const AYUDA =
-  "Cuándo recibimos el último correo de cada banco. Si pagaste hace poco y la fecha no cambia, revisá en tu correo que el reenvío siga encendido.";
+  "Cuándo llegó el último aviso que pudimos leer de cada banco. Si pagaste hace poco y la fecha no cambia, revisá en tu correo que el reenvío siga encendido.";
 
 /** «Último aviso de cada banco», en «Correos del banco» (web y /m). Sin avisos no dibuja nada. */
 export function UltimosAvisos({ avisos }: { avisos: UltimoAviso[] }) {
@@ -16,6 +16,8 @@ export function UltimosAvisos({ avisos }: { avisos: UltimoAviso[] }) {
         <HelpTip text={AYUDA} label="Para qué sirve esta fecha" />
       </div>
       <ul
+        // Sin viñetas, VoiceOver deja de decir que es una lista.
+        role="list"
         aria-labelledby="ultimos-avisos"
         style={{ listStyle: "none", margin: "8px 0 0", padding: 0, display: "grid", gap: 6 }}
       >

@@ -48,8 +48,7 @@ describe("por banco", () => {
   const montar = (cola: FilaMem[], transactions: FilaMem[] = []) => {
     h.base = baseEnMemoria({ ingest_proposals: cola, transactions });
   };
-  const lista = async () =>
-    (await listUltimosAvisos(AHORA)).map((a) => [a.banco, plano(a.cuando)]);
+  const lista = async () => (await listUltimosAvisos(AHORA)).map((a) => [a.banco, plano(a.cuando)]);
 
   it("el más nuevo de cada uno, sin contar Apple Pay ni lo que no trae banco", async () => {
     montar([
