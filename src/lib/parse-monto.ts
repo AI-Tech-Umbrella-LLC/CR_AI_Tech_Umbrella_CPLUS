@@ -48,9 +48,9 @@ const SOLO_NUMERICO = /[^0-9.,]/g;
 
 /**
  * Separadores pegados al FINAL del número. Son ruido, no decimales: los captura la
- * puntuación de la frase que sigue al monto — «…por CRC 12,444.00, fue aprobada» deja
- * «12,444.00,» cuando el regex del emisor no ancla en dígito. Sin recortarlos, el último
- * separador se leería como el decimal y 12 444 se convertiría en 1 244 400.
+ * puntuación de la frase que sigue al monto — «…por CRC 13,575.00, fue aprobada» deja
+ * «13,575.00,» cuando el regex del emisor no ancla en dígito. Sin recortarlos, el último
+ * separador se leería como el decimal y 13 575 se convertiría en 1 357 500.
  *
  * Solo al final. Al inicio NO: «.5» es medio, y hay avisos que lo escriben así.
  */

@@ -1,7 +1,7 @@
 /**
  * Fuente de ingesta: notificaciones de BAC (reenviadas por correo). El mismo banco
  * manda dos layouts: etiqueta y valor en la MISMA línea o en líneas SEPARADAS (p. ej.
- * "Comercio:\nHELADOS MOYO"). `fieldAfterLabel` tolera ambos. Parser PURO; no
+ * "Comercio:\nHELADOS LUNA"). `fieldAfterLabel` tolera ambos. Parser PURO; no
  * custodia credenciales: solo lee el texto.
  *
  * Plantillas: compra con tarjeta y SINPE (recibido/debitado). Fallback de baja
@@ -77,7 +77,7 @@ function deburr(s: string): string {
 /**
  * Primer valor tras una etiqueta. Soporta dos layouts:
  *  - inline: "Comercio: AUTO MERCADO …"  → lo que sigue al label en la misma línea.
- *  - líneas separadas: "Comercio:\nHELADOS MOYO" → primera línea no vacía siguiente.
+ *  - líneas separadas: "Comercio:\nHELADOS LUNA" → primera línea no vacía siguiente.
  * Búsqueda case-insensitive del label como subcadena. null si no aparece.
  */
 function fieldAfterLabel(text: string, label: string): string | null {
@@ -104,12 +104,12 @@ function cleanMerchant(s: string | null): string | null {
   return cut || null;
 }
 
-/** Primeros dígitos de un campo (p. ej. "35689751  Tipo de Transacción…" → "35689751"). */
+/** Primeros dígitos de un campo (p. ej. "30004000  Tipo de Transacción…" → "30004000"). */
 function leadingDigits(s: string | null): string | null {
   return s?.match(/\d+/)?.[0] ?? null;
 }
 
-/** Últimos 4 de la tarjeta: del enmascarado "************2062" o "MASTER ***2062". */
+/** Últimos 4 de la tarjeta: del enmascarado "************1470" o "MASTER ***1470". */
 function cardLast4(text: string): string | null {
   return text.match(/\*{3,}\s*(\d{4})/)?.[1] ?? null;
 }
@@ -153,7 +153,7 @@ function parseCardPurchase(text: string, meta?: NotificationMeta): RawMovement |
   const money = montoField.match(/(CRC|USD)\s*([\d.,]+)/i);
   if (!money) return null;
 
-  // El asunto ("Notificación de transacción CINEPOLIS WEB 03-09-2026 - 08:04") trae
+  // El asunto ("Notificación de transacción CINEMODEL WEB 09-10-2026 - 10:25") trae
   // comercio y fecha: sirve de respaldo cuando el cuerpo llega pobre o en HTML raro.
   const merchant =
     cleanMerchant(fieldAfterLabel(text, "Comercio:")) ?? partyFromSubject(meta?.subject);

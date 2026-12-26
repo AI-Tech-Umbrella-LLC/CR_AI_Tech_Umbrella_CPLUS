@@ -158,7 +158,7 @@ function findParty(text: string, aviso: Aviso): string | null {
     if (cleaned && !/^\d+$/.test(cleaned)) return cleaned;
   }
   const flat = flatten(text);
-  // "en AUTO MERCADO SANTA ANA" / "en el comercio AUTO MERCADO"
+  // "en AUTO MERCADO VILLA SOL" / "en el comercio AUTO MERCADO"
   const en = flat.match(
     /\ben\s+(?:el\s+comercio\s+|el\s+establecimiento\s+)?([A-ZÁÉÍÓÚÑ0-9][A-ZÁÉÍÓÚÑ0-9 .&'\-]{2,50}?)(?=\s+(?:por|el|con|a las|el d[ií]a)\b|[,.]|$)/,
   );
@@ -166,7 +166,7 @@ function findParty(text: string, aviso: Aviso): string | null {
     const v = cleanParty(en[1]!);
     if (v) return v;
   }
-  // SINPE: "de JUAN PEREZ MORA" (recibido) / "a MARIA SOLANO" (enviado)
+  // SINPE: "de LUCIA DEMO MODELO" (recibido) / "a MARCOS DEMO EJEMPLO" (enviado)
   const party = flat.match(
     /\b(?:de|a|para|desde)\s+(?:la\s+cuenta\s+de\s+)?([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ]+(?:\s+[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ]+){1,4})\b/,
   );
@@ -181,7 +181,7 @@ function findParty(text: string, aviso: Aviso): string | null {
 }
 
 /**
- * Asunto estilo "Notificación de transacción CINEPOLIS WEB 03-09-2026 - 08:04":
+ * Asunto estilo "Notificación de transacción CINEMODEL WEB 09-10-2026 - 10:25":
  * el comercio y la fecha vienen ahí aunque el cuerpo llegue vacío o en HTML raro.
  */
 export function partyFromSubject(subject: string | null | undefined): string | null {

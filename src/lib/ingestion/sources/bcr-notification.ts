@@ -81,7 +81,7 @@ function parseCardRow(text: string): RawMovement | null {
   });
 }
 
-/** Nombre en mayúsculas que sigue a un IBAN ("CR33… QUESADA PANIAGUA ANDREA"). */
+/** Nombre en mayúsculas que sigue a un IBAN ("CR00… EJEMPLO FICTICIA LORENA"). */
 function nameAfterIban(flat: string, label: string): string | null {
   const m = flat.match(
     new RegExp(

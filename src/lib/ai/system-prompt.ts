@@ -102,7 +102,7 @@ export type FinancialContext = {
   /**
    * De qué está hecho ese valor: cuánto lo pone el mercado, cuánto lo escribió el usuario a mano y
    * cuánto no se pudo valuar. Sin esto, los agregados de arriba se leen como si todos vinieran del
-   * mercado — que es exactamente el error que producía "+$1.013" sobre una cartera en baja.
+   * mercado — que es exactamente el error que daba un resultado positivo sobre una cartera en baja.
    */
   valuacion?: ValuacionPortafolio;
   /**

@@ -1,13 +1,13 @@
 /**
  * Fuente de ingesta: comprobantes del Banco Nacional (BN), calibrada con correos
- * REALES (may–jun 2026). Redacción:
+ * REALES (may–jun 2026); los valores del ejemplo son inventados. Redacción:
  *
  *   «Por este medio le hacemos llegar el comprobante de Compra realizada en
- *    FERRETERIA EPA SA SAN JOSE CRI el 23 de Junio de 2026 a las 8:08 p.m.»
- *   Jun 23, 2026 - 8:08 p.m. / MASTERCARD ************2308 / NRO. AUT: 235452 /
- *   REF: 43695055 (puede ser alfanumérico: MDWK596UF) / TOTAL: CRC 27939,00
+ *    FERRETERIA SOL SA SAN JOSE CRI el 14 de Julio de 2026 a las 5:25 p.m.»
+ *   Jul 14, 2026 - 5:25 p.m. / MASTERCARD ************4826 / NRO. AUT: 200300 /
+ *   REF: 40005000 (puede ser alfanumérico: ABCD123EF) / TOTAL: CRC 31865,00
  *
- * El monto viene con coma decimal y sin separador de miles (70000,00; 441,60).
+ * El monto viene con coma decimal y sin separador de miles (52000,00; 523,80).
  * PURO: solo texto. Si no parece BN o no calza, devuelve [] y sigue la genérica.
  */
 import type { IngestionSource, NotificationMeta, RawMovement } from "@/lib/ingestion/types";

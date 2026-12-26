@@ -63,7 +63,7 @@ function tokens(s: string): string[] {
 
 /**
  * ¿Son "el mismo comercio"? Igualdad tras normalizar, uno contenido en el otro (el banco alarga
- * los nombres: "SUBWAY" vs "SUBWAY LAGUNILLA"), o mayoría de palabras en común.
+ * los nombres: "SUBWAY" vs "SUBWAY MONTELUNA"), o mayoría de palabras en común.
  *
  * Si a alguno de los dos le falta el texto, no se puede opinar: devuelve false y la decisión
  * queda en manos del resto de las señales (monto, fecha, sobre).

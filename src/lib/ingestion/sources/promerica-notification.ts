@@ -1,15 +1,15 @@
 /**
  * Fuente de ingesta: avisos de Banco Promerica, calibrada con correos REALES
- * (jun 2026). Dos plantillas:
+ * (jun 2026); los valores de los ejemplos son inventados. Dos plantillas:
  *
  *  1. Compra («¡Tu transacción fue realizada con éxito!»): etiquetas SIN dos
- *     puntos — Comercio JERUSALEM COSTA RICA HEREDIA CR / Tipo de Comercio
- *     DEPARTMENT STORES / Ciudad/País COSTA RICA / Fecha/hora 22 jun 2026 / 16:15 /
- *     Número de tarjeta ****-****-****-6728 / Número de autorización 825861 /
- *     Número de referencia 4244012689 / Monto CRC: 16,915.00.
+ *     puntos — Comercio ALMACENES COSTA RICA CARTAGO CR / Tipo de Comercio
+ *     DEPARTMENT STORES / Ciudad/País COSTA RICA / Fecha/hora 17 jul 2026 / 11:40 /
+ *     Número de tarjeta ****-****-****-8642 / Número de autorización 800900 /
+ *     Número de referencia 4000500060 / Monto CRC: 18,235.00.
  *  2. Pago de tarjeta («El pago de la tarjeta de crédito propia por un monto de
- *     97,809.27 CRC se realizó con éxito.»): Referencia, Número de tarjeta
- *     4815 **** **** 6728, Cuenta origen, Fecha/Hora 24/06/2026 10:42:44 AM.
+ *     86,412.35 CRC se realizó con éxito.»): Referencia, Número de tarjeta
+ *     4000 **** **** 8642, Cuenta origen, Fecha/Hora 18/07/2026 09:12:30 AM.
  *     Es un traslado a la propia tarjeta: se marca y queda con confianza baja.
  *
  * PURO: solo texto. Si no parece Promerica o no calza, devuelve [].

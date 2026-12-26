@@ -11,8 +11,8 @@
  *     y `profitLoss = 0` como PLACEHOLDER de agregación, marcadas `priceUnavailable`.
  *
  * Fundir las tres da un titular que puede decir lo contrario de la realidad: una cartera con la
- * cripto en −44% llegó a reportarse en +$1.013 porque una valuación manual de +$25.981 escrita por
- * el usuario compensaba la caída. Los tres grupos van SIEMPRE separados, y el grupo (3) no publica
+ * cripto en fuerte baja llegó a reportarse en positivo porque una valuación manual escrita por el
+ * usuario compensaba la caída. Los tres grupos van SIEMPRE separados, y el grupo (3) no publica
  * resultado: un P&L calculado sobre placeholders no es un dato, es un cero disfrazado.
  *
  * Módulo puro: sin IO, sin formato de moneda (el `fmt` se inyecta) y sin "ahora" implícito (se
@@ -26,7 +26,7 @@ import { subtotales, type Monto } from "@/lib/ai/money";
  *
  * Cripto y mercado tradicional van SEPARADOS aunque los dos tengan precio de feed: promediarlos da
  * un número que no describe a ninguno de los dos. En la cartera que motivó esto, la cripto estaba
- * en −44% y los ETF en +29%, y el promedio ponderado salía −4,1% — un número que no le sirve a
+ * muy abajo y los ETF arriba, y el promedio ponderado salía apenas negativo — un número que no le sirve a
  * nadie para decidir nada.
  */
 export type FuenteValor =
@@ -241,8 +241,8 @@ export function frasesValuacion(v: ValuacionPortafolio, opts: FrasesOpts): strin
   }
 
   // (2) Los grupos con precio de feed, CADA UNO POR SEPARADO. Cripto y mercado tradicional se
-  // mueven distinto: promediarlos esconde a los dos. Con la cripto en −44% y los ETF en +29%, el
-  // promedio ponderado daba −4,1%, que no describe a ninguno.
+  // mueven distinto: promediarlos esconde a los dos. Con la cripto muy abajo y los ETF
+  // arriba, el promedio ponderado daba apenas negativo, que no describe a ninguno.
   // La etiqueta lleva su artículo: "Tu cripto vale" / "Tus acciones y ETF valen".
   const conFeed: [GrupoValuacion, string, string][] = [
     [v.cripto, "Tu cripto", "vale"],
