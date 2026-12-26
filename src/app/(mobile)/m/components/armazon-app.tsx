@@ -42,12 +42,15 @@ export async function ArmazonApp({
   user,
   crecimientoBloqueado,
   conBarra,
+  sinPlan = false,
   children,
 }: {
   /** `null` solo en el modo demo de `/m`. */
   user: { id: string } | null;
   crecimientoBloqueado: boolean;
   conBarra: boolean;
+  /** Sin plan no hay mes que llevar: el aviso del ritmo («¿Algún gasto de hoy?») no se monta. */
+  sinPlan?: boolean;
   children: ReactNode;
 }) {
   // Sin sesión (modo demo) no se consultan monedas del usuario: CRC/CRC de relleno. Con
@@ -96,7 +99,7 @@ export async function ArmazonApp({
           <TimezoneSync savedTz={savedTz} />
           {/* Ritmo del mes: ventana de configuración, cierre y recordatorio de registro.
           Un aviso a la vez, descartable, y se auto-oculta cuando no hay nada que decir. */}
-          <MobileRhythmNudge />
+          {sinPlan ? null : <MobileRhythmNudge />}
           {/* Aceptación de Términos: solo para cuentas anteriores al registro, o cuando
               LEGAL_VERSION suba. Barra inferior, no modal: quien ya tiene sus datos adentro
               no puede quedar encerrado por un aviso legal. */}

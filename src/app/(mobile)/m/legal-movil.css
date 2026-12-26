@@ -16,3 +16,12 @@
 body:has(.m-shell) .legal-accept-bar {
   bottom: calc(var(--fab-gap) + var(--fab-size) + 12px + env(safe-area-inset-bottom, 0px));
 }
+
+/* «Tu cuenta» sin plan no tiene botón de crear ni barra de núcleos: ahí la barra va al pie. Más
+   arriba quedaba a media pantalla, encima de la tarjeta de un plan. La página le deja su lugar. */
+body:has([data-sin-plan]) .legal-accept-bar {
+  bottom: 0;
+}
+body:has(.legal-accept-bar) .m-shell .m-scroll[data-sin-plan] {
+  padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+}

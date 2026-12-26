@@ -4689,6 +4689,29 @@ body:has(.m-shell[data-theme="dark"]) {
   }
 }
 
+/* Los beneficios de un plan: un check por renglón, alineado con el texto. */
+.m-shell .m-beneficios {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.m-shell .m-beneficios li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.m-shell .m-beneficios svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
 /* ── Teclado abierto ──────────────────────────────────────────────────────────────────────────
    `TecladoApp` publica cuánto tapa (`--m-teclado`) y marca `<html>` mientras está abierto. En la
    app la ventana no se achica, así que hay que hacer dos cosas: la página gana el alto que el

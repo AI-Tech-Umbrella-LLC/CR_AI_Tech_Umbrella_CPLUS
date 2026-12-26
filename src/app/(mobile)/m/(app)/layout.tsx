@@ -29,6 +29,7 @@ export default async function MobileAppLayout({ children }: { children: React.Re
   // Candados de la navegación. Si el plan no se pudo leer, sin candados: el bloqueo lo hace cada
   // página con `tieneCrecimiento()`.
   let crecimientoBloqueado = false;
+  let sinPlan = false;
 
   // Muro de plan del móvil, SEGUNDA defensa: el que manda es el del middleware, que corre en cada
   // navegación (este layout no se re-renderiza al navegar entre sus páginas). Una consulta,
@@ -44,6 +45,7 @@ export default async function MobileAppLayout({ children }: { children: React.Re
       plan = null;
     }
     crecimientoBloqueado = plan !== null && !can(plan, "crecimiento");
+    sinPlan = plan === "ninguno";
     // El redirect() va FUERA del try: lanza una excepción de control de Next, y adentro
     // el catch se la comería y la redirección no ocurriría nunca.
     const pathname = (await headers()).get("x-pathname");
@@ -61,6 +63,7 @@ export default async function MobileAppLayout({ children }: { children: React.Re
       user={user}
       crecimientoBloqueado={crecimientoBloqueado}
       conBarra={mShellV2Enabled()}
+      sinPlan={sinPlan}
     >
       {children}
     </ArmazonApp>

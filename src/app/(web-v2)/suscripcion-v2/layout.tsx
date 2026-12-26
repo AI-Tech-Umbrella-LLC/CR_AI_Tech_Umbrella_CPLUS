@@ -38,6 +38,7 @@ export default async function SuscripcionV2Layout({ children }: { children: Reac
           crecimientoBloqueado={plan !== null && !can(plan, "crecimiento")}
           // Sin plan, los cinco núcleos llevan a /m/sin-plan: no se ofrece lo que no abre.
           conBarra={plan !== "ninguno"}
+          sinPlan={plan === "ninguno"}
         >
           {children}
         </ArmazonApp>
