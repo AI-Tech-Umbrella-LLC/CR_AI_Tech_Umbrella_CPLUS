@@ -133,6 +133,8 @@ export type UserSettingsRow = Timestamps & {
   wallet_import_enabled: boolean;
   /** Registrar sin revisión cuando el comercio ya tiene regla. Default false. */
   wallet_auto_confirm: boolean;
+  /** Lo mismo para los avisos del banco por correo (migración 20261226000002). Default false. */
+  email_auto_confirm: boolean;
 };
 
 export type HouseholdRow = Timestamps & {
@@ -1261,12 +1263,15 @@ export type IngestProposalRow = Audited & {
   card_last4: string | null;
   raw_text: string | null;
   created_at: string;
-  /** Conciliador (migración 20260905000002): movimiento con el que se unió (status 'merged'). */
+  /** Movimiento con el que se unió (status 'merged', migración 20260905000002) o que se creó al
+   *  confirmarla (status 'confirmed'). null si ese movimiento se borró. */
   merged_into: string | null;
   /** Nombre de la tarjeta que manda Apple Wallet (migración 20261215000001). */
   wallet_card: string | null;
   /** Migración 20261215000002: propuesta de Apple Wallet a la que se unió este aviso (status 'merged'). */
   merged_into_proposal: string | null;
+  /** Migración 20261226000002: cuándo se registró sola. null = la confirmó la persona. */
+  registrado_solo_at: string | null;
 };
 
 /** Token del atajo de Apple Wallet: solo el sha256 (migración 20261215000001).
