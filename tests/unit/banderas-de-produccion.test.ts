@@ -21,8 +21,25 @@ describe("banderasDeProduccion", () => {
     );
   });
 
+  it("en producción no enciende la dirección C", () => {
+    expect(banderasDeProduccion({ VERCEL_ENV: "production" })).not.toHaveProperty(
+      "NEXT_PUBLIC_DIRECCION_C",
+    );
+  });
+
+  it("en una vista previa enciende la dirección C y nada más", () => {
+    expect(banderasDeProduccion({ VERCEL_ENV: "preview" })).toEqual({
+      NEXT_PUBLIC_DIRECCION_C: "1",
+    });
+  });
+
+  it("en una vista previa respeta un valor puesto en Vercel: «0» la deja apagada", () => {
+    expect(banderasDeProduccion({ VERCEL_ENV: "preview", NEXT_PUBLIC_DIRECCION_C: "0" })).toEqual(
+      {},
+    );
+  });
+
   it.each([
-    ["vista previa", { VERCEL_ENV: "preview" }],
     ["desarrollo de Vercel", { VERCEL_ENV: "development" }],
     ["CI y local (sin VERCEL_ENV)", {}],
   ])("no cambia nada en %s", (_nombre, env) => {

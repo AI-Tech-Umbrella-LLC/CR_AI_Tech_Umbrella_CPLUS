@@ -45,6 +45,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="es"
       className={`${sora.variable} ${manrope.variable} ${spaceMono.variable}`}
+      // Dirección C de Experience 2.0 (E2-04 y E2-05): sus hojas solo aplican con este atributo.
+      // Encendida en las vistas previas y apagada en producción (src/lib/banderas-de-produccion.ts).
+      data-direccion={process.env.NEXT_PUBLIC_DIRECCION_C === "1" ? "c" : undefined}
       suppressHydrationWarning
     >
       <head>
