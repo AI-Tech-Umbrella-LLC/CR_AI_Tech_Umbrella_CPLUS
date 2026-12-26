@@ -282,3 +282,37 @@ test("con «Reducir transparencia» el vidrio líquido es opaco y sin desenfoque
     await cerrar();
   }
 });
+
+// En el iPhone la media query no existe: la reemplazan el ajuste de la app y el puente iOS (PR 5).
+for (const marca of ["data-reducir-transparencia", "data-sistema-sin-transparencia"]) {
+  test(`con «${marca}» en <html> el vidrio líquido es opaco y sin desenfoque`, async ({
+    browser,
+  }) => {
+    const { page, cerrar } = await abrir(browser, { tema: "dark", direccion: "c", ancho: 390 });
+    try {
+      const liquido = page.locator('#materiales [data-material="liquido"]');
+      const leer = () =>
+        liquido.evaluate((e) => {
+          const cs = getComputedStyle(e);
+          return { filtro: cs.backdropFilter, fondo: cs.backgroundColor };
+        });
+      expect((await leer()).filtro, "sin la marca, el líquido lleva desenfoque").not.toBe("none");
+      await page.evaluate((m) => document.documentElement.setAttribute(m, ""), marca);
+      // El líquido tiene transición de fondo: se espera a que termine.
+      await expect
+        .poll(async () => (await leer()).filtro, { message: "backdrop-filter con la marca" })
+        .toMatch(/^(none)?$/);
+      await expect
+        .poll(
+          async () => {
+            const alfa = /rgba?\(([^)]+)\)/.exec((await leer()).fondo)?.[1]?.split(",")[3];
+            return alfa === undefined ? 1 : Number(alfa);
+          },
+          { message: "el fondo queda opaco" },
+        )
+        .toBe(1);
+    } finally {
+      await cerrar();
+    }
+  });
+}

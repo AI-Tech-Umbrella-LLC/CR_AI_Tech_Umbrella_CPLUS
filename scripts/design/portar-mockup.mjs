@@ -86,6 +86,34 @@ export const DIRECCION_OSCURA_APP = [
   `[data-direccion="c"] .${PREFIJO}ph[data-theme="dark"]`,
 ];
 
+/**
+ * «Reducir transparencia» del lado de la app (Experience 2.0, M5 · PR 5). WebKit no soporta
+ * `prefers-reduced-transparency`, así que en el iPhone la media query no llega nunca. Las dos
+ * marcas del `<html>` la reemplazan: el ajuste de la app (`data-reducir-transparencia`) y el
+ * puente iOS, que lee la preferencia del sistema (`data-sistema-sin-transparencia`).
+ */
+export const SIN_TRANSPARENCIA_APP =
+  ":is([data-reducir-transparencia], [data-sistema-sin-transparencia])";
+export const MEDIA_SIN_TRANSPARENCIA =
+  /^@media\s*\(\s*prefers-reduced-transparency\s*:\s*reduce\s*\)/;
+
+/**
+ * El mismo selector colgado de las marcas del `<html>`. Si ya empieza con atributos del `<html>`
+ * (`[data-direccion="c"] .mk-ph`), la marca se suma a ese mismo elemento; si no, se antepone `html`.
+ */
+export function conTransparenciaDeLaApp(selectores) {
+  return selectores
+    .split(",")
+    .map((sel) => {
+      const limpio = sel.trim();
+      const atributos = /^((?:\[[^\]]+\])+)/.exec(limpio);
+      if (atributos)
+        return `${atributos[1]}${SIN_TRANSPARENCIA_APP}${limpio.slice(atributos[1].length)}`;
+      return `html${SIN_TRANSPARENCIA_APP} ${limpio}`;
+    })
+    .join(",\n");
+}
+
 function conDireccionDeLaApp(selectores) {
   if (!selectores.includes(DIRECCION_MOCKUP)) return selectores;
   return selectores
@@ -121,6 +149,9 @@ export function portarMockupCss(css, cabecera = CABECERA) {
   let salida = "";
   let preludio = "";
   let i = 0;
+  // Los bloques `@…` abiertos y, para el de «sin transparencia», las reglas que se repiten afuera.
+  const abiertos = [];
+  let sinTransparencia = null;
   while (i < css.length) {
     const c = css[i];
     if (c === "/" && css[i + 1] === "*") {
@@ -142,12 +173,18 @@ export function portarMockupCss(css, cabecera = CABECERA) {
         if (fin === -1) throw new Error("llave sin cerrar en el mockup");
         let declaraciones = css.slice(i, fin + 1);
         for (const [de, a] of FUENTES) declaraciones = declaraciones.replace(de, a);
-        salida += conDireccionDeLaApp(conTemaDeLaApp(prefijarSelector(preludio))) + declaraciones;
+        const selectores = conDireccionDeLaApp(conTemaDeLaApp(prefijarSelector(preludio)));
+        salida += selectores + declaraciones;
+        if (sinTransparencia)
+          sinTransparencia.push(conTransparenciaDeLaApp(selectores) + declaraciones);
         preludio = "";
         i = fin + 1;
         continue;
       }
       // Un bloque `@…`: el preludio pasa igual y se sigue por dentro.
+      const esSinTransparencia = MEDIA_SIN_TRANSPARENCIA.test(preludio.trim());
+      abiertos.push(esSinTransparencia);
+      if (esSinTransparencia) sinTransparencia = [];
       salida += preludio + "{";
       preludio = "";
       i += 1;
@@ -155,6 +192,11 @@ export function portarMockupCss(css, cabecera = CABECERA) {
     }
     if (c === "}") {
       salida += preludio + "}";
+      // Al cerrar «sin transparencia», sus reglas se repiten afuera colgadas de las marcas del <html>.
+      if (abiertos.pop() && sinTransparencia) {
+        salida += "\n" + sinTransparencia.join("\n");
+        sinTransparencia = null;
+      }
       preludio = "";
       i += 1;
       continue;

@@ -332,6 +332,10 @@
     background: var(--color-superficie-3);
   }
 }
+/* Lo mismo con «Reducir transparencia» de la app o del iPhone, donde WebKit no tiene la media query. */
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell .mks-hueso {
+  background: var(--color-superficie-3);
+}
 
 .m-shell .mks-ayuda-titulo {
   display: block;

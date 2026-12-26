@@ -345,6 +345,30 @@
     backdrop-filter: none;
   }
 }
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .mk-ph.mk-dirc .mk-hero,
+[data-direccion="c"]:is([data-reducir-transparencia], [data-sistema-sin-transparencia])
+  .mk-ph
+  .mk-hero,
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .mk-ph.mk-dirc .mk-card,
+[data-direccion="c"]:is([data-reducir-transparencia], [data-sistema-sin-transparencia])
+  .mk-ph
+  .mk-card,
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .mk-ph.mk-dirc .mk-k,
+[data-direccion="c"]:is([data-reducir-transparencia], [data-sistema-sin-transparencia])
+  .mk-ph
+  .mk-k,
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .mk-ph.mk-dirc .mk-lq,
+[data-direccion="c"]:is([data-reducir-transparencia], [data-sistema-sin-transparencia])
+  .mk-ph
+  .mk-lq,
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .mk-ph.mk-dirc .mk-tb,
+[data-direccion="c"]:is([data-reducir-transparencia], [data-sistema-sin-transparencia])
+  .mk-ph
+  .mk-tb {
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 
 /* Etiquetas de cifras y marcas: oración en Manrope, sin mayúsculas monoespaciadas (E2-02) */
 .mk-ph.mk-dirc .mk-k .mk-l,
@@ -450,4 +474,28 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .mk-ph.mk-dirc .mk-dk-p,
+[data-direccion="c"]:is([data-reducir-transparencia], [data-sistema-sin-transparencia])
+  .mk-ph
+  .mk-dk-p,
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .mk-ph.mk-dirc .mk-dk-kpi,
+[data-direccion="c"]:is([data-reducir-transparencia], [data-sistema-sin-transparencia])
+  .mk-ph
+  .mk-dk-kpi,
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .mk-ph.mk-dirc .mk-dk-acg,
+[data-direccion="c"]:is([data-reducir-transparencia], [data-sistema-sin-transparencia])
+  .mk-ph
+  .mk-dk-acg,
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .mk-ph.mk-dirc .mk-dk-conv,
+[data-direccion="c"]:is([data-reducir-transparencia], [data-sistema-sin-transparencia])
+  .mk-ph
+  .mk-dk-conv,
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .mk-ph.mk-dirc .mk-dk-prev,
+[data-direccion="c"]:is([data-reducir-transparencia], [data-sistema-sin-transparencia])
+  .mk-ph
+  .mk-dk-prev {
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }

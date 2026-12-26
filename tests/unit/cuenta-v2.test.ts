@@ -211,6 +211,8 @@ describe("el guion de arranque", () => {
     expect(ATRIBUTO).toEqual({
       reducirMovimiento: "data-reducir-movimiento",
       montosOcultos: "data-montos-ocultos",
+      reducirTransparencia: "data-reducir-transparencia",
+      sistemaSinTransparencia: "data-sistema-sin-transparencia",
     });
   });
 });
@@ -260,6 +262,7 @@ describe("la pantalla y su cableado", () => {
       'nombre="Apariencia"',
       'nombre="Reducir movimiento"',
       'nota="Sin animaciones ni rebotes"',
+      'nombre="Reducir transparencia"',
       "nombre={rotuloDeBiometria(candado.plataforma)}",
       'nombre="Ocultar montos al abrir"',
       'nombre="Avisos"',

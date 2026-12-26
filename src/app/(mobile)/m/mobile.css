@@ -300,6 +300,12 @@ body:has(.m-shell[data-theme="dark"]) {
     background: var(--glass-solid);
   }
 }
+/* Lo mismo con «Reducir transparencia» de la app o del iPhone, donde WebKit no tiene la media query. */
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell .m-glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--glass-solid);
+}
 
 /* ===== VIDRIO DE OVERLAY (menú · hojas · diálogos · toasts) =====
    Todo lo que se despliega encima o donde se edita comparte ESTE tratamiento: vidrio
@@ -338,6 +344,15 @@ body:has(.m-shell[data-theme="dark"]) {
     backdrop-filter: none;
     background: var(--ov-solid);
   }
+}
+/* Lo mismo con «Reducir transparencia» de la app o del iPhone, donde WebKit no tiene la media query. */
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell .m-menu-panel,
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell .m-sheet-panel,
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell .m-dialog,
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell .m-toast {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--ov-solid);
 }
 
 /* Helpers de chrome que adoptan el cristal (composición con .m-glass o directos). */
@@ -400,6 +415,10 @@ body:has(.m-shell[data-theme="dark"]) {
   .m-shell .m-ambient {
     display: none;
   }
+}
+/* Lo mismo con «Reducir transparencia» de la app o del iPhone, donde WebKit no tiene la media query. */
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell .m-ambient {
+  display: none;
 }
 
 /* ===== tipografía / helpers ===== */
@@ -2668,6 +2687,12 @@ body:has(.m-shell[data-theme="dark"]) {
     background: var(--accent);
   }
 }
+/* Lo mismo con «Reducir transparencia» de la app o del iPhone, donde WebKit no tiene la media query. */
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell .m-fab {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--accent);
+}
 .m-shell .m-fab svg {
   width: 26px;
   height: 26px;
@@ -3178,6 +3203,12 @@ body:has(.m-shell[data-theme="dark"]) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+/* Lo mismo con «Reducir transparencia» de la app o del iPhone, donde WebKit no tiene la media query. */
+html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell .m-hcard {
+  background: var(--m-card-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .m-shell a.m-hcard:active {
   opacity: 0.9;

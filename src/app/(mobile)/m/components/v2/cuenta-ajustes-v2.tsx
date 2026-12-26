@@ -148,10 +148,25 @@ export function PreferenciasDeCuentaV2({ moneda }: { moneda: string }) {
   const [abierta, setAbierta] = useState<"moneda" | "apariencia" | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [reducir, setReducir] = useState(false);
+  const [sinVidrio, setSinVidrio] = useState({ propio: false, sistema: false });
 
-  // Lo que el guion de arranque ya dejó puesto en `<html>` (`GUION_DE_PREFERENCIAS`).
+  // Lo que el guion de arranque ya dejó puesto en `<html>` (`GUION_DE_PREFERENCIAS`), y lo que trae
+  // el puente del iPhone, que puede llegar después o cambiar con la app abierta.
   useEffect(() => {
-    setReducir(document.documentElement.hasAttribute(ATRIBUTO.reducirMovimiento));
+    const html = document.documentElement;
+    setReducir(html.hasAttribute(ATRIBUTO.reducirMovimiento));
+    const leer = () =>
+      setSinVidrio({
+        propio: html.hasAttribute(ATRIBUTO.reducirTransparencia),
+        sistema: html.hasAttribute(ATRIBUTO.sistemaSinTransparencia),
+      });
+    leer();
+    const observador = new MutationObserver(leer);
+    observador.observe(html, {
+      attributes: true,
+      attributeFilter: [ATRIBUTO.reducirTransparencia, ATRIBUTO.sistemaSinTransparencia],
+    });
+    return () => observador.disconnect();
   }, []);
 
   const elegirMoneda = async (codigo: string) => {
@@ -176,6 +191,11 @@ export function PreferenciasDeCuentaV2({ moneda }: { moneda: string }) {
     guardarEnElTelefono(PREFERENCIA.reducirMovimiento, prendido);
   };
 
+  const cambiarTransparencia = (prendido: boolean) => {
+    document.documentElement.toggleAttribute(ATRIBUTO.reducirTransparencia, prendido);
+    guardarEnElTelefono(PREFERENCIA.reducirTransparencia, prendido);
+  };
+
   return (
     <>
       <div className="mk-rows">
@@ -194,6 +214,18 @@ export function PreferenciasDeCuentaV2({ moneda }: { moneda: string }) {
           nota="Sin animaciones ni rebotes"
           prendido={reducir}
           alCambiar={cambiarMovimiento}
+        />
+        {/* Si el iPhone ya lo pide en Accesibilidad, manda el sistema: se ve prendido y quieto. */}
+        <FilaConInterruptor
+          nombre="Reducir transparencia"
+          nota={
+            sinVidrio.sistema
+              ? "Lo pide el iPhone en Accesibilidad"
+              : "Fondos sólidos en vez de vidrio"
+          }
+          prendido={sinVidrio.propio || sinVidrio.sistema}
+          quieto={sinVidrio.sistema}
+          alCambiar={cambiarTransparencia}
         />
       </div>
 

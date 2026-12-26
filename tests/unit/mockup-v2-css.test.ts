@@ -170,7 +170,11 @@ describe("Experience 2.0: la dirección C y los tokens semánticos salen del mis
     [...sinComentarios(css).matchAll(/(^|[}{])([^{}@]+)\{/g)]
       .map((m) => m[2]!.trim())
       .filter((s) => s && !/^(from|to|\d+%)(\s*,\s*(from|to|\d+%))*$/.test(s))
-      .flatMap((lista) => lista.split(",").map((x) => x.trim()));
+      // Las comas de adentro de `:is(…)` no separan selectores.
+      .flatMap((lista) => lista.split(/,(?![^(]*\))/).map((x) => x.trim()));
+  /** La hoja sin las reglas repetidas para «Reducir transparencia» de la app (las cuenta su prueba). */
+  const sinLasDeLaApp = (css: string) =>
+    sinComentarios(css).replace(/[^{}]*:is\(\[data-reducir-transparencia\][^{}]*\{[^{}]*\}/g, "");
 
   it.each(extra.HOJAS)(
     "$destino es exactamente la salida del generador",
@@ -190,7 +194,7 @@ describe("Experience 2.0: la dirección C y los tokens semánticos salen del mis
   });
 
   it("cada selector de la dirección C ganó su forma de la app (y las dos del oscuro)", () => {
-    const cuenta = (aguja: string) => sinComentarios(c).split(aguja).length - 1;
+    const cuenta = (aguja: string) => sinLasDeLaApp(c).split(aguja).length - 1;
     const oscuros = cuenta(extra.DIRECCION_OSCURA_MOCKUP);
     expect(oscuros).toBeGreaterThan(0);
     for (const forma of extra.DIRECCION_OSCURA_APP) expect(cuenta(forma)).toBe(oscuros);
