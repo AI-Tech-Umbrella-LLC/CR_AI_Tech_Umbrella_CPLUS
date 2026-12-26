@@ -179,7 +179,12 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     }
   }
 
-  if (user && AUTH_PAGES.includes(pathname)) {
+  // Una Server Action no es una navegación. El login nativo (Apple, Google) abre la sesión en el
+  // cliente y desde esa misma pantalla de entrada pide guardar la aceptación de los Términos y el
+  // nombre: redirigir ese POST lo pierde sin error, y Apple manda el nombre una sola vez.
+  const esServerAction = request.method === "POST" && request.headers.has("next-action");
+
+  if (user && !esServerAction && AUTH_PAGES.includes(pathname)) {
     const redirect = request.nextUrl.clone();
     // Con la web v2 el panel es `/m`: directo, sin pasar por `/dashboard`.
     redirect.pathname = webV2Enabled() ? "/m" : "/dashboard";
@@ -189,7 +194,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
 
   // Lo mismo en el móvil: con sesión, /m/login, /m/signup y /m/reset-password llevan a la app.
   // Los caminos de entrada ya navegan con `replace`; esto cubre los historiales viejos.
-  if (user) {
+  if (user && !esServerAction) {
     const destino = destinoAuthMovilConSesion(pathname, request.nextUrl.searchParams.get("next"));
     if (destino) return NextResponse.redirect(new URL(destino, request.url));
   }
