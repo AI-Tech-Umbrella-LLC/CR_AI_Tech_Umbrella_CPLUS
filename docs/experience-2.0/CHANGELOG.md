@@ -7,6 +7,13 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 26-dic-2026 · M5
+
+- **M5 · paso 14 · Sistema de diseño 2.0 (doc 19), plan aprobado.**
+  - PR 1: los tokens semánticos (`tokens-semanticos.css`) y la dirección C se generan desde los mockups con `portar-mockup.mjs`, con pruebas que exigen que la app sea la salida exacta y que nada aplique sin la bandera.
+  - La bandera `NEXT_PUBLIC_DIRECCION_C` pone `data-direccion="c"` en `<html>`: encendida sola en las vistas previas de Vercel, apagada en producción.
+  - Sin cambios visibles en producción.
+
 ## 26-dic-2026 · M4
 
 - **E2-05 · la dirección C es la especificación visual.** Memo aprobó en el lienzo los 33 artboards `C-*`. Entran a `docs/cartera-plus-redesign/mockups/` con `direccion-c.css`, `canvas.json` (dos páginas: vigente e histórico) y los originales de las pantallas que faltaban en el repo, como histórico. Sin cambios en la app.
