@@ -149,3 +149,26 @@ export function PreguntaCompartirPlan() {
     </details>
   );
 }
+
+/** Mientras no se abren cuentas nuevas, en lugar de las preguntas sobre planes y precios. */
+export function PreguntasCerradas() {
+  return (
+    <>
+      <details className="qa">
+        <summary>¿Cuándo puedo abrir mi cuenta?</summary>
+        <div className="lp-r">
+          <p>
+            Todavía no recibimos cuentas nuevas: estamos terminando los planes. Cuando abramos, acá
+            vas a ver qué incluye cada uno y cuánto cuesta.
+          </p>
+        </div>
+      </details>
+      <details className="qa">
+        <summary>Ya tengo cuenta, ¿cambia algo?</summary>
+        <div className="lp-r">
+          <p>No. Entrás igual que siempre y tu información sigue donde está.</p>
+        </div>
+      </details>
+    </>
+  );
+}

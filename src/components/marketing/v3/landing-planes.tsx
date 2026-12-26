@@ -162,3 +162,35 @@ export function PlanesLanding() {
     </div>
   );
 }
+
+/**
+ * La sección «Planes» mientras no se abren cuentas nuevas (ver `altasAbiertas`): sin tarjetas ni
+ * precios. A quien ya tiene cuenta se le dice que nada cambia.
+ */
+export function PlanesEnCamino() {
+  return (
+    <section className="soft" id="planes">
+      <div className="wrap">
+        <div className="sec-head center reveal">
+          <p className="lp-rotulo">Planes</p>
+          <h2>
+            Los planes nuevos,
+            <br />
+            <em>en camino.</em>
+          </h2>
+          <p className="lead">
+            Los estamos terminando. Cuando abramos cuentas nuevas, acá vas a ver qué incluye cada
+            uno y cuánto cuesta.
+          </p>
+          <p className="fine">
+            ¿Ya tenés cuenta? Todo sigue igual:{" "}
+            <a className="lp-enlace" href="/login">
+              iniciá sesión
+            </a>
+            .
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}

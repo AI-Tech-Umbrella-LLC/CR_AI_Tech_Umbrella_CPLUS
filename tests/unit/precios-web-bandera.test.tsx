@@ -30,7 +30,10 @@ import {
 import { ahorroDelPlan, planDestacado } from "@/lib/planes/vitrina";
 import { PlanesPicker } from "@/modules/account/components/planes-picker";
 
-const bandera = (v2: boolean) => vi.stubEnv("NEXT_PUBLIC_TIERS_V2", v2 ? "1" : "");
+const bandera = (v2: boolean) => {
+  vi.stubEnv("NEXT_PUBLIC_TIERS_V2", v2 ? "1" : "");
+  vi.stubEnv("NEXT_PUBLIC_ALTAS_ABIERTAS", "1");
+};
 const html = renderToStaticMarkup;
 const NUEVOS = planesEnVenta(true);
 const ANTERIORES = planesEnVenta(false);
@@ -202,5 +205,30 @@ describe("UpgradePrompt", () => {
     expect(html(<UpgradePrompt plan="ninguno" />)).toContain("Pasar a Esencial+ ·");
     expect(html(<UpgradePrompt plan="esencial" />)).toContain("Pasar a Pro+ ·");
     expect(html(<UpgradePrompt plan="pro" />)).toContain("Pasar a Max+ ·");
+  });
+});
+
+describe.each([false, true])("sin cuentas nuevas (planes nuevos: %s)", (v2) => {
+  const cerrada = (el: React.ReactElement) => {
+    bandera(v2);
+    vi.stubEnv("NEXT_PUBLIC_ALTAS_ABIERTAS", "");
+    return html(el);
+  };
+  const NOMBRES = [...ANTERIORES, ...NUEVOS].map((p) => PLAN_LABEL[p]).filter((n) => /\+$/.test(n));
+
+  it.each([
+    ["la portada", <Landing key="l" />],
+    ["las preguntas", <Faqs key="f" />],
+  ])("%s no vende: ni planes, ni precios, ni prueba, ni botones a /empezar", (_donde, el) => {
+    const h = cerrada(el);
+    expect(h).not.toContain('href="/empezar');
+    expect(h).not.toMatch(/14 días|día 15|US\$|\/ mes/);
+    for (const n of NOMBRES) expect(h).not.toContain(n);
+    expect(h).toContain('href="/login"');
+    expect(h).toContain('id="planes"');
+  });
+
+  it("con sesión sigue llevando al panel", () => {
+    expect(cerrada(<Landing conSesion />)).toContain('href="/dashboard"');
   });
 });

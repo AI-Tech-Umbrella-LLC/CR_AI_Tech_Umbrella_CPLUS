@@ -1,8 +1,8 @@
 import "./landing.css";
-import { tiersV2Enabled } from "@/lib/flags";
+import { altasAbiertas, tiersV2Enabled } from "@/lib/flags";
 import { hrefEmpezar } from "@/lib/planes/vitrina";
 import { LandingMotion } from "./landing-motion";
-import { PlanesLanding } from "./landing-planes";
+import { PlanesEnCamino, PlanesLanding } from "./landing-planes";
 
 /**
  * La landing de CARTERA+.
@@ -21,6 +21,8 @@ import { PlanesLanding } from "./landing-planes";
 export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
   const v2 = tiersV2Enabled();
   const empezar = hrefEmpezar(v2);
+  // Cerradas: ni planes, ni precios, ni botones de probar, que no llevarían a ningún lado.
+  const abiertas = altasAbiertas();
   return (
     <div className="lp">
       {/* Isotipo CARTERA+ como símbolo reutilizable. Es EXACTAMENTE el de
@@ -88,9 +90,11 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
                 <a href="/login" className="lp-btn lp-btn-ghost">
                   Iniciar sesión
                 </a>
-                <a href={empezar} className="lp-btn btn-green">
-                  Probá 14 días
-                </a>
+                {abiertas ? (
+                  <a href={empezar} className="lp-btn btn-green">
+                    Probá 14 días
+                  </a>
+                ) : null}
               </>
             )}
             {/* Menú móvil. Un <details> nativo: sin JS, sin estado, accesible por teclado.
@@ -143,10 +147,21 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
               conecta tus movimientos, decisiones y objetivos financieros para decirte no solo dónde
               estás, sino qué hacer después.
             </p>
-            <a className="lp-btn btn-green btn-lg" href={empezar}>
-              Quiero estar un paso adelante
-            </a>
-            <p className="fine">14 días de prueba · Diseñado para Costa Rica</p>
+            {abiertas ? (
+              <>
+                <a className="lp-btn btn-green btn-lg" href={empezar}>
+                  Quiero estar un paso adelante
+                </a>
+                <p className="fine">14 días de prueba · Diseñado para Costa Rica</p>
+              </>
+            ) : (
+              <>
+                <a className="lp-btn btn-green btn-lg" href="#como">
+                  Ver cómo funciona
+                </a>
+                <p className="fine">Todavía no abrimos cuentas nuevas · Diseñado para Costa Rica</p>
+              </>
+            )}
           </div>
           <div className="escena" id="escena">
             <canvas id="gl"></canvas>
@@ -364,12 +379,14 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
               Disponible 24/7 · Con tu contexto · Con tus objetivos · Con tus números
             </p>
 
-            <div className="paso-cta reveal">
-              <a className="lp-btn lp-btn-ghost" href={empezar}>
-                Probalo con tus propios números
-              </a>
-              <p className="fine">14 días · No se cobra hasta el día 15</p>
-            </div>
+            {abiertas ? (
+              <div className="paso-cta reveal">
+                <a className="lp-btn lp-btn-ghost" href={empezar}>
+                  Probalo con tus propios números
+                </a>
+                <p className="fine">14 días · No se cobra hasta el día 15</p>
+              </div>
+            ) : null}
           </div>
         </section>
 
@@ -715,12 +732,14 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
               Empieza cuando <b>sabés qué hacer con el que tenés hoy.</b>
             </p>
 
-            <div className="paso-cta reveal">
-              <a className="lp-btn lp-btn-ghost" href={empezar}>
-                Empezar mi camino
-              </a>
-              <p className="fine">14 días · No se cobra hasta el día 15</p>
-            </div>
+            {abiertas ? (
+              <div className="paso-cta reveal">
+                <a className="lp-btn lp-btn-ghost" href={empezar}>
+                  Empezar mi camino
+                </a>
+                <p className="fine">14 días · No se cobra hasta el día 15</p>
+              </div>
+            ) : null}
           </div>
         </section>
 
@@ -932,12 +951,14 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
               gastos, decisiones, rendimientos y otras circunstancias personales.
             </p>
 
-            <div className="paso-cta reveal">
-              <a className="lp-btn lp-btn-ghost" href={empezar}>
-                Ver qué pasa con mis números
-              </a>
-              <p className="fine">14 días · No se cobra hasta el día 15</p>
-            </div>
+            {abiertas ? (
+              <div className="paso-cta reveal">
+                <a className="lp-btn lp-btn-ghost" href={empezar}>
+                  Ver qué pasa con mis números
+                </a>
+                <p className="fine">14 días · No se cobra hasta el día 15</p>
+              </div>
+            ) : null}
           </div>
         </section>
 
@@ -1063,17 +1084,19 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
             <p className="bajo-remate reveal">
               Entendé dónde estás. Sabé qué sigue. Construí hacia donde querés llegar.
             </p>
-            <div className="acto reveal">
-              <a className="lp-btn btn-green btn-lg" href={empezar}>
-                Empezar con{" "}
-                <span className="cw cw-inv">
-                  CARTERA<i>+</i>
-                </span>
-              </a>
-              <p className="fine">
-                14 días de prueba · No se cobra hasta el día 15 · Diseñado para Costa Rica
-              </p>
-            </div>
+            {abiertas ? (
+              <div className="acto reveal">
+                <a className="lp-btn btn-green btn-lg" href={empezar}>
+                  Empezar con{" "}
+                  <span className="cw cw-inv">
+                    CARTERA<i>+</i>
+                  </span>
+                </a>
+                <p className="fine">
+                  14 días de prueba · No se cobra hasta el día 15 · Diseñado para Costa Rica
+                </p>
+              </div>
+            ) : null}
           </div>
         </section>
 
@@ -1097,73 +1120,77 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
            NOTA LEGAL: no se dice «ilimitado» en ninguna parte. Hasta confirmar si
            hay política de uso justo, va «máxima capacidad».
            ═══════════════════════════════════════════════════════════════════════ */}
-        <section className="soft" id="planes">
-          <div className="wrap">
-            <div className="sec-head center reveal">
-              <p className="lp-rotulo">Planes</p>
-              <h2>
-                Elegí cuánto querés que
+        {abiertas ? (
+          <section className="soft" id="planes">
+            <div className="wrap">
+              <div className="sec-head center reveal">
+                <p className="lp-rotulo">Planes</p>
+                <h2>
+                  Elegí cuánto querés que
+                  <br />
+                  <span className="cw">
+                    CARTERA<i>+</i>
+                  </span>{" "}
+                  <em>haga por vos.</em>
+                </h2>
+                <p className="lead">
+                  Todos los planes te ayudan a entender y organizar tus finanzas. Lo que cambia es{" "}
+                  {v2
+                    ? "cuántas personas entran en tu hogar, cuánto te acompaña"
+                    : "la profundidad con la que"}{" "}
+                  <span className="cw">
+                    My Agent C<i>+</i>
+                  </span>{" "}
+                  {v2
+                    ? "y si suman Crecimiento: tus inversiones, tu protección y tu patrimonio."
+                    : "puede conocerte, recordar tu historia y acompañar tus decisiones."}
+                </p>
+                <p className="fine">14 días de prueba · Sin permanencia · Cancelás cuando querás</p>
+              </div>
+
+              <PlanesLanding />
+
+              <p className="fine reveal" style={{ marginTop: "26px", textAlign: "center" }}>
+                Cobramos en dólares; si tu tarjeta es en otra moneda, tu banco hace la conversión.
+                Impuestos según tu país.
+              </p>
+
+              {/* La última objeción: «no tengo mis finanzas en orden como para empezar». */}
+              <p className="remate ancho cierre-precio reveal">
+                No necesitás tener tus finanzas resueltas para empezar.
                 <br />
-                <span className="cw">
-                  CARTERA<i>+</i>
-                </span>{" "}
-                <em>haga por vos.</em>
-              </h2>
-              <p className="lead">
-                Todos los planes te ayudan a entender y organizar tus finanzas. Lo que cambia es{" "}
-                {v2
-                  ? "cuántas personas entran en tu hogar, cuánto te acompaña"
-                  : "la profundidad con la que"}{" "}
-                <span className="cw">
-                  My Agent C<i>+</i>
-                </span>{" "}
-                {v2
-                  ? "y si suman Crecimiento: tus inversiones, tu protección y tu patrimonio."
-                  : "puede conocerte, recordar tu historia y acompañar tus decisiones."}
+                <b>
+                  Para eso está{" "}
+                  <span className="cw">
+                    CARTERA<i>+</i>
+                  </span>
+                  .
+                </b>
               </p>
-              <p className="fine">14 días de prueba · Sin permanencia · Cancelás cuando querás</p>
+              <div className="acto-precio reveal">
+                <p>
+                  Empezá donde estás.{" "}
+                  <span className="cw">
+                    My Agent C<i>+</i>
+                  </span>{" "}
+                  te ayudará a entender qué sigue.
+                </p>
+                <a className="lp-btn btn-green btn-lg" href={empezar}>
+                  Probar{" "}
+                  <span className="cw cw-inv">
+                    CARTERA<i>+</i>
+                  </span>{" "}
+                  14 días
+                </a>
+                <p className="fine" style={{ marginTop: "14px" }}>
+                  No se cobra hasta el día 15 · Cancelás cuando querás
+                </p>
+              </div>
             </div>
-
-            <PlanesLanding />
-
-            <p className="fine reveal" style={{ marginTop: "26px", textAlign: "center" }}>
-              Cobramos en dólares; si tu tarjeta es en otra moneda, tu banco hace la conversión.
-              Impuestos según tu país.
-            </p>
-
-            {/* La última objeción: «no tengo mis finanzas en orden como para empezar». */}
-            <p className="remate ancho cierre-precio reveal">
-              No necesitás tener tus finanzas resueltas para empezar.
-              <br />
-              <b>
-                Para eso está{" "}
-                <span className="cw">
-                  CARTERA<i>+</i>
-                </span>
-                .
-              </b>
-            </p>
-            <div className="acto-precio reveal">
-              <p>
-                Empezá donde estás.{" "}
-                <span className="cw">
-                  My Agent C<i>+</i>
-                </span>{" "}
-                te ayudará a entender qué sigue.
-              </p>
-              <a className="lp-btn btn-green btn-lg" href={empezar}>
-                Probar{" "}
-                <span className="cw cw-inv">
-                  CARTERA<i>+</i>
-                </span>{" "}
-                14 días
-              </a>
-              <p className="fine" style={{ marginTop: "14px" }}>
-                No se cobra hasta el día 15 · Cancelás cuando querás
-              </p>
-            </div>
-          </div>
-        </section>
+          </section>
+        ) : (
+          <PlanesEnCamino />
+        )}
 
         {/* ══ 10 · CIERRE ══ */}
         {/* ══ 09 · EL CIERRE ════════════════════════════════════════════════════════
@@ -1235,16 +1262,18 @@ export function Landing({ conSesion = false }: { conSesion?: boolean } = {}) {
         </div>
       </footer>
 
-      <div className="cta-fijo">
-        <a className="lp-btn btn-green btn-lg" href={conSesion ? "/dashboard" : empezar}>
-          <span className="disco">
-            <svg className="cm">
-              <use href="#iso" />
-            </svg>
-          </span>
-          {conSesion ? "Ir a mi panel" : "Probá 14 días"}
-        </a>
-      </div>
+      {abiertas || conSesion ? (
+        <div className="cta-fijo">
+          <a className="lp-btn btn-green btn-lg" href={conSesion ? "/dashboard" : empezar}>
+            <span className="disco">
+              <svg className="cm">
+                <use href="#iso" />
+              </svg>
+            </span>
+            {conSesion ? "Ir a mi panel" : "Probá 14 días"}
+          </a>
+        </div>
+      ) : null}
       <LandingMotion />
     </div>
   );
