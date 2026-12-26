@@ -241,6 +241,9 @@ tope de 200 avisos por correo: si tenés más, mandalos en dos.
 5. **¿Es correo de la empresa?** Google Workspace y Microsoft 365 pueden tener el reenvío bloqueado por
    el administrador. Mientras tanto, reenvío manual.
 6. **¿Tocaste «Buscar avisos ahora»?** Si no, el buzón se revisa solo cada 5 minutos; no es instantáneo.
+7. **¿Antes llegaban y ahora no?** En Configuración → Correos del banco, **Último aviso de cada banco**
+   dice cuándo recibimos el último. Si es viejo y pagaste hace poco, revisá que el reenvío siga encendido
+   en tu correo.
 
 Si nada de eso lo explica, escribinos contándonos el banco y la hora a la que reenviaste, y lo revisamos.
 

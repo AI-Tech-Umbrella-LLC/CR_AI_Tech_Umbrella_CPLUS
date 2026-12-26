@@ -26,6 +26,12 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Migración `20261226000002_correo_registra_solo.sql`: la aplica David a mano. Sin ella, todo sigue como antes.
   - Privacidad, sección 6: «nada se registra solo, salvo que vos lo enciendas en Configuración; ahí podés apagarlo cuando quieras» (texto aprobado por David). La versión legal sube al 2026-12-26 y vuelve a salir la barra de aceptación.
   - Rama `feat/correo-registra-solo`, encima de W-2.
+- **Recordar «No, son dos» y avisar si el correo del banco se queda callado (W-4).**
+  - «No, son dos» se guarda por aviso y pago: no se vuelve a preguntar por ese par ni se une solo.
+  - Transacciones (web, `/m` anterior y `/m` v2) avisa «Puede que el correo de BAC no esté llegando» si un pago de Apple Pay lleva 30 minutos sin su aviso y no llegó nada más de ese banco. Un aviso por banco, se puede cerrar y no afirma que algo falló. Sin nada que avisar no dibuja nada.
+  - «Correos del banco» muestra cuándo llegó el último aviso de cada banco. Sin avisos no dibuja nada.
+  - Migración `20261226000003_correo_vigilancia.sql` (dos columnas, sin tablas nuevas): la aplica David a mano. Sin ella, la pregunta vuelve como antes y el aviso no aparece.
+  - Rama `feat/correo-vigilancia`, encima de W-3.
 
 ## 26-dic-2026 · M5
 
