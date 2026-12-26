@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 
 // Guarda de higiene del repo público (#chore/higiene-repo-publico). Falla si vuelve a filtrarse:
 //   1. un correo de un dominio real (personal) en tests/, scripts/ o .github/, o
-//   2. un literal de 32+ caracteres alfanuméricos (forma de clave) fuera de las carpetas permitidas.
+//   2. un literal de 32+ caracteres alfanuméricos (forma de clave) fuera de las carpetas permitidas, o
+//   3. un IBAN de Costa Rica completo que no sea uno de los sintéticos, en cualquier fichero (`src/` incluido).
 // No es un escáner de secretos: es un cerrojo contra reincidencias de lo que ya limpiamos.
 //
 // ── Lo que se inspecciona es GIT, no el disco ──────────────────────────────────────────────
@@ -62,6 +63,19 @@ const LITERAL_ALLOW = new Set([
   // Vectores de prueba / hashes de contenido, no secretos.
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9", // cabecera JWT de fixture: {"alg":"HS256","typ":"JWT"}
   "86e95ed980127c57331216ae7487dfeccbb10632", // hash de baseline de a11y (docs/qa)
+]);
+
+// ── IBAN de Costa Rica ──────────────────────────────────────────────────────────
+/** «CR» + 20 dígitos, seguidos o separados de a uno por espacio, guion o punto. */
+const IBAN_CR = /CR(?:[ \t\u00a0.-]?\d){20}(?!\d)/gi;
+/**
+ * Los únicos IBAN completos permitidos: los de las muestras de prueba. Sus dígitos de control son
+ * 00, que ningún IBAN válido puede tener. Para sumar uno, que también empiece por CR00.
+ */
+const IBAN_SINTETICOS = new Set([
+  "CR00015200000000000001", // qa-permitir-dato: IBAN sintético
+  "CR00015200000000000002", // qa-permitir-dato: IBAN sintético
+  "CR00011600000000000003", // qa-permitir-dato: IBAN sintético
 ]);
 
 const SCAN_EXT = new Set([
@@ -144,6 +158,27 @@ function literalesSospechosos(raiz: string, ficheros: string[]): string[] {
   return hallazgos;
 }
 
+/**
+ * IBAN de Costa Rica completos que no son sintéticos, en TODO lo versionado: sin filtro de carpeta
+ * ni de extensión (un `.sql` o un `.txt` filtran igual), salvo lo binario.
+ *
+ * El hallazgo dice dónde está y nunca el valor: este mensaje sale en los registros públicos de CI.
+ */
+function ibanesFiltrados(raiz: string, ficheros: string[]): string[] {
+  const hallazgos: string[] = [];
+  for (const rel of ficheros) {
+    const texto = leer(raiz, rel);
+    if (texto === null || texto.includes("\0")) continue;
+    for (const m of texto.matchAll(IBAN_CR)) {
+      const iban = m[0].replace(/[^a-z\d]/gi, "").toUpperCase();
+      if (IBAN_SINTETICOS.has(iban)) continue;
+      const linea = texto.slice(0, m.index).split("\n").length;
+      hallazgos.push(`${rel}:${linea} → IBAN de Costa Rica completo (valor oculto)`);
+    }
+  }
+  return hallazgos;
+}
+
 describe("higiene · correos de dominio real filtrados", () => {
   it("no hay correos personales en tests/, scripts/ ni .github/", () => {
     const hallazgos = correosFiltrados(REPO_ROOT, escaneables(REPO_ROOT));
@@ -155,6 +190,17 @@ describe("higiene · literales con forma de clave", () => {
   it("no hay literales de 32+ alfanuméricos fuera de las carpetas permitidas", () => {
     const hallazgos = literalesSospechosos(REPO_ROOT, escaneables(REPO_ROOT));
     expect(hallazgos, `literales con forma de clave:\n${hallazgos.join("\n")}`).toEqual([]);
+  });
+});
+
+describe("higiene · IBAN de Costa Rica", () => {
+  it("no hay ningún IBAN completo fuera de los sintéticos, tampoco en src/", () => {
+    const hallazgos = ibanesFiltrados(REPO_ROOT, ficherosDeGit(REPO_ROOT));
+    expect(hallazgos, `IBAN completos en el repo:\n${hallazgos.join("\n")}`).toEqual([]);
+  });
+
+  it("los sintéticos son falsos a la vista: dígitos de control 00", () => {
+    for (const iban of IBAN_SINTETICOS) expect(iban).toMatch(/^CR00\d{18}$/);
   });
 });
 
@@ -264,6 +310,56 @@ describe("la guarda mira el índice de git, no el disco", () => {
       execFileSync("git", ["-C", raiz, "add", "scripts/seed.ts"]);
 
       expect(correosFiltrados(raiz, escaneables(raiz))).toEqual([]);
+    } finally {
+      rmSync(raiz, { recursive: true, force: true });
+    }
+  });
+
+  /** Un IBAN con la forma de uno de verdad. Se ARMA por lo mismo que `CORREO`. */
+  const DIGITOS = ["12", "0999", "1234", "5678", "9012", "34"];
+  const IBAN = `CR${DIGITOS.join("")}`;
+
+  it.each([
+    ["seguido", IBAN],
+    ["en grupos de 4", `CR${DIGITOS.join(" ")}`],
+    ["con guiones", `CR${DIGITOS.join("-")}`],
+    ["en minúsculas", IBAN.toLowerCase()],
+    ["pegado a la palabra IBAN", `IBAN${IBAN}`],
+  ])("un IBAN completo %s se señala en src/, tests/ y .sql, sin imprimirlo", (_forma, iban) => {
+    const raiz = repoDePrueba();
+    try {
+      const rutas = ["src/lector.ts", "tests/muestra.test.ts", "supabase/semilla.sql"];
+      for (const ruta of rutas) {
+        mkdirSync(join(raiz, ruta, ".."), { recursive: true });
+        writeFileSync(join(raiz, ruta), `-- primera línea\nCuenta origen ${iban} NOMBRE\n`);
+      }
+      execFileSync("git", ["-C", raiz, "add", ...rutas]);
+
+      const hallazgos = ibanesFiltrados(raiz, ficherosDeGit(raiz));
+      expect(hallazgos).toHaveLength(rutas.length);
+      for (const ruta of rutas) expect(hallazgos.join("\n")).toContain(`${ruta}:2`);
+      // Ni entero ni en parte: ningún grupo de dígitos de la cuenta sale en el mensaje.
+      for (const grupo of [iban, ...DIGITOS.filter((d) => d.length === 4)]) {
+        expect(hallazgos.join("\n")).not.toContain(grupo);
+      }
+    } finally {
+      rmSync(raiz, { recursive: true, force: true });
+    }
+  });
+
+  it("los IBAN sintéticos, los enmascarados y los números más largos no se señalan", () => {
+    const raiz = repoDePrueba();
+    try {
+      mkdirSync(join(raiz, "src"), { recursive: true });
+      const enmascarado = "CR0001XXXXXXXXXXXX1234";
+      const masLargo = `${IBAN}5`;
+      writeFileSync(
+        join(raiz, "src", "a.ts"),
+        [...IBAN_SINTETICOS, enmascarado, masLargo].map((v) => `// ${v}\n`).join(""),
+      );
+      execFileSync("git", ["-C", raiz, "add", "src/a.ts"]);
+
+      expect(ibanesFiltrados(raiz, ficherosDeGit(raiz))).toEqual([]);
     } finally {
       rmSync(raiz, { recursive: true, force: true });
     }
