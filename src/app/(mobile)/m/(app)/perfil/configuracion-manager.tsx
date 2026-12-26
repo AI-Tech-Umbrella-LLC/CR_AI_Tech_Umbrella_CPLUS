@@ -210,7 +210,10 @@ export function ConfiguracionManager({
 
       {/* Correos del banco (ingesta): la dirección única es la única forma. */}
       {/* El ancla de «Abrir Correos del banco»; el margen, por la cabecera fija. */}
-      <div id="correos-del-banco" style={{ scrollMarginTop: 96 }}>
+      <div
+        id="correos-del-banco"
+        style={{ scrollMarginTop: "calc(env(safe-area-inset-top, 0px) + 96px)" }}
+      >
         <MSectionHeader title="Correos del banco" />
       </div>
       <MContentCard style={{ marginBottom: 14 }}>
