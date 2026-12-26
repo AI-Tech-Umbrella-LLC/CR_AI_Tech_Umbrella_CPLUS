@@ -246,6 +246,8 @@ export async function crearPortal(input: {
   try {
     const sesion = await stripe.billingPortal.sessions.create({
       customer,
+      // Español latinoamericano, como el checkout: sin esto sale en el idioma del navegador.
+      locale: "es-419",
       return_url: `${input.baseUrl}/suscripcion`,
     });
     return { ok: true, url: sesion.url };
