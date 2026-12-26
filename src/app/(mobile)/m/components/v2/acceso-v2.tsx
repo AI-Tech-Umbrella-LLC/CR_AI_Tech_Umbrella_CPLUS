@@ -52,8 +52,19 @@ export function AccesoV2({ next = "/m" }: { next?: string } = {}) {
           </div>
           <AccesoConCorreoV2 next={next} />
           {/* Lo que el mockup no dibuja y la app necesita: recuperar la contraseña y crear una
-              cuenta. Como enlaces del mismo mockup. */}
-          <div className="mk-r" style={{ justifyContent: "center", gap: 18, marginTop: 4 }}>
+              cuenta. Como enlaces del mismo mockup. A 320 px no entran en una fila: el segundo baja,
+              y el espacio entre filas es el doble de los 14 px que el área táctil (::after) suma
+              arriba y abajo, para que las dos áreas no se pisen. */}
+          <div
+            className="mk-r"
+            style={{
+              justifyContent: "center",
+              flexWrap: "wrap",
+              columnGap: 18,
+              rowGap: 28,
+              marginTop: 4,
+            }}
+          >
             <Link className="mk-lk" href="/m/reset-password">
               ¿Olvidaste tu contraseña?
             </Link>
