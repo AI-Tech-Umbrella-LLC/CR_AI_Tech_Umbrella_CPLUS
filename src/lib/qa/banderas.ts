@@ -29,6 +29,7 @@ export const BANDERAS_UI = [
   "NEXT_PUBLIC_NAV_V2",
   "NEXT_PUBLIC_QA_SIN_ANIMACION",
   "NEXT_PUBLIC_M_SHELL_V2",
+  "NEXT_PUBLIC_DIRECCION_C",
 ] as const;
 
 /** Cómo se llama la cabecera que las transporta. */

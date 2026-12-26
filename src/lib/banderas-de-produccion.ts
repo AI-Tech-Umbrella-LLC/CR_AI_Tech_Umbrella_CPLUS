@@ -19,13 +19,21 @@
  * - **Solo la bandera del teléfono.** La web de escritorio (`NEXT_PUBLIC_WEB_V2`) es otra
  *   decisión y no se toca aquí.
  *
+ * La dirección C de Experience 2.0 (`NEXT_PUBLIC_DIRECCION_C`, decisión de Memo del 26-dic) va
+ * al revés: **se enciende sola en las vistas previas de Vercel y queda apagada en producción**.
+ * En producción no cambia nada hasta que se porte cada pantalla (M5 no migra pantallas); en una
+ * vista previa se ve la capa C sobre las pantallas de hoy. Un valor puesto en Vercel manda.
+ *
  * Devuelve lo que hay que encender (vacío si nada); quien llama lo aplica al entorno del build.
  */
 export function banderasDeProduccion(
   env: Record<string, string | undefined> = process.env,
 ): Record<string, string> {
+  const puesta = (nombre: string) => env[nombre] !== undefined && env[nombre] !== "";
+  if (env.VERCEL_ENV === "preview") {
+    return puesta("NEXT_PUBLIC_DIRECCION_C") ? {} : { NEXT_PUBLIC_DIRECCION_C: "1" };
+  }
   if (env.VERCEL_ENV !== "production") return {};
-  const actual = env.NEXT_PUBLIC_M_SHELL_V2;
-  if (actual !== undefined && actual !== "") return {};
+  if (puesta("NEXT_PUBLIC_M_SHELL_V2")) return {};
   return { NEXT_PUBLIC_M_SHELL_V2: "1" };
 }
