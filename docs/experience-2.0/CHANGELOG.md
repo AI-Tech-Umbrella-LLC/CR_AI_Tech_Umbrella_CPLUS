@@ -9,6 +9,8 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 26-dic-2026 · M5
 
+- **M5 · PR 4 · vitrina `/m/dev/sistema` y doc 20.** Cada token y componente nuevo con sus variantes y estados, en la dirección actual o la C y en claro u oscuro; 404 en producción. `tests/a11y/vitrina-sistema.spec.ts` la audita (WCAG 2.2 AA con las capas abiertas, teclado, 320/390/1280 px, esqueleto sin saltos, menos transparencia). Corrige H-5: en C oscuro, la capa de cada hoja montada tapaba la pantalla; H-6 y H-7, el alto y el tono del esqueleto; y H-8, el popover que en C quedaba debajo de la tarjeta siguiente.
+
 - **M5 · PR 3 · diez componentes nuevos** en `m/components/sistema/` con `sistema-v2.css`: `MontoV2` (con `leerMontoTecleado`, que corrige F-2 en los campos), `FechaV2` y `SelectorV2` (selectores nativos del teléfono), `PopoverV2`, `MenuV2`, `AyudaContextualV2`, `ConfirmarV2`, `TablaFinancieraV2`, `EsqueletoV2` y `EstadoV2`. Solo muestran; ninguna pantalla los usa todavía.
 
 - **M5 · PR 2 · estados con token.** `estados-v2.css` da a todo /m v2 foco visible con teclado (anillo de 2 px del acento; antes no había ninguna regla de foco), presionado (.97), deshabilitado (.45) y cargando (`aria-busy`, con indicador que gira y que se queda quieto con menos movimiento). Los tokens `--foco-color`, `--foco-ancho` y `--foco-separacion` se suman a `tokens-semanticos.css`.
