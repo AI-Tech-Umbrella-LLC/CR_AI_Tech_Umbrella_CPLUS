@@ -12,6 +12,8 @@ import "server-only";
  *    ni se devuelve nada y la próxima factura ya sale con el precio nuevo. El plan de la cuenta
  *    sigue siendo el alto hasta el fin del período (`plan_pending`).
  *  · DESHACER una bajada vuelve a poner el precio del plan actual, también sin prorrateo.
+ *  · SUBIR con una bajada programada son dos cambios en Stripe (volver al precio pagado y cobrar la
+ *    diferencia). Si el segundo no entra, todo vuelve a como estaba: el precio bajo y la bajada.
  *
  * Con la suscripción cancelada no se cambia ni se deshace nada acá: Stripe la termina igual. Se
  * manda a reactivarla en Facturación, que es donde se canceló.
@@ -110,6 +112,54 @@ async function aplicarLoCobrado(
   }
 }
 
+/** La bajada que ya estaba programada cuando la persona pidió subir. */
+type Bajada = { plan: Plan; precio: string; cuando: string | null };
+
+/**
+ * Deja la suscripción con la bajada con la que llegó: su precio, sin prorrateo, y el pendiente en la
+ * cuenta. Mandar `items` descarta además el cobro rechazado y anula su factura, aunque el precio sea
+ * el mismo (docs.stripe.com/billing/subscriptions/pending-updates): no puede entrar horas después.
+ *
+ * Devuelve false si Stripe no lo tomó. Si lo que falla es nuestra base alcanza con el log: Stripe ya
+ * está bien, y el evento de este mismo cambio vuelve a programar la bajada.
+ */
+async function volverALaBajada(
+  stripe: Stripe,
+  userId: string,
+  subId: string,
+  itemId: string,
+  bajada: Bajada,
+): Promise<boolean> {
+  try {
+    await stripe.subscriptions.update(subId, {
+      items: [{ id: itemId, price: bajada.precio }],
+      proration_behavior: "none",
+    });
+  } catch (err) {
+    logger.error("cambio de plan web: la bajada programada se perdió en Stripe", {
+      a: bajada.plan,
+      message: errorDetail(err),
+    });
+    return false;
+  }
+  try {
+    const r = await programarBajada(userId, bajada.plan, bajada.cuando);
+    if (!r.ok) logger.error("cambio de plan web: falta reprogramar la bajada", { m: r.message });
+  } catch (err) {
+    logger.error("cambio de plan web: falta reprogramar la bajada", { m: errorDetail(err) });
+  }
+  return true;
+}
+
+/** No se puede decir «tu plan no cambió»: la próxima factura puede salir con el precio alto. */
+function bajadaPerdida(bajada: Bajada): ResultadoCambio {
+  const nombre = PLAN_LABEL[bajada.plan];
+  return {
+    ok: false,
+    message: `No pudimos hacer el cambio, y tu cambio a ${nombre} puede haber quedado sin programar. Revisá tu plan en unos minutos y, si no aparece, volvé a elegir ${nombre}.`,
+  };
+}
+
 /** Precio de un plan en el período de la suscripción, con código si a la cuenta le corresponde. */
 async function precioPara(userId: string, plan: PaidPlan, periodo: Periodo): Promise<string> {
   return precioDe(plan, periodo, await conCodigoDeReferido(userId, plan));
@@ -118,7 +168,7 @@ async function precioPara(userId: string, plan: PaidPlan, periodo: Periodo): Pro
 /**
  * Cambia el plan de una suscripción web viva. `planActual` es el plan que la cuenta tiene hoy
  * (el que pagó este período), que puede no coincidir con el precio de la suscripción si hay
- * una bajada programada.
+ * una bajada programada. `pendiente` es ese cambio, tal como lo tiene la cuenta.
  */
 export async function cambiarPlanStripe(input: {
   userId: string;
@@ -126,6 +176,7 @@ export async function cambiarPlanStripe(input: {
   planActual: Plan;
   destino: PaidPlan;
   periodo?: Periodo;
+  pendiente?: { plan: Plan; cuando: string } | null;
 }): Promise<ResultadoCambio> {
   try {
     const c = await contexto(input.subscriptionId);
@@ -188,29 +239,80 @@ export async function cambiarPlanStripe(input: {
     // ── SUBIR ───────────────────────────────────────────────────────────────
     // Con una bajada programada, la suscripción tiene el precio bajo: primero se vuelve al precio
     // del plan pagado, sin prorrateo, para que la diferencia se cobre desde lo que de verdad pagó.
-    if (planActual !== "ninguno") {
-      try {
-        const pagado = await precioPara(input.userId, planActual as PaidPlan, periodo);
-        if (item.price.id !== pagado) {
-          await stripe.subscriptions.update(sub.id, {
-            items: [{ id: item.id, price: pagado }],
-            proration_behavior: "none",
-          });
-        }
-      } catch (err) {
-        // Un plan anterior sin precio activo (los viejos están archivados) no frena la subida.
-        if (!(err instanceof PrecioNoDisponible)) throw err;
-      }
-    }
+    // Se guarda cómo llegó, para volver ahí si la subida no entra.
+    const bajada: Bajada | null =
+      enStripe && isDowngrade(planActual, enStripe)
+        ? {
+            plan: enStripe,
+            precio: item.price.id,
+            cuando:
+              input.pendiente?.plan === enStripe
+                ? input.pendiente.cuando
+                : aIso(item.current_period_end),
+          }
+        : null;
 
-    const actualizada = await stripe.subscriptions.update(sub.id, {
-      items: [{ id: item.id, price: destinoPrecio }],
-      proration_behavior: "always_invoice",
-      payment_behavior: "pending_if_incomplete",
-    });
+    let actualizada: Stripe.Subscription;
+    try {
+      if (planActual !== "ninguno") {
+        try {
+          const pagado = await precioPara(input.userId, planActual as PaidPlan, periodo);
+          if (item.price.id !== pagado) {
+            await stripe.subscriptions.update(sub.id, {
+              items: [{ id: item.id, price: pagado }],
+              proration_behavior: "none",
+            });
+          }
+        } catch (err) {
+          // Un plan anterior sin precio activo (los viejos están archivados) no frena la subida.
+          if (!(err instanceof PrecioNoDisponible)) throw err;
+        }
+      }
+
+      actualizada = await stripe.subscriptions.update(sub.id, {
+        items: [{ id: item.id, price: destinoPrecio }],
+        proration_behavior: "always_invoice",
+        payment_behavior: "pending_if_incomplete",
+      });
+    } catch (err) {
+      if (!bajada) throw err;
+      logger.error("cambio de plan web: la subida falló con una bajada programada", {
+        message: errorDetail(err),
+      });
+      // Un error de red no dice si Stripe lo hizo. Se mira antes de volver atrás: con
+      // `pending_if_incomplete` el precio nuevo solo está puesto si la diferencia se cobró.
+      let ahora: Stripe.Subscription;
+      try {
+        ahora = await stripe.subscriptions.retrieve(sub.id);
+      } catch (alLeer) {
+        logger.error("cambio de plan web: no se pudo confirmar cómo quedó en Stripe", {
+          a: input.destino,
+          bajada: bajada.plan,
+          message: errorDetail(alLeer),
+        });
+        return {
+          ok: false,
+          message:
+            "No pudimos confirmar el cambio, y puede que se haya cobrado la diferencia. Revisá tu plan en unos minutos antes de probar de nuevo.",
+        };
+      }
+      if (!ahora.pending_update && ahora.items?.data?.[0]?.price.id === destinoPrecio) {
+        return (
+          (await aplicarLoCobrado(ahora, nombre)) ?? {
+            ok: true,
+            message: `Listo: ya tenés ${nombre}.`,
+          }
+        );
+      }
+      return (await volverALaBajada(stripe, input.userId, sub.id, item.id, bajada))
+        ? { ok: false, message: "No pudimos cambiar tu plan. Intentá de nuevo." }
+        : bajadaPerdida(bajada);
+    }
 
     if (actualizada.pending_update) {
       logger.warn("cambio de plan web: cobro de la diferencia rechazado", { a: input.destino });
+      if (bajada && !(await volverALaBajada(stripe, input.userId, sub.id, item.id, bajada)))
+        return bajadaPerdida(bajada);
       return {
         ok: false,
         message:
@@ -262,8 +364,20 @@ export async function deshacerBajadaStripe(input: {
     const cancelada = rechazoPorBaja(sub, "Para seguir con él,");
     if (cancelada) return cancelada;
 
-    // Si la suscripción tiene otro plan que el de la cuenta, es el de la bajada: se revierte.
+    // Un plan MÁS ALTO que el de la cuenta no es una bajada: es una subida que se cobró y nuestra
+    // base no guardó. Volver al precio viejo se la quitaría; se aplica lo pagado.
     const enStripe = planDeSuscripcion(sub);
+    if (enStripe && isDowngrade(enStripe, input.planActual)) {
+      const nombre = PLAN_LABEL[enStripe];
+      return (
+        (await aplicarLoCobrado(sub, nombre)) ?? {
+          ok: true,
+          message: `Listo: ya tenés ${nombre}.`,
+        }
+      );
+    }
+
+    // Si la suscripción tiene otro plan que el de la cuenta, es el de la bajada: se revierte.
     if (enStripe !== input.planActual) {
       const pagado = await precioPara(input.userId, input.planActual as PaidPlan, periodo);
       await stripe.subscriptions.update(sub.id, {
