@@ -6,7 +6,7 @@ El detalle de cada uno está en las fichas de `docs/experience-2.0/08-marco-neur
 |---|---|---|---|
 | Fluidez cognitiva (3.1) | B | Cifra principal con veredicto en palabras; números tabulares; voseo y glosario | Usar la facilidad para que una proyección parezca un hecho |
 | Menos carga (3.2) | B | Una pregunta por pantalla y el detalle en la hoja | Esconder lo que hace falta para decidir |
-| Reconocer antes que recordar (3.3) | A / D | Sobre, medio y comercio sugeridos y editables | Precargar lo que conviene al negocio |
+| Reconocer antes que recordar (3.3) | A / D | Sobres y medios probables, destacados y elegidos con un toque | Dejar elegido lo que la persona no eligió |
 | Hick (3.4) | B | Una recomendación principal; ⌘K para lo infrecuente | Recortar opciones para empujar una |
 | Fitts (3.5) | A | Lo frecuente en la zona del pulgar, 44 px o más; lo destructivo, lejos | Achicar «cancelar» o «bajar de plan» |
 | Jakob (3.6) | D | Hoja inferior, deslizar, atrás de Android, Enter y Escape | Imitar a un banco para ganar confianza |

@@ -87,7 +87,7 @@ Se citan con su nivel de evidencia y sus límites. Son hipótesis que se miden, 
 >
 > **Principios:** reconocer antes que recordar (A en memoria, D en el tamaño del efecto) y Hick (B).
 >
-> **Cambio:** sobre, medio y comercio sugeridos, visibles y editables. Al guardar, la cifra rueda, el teléfono vibra con el «ok» y el aviso dice «Gasto guardado en Súper · Deshacer» (respuesta inmediata y pico-final).
+> **Cambio:** los sobres más probables aparecen primero y destacados, y se eligen con un toque; nada queda elegido solo. Al guardar, la cifra rueda, el teléfono vibra con el «ok» y el aviso dice «Gasto guardado en Súper · Deshacer» (respuesta inmediata y pico-final).
 >
 > **Hipótesis:** los toques bajan de 5 a 3 y las ediciones del sobre en los 5 minutos siguientes no suben (baranda).
 >
