@@ -496,6 +496,7 @@ function EdicionDelMovimiento({
       <span className="mk-note">
         {e.tipo === "ingreso" ? "Ingreso" : "Gasto"} · {fila.detalle}
       </span>
+      {e.llego ? <span className="mk-note">Cómo llegó: {e.llego}</span> : null}
       <label className="mk-fld">
         Monto ({e.moneda})
         <input
