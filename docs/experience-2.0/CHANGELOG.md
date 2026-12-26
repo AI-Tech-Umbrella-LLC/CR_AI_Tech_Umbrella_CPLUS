@@ -7,6 +7,14 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 26-dic-2026 · Fuera de etapa (EXTEND, aprobado por David)
+
+- **Pagos de Apple Wallet sin monto (W-1).**
+  - Un pago que llega sin importe queda anotado en «Falta el monto», arriba de «Por revisar», en la web y en `/m`. Lo completa el aviso del banco o la persona.
+  - Si el gasto de Wallet ya está registrado, el aviso claro del banco se une solo.
+  - Migración `20261226000001_wallet_sin_monto.sql`: la aplica David a mano.
+  - Rama `feat/wallet-monto-pendiente`. Sin pagos sin monto, ninguna pantalla cambia.
+
 ## 26-dic-2026 · M5
 
 - **M5 · PR 5 · «Reducir transparencia» y barra de estado.** Ajuste nuevo en Cuenta › Preferencias (`data-reducir-transparencia`, guardado en el teléfono y aplicado antes de pintar). Puente iOS `AccesibilidadCarteraPlugin` en `AppDelegate.swift` (sin tocar `project.pbxproj`) que lee Ajustes › Accesibilidad (`data-sistema-sin-transparencia`); si el iPhone lo pide, el interruptor se ve prendido y quieto. Cada regla de `prefers-reduced-transparency` tiene su gemela colgada de las dos marcas (el portador la genera en `direccion-c-v2.css`). `@capacitor/status-bar` hace que la barra de estado siga al tema de la app. El puente y la barra llegan con la próxima versión en las tiendas.
