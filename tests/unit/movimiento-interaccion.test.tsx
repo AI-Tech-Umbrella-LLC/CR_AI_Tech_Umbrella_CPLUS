@@ -96,18 +96,23 @@ describe("cada interacción con su token", () => {
     expect(movimiento).toMatch(/:active \{\s+transition: transform var\(--mov-presion-baja\);/);
     expect(movimiento).toMatch(/transform var\(--mov-presion-sube\)/);
   });
+  it("las entradas no dejan al elemento en su propia capa al terminar (`backwards`, no `both`)", () => {
+    expect(movimiento).not.toMatch(/animation:[^;]*\bboth;/);
+  });
   it("foco, validación, éxito, carga y progreso", () => {
     expect(movimiento).toMatch(/:focus-visible \{\s+animation: mkm-foco var\(--mov-foco\);/);
     expect(movimiento).toMatch(
-      /\.mks-error \{\s+animation: mkm-aparece var\(--mov-validacion\) both;/,
+      /\.mks-error \{\s+animation: mkm-aparece var\(--mov-validacion\) backwards;/,
     );
     expect(movimiento).not.toMatch(/shake|temblor\s*\{/);
     expect(movimiento).toMatch(
-      /\[data-tipo="confirmacion"\] \.mks-icono \{\s+animation: pop var\(--mov-exito\) both;/,
+      /\[data-tipo="confirmacion"\] \.mks-icono \{\s+animation: pop var\(--mov-exito\) backwards;/,
     );
-    expect(movimiento).toMatch(/\.mks-aparece \{\s+animation: mkm-funde var\(--mov-carga\) both;/);
     expect(movimiento).toMatch(
-      /\.mk-bar i \{\s+animation: mkm-llena-redonda var\(--mov-progreso\) both;/,
+      /\.mks-aparece \{\s+animation: mkm-funde var\(--mov-carga\) backwards;/,
+    );
+    expect(movimiento).toMatch(
+      /\.mk-bar i \{\s+animation: mkm-llena-redonda var\(--mov-progreso\) backwards;/,
     );
   });
   it("menú, popover y su salida", () => {

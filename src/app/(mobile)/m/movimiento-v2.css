@@ -1,4 +1,6 @@
 /* Movimiento firma de /m v2 (Experience 2.0, M5 · paso 15 · PR 2, doc 21).
+   Las entradas van con `backwards`, no `both`: terminada la animación el elemento vuelve a pintarse
+   como siempre. Con `both` quedaba en su propia capa y el suavizado de bordes cambiaba un píxel.
    Hecho a mano y todo dentro de `.m-shell`. Solo usa los tokens --mov-*: con «Reducir movimiento»
    (la del sistema o el ajuste de la app) valen 0 y cada cosa queda en su estado final, sin animar.
    Solo transform, opacity, filter, color y clip-path: nada que recalcule el diseño en cada cuadro,
@@ -84,7 +86,7 @@
     box-shadow var(--mov-validacion);
 }
 .m-shell .mks-error {
-  animation: mkm-aparece var(--mov-validacion) both;
+  animation: mkm-aparece var(--mov-validacion) backwards;
 }
 @keyframes mkm-aparece {
   from {
@@ -95,12 +97,12 @@
 
 /* ── Acción exitosa: el ícono de la confirmación, con el `pop` del mockup ──────────────────── */
 .m-shell .mks-estado[data-tipo="confirmacion"] .mks-icono {
-  animation: pop var(--mov-exito) both;
+  animation: pop var(--mov-exito) backwards;
 }
 
 /* ── Carga: lo que llega reemplaza al esqueleto con un fundido, sin cambiar la altura ───────── */
 .m-shell .mks-aparece {
-  animation: mkm-funde var(--mov-carga) both;
+  animation: mkm-funde var(--mov-carga) backwards;
 }
 @keyframes mkm-funde {
   from {
@@ -113,10 +115,10 @@
    (las puntas redondeadas incluidas) y solo repinta. El cambio de valor con la pantalla abierta
    sigue siendo la transición de ancho del mockup: pasa poco y el ancho lo pone cada pantalla. */
 .m-shell .mk-bar i {
-  animation: mkm-llena-redonda var(--mov-progreso) both;
+  animation: mkm-llena-redonda var(--mov-progreso) backwards;
 }
 .m-shell .mk-stk i {
-  animation: mkm-llena var(--mov-progreso) both;
+  animation: mkm-llena var(--mov-progreso) backwards;
 }
 @keyframes mkm-llena-redonda {
   from {
