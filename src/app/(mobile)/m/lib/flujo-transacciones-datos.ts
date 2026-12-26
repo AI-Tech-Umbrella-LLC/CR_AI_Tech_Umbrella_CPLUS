@@ -14,6 +14,7 @@ import { formatMoney } from "@/lib/format";
 import { userToday } from "@/lib/time/user-time";
 import { selectableSobresByFrasco } from "@/modules/financial-base/engine/classify";
 import { describeMoneyFlow } from "@/modules/financial-base/engine/money-flow";
+import { origenDelGasto } from "@/modules/financial-base/engine/origen-del-gasto";
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
 import {
   listMisPagosSinMonto,
@@ -108,6 +109,7 @@ export async function getFlujoTransaccionesV2(
           vinculo: t.linkedKind ?? "none",
           cuentaId: t.accountId,
           origen: t.origin,
+          llego: origenDelGasto(t.origin, t.bankCode),
         })),
       },
       (n, deQue) => formatMoney(n, deQue, 0),

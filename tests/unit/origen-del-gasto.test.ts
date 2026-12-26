@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CR_BANKS } from "@/lib/ingestion/sources/common";
 import {
@@ -47,5 +48,26 @@ describe("origenDeLoPendiente", () => {
     expect(origenDeLoPendiente("apple_wallet", "BAC")).toBe("Apple Pay y correo de BAC");
     expect(origenDeLoPendiente("bank_notification", "BAC")).toBe("Correo de BAC");
     expect(origenDeLoPendiente("bank_notification", null)).toBe("Correo de tu banco");
+  });
+});
+
+describe("dónde se ve y qué lo conserva", () => {
+  const leer = (ruta: string) => readFileSync(ruta, "utf8");
+  const M = "src/app/(mobile)/m";
+  const V2 = "src/modules/financial-base/components/v2";
+
+  it.each([
+    [`${V2}/transactions-browser.tsx`],
+    [`${M}/(app)/transacciones/mobile-txn-list.tsx`],
+    [`${M}/components/v2/lista-de-movimientos-v2.tsx`],
+  ])("%s dice «Cómo llegó», no «De dónde vino», que en ingresos es la fuente", (ruta) => {
+    expect(leer(ruta)).toContain("Cómo llegó");
+  });
+
+  it("corregir un movimiento no le cambia el origen, ni en la web ni en /m", () => {
+    expect(leer(`${V2}/quick-add-modal.tsx`)).toMatch(/item\?\.origin \?\? \("manual"/);
+    expect(leer(`${M}/(app)/transacciones/txn-form.tsx`)).toContain(
+      'origin: initial?.origin ?? "manual"',
+    );
   });
 });

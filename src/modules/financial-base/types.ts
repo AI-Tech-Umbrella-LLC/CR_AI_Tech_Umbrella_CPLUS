@@ -104,6 +104,8 @@ export type Transaction = {
   incomeSourceId?: string | null;
   // Off-budget: false = no cuenta en el gasto del mes / free cashflow / actuals.
   countsInBudget?: boolean;
+  /** Banco que lo confirmó por correo. Solo lectura: lo pone la ingesta, nunca un formulario. */
+  readonly bankCode?: string | null;
 };
 
 /** Ítem de presupuesto, scopeado por mes. */

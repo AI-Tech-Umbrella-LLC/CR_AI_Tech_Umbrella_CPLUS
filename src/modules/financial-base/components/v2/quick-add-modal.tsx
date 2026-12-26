@@ -145,7 +145,8 @@ export function QuickAddModal({
       merchantOrSource: isGasto ? merchant || null : source,
       description: note || undefined,
       status: "confirmed" as const,
-      origin: scanned ? ("scanned" as const) : ("manual" as const),
+      // Corregir un movimiento no cambia por dónde llegó.
+      origin: scanned ? ("scanned" as const) : (item?.origin ?? ("manual" as const)),
       receiptUrl: prefill?.receiptUrl,
       confidence: prefill?.confidence,
     };
