@@ -27,8 +27,8 @@ import "server-only";
  *  · Suscripción muerta → se aplica `ninguno` y con eso corre la orfandad.
  *  · Salvo que la cuenta tenga una suscripción viva en la tienda
  *    (`store_subscription_active`): entonces el plan lo da App Store / Google Play y Stripe
- *    no la baja a `ninguno` ni hoy ni programado. Espejo del «doble canal» de
- *    `store-fulfillment.ts`.
+ *    no la baja a `ninguno` ni hoy ni programado; cuando Stripe termina queda el plan de la
+ *    tienda. Espejo del «doble canal» de `store-fulfillment.ts`.
  *  · Una suscripción muerta que no es la guardada en la cuenta no toca nada: es un evento viejo
  *    (o reintentado) de una anterior.
  *
@@ -43,6 +43,8 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { logger } from "@/lib/logger";
 import { getStripe, planDeSuscripcion, suscripcionDaAcceso, aIso } from "@/lib/billing/stripe";
 import { bajaProgramada } from "@/lib/billing/baja-programada";
+import { planDeProducto } from "@/lib/billing/store-products";
+import { pendienteEsDeLaTienda } from "@/lib/billing/subscription-source";
 import { AppError, errorDetail } from "@/lib/errors";
 import { aplicarPlan } from "@/modules/account/services/subscription-service";
 import { isDowngrade, type Plan } from "@/lib/plan";
@@ -113,7 +115,7 @@ export async function manejarSuscripcion(sub: Stripe.Subscription): Promise<void
   const { data: actual, error: errorLectura } = await db
     .from("profiles")
     .select(
-      "plan, plan_pending, plan_effective_at, stripe_subscription_id, store_subscription_active",
+      "plan, plan_pending, plan_effective_at, stripe_subscription_id, store_subscription_active, store_product_id, store_period_end",
     )
     .eq("id", userId)
     .maybeSingle();
@@ -141,11 +143,30 @@ export async function manejarSuscripcion(sub: Stripe.Subscription): Promise<void
     .eq("id", userId);
   exigir(errorFechas, "guardar las fechas");
 
+  /** Con la tienda activa y Stripe terminando, lo que Stripe dejó pendiente ya no va a pasar. */
+  const borrarPendienteDeStripe = async () => {
+    if (!actual?.plan_pending || pendienteEsDeLaTienda(actual)) return;
+    const { error } = await db
+      .from("profiles")
+      .update({ plan_pending: null, plan_effective_at: null })
+      .eq("id", userId);
+    exigir(error, "borrar el cambio pendiente");
+  };
+
   // Suscripción muerta: sin plan, y con eso corre la orfandad.
   if (!viva) {
     if (pagaEnTienda) {
+      // Desde hoy el plan es el que paga en la tienda. Lo pendiente de Stripe se va con él; una
+      // baja o bajada pedida en la tienda sigue en pie.
+      const deTienda = planDeProducto(actual.store_product_id);
+      if (deTienda) {
+        await aplicar(userId, deTienda, { conservarPendiente: pendienteEsDeLaTienda(actual) });
+      } else {
+        await borrarPendienteDeStripe();
+      }
       logger.info("webhook stripe: suscripción muerta, el plan lo da la tienda", {
         estado: sub.status,
+        plan: deTienda ?? anterior,
       });
       return;
     }
@@ -163,6 +184,7 @@ export async function manejarSuscripcion(sub: Stripe.Subscription): Promise<void
   const baja = bajaProgramada(sub);
   if (baja) {
     if (pagaEnTienda) {
+      await borrarPendienteDeStripe();
       logger.info("webhook stripe: cancelación sin baja, el plan lo da la tienda");
       return;
     }
