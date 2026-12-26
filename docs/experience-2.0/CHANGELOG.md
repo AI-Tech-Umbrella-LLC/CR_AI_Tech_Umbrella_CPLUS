@@ -24,7 +24,7 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Transacciones (web, `/m` anterior y `/m` v2) muestra plegado «Entraron solos», 7 días, con «Deshacer». Sin filas no dibuja nada.
   - «Recordar este comercio» también sale en los gastos que avisa el banco.
   - Migración `20261226000002_correo_registra_solo.sql`: la aplica David a mano. Sin ella, todo sigue como antes.
-  - Queda para David: la política de privacidad (sección 6) dice «nada se registra solo».
+  - Privacidad, sección 6: «nada se registra solo, salvo que vos lo enciendas en Configuración; ahí podés apagarlo cuando quieras» (texto aprobado por David). La versión legal sube al 2026-12-26 y vuelve a salir la barra de aceptación.
   - Rama `feat/correo-registra-solo`, encima de W-2.
 
 ## 26-dic-2026 · M5

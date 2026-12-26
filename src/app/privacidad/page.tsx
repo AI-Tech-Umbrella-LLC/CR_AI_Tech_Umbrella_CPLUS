@@ -255,7 +255,8 @@ export default function PrivacidadPage() {
       <p>
         Podés reenviar los avisos de tu banco o comercio a una dirección personal que la aplicación
         genera para vos. Esos mensajes se guardan y se convierten en propuestas de gasto que vos
-        revisás y aceptás o descartás: <strong>nada se registra solo</strong>.
+        revisás y aceptás o descartás: <strong>nada se registra solo</strong>, salvo que vos lo
+        enciendas en Configuración; ahí podés apagarlo cuando quieras.
       </p>
       <p>
         <strong>Retención: 30 días.</strong> Pasado ese plazo eliminamos el mensaje y su propuesta,
