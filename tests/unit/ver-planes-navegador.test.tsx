@@ -46,6 +46,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/flags", async (original) => ({
   ...(await original<typeof import("@/lib/flags")>()),
   mShellV2Enabled: () => estado.shellV2,
+  altasAbiertas: () => true,
 }));
 vi.mock("@/lib/auth/session", () => ({
   isSupabaseConfigured: () => true,

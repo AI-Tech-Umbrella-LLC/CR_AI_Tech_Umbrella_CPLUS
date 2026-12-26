@@ -4,6 +4,10 @@ import { CerrarSesionForm } from "../../components/cerrar-sesion-form";
 import { VerPlanesNavegador } from "../../components/ver-planes-navegador";
 import { quienPaga } from "../../lib/quien-paga";
 import { getUser } from "@/lib/auth/session";
+import { altasAbiertas } from "@/lib/flags";
+import { yaPidioLaApertura } from "@/lib/planes/aviso-apertura";
+import { PrimeraVezV2 } from "../../components/v2/primera-vez-v2";
+import { nombreDePilaDeLaCuenta } from "../../lib/inicial-v2";
 import { Paywall } from "./paywall";
 
 /**
@@ -29,6 +33,15 @@ import { Paywall } from "./paywall";
 export const dynamic = "force-dynamic"; // depende de la sesión
 
 export default async function MobileSinPlan() {
+  // Con las suscripciones cerradas no se ofrece ningún plan (ver `altasAbiertas`).
+  if (!altasAbiertas()) {
+    const user = await getUser();
+    const [nombre, yaPedido] = await Promise.all([
+      nombreDePilaDeLaCuenta(),
+      user ? yaPidioLaApertura(user.id) : false,
+    ]);
+    return <PrimeraVezV2 nombre={nombre} yaPedido={yaPedido} />;
+  }
   const [user, paga] = await Promise.all([getUser(), quienPaga()]);
   return (
     <div className="m-scroll" data-sin-plan>

@@ -4,13 +4,13 @@
  * cambio de estado o de texto va en las dos (lo comprueba `tests/unit/suscripcion-v2.test.tsx`).
  */
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { CerrarSesionForm } from "@/app/(mobile)/m/components/cerrar-sesion-form";
 import { PantallaV2 } from "@/app/(mobile)/m/components/v2/pantalla-v2";
 import { requireUser } from "@/lib/auth/session";
 import { stripeConfigurado } from "@/lib/billing/stripe";
-import { tiersV2Enabled, webV2Enabled } from "@/lib/flags";
+import { altasAbiertas, tiersV2Enabled, webV2Enabled } from "@/lib/flags";
 import { formatDateLong } from "@/lib/format";
 import { esPlanEnVenta, PLAN_LABEL, TRIAL_DAYS } from "@/lib/plan";
 import {
@@ -39,6 +39,8 @@ export default async function SuscripcionV2Page({
   // Sin acceso a la app: ni plan propio ni heredado del hogar. Va sin barra (la quita el
   // layout), pero con la flecha: Cuenta sí abre, y ahí se descargan los datos.
   const sinAcceso = efectivo === "ninguno";
+  // Con las suscripciones cerradas tampoco se venden en la web.
+  if (sinAcceso && sinPlan && !altasAbiertas()) redirect("/m/sin-plan");
   // A quien ya paga no se le empuja un cambio que no pidió.
   const preelegido = sinPlan && esPlanEnVenta(plan, v2) ? plan : null;
 

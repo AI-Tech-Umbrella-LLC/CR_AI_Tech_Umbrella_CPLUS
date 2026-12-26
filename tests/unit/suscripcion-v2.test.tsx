@@ -109,6 +109,7 @@ const web = (encendida: boolean, tiers = true) => {
   vi.stubEnv("NEXT_PUBLIC_WEB_V2", encendida ? "1" : "");
   vi.stubEnv("NEXT_PUBLIC_M_SHELL_V2", encendida ? "1" : "");
   vi.stubEnv("NEXT_PUBLIC_TIERS_V2", tiers ? "1" : "");
+  vi.stubEnv("NEXT_PUBLIC_ALTAS_ABIERTAS", "1");
 };
 const poner = (e: Partial<EstadoSuscripcion>, efectivo?: string | null) => {
   db.estado = { ...BASE, ...e };
@@ -168,6 +169,16 @@ describe("bandera apagada", () => {
   it("la página y el layout de siempre no importan nada del UI nuevo", () => {
     for (const f of ["suscripcion/page.tsx", "layout.tsx"])
       expect(readFileSync(`src/app/(dashboard)/${f}`, "utf8")).not.toMatch(/\(mobile\)|web-v2/);
+  });
+});
+
+describe("suscripciones cerradas", () => {
+  it("sin plan no ve planes: va a la pantalla de espera; con plan, su página de siempre", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ALTAS_ABIERTAS", "");
+    poner(SIN_PLAN);
+    await expect(PaginaV2(consulta())).rejects.toThrow("redirect /m/sin-plan");
+    poner({});
+    await expect(PaginaV2(consulta())).resolves.toBeTruthy();
   });
 });
 
