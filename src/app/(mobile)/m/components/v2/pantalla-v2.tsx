@@ -4,6 +4,7 @@ import "../../mockup-v2.css";
 import "../../mockup-v2-vivo.css";
 import "../../tokens-semanticos-v2.css";
 import "../../direccion-c-v2.css";
+import "../../estados-v2.css";
 
 import { VistasNavV2 } from "./vistas-nav-v2";
 

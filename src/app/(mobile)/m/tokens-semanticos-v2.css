@@ -74,6 +74,9 @@
   --curva-salida: var(--ease);
   --curva-resorte: var(--spring);
   /* Estados interactivos */
+  --foco-color: var(--accent);
+  --foco-ancho: 2px;
+  --foco-separacion: 2px;
   --foco-anillo: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent);
   --presionado-escala: 0.97;
   --deshabilitado-opacidad: 0.45;

@@ -4,6 +4,7 @@ import "../../mockup-v2.css";
 import "../../mockup-v2-vivo.css";
 import "../../tokens-semanticos-v2.css";
 import "../../direccion-c-v2.css";
+import "../../estados-v2.css";
 
 import type { AjusteDelSobre } from "../../lib/ajuste-de-sobre";
 import { LIENZO_DEL_SOBRE, type FlujoSobreV2 as FlujoSobreVM } from "../../lib/flujo-sobre-v2";

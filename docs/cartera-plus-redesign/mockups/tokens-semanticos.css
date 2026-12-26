@@ -26,7 +26,7 @@
   /* Movimiento (11-movimiento) */
   --dur-rapida:.15s;--dur-media:.25s;--dur-entrada:.8s;--curva-salida:var(--ease);--curva-resorte:var(--spring);
   /* Estados interactivos */
-  --foco-anillo:0 0 0 2px var(--canvas),0 0 0 4px var(--accent);--presionado-escala:.97;--deshabilitado-opacidad:.45;
+  --foco-color:var(--accent);--foco-ancho:2px;--foco-separacion:2px;--foco-anillo:0 0 0 2px var(--canvas),0 0 0 4px var(--accent);--presionado-escala:.97;--deshabilitado-opacidad:.45;
   /* Visualización financiera */
   --serie-real:var(--accent);--serie-ideal:var(--dim);--serie-proyeccion:var(--accent);--serie-1:var(--c1);--serie-2:var(--c2);--serie-3:var(--c3);--serie-4:var(--c4);--serie-5:var(--c5);--serie-6:var(--c6)}
 .ph.dirc{
