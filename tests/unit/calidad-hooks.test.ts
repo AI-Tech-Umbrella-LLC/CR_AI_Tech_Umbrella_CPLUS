@@ -3,12 +3,12 @@
  * evento por stdin, y se mira la decisión que devuelven.
  */
 import { spawnSync, execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { revisarCierre } from "../../.claude/hooks/cierre.mjs";
+import { argumentosDeScript, ejecutar, revisarCierre } from "../../.claude/hooks/cierre.mjs";
 
 const HOOKS = join(process.cwd(), ".claude", "hooks");
 
@@ -182,9 +182,102 @@ describe("cierre", () => {
       pasos.push([n, ...args]);
       return ok();
     });
-    expect(pasos.find((p) => p[0] === "eslint")).toEqual(["eslint", "eslint", "--no-warn-ignored", "src/a.tsx"]);
+    const eslint = pasos.find((p) => p[0] === "eslint");
+    expect(eslint?.[1]).toMatch(/eslint[\\/]bin[\\/]eslint\.js$/);
+    expect(eslint?.slice(2)).toEqual(["--no-warn-ignored", "src/a.tsx"]);
   });
   it("no entra en ciclo: con stop_hook_active no opina", () => {
     expect(correr("cierre.mjs", { stop_hook_active: true })).toBeNull();
+  });
+});
+
+describe("cierre · corre igual en Windows", () => {
+  const RARA = "src/app/(mobile)/con espacio & más/a.tsx";
+  const dir = mkdtempSync(join(tmpdir(), "cierre hook (qa)-"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const escribir = (f: string, texto: string) => {
+    mkdirSync(join(dir, f, ".."), { recursive: true });
+    writeFileSync(join(dir, f), texto);
+  };
+
+  it("ningún paso usa npm, npx, un .cmd ni un shell: todo va por Node con un archivo que existe", () => {
+    const pasos: { cmd: string; args: string[] }[] = [];
+    revisarCierre([RARA], (_n: string, cmd: string, args: string[]) => {
+      pasos.push({ cmd, args });
+      return { ok: true, salida: "" };
+    });
+    expect(pasos).toHaveLength(3);
+    for (const { cmd, args } of pasos) {
+      expect(cmd).toBe(process.execPath);
+      expect(args[0]).toMatch(/\.m?js$/);
+      expect(existsSync(args[0]!)).toBe(true);
+      expect(args.join("\n")).not.toMatch(/\bnpm\b|\bnpx\b|\.cmd\b/);
+    }
+    expect(readFileSync(join(HOOKS, "cierre.mjs"), "utf8")).not.toMatch(/shell\s*:/);
+  });
+
+  it("el typecheck sale de package.json, y un script que pide shell se rechaza", () => {
+    const script = (typecheck?: string) => escribir("package.json", JSON.stringify({ scripts: { typecheck } }));
+    script("node otro/tsc.js --noEmit -p x.json");
+    expect(argumentosDeScript(dir, "typecheck")).toEqual(["otro/tsc.js", "--noEmit", "-p", "x.json"]);
+    for (const malo of ["tsc --noEmit", "node a.js && node b.js", 'node "a b.js"', undefined]) {
+      script(malo);
+      expect(() => argumentosDeScript(dir, "typecheck")).toThrow(/typecheck/);
+    }
+  });
+
+  it("una ruta con paréntesis, espacios y & llega entera, como un solo argumento", () => {
+    escribir("eco (1).js", "console.log(JSON.stringify(process.argv.slice(2)))");
+    const r = ejecutar(process.execPath, [join(dir, "eco (1).js"), "--x", RARA]);
+    expect(r.ok).toBe(true);
+    expect(JSON.parse(r.salida)).toEqual(["--x", RARA]);
+  });
+
+  it("lo que no arranca bloquea y dice el nombre del error", () => {
+    const r = revisarCierre(["src/a.css"], () => ejecutar(join(dir, "no-existe"), []));
+    expect(r?.decision).toBe("block");
+    expect(r?.reason).toMatch(/## typecheck\nNo se pudo correr: ENOENT/);
+    expect(r?.reason).toMatch(/## calidad\nNo se pudo correr: ENOENT/);
+  });
+
+  it("lo que se corta por tiempo bloquea, lo dice y conserva lo que alcanzó a salir", () => {
+    const lento = ["-e", 'console.log("iba por acá"); setInterval(() => {}, 1000)'];
+    const r = revisarCierre(["src/a.css"], (n: string) =>
+      n === "typecheck" ? ejecutar(process.execPath, lento, { tope: 1500 }) : { ok: true, salida: "" },
+    );
+    expect(r?.decision).toBe("block");
+    expect(r?.reason).toMatch(/a los 1\.5 s \(ETIMEDOUT\)\.\niba por acá/);
+  });
+
+  it("nunca deja una sección vacía", () => {
+    expect(ejecutar(process.execPath, ["-e", "process.exit(3)"]).motivo).toMatch(/código 3/);
+    expect(revisarCierre(["src/a.css"], () => ({ ok: false, salida: "" }))?.reason).toMatch(/## typecheck\nFalló sin decir por qué/);
+  });
+
+  it("el hook real: sin ESLint instalado bloquea con el motivo; con todo en su lugar deja cerrar", () => {
+    const g = (...a: string[]) => execFileSync("git", a, { cwd: dir, encoding: "utf8" });
+    escribir("package.json", JSON.stringify({ scripts: { typecheck: "node tipos.js" } }));
+    escribir("tipos.js", "");
+    escribir("scripts/calidad/calidad.mjs", "");
+    escribir(".gitignore", "node_modules\n");
+    g("init", "-q");
+    g("add", ".");
+    g("-c", "user.email=qa@example.com", "-c", "user.name=QA", "commit", "-q", "-m", "base");
+    escribir("src/app/(mobile)/con espacio/a.tsx", "export {};\n");
+    // Sin NODE_PATH: un ESLint global de la máquina no cuenta como instalado.
+    const cerrar = () => correr("cierre.mjs", { cwd: dir }, { CLAUDE_PROJECT_DIR: dir, NODE_PATH: "" });
+
+    const r = cerrar();
+    expect(r.decision).toBe("block");
+    expect(r.reason).toMatch(/## eslint\nNo se pudo correr: MODULE_NOT_FOUND/);
+    expect(r.reason).not.toMatch(/## typecheck|## calidad/);
+
+    // Un ESLint de mentira que solo acepta la ruta si le llega entera.
+    escribir("node_modules/eslint/package.json", JSON.stringify({ name: "eslint", bin: { eslint: "./bin/eslint.js" } }));
+    escribir(
+      "node_modules/eslint/bin/eslint.js",
+      'process.exit(process.argv.slice(3).join("|") === "src/app/(mobile)/con espacio/a.tsx" ? 0 : 1)',
+    );
+    expect(cerrar()).toBeNull();
   });
 });
