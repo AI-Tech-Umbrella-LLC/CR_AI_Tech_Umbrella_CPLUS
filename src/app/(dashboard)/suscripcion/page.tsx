@@ -13,6 +13,7 @@
 import { requireUser } from "@/lib/auth/session";
 import { getEstadoSuscripcion } from "@/modules/account/services/subscription-service";
 import { stripeConfigurado } from "@/lib/billing/stripe";
+import { textoDeCancelacion } from "@/lib/billing/subscription-detail-rules";
 import { PlanesPicker } from "@/modules/account/components/planes-picker";
 import { FacturacionButton } from "@/modules/account/components/facturacion-button";
 import { ContinuarPago } from "@/modules/account/components/continuar-pago";
@@ -40,6 +41,8 @@ export default async function SuscripcionPage({
   const e = await getEstadoSuscripcion(user.id);
   const sinPlan = e.plan === "ninguno";
   const enTienda = e.origen === "store";
+  // Lo pendiente es quedarse sin plan: canceló. No hay próximo cobro ni prueba que anunciar.
+  const cancelo = e.planPendiente === "ninguno";
   // El plan que traía de la landing solo manda si todavía no tiene ninguno:
   // a alguien que ya paga no se le empuja un cambio que no pidió.
   const preelegido = sinPlan && esPlanDePago(plan) ? plan : null;
@@ -75,8 +78,10 @@ export default async function SuscripcionPage({
           </p>
           <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
             Estás en <strong>{PLAN_LABEL[e.plan]}</strong>
-            {e.tienda?.finDePeriodo ? ` · se renueva el ${fecha(e.tienda.finDePeriodo)}` : ""}. Para
-            cambiar de plan o cancelar, entrá a las suscripciones de{" "}
+            {!cancelo && e.tienda?.finDePeriodo
+              ? ` · se renueva el ${fecha(e.tienda.finDePeriodo)}`
+              : ""}
+            . Para cambiar de plan o cancelar, entrá a las suscripciones de{" "}
             {e.tienda?.plataforma === "android"
               ? "Google Play"
               : e.tienda?.plataforma === "ios"
@@ -84,7 +89,11 @@ export default async function SuscripcionPage({
                 : "tu tienda"}
             .
           </p>
-          {e.planPendiente && e.cambiaEl ? (
+          {cancelo ? (
+            <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
+              {textoDeCancelacion(e.cambiaEl)}.
+            </p>
+          ) : e.planPendiente && e.cambiaEl ? (
             <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
               Programado: pasás a <strong>{PLAN_LABEL[e.planPendiente]}</strong> el{" "}
               {fecha(e.cambiaEl)}. Hasta entonces conservás todo lo de tu plan actual.
@@ -95,13 +104,22 @@ export default async function SuscripcionPage({
         <div className="card card-pad" style={{ marginBottom: 24 }}>
           <p style={{ margin: 0, fontSize: 15 }}>
             Estás en <strong>{PLAN_LABEL[e.plan]}</strong>
-            {e.enPrueba && e.finDePrueba
-              ? ` · en prueba hasta el ${fecha(e.finDePrueba)}`
-              : e.finDePeriodo
-                ? ` · próximo cobro el ${fecha(e.finDePeriodo)}`
-                : ""}
+            {cancelo
+              ? ""
+              : e.enPrueba && e.finDePrueba
+                ? ` · en prueba hasta el ${fecha(e.finDePrueba)}`
+                : e.finDePeriodo
+                  ? ` · próximo cobro el ${fecha(e.finDePeriodo)}`
+                  : ""}
           </p>
-          {e.planPendiente && e.cambiaEl ? (
+          {cancelo ? (
+            <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
+              {textoDeCancelacion(e.cambiaEl)}.
+              {e.origen === "stripe"
+                ? " Si cambiás de idea, reactivalo en «Facturación y método de pago»."
+                : ""}
+            </p>
+          ) : e.planPendiente && e.cambiaEl ? (
             <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
               Programado: pasás a <strong>{PLAN_LABEL[e.planPendiente]}</strong> el{" "}
               {fecha(e.cambiaEl)}. Hasta entonces conservás todo lo de tu plan actual.

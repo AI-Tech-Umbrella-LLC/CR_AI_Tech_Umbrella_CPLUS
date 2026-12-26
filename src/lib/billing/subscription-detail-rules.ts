@@ -77,15 +77,25 @@ export function detalleDeStripe(p: {
 }
 
 /**
- * «Se renueva el 12 de noviembre de 2026» / «Termina el …» / «Cambia a Esencial+ el …», o null
- * si no hay fecha.
+ * Lo que se le dice a quien canceló, igual en `/suscripcion` y en Cuenta: que canceló y hasta
+ * cuándo conserva el plan. No dice cómo reactivar: Cuenta también se ve en la app, y ahí no se
+ * puede mandar a pagar afuera (Apple 3.1.1).
+ */
+export function textoDeCancelacion(hasta: string | null): string {
+  return `Cancelaste tu plan: lo conservás hasta ${
+    hasta ? `el ${formatDateLong(hasta)}` : "que termine el período que ya pagaste"
+  }`;
+}
+
+/**
+ * «Se renueva el 12 de noviembre de 2026» / «Cancelaste tu plan: lo conservás hasta el …» /
+ * «Cambia a Esencial+ el …», o null si no hay fecha y no canceló.
  */
 export function lineaDeRenovacion(d: DetalleSuscripcion): string | null {
+  if (d.alVencer.tipo === "termina") return textoDeCancelacion(d.renuevaEl);
   if (!d.renuevaEl) return null;
   const fecha = formatDateLong(d.renuevaEl);
   switch (d.alVencer.tipo) {
-    case "termina":
-      return `Termina el ${fecha}`;
     case "cambia":
       return `Cambia a ${PLAN_LABEL[d.alVencer.a]} el ${fecha}`;
     case "renueva":
