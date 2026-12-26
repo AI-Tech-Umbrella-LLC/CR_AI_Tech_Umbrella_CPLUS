@@ -19,6 +19,8 @@ import { CurrencySelector } from "@/modules/account/components/currency-selector
 import { TimezoneSelector } from "@/modules/account/components/timezone-selector";
 import { NotificationPrefs } from "@/modules/account/components/notification-prefs";
 import { EmailTester } from "@/modules/account/components/email-tester";
+import { UltimosAvisos } from "@/modules/account/components/ultimos-avisos";
+import { listUltimosAvisos } from "@/modules/account/services/ultimos-avisos-service";
 import { IngestAddressCard } from "@/modules/account/components/ingest-address-card";
 import { getOrCreateIngestAddress } from "@/modules/account/services/ingest-address-service";
 import { getCorreoRegistraSolo } from "@/modules/account/services/correo-solo-service";
@@ -50,16 +52,19 @@ import { PLAN_LABEL, isPaidPlan } from "@/lib/plan";
 import { formatNumber } from "@/lib/format";
 /** Fila de la hoja de configuración: encabezado (título + descripción) | cuerpo. */
 function SetRow({
+  id,
   title,
   desc,
   children,
 }: {
+  /** Ancla, para llegar directo a la fila. */
+  id?: string;
   title: React.ReactNode;
   desc: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <div className="set-row">
+    <div className="set-row" id={id} style={id ? { scrollMarginTop: 96 } : undefined}>
       <div className="set-head">
         <h3>{title}</h3>
         <p>{desc}</p>
@@ -101,6 +106,7 @@ export default async function Page() {
 
   // Registro automático de los correos: null si la migración no está aplicada o algo falla.
   const registraSolo = ingestAddress ? await getCorreoRegistraSolo().catch(() => null) : null;
+  const ultimosAvisos = ingestAddress ? await listUltimosAvisos().catch(() => []) : [];
 
   // Pagos con Apple Wallet: null si la migración no está aplicada o algo falla.
   let wallet: WalletSettingsView | null = null;
@@ -249,6 +255,7 @@ export default async function Page() {
       ) : null}
 
       <SetRow
+        id="correos-del-banco"
         title={
           <>
             Correos del banco{" "}
@@ -275,6 +282,7 @@ export default async function Page() {
         {ingestAddress ? (
           <IngestAddressCard address={ingestAddress} registraSolo={registraSolo} />
         ) : null}
+        <UltimosAvisos avisos={ultimosAvisos} />
         <IngestNotices view={ingestNotices} />
       </SetRow>
 
