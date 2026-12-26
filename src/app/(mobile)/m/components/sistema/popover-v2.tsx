@@ -49,10 +49,37 @@ export function PopoverV2({
   etiqueta?: string;
   children: ReactNode;
 }) {
-  if (!abierto) return null;
+  // Al cerrarse queda montado lo que dura su salida (doc 21: el menú cierra en 110 ms), marcado
+  // para que no atrape toques y oculto para el lector de pantalla. Lo desmonta el fin de la
+  // animación; el tope cubre «Reducir movimiento» (duración 0) y una animación que no llegue.
+  const [montado, setMontado] = useState(abierto);
+  useEffect(() => {
+    if (abierto) setMontado(true);
+  }, [abierto]);
+  const saliendo = !abierto && montado;
+  useEffect(() => {
+    if (!saliendo) return;
+    const tope = window.setTimeout(() => setMontado(false), TOPE_DE_SALIDA_MS);
+    return () => window.clearTimeout(tope);
+  }, [saliendo]);
+  if (!abierto && !montado) return null;
   return (
-    <div id={id} className="mks-popover" data-lado={lado} role={rol} aria-label={etiqueta}>
+    <div
+      id={id}
+      className="mks-popover"
+      data-lado={lado}
+      data-saliendo={saliendo || undefined}
+      aria-hidden={saliendo || undefined}
+      role={rol}
+      aria-label={etiqueta}
+      onAnimationEnd={(e) => {
+        if (saliendo && e.target === e.currentTarget) setMontado(false);
+      }}
+    >
       {children}
     </div>
   );
 }
+
+/** Lo más que puede quedar montado un popover que se cierra: más que cualquier salida del doc 21. */
+export const TOPE_DE_SALIDA_MS = 250;
