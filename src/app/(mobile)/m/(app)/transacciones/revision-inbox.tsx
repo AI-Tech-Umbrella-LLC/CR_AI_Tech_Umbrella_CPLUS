@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 
 import { formatDayMonthTiny, formatMoney } from "@/lib/format";
 import {
@@ -51,8 +52,10 @@ import {
   Toggle,
   CUR_OPTS,
 } from "../../components/form-kit";
-import { FaltaMonto } from "./falta-monto";
 import type { ProposalOverrides } from "@/modules/financial-base/api/v2-actions";
+
+/** Aparte: casi nunca hay pagos sin monto, y esta pantalla está al borde de su tope de peso. */
+const FaltaMonto = dynamic(() => import("./falta-monto").then((m) => m.FaltaMonto));
 
 /**
  * Bandeja "Por ordenar" de /m/transacciones — paridad con la web:
