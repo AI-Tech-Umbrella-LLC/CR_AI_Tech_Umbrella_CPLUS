@@ -1,0 +1,70 @@
+/* Estados interactivos de /m v2 (Experience 2.0, M5 · PR 2; doc 19).
+
+   Escrita a mano, como mockup-v2-vivo.css: un artboard no muestra el foco, el dedo apretando ni
+   el «guardando…», y una pantalla viva sí los necesita. Todo sale de los tokens semánticos
+   (tokens-semanticos-v2.css); donde un elemento vive fuera de `.mk-ph` (la barra del shell), el
+   token cae en el acento del shell, que mobile.css define en `.m-shell`.
+
+   - Foco: anillo de 2 px del acento a 2 px de separación, SOLO con teclado o Switch Control
+     (`:focus-visible`), para que el dedo no lo pinte. Antes no había ninguna regla de foco en /m
+     y el contorno del navegador se perdía sobre el vidrio (hallazgo H-1).
+   - Presionado: la misma escala que ya usa `.mk-btn` (.97), para lo demás que se toca.
+   - Deshabilitado: atenuado y quieto. Lo que ya tenía su regla (el botón de la hoja mientras
+     guarda, el interruptor que no aplica) la conserva: esas reglas pesan más que estas.
+   - Cargando: `aria-busy="true"` en un botón suma un indicador que gira junto al texto; el
+     texto se queda, para que el lector de pantalla siga diciendo qué está pasando. */
+
+.m-shell
+  :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: var(--foco-ancho, 2px) solid var(--foco-color, var(--accent));
+  outline-offset: var(--foco-separacion, 2px);
+}
+.m-shell :is(input, select, textarea):focus-visible {
+  outline-offset: 0;
+}
+/* El foco del dedo o del ratón no se dibuja (el navegador ya lo decide así con :focus-visible;
+   esto solo apaga el contorno por defecto donde algún estilo heredado lo forzaba). */
+.m-shell :is(a, button, [tabindex]):focus:not(:focus-visible) {
+  outline: none;
+}
+
+.m-shell :is(.mk-ib, .mk-pl, .mk-seg a, .mk-per button, .ms2-barra .ms2-item):active {
+  transform: scale(var(--presionado-escala, 0.97));
+}
+
+.m-shell :is(button, input, select, textarea):disabled,
+.m-shell [aria-disabled="true"] {
+  opacity: var(--deshabilitado-opacidad, 0.45);
+  cursor: not-allowed;
+}
+
+.m-shell :is(button, a)[aria-busy="true"] {
+  cursor: progress;
+  pointer-events: none;
+}
+.m-shell .mk-btn[aria-busy="true"]::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radio-pildora, 999px);
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: mkv-gira 0.7s linear infinite;
+}
+@keyframes mkv-gira {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-shell :is(.mk-ib, .mk-pl, .mk-seg a, .mk-per button, .ms2-barra .ms2-item):active {
+    transform: none;
+  }
+  .m-shell .mk-btn[aria-busy="true"]::before {
+    animation: none;
+    border-right-color: currentColor;
+    opacity: 0.6;
+  }
+}

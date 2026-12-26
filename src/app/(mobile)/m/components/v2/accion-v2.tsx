@@ -6,6 +6,7 @@ import "../../mockup-v2.css";
 import "../../mockup-v2-vivo.css";
 import "../../tokens-semanticos-v2.css";
 import "../../direccion-c-v2.css";
+import "../../estados-v2.css";
 
 import { detalleDeAccion } from "../../lib/hoy-acciones-v2";
 import { AccionV2Botones } from "./accion-v2-botones";
