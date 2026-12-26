@@ -7,8 +7,15 @@
  */
 import { scanLimit } from "@/lib/ai/limits";
 import { ofertaPara } from "@/lib/planes/oferta-al-pagar";
-import { AGENT_LEVEL, PLAN_PRICE_REFERIDO, PLAN_SEATS, type PaidPlan } from "@/lib/plan";
-import type { Tarjeta } from "@/lib/billing/store-offerings";
+import {
+  AGENT_LEVEL,
+  can,
+  PLAN_BENEFITS,
+  PLAN_PRICE_REFERIDO,
+  PLAN_SEATS,
+  type PaidPlan,
+} from "@/lib/plan";
+import type { PruebaGratis, Tarjeta } from "@/lib/billing/store-offerings";
 
 const PLANES_NUEVOS = new Set(Object.keys(PLAN_PRICE_REFERIDO));
 
@@ -38,4 +45,29 @@ export function tarjetaOfrecida<P>(
   const ofrecido = ofertaPara(plan);
   if (!ofrecido) return null;
   return tarjetas.find((t) => t.plan === ofrecido) ?? null;
+}
+
+/**
+ * Los dos renglones de la tarjeta de «Elegí tu plan»: lo que distingue a ese plan y de dónde
+ * parte. Los números salen del contrato.
+ */
+export function renglonesDelPlan(plan: PaidPlan): string[] {
+  const beneficios = PLAN_BENEFITS[plan];
+  if (!PLANES_NUEVOS.has(plan)) return beneficios.slice(0, 2);
+  const distingue = can(plan, "crecimiento")
+    ? "Suma inversiones, protección y patrimonio"
+    : `Hasta ${PLAN_SEATS[plan]} cuentas y ${scanLimit(plan)} recibos al mes`;
+  // El primero que «suma» dice «Todo lo de…»; Essential, que no parte de otro, dice qué trae.
+  const base = beneficios.find((b) => b.startsWith("Todo lo de")) ?? beneficios.at(-1);
+  return base ? [distingue, base] : [distingue];
+}
+
+/** «14 días», «1 mes»: cuánto dura la prueba que da la tienda. Las semanas se dicen en días. */
+export function duracionDePrueba({ cantidad, unidad }: PruebaGratis): string {
+  if (unidad === "dia" || unidad === "semana") {
+    const dias = unidad === "semana" ? cantidad * 7 : cantidad;
+    return dias === 1 ? "1 día" : `${dias} días`;
+  }
+  if (unidad === "mes") return cantidad === 1 ? "1 mes" : `${cantidad} meses`;
+  return cantidad === 1 ? "1 año" : `${cantidad} años`;
 }

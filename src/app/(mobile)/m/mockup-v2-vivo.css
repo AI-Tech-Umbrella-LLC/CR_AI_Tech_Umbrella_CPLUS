@@ -782,6 +782,61 @@ html[data-montos-ocultos] .m-shell .mk-app:has([data-ojo-de-montos]) .mk-am {
 body:has(.legal-accept-bar) .m-shell [data-primera-vez] > .mk-sc {
   padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px));
 }
+/* «Elegí tu plan»: el botón y su letra chica quedan a la vista mientras la lista corre detrás. */
+.m-shell [data-elegir-plan] > .mk-sc,
+body:has(.legal-accept-bar) .m-shell [data-elegir-plan] > .mk-sc {
+  padding-bottom: 0;
+}
+.m-shell .mkv-pie-plan {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  gap: 8px;
+  margin: auto -20px 0;
+  padding: 12px 20px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: var(--canvas);
+}
+body:has(.legal-accept-bar) .m-shell .mkv-pie-plan {
+  padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+}
+.m-shell .mkv-plan-letra {
+  font-size: 12.5px;
+  min-height: 35px;
+}
+.m-shell .mkv-plan-aviso {
+  font-size: 13px;
+  color: var(--neg);
+}
+.m-shell button.mkv-plan {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  color: inherit;
+  text-align: left;
+}
+.m-shell button.mkv-plan[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.m-shell .mkv-plan-nombre {
+  font:
+    700 17px var(--font-sora),
+    Sora,
+    sans-serif;
+}
+.m-shell .mkv-plan-promesa {
+  color: var(--text);
+}
+.m-shell .mkv-plan-renglon {
+  gap: 6px;
+  align-items: flex-start;
+}
+.m-shell .mkv-plan-renglon .mk-note {
+  font-size: 12.5px;
+}
 /* Un enlace de texto que se toca: 44 px de alto, sin aspecto de botón. */
 .m-shell .mkv-enlace {
   display: inline-flex;

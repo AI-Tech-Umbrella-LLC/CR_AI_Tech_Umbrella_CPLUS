@@ -121,8 +121,17 @@ vi.mock("@/app/(mobile)/m/components/v2/cuenta-ajustes-v2", () => ({
   SeguridadDeCuentaV2: nada,
 }));
 
-vi.mock("@/app/(mobile)/m/(app)/sin-plan/paywall", () => ({
-  Paywall: () => <i data-paywall-de-la-tienda="" />,
+// En la app hay tienda; en el servidor y en un navegador, no.
+vi.mock("@/app/(mobile)/m/(app)/sin-plan/usar-compra-de-tienda", () => ({
+  useCompraDeTienda: () => ({
+    fase: estado.cliente === "ios" || estado.cliente === "android" ? "cargando" : "oculto",
+    ofertas: [],
+    ocupado: false,
+  }),
+}));
+vi.mock("@/app/(mobile)/m/lib/inicial-v2", async (original) => ({
+  ...(await original<typeof import("@/app/(mobile)/m/lib/inicial-v2")>()),
+  nombreDePilaDeLaCuenta: async () => "Ana",
 }));
 
 import MobilePerfil from "@/app/(mobile)/m/(app)/perfil/page";
@@ -261,7 +270,7 @@ describe.each(SIN_PLAN)("sin plan, %s", (_quien, perfil, conCamino) => {
 
   it("en un navegador, /m/sin-plan", async () => {
     const html = await sinPlan("web");
-    expect(html).toContain("Tu cuenta no tiene un plan activo");
+    expect(html).toContain("Tu cuenta está lista, Ana");
     expect(html.split('href="/suscripcion"').length - 1).toBe(conCamino ? 1 : 0);
     expect(html.includes("Ver planes")).toBe(conCamino);
   });
@@ -277,7 +286,8 @@ describe.each(SIN_PLAN)("sin plan, %s", (_quien, perfil, conCamino) => {
     "ni el servidor ni la app llevan el enlace ni un texto nuevo (%s)",
     async (cliente) => {
       const html = await sinPlan(cliente);
-      expect(html).toContain("data-paywall-de-la-tienda");
+      expect(html).toContain("data-elegir-plan");
+      expect(html.includes("Restaurar compras")).toBe(cliente !== null);
       expect(html).not.toMatch(/suscripcion|ver planes|stripe|web/i);
       // Lo mismo, letra por letra, que cuando no hay nada que ofrecer.
       estado.falla = "perfil";
