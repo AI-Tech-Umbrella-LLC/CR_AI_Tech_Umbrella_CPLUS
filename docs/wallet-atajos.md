@@ -9,13 +9,43 @@ CARTERA+ (`POST /api/ingest/wallet`). No hace falta un build nuevo de la app de 
 |---|---|---|
 | El comercio tiene regla con sobre y «Registrar solo cuando ya conozco el comercio» está encendido | `registrado` | Crea la transacción confirmada (origen `apple_wallet`). |
 | Cualquier otro caso | `por-revisar` | Deja una propuesta en **Transacciones → Por revisar**. Al confirmarla con un sobre, «Recordar este comercio» crea la regla. |
-| El mismo pago ya entró (reintento del atajo, o el aviso del banco llegó antes) | `duplicado` | Nada. |
+| El pago trae comercio pero no monto | `monto-pendiente` | Lo anota aparte, en **Transacciones → Falta el monto**. Ver «Cuando falta el monto». |
+| El mismo pago ya entró (reintento del atajo, disparador que corrió dos veces, o el aviso del banco llegó antes) | `duplicado` | Nada. |
 | Importación apagada en Configuración | `desactivado` | Nada. |
-| El pago no trae monto | `sin-monto` | Nada. |
+| No trae ni comercio ni monto (es «Probar conexión» o el botón ▶), o trae comercio pero no se pudo anotar | `sin-monto` | Nada. Si no se pudo anotar, el mensaje pide registrarlo a mano. |
 | El plan no incluye la ingesta (Pro+) | `sin-plan` | Nada. |
 | Llave inválida o revocada | `no-autorizado` (401) | Nada. |
 
 Todas las respuestas traen `mensaje`, que es lo que el atajo muestra en la notificación.
+
+## Cuando falta el monto
+
+A veces Wallet avisa del pago sin decir de cuánto fue. El pago no se pierde: queda con estado
+`sin_monto` y no cuenta como gasto hasta que tenga importe. Como todo lo que espera revisión, se
+borra a los 30 días si nadie lo completa. Se completa de una de dos maneras:
+
+- **Con el correo del banco.** Cuando llega el aviso de un gasto en un comercio parecido, con la
+  misma fecha o un día de diferencia, le pone el monto, la moneda y la tarjeta. El comercio y la
+  fecha siguen siendo los del pago. Gana el pago de la misma fecha y, entre iguales, el más viejo.
+  El pago pasa a **Por revisar**, o se registra solo si quien pagó tiene encendido «Registrar solo
+  cuando ya conozco el comercio», hay regla con sobre, el aviso es confiable (0,9 o más) y ese
+  gasto no está ya registrado por otro lado.
+- **A mano.** En **Transacciones → Falta el monto** se escribe cuánto fue y se guarda, o se toca
+  «No fue una compra» para quitarlo. Un monto escrito por la persona nunca se pisa. Si ya hay un
+  gasto que parece el mismo, no se registra otra vez: pasa a **Por revisar** y ahí se decide.
+
+No se anota un pago sin monto si en los últimos 2 minutos ya se anotó otro de esa persona en un
+comercio parecido, ni si en los últimos 30 minutos llegó un aviso del banco de ese comercio, con
+fecha de compra a un día o menos, que no está unido a otro pago.
+
+**Si el pago y el aviso traen tarjetas distintas** (últimos 4 dígitos), no se unen: son dos compras.
+Apple Pay puede mostrar dígitos distintos a los de la tarjeta física; en ese caso la persona escribe
+el monto.
+
+**Cuando el pago ya es un gasto registrado**, el aviso del banco se une solo si es claramente el
+mismo: monto, moneda y fecha iguales, comercio parecido y sin tarjetas distintas. Cada gasto recibe
+un solo aviso, así que dos cafés iguales esperan dos avisos. Ante la duda, el aviso queda en
+**Por revisar**.
 
 ## Activarlo (un minuto, sin armar nada en Atajos)
 
@@ -55,6 +85,10 @@ El atajo «Cartera + Pago» se comparte por iCloud y su enlace va en
   | `nombre` | Nombre |
   | `fecha` | Fecha actual |
 
+  **Importe y Comercio tienen que salir de la transacción de Wallet**: se toca la variable
+  «Entrada del atajo», se elige el tipo **Transacción** y después el dato («Importe»,
+  «Comercio»). Si la entrada se usa como **Texto**, solo llega el nombre del comercio y todos los
+  pagos quedan sin monto.
 - **Obtener valor del diccionario** → `mensaje`, y **Mostrar notificación** con ese valor.
 
 Reglas:
@@ -80,6 +114,8 @@ en el encabezado: `Authorization` = `Bearer cpw_…`.
   queda esperando hasta que la toques.
 - **Atajos duplicados:** si en Atajos aparece «Cartera + Pago 2» (se agregó dos veces), «Probar
   conexión» corre el viejo. Dejá uno solo, llamado exactamente «Cartera + Pago».
+- **Todos los pagos llegan sin monto:** en el atajo, revisá que `monto` use el Importe de la
+  transacción y no la entrada como Texto (ver «Mantener el atajo compartido»).
 - Si la notificación dice que la llave no es válida, generá una nueva en Configuración, borrá el
   atajo y volvé a agregarlo (paso 2) con la llave nueva.
 
@@ -92,10 +128,14 @@ en el encabezado: `Authorization` = `Bearer cpw_…`.
 - **Monto:** se lee como lo formatea Atajos según la región («₡5 000,00», «$12.34», «CRC 5.000»).
   `₡`/`CRC` → CRC, `$`/`US$`/`USD` → USD; sin símbolo, la moneda principal de la persona.
 - **Idempotencia:** `external_ref = wallet:` + hash(usuario, comercio normalizado, monto, moneda,
-  minuto del pago).
+  minuto del pago). Sin monto, se usa 0 y una marca fija en lugar de la moneda.
 - **Conciliación:** antes de crear nada, `reconcile.buscarCandidato` compara en ±1 día contra las
   transacciones y las propuestas pendientes del hogar que entraron por **otra** puerta (correo del
   banco, recibo, a mano). Lo que vino de Wallet no se compara: dos cafés iguales el mismo día son
   dos pagos. El reintento del mismo pago lo frena `external_ref` (mismo minuto).
+- **Pagos sin monto:** migración `20261226000001_wallet_sin_monto.sql` (`amount` admite null solo
+  en `sin_monto` y `discarded`). El aviso del banco se guarda **antes** de reclamar el pago: si
+  algo se corta, queda un pendiente de más, nunca un gasto perdido. Sin la migración, el pago sin
+  monto responde `sin-monto` y lo demás sigue igual.
 - **Rate-limit:** 20 pagos por minuto por llave y 60 intentos por minuto por IP (Upstash).
 - **Plan:** el mismo gate que la lectura de correo (`email_ingest`, Pro+).
