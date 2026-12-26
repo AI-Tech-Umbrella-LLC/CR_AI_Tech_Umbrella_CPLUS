@@ -93,7 +93,13 @@ export async function signInAction(_prev: ActionState, formData: FormData): Prom
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
     logger.warn("signIn fallido", { code: error.code });
-    return { ok: false, message: "Correo o contraseña incorrectos." };
+    // La ayuda es la misma para cualquier correo y cualquier error: no dice con qué entra la cuenta
+    // ni si existe.
+    return {
+      ok: false,
+      message:
+        "Correo o contraseña incorrectos. Si creaste tu cuenta con Google, tocá «Continuar con Google».",
+    };
   }
 
   // `replace`, no push (el default de `redirect` en una server action): con push, Atrás desde

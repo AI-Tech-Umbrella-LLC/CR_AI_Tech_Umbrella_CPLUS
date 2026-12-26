@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 
 import { requestPasswordResetAction, type ActionState } from "@/lib/auth/actions";
+import { AYUDA_CON_GOOGLE, AYUDA_NO_LLEGO } from "@/lib/auth/textos-restablecer";
 
 import { AuthSuccess } from "./mobile-auth-success";
 
@@ -24,6 +25,7 @@ export function MobileResetForm() {
       <AuthSuccess
         title="Revisá tu correo"
         message={state.message}
+        ayuda={AYUDA_NO_LLEGO}
         linkHref="/m/login"
         linkLabel="Volver a iniciar sesión"
       />
@@ -62,6 +64,13 @@ export function MobileResetForm() {
       >
         {pending ? "Enviando…" : "Enviar enlace de recuperación"}
       </button>
+
+      <p
+        className="muted"
+        style={{ textAlign: "center", marginTop: 16, fontSize: 13.5, lineHeight: 1.5 }}
+      >
+        {AYUDA_CON_GOOGLE}
+      </p>
 
       <div style={{ textAlign: "center", marginTop: 16, fontSize: 13, color: "var(--text-muted)" }}>
         <Link href="/m/login" className="m-authlink">
