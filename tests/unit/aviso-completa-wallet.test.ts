@@ -121,7 +121,7 @@ describe("el aviso le pone el monto a un pago sin monto", () => {
         merchant: "CAFE PRUEBA SJ",
       }),
     );
-    expect(r).toEqual({ inserted: 0, duplicated: 0, unidos: 0, completados: 1 });
+    expect(r).toEqual({ inserted: 0, duplicated: 0, unidos: 0, completados: 1, registrados: 0 });
     expect(m.pendientes()).toHaveLength(1);
     expect(m.fila("p-1")).toMatchObject({
       status: "pending",
@@ -175,7 +175,7 @@ describe("el aviso le pone el monto a un pago sin monto", () => {
   ])("%s no completa: el aviso queda pendiente", async (_n, delPago, delAviso) => {
     const m = montar({ ingest_proposals: [pago("p-1", delPago)] });
     const r = await m.guardar(aviso("bac:1", delAviso));
-    expect(r).toEqual({ inserted: 1, duplicated: 0, unidos: 0, completados: 0 });
+    expect(r).toEqual({ inserted: 1, duplicated: 0, unidos: 0, completados: 0, registrados: 0 });
     expect(m.fila("p-1").amount).toBeNull();
     expect(m.deRef("bac:1").status).toBe("pending");
   });
@@ -214,7 +214,7 @@ describe("el aviso le pone el monto a un pago sin monto", () => {
     };
     const r = await m.guardar(aviso("bac:1"));
     expect(m.fila("p-1").amount).toBe(3000);
-    expect(r).toMatchObject({ inserted: 1, completados: 0 });
+    expect(r).toMatchObject({ inserted: 1, completados: 0, registrados: 0 });
   });
 
   it("si marcar el aviso falla después del reclamo, el aviso sigue pendiente", async () => {
@@ -228,7 +228,7 @@ describe("el aviso le pone el monto a un pago sin monto", () => {
     m.base.fallar = (_t, op, datos) =>
       op === "update" && datos.status === "merged" ? { code: "57014", message: "corte" } : null;
     const r = await m.guardar(aviso("bac:1"));
-    expect(r).toMatchObject({ inserted: 1, completados: 1 });
+    expect(r).toMatchObject({ inserted: 1, completados: 1, registrados: 0 });
     // El gasto se registró; queda un pendiente de más, nunca uno de menos.
     expect(h.crear).toHaveBeenCalledTimes(1);
     expect(m.pendientes().map((f) => f.external_ref)).toEqual(["bac:1"]);
@@ -238,7 +238,7 @@ describe("el aviso le pone el monto a un pago sin monto", () => {
     const m = montar({ ingest_proposals: [pago("p-1")] });
     m.base.fallar = (_t, op) => (op === "insert" ? { code: "08006", message: "corte" } : null);
     const r = await m.guardar(aviso("bac:1"));
-    expect(r).toEqual({ inserted: 0, duplicated: 0, unidos: 0, completados: 0 });
+    expect(r).toEqual({ inserted: 0, duplicated: 0, unidos: 0, completados: 0, registrados: 0 });
     expect(m.fila("p-1").status).toBe("sin_monto");
   });
 
@@ -264,7 +264,7 @@ describe("el gasto de Wallet ya está registrado", () => {
   it("el aviso claro se une solo y le deja el banco y la tarjeta", async () => {
     const m = montar({ transactions: [gasto("t-1")] });
     const r = await m.guardar(aviso("bac:1"));
-    expect(r).toEqual({ inserted: 0, duplicated: 0, unidos: 1, completados: 0 });
+    expect(r).toEqual({ inserted: 0, duplicated: 0, unidos: 1, completados: 0, registrados: 0 });
     expect(m.base.tablas.transactions![0]).toMatchObject({ bank_code: "BAC", card_last4: "4242" });
     expect(m.deRef("bac:1")).toMatchObject({ status: "merged", merged_into: "t-1" });
   });
@@ -272,7 +272,7 @@ describe("el gasto de Wallet ya está registrado", () => {
   it("dos cafés iguales y dos avisos: uno a cada uno; el tercero queda pendiente", async () => {
     const m = montar({ transactions: [gasto("t-1"), gasto("t-2")] });
     const r = await m.guardar(aviso("bac:1"), aviso("bac:2"), aviso("bac:3"));
-    expect(r).toEqual({ inserted: 1, duplicated: 0, unidos: 2, completados: 0 });
+    expect(r).toEqual({ inserted: 1, duplicated: 0, unidos: 2, completados: 0, registrados: 0 });
     const destinos = [m.deRef("bac:1").merged_into, m.deRef("bac:2").merged_into];
     expect(destinos).toEqual(["t-1", "t-2"]);
     expect(m.pendientes().map((f) => f.external_ref)).toEqual(["bac:3"]);
@@ -416,7 +416,7 @@ describe("registro automático del pago completado", () => {
         op === "update" && datos.status === "pending" ? { code: "08006", message: "corte" } : null;
       throw new Error("bd");
     });
-    expect(await m.guardar(aviso("bac:1"))).toMatchObject({ inserted: 1, completados: 1 });
+    expect(await m.guardar(aviso("bac:1"))).toMatchObject({ inserted: 1, completados: 1, registrados: 0 });
     expect(m.pendientes().map((f) => f.external_ref)).toEqual(["bac:1"]);
   });
 

@@ -18,6 +18,9 @@
  *  · un pago de Wallet que llegó sin monto ('sin_monto'): el aviso le pone el monto.
  * El orden importa: si algo se corta a la mitad queda un pendiente de más, nunca un gasto perdido.
  *
+ * Y si no hay ningún pago de Wallet, el aviso puede registrarse solo (`registra-solo.ts`), si la
+ * persona lo encendió y ya conocemos el comercio.
+ *
  * Al revés también: si la persona DESCARTA ese pago de Wallet, los avisos unidos vuelven a
  * «Por revisar» (`descartarPropuesta`), para que el gasto no se pierda.
  *
@@ -33,7 +36,9 @@ import {
   ventanaDeFechas,
   type Movimiento,
 } from "@/lib/ingestion/reconcile";
+import { registrarSolo } from "@/lib/ingestion/email/registra-solo";
 import type { WalletAjustes, WalletRegla } from "@/lib/ingestion/wallet/ingest";
+import type { PagoRegistrable, PagoSinAviso } from "@/lib/ingestion/wallet/registro";
 import type { RawMovement } from "@/lib/ingestion/types";
 
 /** `source_kind` de las propuestas que crea el atajo de Apple Wallet (POST /api/ingest/wallet). */
@@ -100,9 +105,33 @@ export interface RegistroDePagos {
   movimientosDelHogar(userId: string, desde: string, hasta: string): Promise<Movimiento[]>;
   /** pending → confirmed, atómico. false = alguien más ya la tomó. */
   reclamarPendiente(id: string): Promise<boolean>;
-  crearTransaccion(userId: string, pago: PagoCompletado, regla: WalletRegla): Promise<unknown>;
+  crearTransaccion(
+    userId: string,
+    pago: PagoRegistrable,
+    regla: WalletRegla,
+  ): Promise<{ id: string }>;
   /** confirmed → pending, si no se pudo crear el movimiento. false = no se pudo devolver. */
   devolverAPendiente(id: string): Promise<boolean>;
+}
+
+/** Lo propio de un aviso del banco que se registra solo. `userId` = la persona dueña del correo. */
+export interface RegistroDeAvisos {
+  /** ¿Tiene encendido «Registrar solo cuando ya conozco el comercio» para los correos? */
+  encendido(userId: string): Promise<boolean>;
+  /** Pagos de Apple Pay del hogar que esperan su aviso. Lanza si no se pudieron leer. */
+  pagosDeApplePaySinAviso(userId: string, desde: string, hasta: string): Promise<PagoSinAviso[]>;
+  /** pending → confirmed con la marca de que entró solo, atómico. false = no se tomó: si la base
+   *  contestó con error, lo deja pendiente. */
+  reclamar(avisoId: string): Promise<boolean>;
+  /** Lo contrario, si no se creó el gasto. false = no se pudo. */
+  devolver(avisoId: string): Promise<boolean>;
+  /** El gasto que salió de este aviso, si llegó a guardarse. */
+  gastoCreado(
+    userId: string,
+    m: Pick<RawMovement, "externalRef" | "bankCode">,
+  ): Promise<{ id: string } | null>;
+  /** Deja en el aviso qué gasto creó, para poder deshacerlo. false = no se guardó. */
+  anotarGasto(avisoId: string, gastoId: string): Promise<boolean>;
 }
 
 export interface AlmacenPropuestas {
@@ -136,6 +165,7 @@ export interface AlmacenPropuestas {
     destino: { merged_into: string } | { merged_into_proposal: string },
   ): Promise<boolean>;
   registro: RegistroDePagos;
+  avisos: RegistroDeAvisos;
 }
 
 export interface ResultadoGuardado {
@@ -145,6 +175,8 @@ export interface ResultadoGuardado {
   unidos: number;
   /** Pagos de Wallet sin monto que un aviso completó. */
   completados: number;
+  /** Avisos que entraron solos como gasto (tampoco quedan pendientes). */
+  registrados: number;
 }
 
 function correrDia(d: string, dias: number): string {
@@ -293,14 +325,20 @@ function comoMovimiento(m: RawMovement): Omit<Movimiento, "id"> {
 
 /**
  * Guarda los movimientos de un correo. Cada uno se une a un pago de Wallet si lo hay (pendiente,
- * ya registrado o sin monto); si no, entra como propuesta pendiente, igual que antes.
+ * ya registrado o sin monto); si no, se registra solo si corresponde o espera en «Por revisar».
  */
 export async function guardarAvisos(
   movimientos: RawMovement[],
   dueno: DuenoAviso,
   almacen: AlmacenPropuestas,
 ): Promise<ResultadoGuardado> {
-  const res: ResultadoGuardado = { inserted: 0, duplicated: 0, unidos: 0, completados: 0 };
+  const res: ResultadoGuardado = {
+    inserted: 0,
+    duplicated: 0,
+    unidos: 0,
+    completados: 0,
+    registrados: 0,
+  };
   for (const m of movimientos) {
     // 1) Propuesta de Wallet pendiente, con monto.
     let wallet: PropuestaWallet | null = null;
@@ -353,7 +391,13 @@ export async function guardarAvisos(
       continue;
     }
 
-    // 5) Nada calza: queda en «Por revisar», como siempre.
+    // 5) Compra en un comercio conocido: se registra sola si la persona lo encendió.
+    if (await registrarSolo(m, dueno, aviso.id, almacen)) {
+      res.registrados += 1;
+      continue;
+    }
+
+    // 6) Nada calza: queda en «Por revisar», como siempre.
     res.inserted += 1;
   }
   return res;

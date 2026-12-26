@@ -80,6 +80,8 @@ export interface WalletRegla {
   categoryId: string;
   categoryName: string | null;
   accountId: string | null;
+  /** La regla además vincula el gasto con una deuda, una meta u otra entidad. */
+  vinculada?: true;
 }
 
 /** Lo que se va a registrar, ya normalizado. */
