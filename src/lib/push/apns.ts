@@ -44,7 +44,7 @@ export function armarPedidoApns(token: string, jwt: string, m: MensajePush, ahor
       "apns-push-type": "alert",
       "apns-priority": "10",
       "apns-expiration": String(ahoraSeg + segundosDeVida(m.venceEnSegundos)),
-      "apns-collapse-id": m.tipo,
+      "apns-collapse-id": m.reemplaza ?? m.tipo,
     },
     body: {
       aps: { alert: { title: m.titulo, body: m.cuerpo }, sound: "default" },

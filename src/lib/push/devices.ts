@@ -71,16 +71,17 @@ export async function listarDispositivos(userId: string): Promise<Dispositivo[]>
 
 /**
  * Quiénes tienen al menos un teléfono, en UNA consulta y sin repetir. Para las corridas que recorren
- * a todo el mundo: es la única función de acá que no filtra por persona, y devuelve solo ids.
+ * a todo el mundo: es la única función de acá que no filtra por persona, y devuelve solo ids. Con
+ * `entre`, solo se buscan esas.
  *
  * PostgREST corta en 1000 filas. Con más teléfonos que eso quedan afuera los que hace más tiempo no
  * aparecen; esas personas reciben el correo, como siempre.
  */
-export async function personasConDispositivo(): Promise<Set<string>> {
-  const { data, error } = await createServiceRoleClient()
-    .from("push_devices")
-    .select("user_id")
-    .order("last_seen_at", { ascending: false });
+export async function personasConDispositivo(entre?: string[]): Promise<Set<string>> {
+  const q = createServiceRoleClient().from("push_devices").select("user_id");
+  const { data, error } = await (entre ? q.in("user_id", entre) : q).order("last_seen_at", {
+    ascending: false,
+  });
   siFallo("personas", error);
   return new Set((data ?? []).map((d) => d.user_id));
 }

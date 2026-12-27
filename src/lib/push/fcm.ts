@@ -26,7 +26,7 @@ const SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
 const VIDA_JWT_SEG = 3600;
 /** El token se renueva un minuto antes de vencer. */
 const MARGEN_MS = 60_000;
-/** Canal de Android de los avisos del ritmo. La app lo crea con este mismo id. */
+/** Canal de Android de todos los avisos. La app lo crea con este mismo id. */
 const CANAL_ANDROID = "ritmo";
 
 /** JWT que se canjea por el access token. Pura: el reloj entra por parámetro. */
@@ -57,7 +57,7 @@ export function armarMensajeFcm(token: string, m: MensajePush, validateOnly = fa
       data: { tipo: m.tipo, ruta },
       android: {
         ttl: `${segundosDeVida(m.venceEnSegundos)}s`,
-        collapse_key: m.tipo,
+        collapse_key: m.reemplaza ?? m.tipo,
         notification: { channel_id: CANAL_ANDROID },
       },
     },
