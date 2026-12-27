@@ -1,4 +1,8 @@
-import { MobileHeader } from "../components/mobile-header";
+import { mShellV2Enabled } from "@/lib/flags";
+
+import { EsqueletoAnterior } from "../components/esqueleto-anterior";
+import { EsqueletoSegunRuta } from "../components/esqueleto-segun-ruta";
+import { EsqueletoPantallaV2 } from "../components/v2/esqueleto-pantalla-v2";
 
 /**
  * Esqueleto de las pantallas autenticadas del móvil. Next lo muestra mientras el
@@ -8,27 +12,12 @@ import { MobileHeader } from "../components/mobile-header";
  * Va en (app) y no en m/: /m/login y /m/signup no piden datos, así que un esqueleto
  * ahí sería un parpadeo sin motivo.
  *
- * Header sin título a propósito: el título real llega con la página y escribir uno
- * aquí obligaría a adivinarlo, con el costo de mostrar el equivocado por un instante.
- * Sin título tampoco hay eyebrow —`EyebrowNucleo` no pinta sin uno—, y es la misma
- * razón: el eyebrow del modelo se compara con el título para no repetirlo, así que
- * pintarlo acá era adivinar. En `/m/patrimonio` la adivinanza salía mal y el eyebrow
- * aparecía y desaparecía al llegar la página.
- * Los tres bloques son los altos que más se repiten (resumen, cuerpo, secundario) —
- * no calcan ninguna pantalla, solo evitan que el contenido salte al llegar.
+ * Es uno solo para todo el grupo a propósito. Con un `loading.tsx` por familia de rutas, Next
+ * muestra primero este y después el de la familia: dos esqueletos seguidos. Con el shell v2, cuál
+ * corresponde lo dice la ruta de destino (`EsqueletoSegunRuta`): las pantallas v2 no tienen chat,
+ * campana ni menú, y las de «Administrar…», Configurar y el cambio de plan sí.
  */
 export default function MobileAppLoading() {
-  return (
-    <div className="m-scroll">
-      <div className="m-pad">
-        <MobileHeader variant="inner" />
-        <div aria-busy="true" style={{ display: "grid", gap: 12 }}>
-          <span className="sr-only">Cargando</span>
-          <div className="m-skel" style={{ height: 88 }} aria-hidden />
-          <div className="m-skel" style={{ height: 140 }} aria-hidden />
-          <div className="m-skel" style={{ height: 88 }} aria-hidden />
-        </div>
-      </div>
-    </div>
-  );
+  if (!mShellV2Enabled()) return <EsqueletoAnterior />;
+  return <EsqueletoSegunRuta v2={<EsqueletoPantallaV2 />} anterior={<EsqueletoAnterior />} />;
 }
