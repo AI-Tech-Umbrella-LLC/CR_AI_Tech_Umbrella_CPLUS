@@ -4,8 +4,13 @@
  * cada fuente dice cuándo entró o cuándo se espera.
  */
 import { readFileSync } from "node:fs";
-import { describe, it, expect } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, it, expect, vi } from "vitest";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
+import { FlujoIngresosV2 } from "../../src/app/(mobile)/m/components/v2/flujo-ingresos-v2";
 import {
   diaYMes,
   flujoIngresosV2,
@@ -274,6 +279,55 @@ describe("qué tan estable es", () => {
     expect(vm.meses.slice(0, 4).map((m) => m.alto)).toEqual([0, 0, 0, 0]);
     expect(vm.descripcionDeMeses).toContain("Ingresos de julio a diciembre.");
     expect(vm.descripcionDeMeses).toContain("diciembre (en curso): ₡1.480.000.");
+  });
+});
+
+describe("la tarjeta pintada", () => {
+  const tarjeta = (o: Partial<Entrada> = {}) => {
+    const html = renderToStaticMarkup(
+      createElement(FlujoIngresosV2, {
+        vm: pantalla(o),
+        selector: { etiqueta: "Dic 2026", anterior: null, siguiente: null },
+        fmt,
+        hrefAdministrar: "/m/ingresos?administrar=1",
+      }),
+    );
+    return html.slice(html.indexOf("data-estabilidad"), html.indexOf("Administrar fuentes"));
+  };
+  /** Tres meses con ingresos y tres sin nada: antes solo se veían tres barras sueltas. */
+  const CON_HUECOS = {
+    real: 0,
+    meses: [
+      { mes: "2026-08", total: 900_000 },
+      { mes: "2026-10", total: 123_456_789 },
+      { mes: "2026-11", total: 1_500_000.5 },
+    ],
+  };
+
+  it("los seis meses llevan su nombre debajo, aunque no haya entrado nada", () => {
+    const nombres = [...tarjeta(CON_HUECOS).matchAll(/<span>([A-Z][a-z]{2})<\/span>/g)];
+    expect(nombres.map((n) => n[1])).toEqual(["Jul", "Ago", "Set", "Oct", "Nov", "Dic"]);
+  });
+
+  it("un mes sin ingresos deja una línea de base; uno con muy poco sigue siendo barra", () => {
+    const html = tarjeta(CON_HUECOS);
+    expect(html.match(/height:2px;background:var\(--dim\)/g)).toHaveLength(3);
+    // 900.000 contra 123 millones: 3 % de alto, y aun así más alta que la línea de base.
+    expect(html.match(/min-height:5px;background:var\(--accent\)/g)).toHaveLength(3);
+    expect(tarjeta()).not.toContain("var(--dim)");
+  });
+
+  it("solo el mes en curso va atenuado", () => {
+    expect(tarjeta().match(/opacity:0\.5/g)).toHaveLength(1);
+    expect(tarjeta({ mes: "2026-11", enCurso: false })).not.toContain("opacity");
+  });
+
+  it("el gráfico dice los seis meses con palabras", () => {
+    const html = tarjeta(CON_HUECOS);
+    expect(html).toContain(
+      'aria-label="Ingresos de julio a diciembre. julio: ₡0; agosto: ₡900.000; setiembre: ₡0; ' +
+        'octubre: ₡123.456.789; noviembre: ₡1.500.001; diciembre (en curso): ₡0."',
+    );
   });
 });
 
