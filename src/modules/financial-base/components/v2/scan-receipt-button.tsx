@@ -8,6 +8,7 @@
 import { useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
+import { usePedirPermisoIA } from "@/components/ai/permiso-ia/use-pedir-permiso-ia";
 import { createClient } from "@/lib/supabase/client";
 import { scanReceiptAction } from "@/modules/financial-base/api/v2-actions";
 import {
@@ -51,8 +52,9 @@ export function ScanReceiptButton({
   const toast = useToast();
   const [busy, startTransition] = useTransition();
   const [prefill, setPrefill] = useState<ScanPrefill | null>(null);
+  const [permisoIA, pedirPermisoIA] = usePedirPermisoIA();
 
-  const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
@@ -61,6 +63,11 @@ export function ScanReceiptButton({
     const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
     if (!ALLOWED_TYPES.includes(file.type)) {
       toast("Formato no admitido. Usa JPG, PNG, WEBP o HEIC.", "error");
+      return;
+    }
+    // Antes de mandar nada: la foto espera en el navegador hasta que haya permiso.
+    if (!(await pedirPermisoIA())) {
+      toast("No leímos la foto: la IA está apagada.", "info");
       return;
     }
     // El tope se comprueba DESPUÉS de comprimir: rechazar por el peso del original descartaba
@@ -105,7 +112,7 @@ export function ScanReceiptButton({
         accept="image/*"
         capture="environment"
         hidden
-        onChange={onFile}
+        onChange={(e) => void onFile(e)}
       />
       <button
         type="button"
@@ -116,6 +123,7 @@ export function ScanReceiptButton({
       >
         <Icon name="scan" width={2} /> {busy ? "Leyendo recibo…" : "Escanear recibo"}
       </button>
+      {permisoIA}
       {prefill ? (
         <QuickAddModal
           kind="gasto"

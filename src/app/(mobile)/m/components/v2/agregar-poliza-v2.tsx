@@ -1,15 +1,23 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { seLeyoAlgo, type PolizaEscaneada } from "@/lib/ai/poliza-escaneada";
+import { estadoPermisoIAAction } from "@/lib/ai/permiso/actions";
 import { prepararImagenRecibo } from "@/lib/image/prepare-image";
 
 import { HojaV2, useAvisoV2 } from "./hoja-v2";
 import { IconoV2 } from "./pantalla-v2";
 import { dejarPolizaPendiente } from "./poliza-pendiente";
+
+// Aparte: quien ya permitió la IA nunca baja esta pantalla.
+const PermisoIA = dynamic(
+  () => import("@/components/ai/permiso-ia/permiso-ia").then((m) => m.PermisoIA),
+  { ssr: false },
+);
 
 /** Lo que tarda como mucho la lectura del documento (la ruta tiene 60 s; la visión, ~40). */
 const ESPERA_MS = 45_000;
@@ -25,6 +33,32 @@ export function AgregarPolizaV2({ hrefAgregar }: { hrefAgregar: string }) {
   const [leyendo, setLeyendo] = useState(false);
   const [aviso, avisar] = useAvisoV2();
   const foto = useRef<HTMLInputElement>(null);
+  // La foto espera acá el permiso de la IA, sin mandarse: si la persona lo da, se lee esa misma.
+  const enEspera = useRef<File | null>(null);
+  const [pidiendo, setPidiendo] = useState(false);
+  const [sinIA, setSinIA] = useState(false);
+  const aviseSinIA = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    // «Ahora no» ya no está: el foco pasa a lo que se dice en su lugar.
+    if (sinIA && !pidiendo) aviseSinIA.current?.focus();
+  }, [sinIA, pidiendo]);
+
+  function cerrar() {
+    setAbierta(false);
+    enEspera.current = null;
+    setPidiendo(false);
+    setSinIA(false);
+  }
+
+  async function alElegir(archivo: File) {
+    setLeyendo(true);
+    // Si no se pudo saber, decide el servidor: sin permiso no manda nada y dice por qué.
+    const estado = await estadoPermisoIAAction().catch(() => "desconocido" as const);
+    if (estado === "permitido" || estado === "desconocido") return leer(archivo);
+    setLeyendo(false);
+    enEspera.current = archivo;
+    setPidiendo(true);
+  }
 
   async function leer(archivo: File) {
     setLeyendo(true);
@@ -90,38 +124,72 @@ export function AgregarPolizaV2({ hrefAgregar }: { hrefAgregar: string }) {
         <span className="mk-note">O escaneá el documento</span>
       </button>
 
-      <HojaV2 abierta={abierta} titulo="Agregar póliza" alCerrar={() => setAbierta(false)}>
-        <p className="mk-note">
-          Con una foto de la póliza o del recibo de la prima, la leemos y llenamos el formulario. Lo
-          revisás antes de guardar.
-        </p>
-        <input
-          ref={foto}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          hidden
-          onChange={(ev) => {
-            const archivo = ev.target.files?.[0];
-            ev.target.value = "";
-            if (archivo) void leer(archivo);
-          }}
-        />
-        <div className="mk-col" style={{ gap: 8 }}>
-          <button
-            type="button"
-            className="mk-pl mk-go"
-            disabled={leyendo}
-            aria-busy={leyendo}
-            onClick={() => foto.current?.click()}
-            data-escanear-poliza
-          >
-            {leyendo ? "Leyendo el documento…" : "Escanear el documento"}
-          </button>
-          <Link className="mk-pl" href={hrefAgregar} onClick={() => setAbierta(false)}>
-            Llenarla a mano
-          </Link>
-        </div>
+      <HojaV2
+        abierta={abierta}
+        titulo={pidiendo ? "Antes de usar la IA" : "Agregar póliza"}
+        alCerrar={cerrar}
+      >
+        {pidiendo ? (
+          <PermisoIA
+            piel="mk"
+            conTitulo={false}
+            enfocar
+            alDecidir={(permitio) => {
+              setPidiendo(false);
+              setSinIA(!permitio);
+              const archivo = enEspera.current;
+              if (!permitio || !archivo) return;
+              enEspera.current = null;
+              void leer(archivo);
+            }}
+          />
+        ) : (
+          <>
+            <p className="mk-note">
+              Con una foto de la póliza o del recibo de la prima, la leemos y llenamos el
+              formulario. Lo revisás antes de guardar.
+            </p>
+            {sinIA ? (
+              <p className="mk-note" ref={aviseSinIA} tabIndex={-1}>
+                No leímos la foto porque la IA está apagada. Podés permitirla o llenar la póliza a
+                mano.
+              </p>
+            ) : null}
+            <input
+              ref={foto}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              hidden
+              onChange={(ev) => {
+                const archivo = ev.target.files?.[0];
+                ev.target.value = "";
+                if (archivo) void alElegir(archivo);
+              }}
+            />
+            <div className="mk-col" style={{ gap: 8 }}>
+              {sinIA ? (
+                <button type="button" className="mk-pl" onClick={() => setPidiendo(true)}>
+                  Permitir la IA
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="mk-pl mk-go"
+                  disabled={leyendo}
+                  aria-busy={leyendo}
+                  onClick={() => foto.current?.click()}
+                  data-escanear-poliza
+                >
+                  {leyendo ? "Leyendo el documento…" : "Escanear el documento"}
+                </button>
+              )}
+              <Link className="mk-pl" href={hrefAgregar} onClick={() => setAbierta(false)}>
+                Llenarla a mano
+              </Link>
+            </div>
+          </>
+        )}
       </HojaV2>
       {aviso}
     </>

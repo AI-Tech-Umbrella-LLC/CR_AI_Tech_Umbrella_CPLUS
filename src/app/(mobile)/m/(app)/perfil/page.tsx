@@ -26,11 +26,12 @@ import {
 } from "@/modules/account/services/ingest-notices-service";
 import { MSectionHeader, MContentCard, MDataRow, MProgress } from "../../components/content-kit";
 import { ConfiguracionManager } from "./configuracion-manager";
+import { InterruptorIA, MemoryPanel } from "../../components/permiso-ia-aparte";
+import { miPermisoIAParaAjustes } from "@/lib/ai/permiso/servicio";
 import { BuildIdentity } from "./build-identity";
 import { MisReferidos } from "@/components/referrals/mis-referidos";
 import { ReferralCard } from "@/components/referrals/referral-card";
 import { getMyReferral, getMyReferralsList } from "@/lib/referrals/service";
-import { MemoryPanel } from "@/components/memory/memory-panel";
 import { listMyMemoryAction, type MemoryItem } from "@/modules/assistant";
 import { ayudaDelUso, fraccionUsada, porcentajeUsado } from "@/lib/planes/uso-del-mes";
 import { mShellV2Enabled } from "@/lib/flags";
@@ -114,6 +115,7 @@ export default async function MobilePerfil({
     ? await getWalletSettings().catch(() => null)
     : null;
   const emailConfigured = isEmailConfigured();
+  const permisoIA = await miPermisoIAParaAjustes(savedTz);
 
   // ¿Por dónde paga? Decide si Ajustes ofrece gestionar/restaurar en la tienda (solo en la app
   // nativa). Best-effort: si la consulta falla, se ofrecen las filas de tienda.
@@ -291,6 +293,11 @@ export default async function MobilePerfil({
             </MContentCard>
           </>
         ) : null}
+
+        <MSectionHeader title="Inteligencia artificial" />
+        <MContentCard style={{ marginBottom: 14 }}>
+          <InterruptorIA piel="movil" {...permisoIA} />
+        </MContentCard>
 
         {/* Lo que el asesor recuerda de su vida: mismo MemoryPanel de la web con skin="mobile".
             Va acá, junto al resto de sus datos, y no escondido dentro del chat. */}

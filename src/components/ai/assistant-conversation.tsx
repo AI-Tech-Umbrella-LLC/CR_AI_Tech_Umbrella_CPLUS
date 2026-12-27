@@ -20,7 +20,8 @@
  *
  * Ninguna acción financiera se ejecuta sin confirmación explícita del usuario.
  */
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 
 import { Icon } from "@/components/ui/icon";
 import { AgentMark } from "@/components/ui/agent-mark";
@@ -40,6 +41,9 @@ import {
   loadChatHistoryAction,
   emailTranscriptAction,
 } from "@/modules/assistant/api/actions";
+import { estadoPermisoIAAction } from "@/lib/ai/permiso/actions";
+import type { EstadoPermisoIA } from "@/lib/ai/permiso/version";
+import type { PielPermiso } from "@/components/ai/permiso-ia/permiso-ia";
 import { fetchWithTimeout, isTimeoutError } from "@/lib/fetch-timeout";
 import { prepararImagenRecibo } from "@/lib/image/prepare-image";
 import { tomarReciboPendiente } from "@/components/ai/recibo-pendiente";
@@ -87,6 +91,14 @@ import {
 } from "@/modules/financial-base/engine/sobre-remaining-copy";
 import { renderMarkdown } from "@/lib/markdown";
 import { cn } from "@/lib/utils";
+
+// El permiso de la IA se carga aparte: quien ya lo dio nunca baja esa pantalla.
+const PermisoIA = dynamic(() =>
+  import("@/components/ai/permiso-ia/permiso-ia").then((m) => m.PermisoIA),
+);
+const IAApagada = dynamic(() =>
+  import("@/components/ai/permiso-ia/permiso-ia").then((m) => m.IAApagada),
+);
 
 // ----------------------------------------------------------------------------
 // Pieles (solo clases CSS; el markup es idéntico en las tres superficies)
@@ -287,6 +299,13 @@ const SKIN_BY_VARIANT: Record<AssistantVariant, Skin> = {
   mockup: MOCKUP_SKIN,
 };
 
+const PIEL_DEL_PERMISO: Record<AssistantVariant, PielPermiso> = {
+  panel: "web",
+  page: "web",
+  mobile: "movil",
+  mockup: "mk",
+};
+
 // ----------------------------------------------------------------------------
 // Tipos compartidos
 // ----------------------------------------------------------------------------
@@ -470,6 +489,11 @@ type Props = {
   inputLabel?: string;
   /** Deja el cursor en el campo al abrir: quien llega a dictar o a escribir ya puede hacerlo. */
   autoFocus?: boolean;
+  /**
+   * El permiso de la IA, si la pantalla ya lo leyó en el servidor: así no parpadea el campo de
+   * escribir. Sin él se pregunta al abrir.
+   */
+  permisoIA?: EstadoPermisoIA;
 };
 
 export function AssistantConversation({
@@ -484,6 +508,7 @@ export function AssistantConversation({
   placeholder = "Pregunta sobre tu dinero…",
   inputLabel = "Mensaje para My Agent C+",
   autoFocus = false,
+  permisoIA,
 }: Props) {
   const s = SKIN_BY_VARIANT[variant];
   // La PRINCIPAL, no la de visualización: es la moneda con la que se captura.
@@ -519,6 +544,27 @@ export function AssistantConversation({
   // `sending === false` (React aún no re-renderizó) y ambos pasaban la guarda. El usuario veía
   // su mensaje duplicado y el segundo turno gastaba una llamada al modelo de más.
   const sendingRef = useRef(false);
+
+  // PERMISO DE LA IA. Sin él no se escribe ni se lee una foto: el servidor no mandaría nada igual
+  // (`lib/ai/permiso/candado`), esto es para decirlo antes y con el botón a mano. `null` = se está
+  // preguntando.
+  const [permiso, setPermiso] = useState<EstadoPermisoIA | null>(permisoIA ?? null);
+  // Tocó «Permitir la IA» después de haberla dejado apagada: vuelve la pantalla entera.
+  const [pidiendo, setPidiendo] = useState(false);
+  // Acaba de decidir acá: los botones que tenían el foco ya no están, y pasa a lo que sigue.
+  const [recienDecidio, setRecienDecidio] = useState(false);
+  const sinIA = permiso === "sin_decidir" || permiso === "apagado";
+  const leerPermiso = useCallback(async () => {
+    const estado = await estadoPermisoIAAction().catch(() => "desconocido" as const);
+    setPermiso(estado);
+    return estado;
+  }, []);
+  useEffect(() => {
+    if (!permisoIA) void leerPermiso();
+  }, [permisoIA, leerPermiso]);
+  // La foto que llegó de otra pantalla y espera el permiso. Vive en el teléfono, acá y nada más.
+  const fotoEnEspera = useRef<File | null>(null);
+  const [hayFoto, setHayFoto] = useState(false);
 
   const nextId = () => idRef.current++;
 
@@ -568,7 +614,8 @@ export function AssistantConversation({
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages, sending, scanning]);
+    // También al decidir sobre la IA: el hilo se cargó con la pregunta a la vista, sin pintarse.
+  }, [messages, sending, scanning, permiso, pidiendo]);
 
   // AUTO-RESIZE del campo: crece con el contenido y vuelve a una línea al enviar (el efecto
   // corre también cuando `input` pasa a ""). El TOPE vive en CSS (`max-height` + scroll) y no
@@ -679,6 +726,13 @@ export function AssistantConversation({
         CHAT_TIMEOUT_MS,
       );
       const data = await res.json();
+      // Lo retiró desde otra pantalla: el texto vuelve al campo y aparece el permiso.
+      if (data.error?.code === "AI_CONSENT" && (await leerPermiso()) !== "desconocido") {
+        setMessages((m) => m.filter((prev) => prev.id !== localId));
+        setInput(q);
+        setRecienDecidio(true); // el campo se va con el foco adentro: pasa a lo que lo reemplaza
+        return;
+      }
       // Los ids que devuelve el servidor se cuelgan del mensaje ya pintado (el del usuario) y del
       // nuevo (el del asesor): a partir de acá los dos se pueden citar. Si el citado ya no existía,
       // la cita del mensaje del usuario pasa a mostrar el aviso en vez del fragmento.
@@ -757,6 +811,7 @@ export function AssistantConversation({
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         fallar(falloDeRespuesta(res.status, data));
+        if (data?.error?.code === "AI_CONSENT") void leerPermiso();
         return;
       }
       if (!data?.extract) {
@@ -805,13 +860,39 @@ export function AssistantConversation({
   });
   useEffect(() => {
     if (!hiloListo || !scanner) return;
-    const foto = tomarReciboPendiente();
-    if (foto) void escanearRef.current(foto);
-  }, [hiloListo, scanner]);
+    if (permiso === null) return;
+    const foto = tomarReciboPendiente() ?? fotoEnEspera.current;
+    if (!foto) return;
+    // Sin permiso la foto espera acá: si lo da, se lee; si se va de la pantalla, se pierde.
+    fotoEnEspera.current = sinIA ? foto : null;
+    setHayFoto(sinIA);
+    if (!sinIA) void escanearRef.current(foto);
+  }, [hiloListo, scanner, permiso, sinIA]);
 
   useEffect(() => {
     if (autoFocus) taRef.current?.focus();
   }, [autoFocus]);
+  useEffect(() => {
+    // Con una foto esperando no hay nada que escribir: se está leyendo.
+    if (recienDecidio && permiso === "permitido" && !hayFoto) taRef.current?.focus();
+  }, [recienDecidio, permiso, hayFoto]);
+
+  // Primero la pregunta, entera: el hilo guardado aparece cuando decide.
+  if (permiso === "sin_decidir" || (permiso === "apagado" && pidiendo)) {
+    return (
+      <div className={s.scroll}>
+        <PermisoIA
+          piel={PIEL_DEL_PERMISO[variant]}
+          enfocar={pidiendo || recienDecidio}
+          alDecidir={(permitio) => {
+            setPermiso(permitio ? "permitido" : "apagado");
+            setPidiendo(false);
+            setRecienDecidio(true);
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <>
@@ -834,7 +915,8 @@ export function AssistantConversation({
             Es el sitio al que se llega al scrollear hacia arriba buscando "¿hasta dónde llega
             esto?". Sale de CHAT_RETENTION_DAYS: si mañana son 30 días, el texto cambia solo. */}
         <p className={s.retention}>{retentionNoticeText()}</p>
-        {messages.map((m) => (
+        {/* Con la IA apagada el saludo («Preguntame…») invitaría a algo que no se puede. */}
+        {(sinIA ? messages.filter((m) => m.id !== 0) : messages).map((m) => (
           <div key={m.id}>
             <div className={cn(s.msg, m.role === "user" && s.msgMe)}>
               {m.role === "assistant" ? (
@@ -872,7 +954,7 @@ export function AssistantConversation({
             {/* Solo lo persistido se puede citar: el saludo y un turno en vuelo no existen en la
                 BD todavía. En web el botón se revela al pasar por encima o al tabular (CSS); en
                 móvil queda siempre visible, que es lo que sirve sin puntero. */}
-            {m.dbId ? (
+            {!sinIA && m.dbId ? (
               <div className={cn(s.msg, m.role === "user" && s.msgMe)}>
                 <button
                   type="button"
@@ -977,7 +1059,16 @@ export function AssistantConversation({
         <div ref={endRef} />
       </div>
 
-      {chips.length > 0 ? (
+      {sinIA ? (
+        <IAApagada
+          piel={PIEL_DEL_PERMISO[variant]}
+          conFoto={hayFoto}
+          enfocar={recienDecidio}
+          alPedir={() => setPidiendo(true)}
+        />
+      ) : null}
+
+      {!sinIA && chips.length > 0 ? (
         <div className={s.chips}>
           {chips.map((c) => (
             <button key={c} className={s.chip} onClick={() => send(c)} disabled={sending}>
@@ -1006,65 +1097,67 @@ export function AssistantConversation({
         </div>
       ) : null}
 
-      <div className={s.bar}>
-        {scanner ? (
-          <>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              hidden
-              onChange={onFile}
-              aria-label="Escanear recibo con la cámara"
-            />
-            <button
-              type="button"
-              className={s.cam}
-              onClick={() => fileRef.current?.click()}
-              disabled={scanning}
-              aria-label="Escanear recibo"
-              title="Escanear recibo"
-            >
-              <Icon name="camera" />
-            </button>
-          </>
-        ) : null}
-        <textarea
-          ref={taRef}
-          className={s.input}
-          value={input}
-          maxLength={2000}
-          rows={1}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={placeholder}
-          aria-label={inputLabel}
-          // En la web el Enter envía, así que la tecla del teclado virtual dice "enviar"; en
-          // móvil hace salto de línea y decir "enviar" sería mentirle al usuario.
-          enterKeyHint={enterEnvia ? "send" : "enter"}
-          inputMode="text"
-        />
-        <button
-          type="button"
-          className={s.send}
-          onClick={() => void send(input)}
-          disabled={sending || !input.trim()}
-          aria-label="Enviar"
-        >
-          {s.sendIcon === "flecha" ? (
-            <svg className="mk-ic" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 19V5M6 11l6-6 6 6" />
-            </svg>
-          ) : (
-            <Icon name="send" />
-          )}
-        </button>
-      </div>
+      {sinIA ? null : (
+        <div className={s.bar}>
+          {scanner ? (
+            <>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                hidden
+                onChange={onFile}
+                aria-label="Escanear recibo con la cámara"
+              />
+              <button
+                type="button"
+                className={s.cam}
+                onClick={() => fileRef.current?.click()}
+                disabled={scanning}
+                aria-label="Escanear recibo"
+                title="Escanear recibo"
+              >
+                <Icon name="camera" />
+              </button>
+            </>
+          ) : null}
+          <textarea
+            ref={taRef}
+            className={s.input}
+            value={input}
+            maxLength={2000}
+            rows={1}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={placeholder}
+            aria-label={inputLabel}
+            // En la web el Enter envía, así que la tecla del teclado virtual dice "enviar"; en
+            // móvil hace salto de línea y decir "enviar" sería mentirle al usuario.
+            enterKeyHint={enterEnvia ? "send" : "enter"}
+            inputMode="text"
+          />
+          <button
+            type="button"
+            className={s.send}
+            onClick={() => void send(input)}
+            disabled={sending || !input.trim()}
+            aria-label="Enviar"
+          >
+            {s.sendIcon === "flecha" ? (
+              <svg className="mk-ic" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 19V5M6 11l6-6 6 6" />
+              </svg>
+            ) : (
+              <Icon name="send" />
+            )}
+          </button>
+        </div>
+      )}
 
       {/* Encuadre educativo: fijo al pie y siempre visible, en vez de repetido en cada respuesta.
           Va DESPUÉS de la barra de entrada porque es del producto, no de la conversación. */}
-      <p className={s.disclaimer}>{DISCLAIMER}</p>
+      {sinIA ? null : <p className={s.disclaimer}>{DISCLAIMER}</p>}
     </>
   );
 }

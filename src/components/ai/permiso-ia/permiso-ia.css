@@ -1,0 +1,105 @@
+/* La pantalla del permiso de la IA. Una sola para la web y para /m: los colores salen de los tokens
+   de donde se monta y los botones, de las clases de cada piel. */
+.pia,
+.pia-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pia {
+  color: var(--text);
+  font-size: 14.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  /* Renglones que se leen de una, también en la pantalla ancha. */
+  max-width: 620px;
+}
+.pia h2 {
+  margin: 0;
+  font-family: var(--font-sora), Sora, sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  outline: none;
+}
+.pia h3 {
+  margin: 0 0 4px;
+  font: inherit;
+  font-weight: 700;
+}
+.pia p,
+.pia ul {
+  margin: 0;
+}
+.pia ul {
+  padding-left: 18px;
+  list-style: disc;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.pia a {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -10px 0;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Los dos botones miden y pesan lo mismo a propósito: ninguno empuja a elegirlo. */
+.pia-botones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.pia-botones > button {
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+}
+.pia-error {
+  font-weight: 600;
+}
+/* En lugar del campo de escribir, cuando la IA está apagada. */
+.pia-apagada {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.pia-apagada p {
+  margin: 0;
+}
+.pia-apagada > button {
+  min-height: 44px;
+  padding-inline: 18px;
+}
+.coach-panel .pia-apagada,
+.ac-page .pia-apagada,
+.m-chat .pia-apagada {
+  padding: 14px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
+}
+/* En una hoja el texto entero no cabe en un teléfono chico: se desplaza el texto y los dos botones
+   quedan siempre a la vista. */
+.pia-hoja .pia-texto {
+  max-height: min(56dvh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* El margen negativo del enlace no recorta su zona de toque. */
+  padding-bottom: 10px;
+}
+/* Sin compositor fijo, el Asesor de /m no necesita el pie alto que se lo reserva. */
+body .m-shell .mk-ph:has([data-asesor-v2] :is([data-permiso-ia], [data-ia-apagada])) .mk-fd {
+  height: calc(120px + var(--mkv-flota, 0px) + env(safe-area-inset-bottom, 0px));
+}
+/* El aviso diario trae su propio botón destacado y tapa el texto: espera a que se decida. */
+body:has([data-permiso-ia]) :is(.rhythm-nudge, .m-rhythm-nudge) {
+  display: none;
+}

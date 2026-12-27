@@ -3,7 +3,7 @@
 import { HelpTip } from "@/components/shared/help-tip";
 import { FILA_DE_GASTOS } from "@/lib/notifications/fila-de-gastos";
 
-import { FilaConInterruptor } from "./cuenta-ajustes-v2";
+import { FilaConInterruptor } from "./fila-con-interruptor-v2";
 
 /**
  * La fila del aviso de gastos en la hoja «Avisos». Archivo aparte porque se carga solo con la bandera

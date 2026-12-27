@@ -50,6 +50,7 @@ export function AsesorV2({
           scanner
           initialDraft={borrador}
           autoFocus={alCampo}
+          permisoIA={datos.permisoIA}
           placeholder="Preguntá sobre tu plata"
           inputLabel="Escribile al Asesor"
         />

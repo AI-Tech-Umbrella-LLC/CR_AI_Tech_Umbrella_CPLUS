@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { CuentaDatos } from "../../lib/cuenta-datos";
 import { PlanYFacturacionV2 } from "../ver-planes-navegador";
 import { DatosDeCuentaV2, PreferenciasDeCuentaV2, SeguridadDeCuentaV2 } from "./cuenta-ajustes-v2";
+import { InterruptorIA } from "../permiso-ia-aparte";
 import { PantallaV2 } from "./pantalla-v2";
 
 /** Lo que no cabe en un renglón se corta con puntos suspensivos: un nombre o un correo largos. */
@@ -78,6 +79,13 @@ export function CuentaV2({
       </h2>
       <div className="mk-card" style={{ padding: "0 16px" }}>
         <SeguridadDeCuentaV2 avisos={datos.avisos} avisoDeGastos={datos.avisoDeGastos} />
+      </div>
+
+      <h2 className="mk-ey" style={{ margin: "4px 0 0" }}>
+        Inteligencia artificial
+      </h2>
+      <div className="mk-card" style={{ padding: "0 16px" }}>
+        <InterruptorIA piel="mk" {...datos.ia} />
       </div>
 
       {/* La tarjeta de invitación y la lista de referidos viven en la pantalla de siempre: esta

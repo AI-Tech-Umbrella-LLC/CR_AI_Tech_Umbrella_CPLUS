@@ -2,6 +2,7 @@
 
 import { AgentMark } from "@/components/ui/agent-mark";
 import { AssistantConversation } from "@/components/ai/assistant-conversation";
+import type { EstadoPermisoIA } from "@/lib/ai/permiso/version";
 
 /**
  * Tab de página completa del asistente (/asistente). Ocupa el área de contenido, como
@@ -24,7 +25,13 @@ const CHIPS = [
   "¿Voy bien para mi Rich Life?",
 ];
 
-export function AssistantTab({ initialDraft }: { initialDraft?: string }) {
+export function AssistantTab({
+  initialDraft,
+  permisoIA,
+}: {
+  initialDraft?: string;
+  permisoIA: EstadoPermisoIA;
+}) {
   return (
     <div className="ac-page">
       <div className="ac-page-top">
@@ -42,6 +49,7 @@ export function AssistantTab({ initialDraft }: { initialDraft?: string }) {
         chips={CHIPS}
         scanner
         initialDraft={initialDraft}
+        permisoIA={permisoIA}
       />
     </div>
   );

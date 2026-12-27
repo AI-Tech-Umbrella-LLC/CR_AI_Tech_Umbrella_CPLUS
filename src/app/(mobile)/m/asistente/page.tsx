@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { miPermisoIA } from "@/lib/ai/permiso/servicio";
 import { getUser } from "@/lib/auth/session";
 import { getPrimaryCurrency } from "@/modules/financial-base";
 import { knownUserTz } from "@/lib/time/user-time";
@@ -34,15 +35,17 @@ export default async function MobileAsistente({
   // La PRINCIPAL (no la de visualización del topbar): es la moneda con la que se captura.
   // Va por prop, igual que la zona horaria, porque esta ruta vive FUERA del grupo (app),
   // que es donde se montan CurrencyProvider y TimezoneProvider.
-  const [primaryCurrency, timezone] = await Promise.all([
+  const [primaryCurrency, timezone, permiso] = await Promise.all([
     getPrimaryCurrency(),
     knownUserTz().catch(() => null),
+    miPermisoIA(),
   ]);
   return (
     <MobileAssistant
       primaryCurrency={primaryCurrency}
       timezone={timezone}
       initialDraft={consulta}
+      permisoIA={permiso.estado}
     />
   );
 }
