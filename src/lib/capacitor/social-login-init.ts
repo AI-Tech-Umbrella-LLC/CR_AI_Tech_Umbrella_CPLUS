@@ -97,3 +97,19 @@ export function isCancel(e: unknown): boolean {
     /\berror 1001\b/.test(m) // iOS: ASAuthorizationError.canceled, solo por código
   );
 }
+
+/** Lo que lee quien entra con Apple o Google sin tener cuenta, mientras no se abren nuevas. */
+export const CUENTAS_NUEVAS_CERRADAS =
+  "Todavía no abrimos cuentas nuevas. Si ya tenés una, entrá como lo hiciste la primera vez.";
+
+/**
+ * ¿Supabase rechazó el canje porque la cuenta no existe y las altas están apagadas?
+ *
+ * Quien ya tiene cuenta nunca lo recibe: Supabase solo lo devuelve cuando tendría que crear una.
+ * Se mira el código y, por si una versión no lo trae, también el mensaje del servidor.
+ */
+export function esAltaCerrada(e: unknown): boolean {
+  if ((e as { code?: unknown } | null)?.code === "signup_disabled") return true;
+  const m = (e instanceof Error ? e.message : String(e ?? "")).toLowerCase();
+  return m.includes("signups not allowed");
+}

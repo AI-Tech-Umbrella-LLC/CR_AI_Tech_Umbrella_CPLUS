@@ -21,6 +21,8 @@
 import { createClient } from "@/lib/supabase/client";
 import { capacitorSocialLogin } from "@/lib/capacitor/native";
 import {
+  CUENTAS_NUEVAS_CERRADAS,
+  esAltaCerrada,
   initSocialLogin,
   isCancel,
   randomNonce,
@@ -57,6 +59,7 @@ export async function nativeAppleLogin(): Promise<NativeLoginResult> {
     });
     if (error) {
       console.log("[apple-native] signInWithIdToken:error", error.message);
+      if (esAltaCerrada(error)) return { ok: false, error: CUENTAS_NUEVAS_CERRADAS };
       return { ok: false, error: "No pudimos iniciar sesión con Apple. Inténtalo de nuevo." };
     }
     console.log("[apple-native] signInWithIdToken:ok");

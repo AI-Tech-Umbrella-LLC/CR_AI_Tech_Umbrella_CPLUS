@@ -14,6 +14,8 @@
 import { createClient } from "@/lib/supabase/client";
 import { capacitorSocialLogin } from "@/lib/capacitor/native";
 import {
+  CUENTAS_NUEVAS_CERRADAS,
+  esAltaCerrada,
   isCancel,
   randomNonce,
   sha256hex,
@@ -39,6 +41,8 @@ export async function nativeGoogleLogin(): Promise<NativeLoginResult> {
     return { ok: true };
   } catch (e1) {
     if (isCancel(e1)) return { ok: false, cancelled: true, error: "" };
+    // Reintentar no cambia nada: volvería a abrir el selector para recibir la misma respuesta.
+    if (esAltaCerrada(e1)) return { ok: false, error: CUENTAS_NUEVAS_CERRADAS };
     console.log("[google-native] retry");
     // Reintento: attempt() ya hace logout ANTES del login → idToken fresco (evita el caché de iOS).
     try {
@@ -47,6 +51,7 @@ export async function nativeGoogleLogin(): Promise<NativeLoginResult> {
       return { ok: true };
     } catch (e2) {
       if (isCancel(e2)) return { ok: false, cancelled: true, error: "" };
+      if (esAltaCerrada(e2)) return { ok: false, error: CUENTAS_NUEVAS_CERRADAS };
       return { ok: false, error: "No pudimos iniciar sesión con Google. Inténtalo de nuevo." };
     }
   }
