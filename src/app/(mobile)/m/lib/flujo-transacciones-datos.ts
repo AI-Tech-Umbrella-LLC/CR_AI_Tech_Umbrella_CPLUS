@@ -11,7 +11,7 @@
 import "server-only";
 
 import { convertCurrency } from "@/lib/fx";
-import { formatMoney } from "@/lib/format";
+import { formatMovimiento } from "@/lib/format";
 import { userToday } from "@/lib/time/user-time";
 import { describeMoneyFlow } from "@/modules/financial-base/engine/money-flow";
 import { origenDelGasto } from "@/modules/financial-base/engine/origen-del-gasto";
@@ -130,7 +130,7 @@ export async function getFlujoTransaccionesV2(
           llego: origenDelGasto(t.origin, t.bankCode, t.llegoPor),
         })),
       },
-      (n, deQue) => formatMoney(n, deQue, 0),
+      (n, deQue) => formatMovimiento(n, deQue),
     ),
   };
 }
