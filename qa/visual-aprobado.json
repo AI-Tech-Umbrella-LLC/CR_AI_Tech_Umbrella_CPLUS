@@ -1,30 +1,30 @@
 {
-  "pr": 1196,
-  "corrida": 52056497124,
+  "pr": 1208,
+  "corrida": 52068399761,
   "capturas": [
     {
-      "ruta": "/m/dev/movimiento",
+      "ruta": "/m/transacciones",
       "tema": "dark",
       "ancho": 390,
-      "sha256_despues": "6e3a348dd9393cd0310c20d9e558fb7565e2dceb7d7fd84cc1d4c80b3b96623b"
+      "sha256_despues": "5537ffefefe483cc1378f538051b4e6319ec07fdb8c4557b43498bcf3505182a"
     },
     {
-      "ruta": "/m/dev/movimiento",
+      "ruta": "/m/transacciones",
       "tema": "dark",
       "ancho": 768,
-      "sha256_despues": "d4d3065952ef7a7db9684d094a2e447401dd045c859cfa5e09b4aad09074d9a5"
+      "sha256_despues": "226a85cf1eb04cef4295e6aadb8b076d322569848431ee7208d859a83b7f7aca"
     },
     {
-      "ruta": "/m/dev/movimiento",
+      "ruta": "/m/transacciones",
       "tema": "light",
       "ancho": 390,
-      "sha256_despues": "ebf76dad320e5a9e121dd5fdae961f25d255945c79c48094121d38634d0d43bf"
+      "sha256_despues": "12f418bc7efc81c6a7fca3ce1fdd46cbab35df8da77acb144c5266951d825cf0"
     },
     {
-      "ruta": "/m/dev/movimiento",
+      "ruta": "/m/transacciones",
       "tema": "light",
       "ancho": 768,
-      "sha256_despues": "dec78cd379d7dc99d3fbb3075fb1fdbebdadd4ecbd1aa8a1a44cee8d2011def9"
+      "sha256_despues": "edfec2862e1205da35f41034973ae4396dca9b2eb93757a96999945201a49c6f"
     }
   ]
 }
