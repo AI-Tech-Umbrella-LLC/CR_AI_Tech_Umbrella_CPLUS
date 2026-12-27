@@ -7,6 +7,16 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 27-dic-2026 · Fuera de etapa (EXTEND, pedido por David)
+
+- **Pagos desde una notificación del teléfono (W-8).**
+  - `/api/ingest/wallet` acepta el texto de una notificación de Wallet, de la app del banco o de un SMS. Las claves, los códigos, los rechazos y las promociones se descartan sin guardar ni registrar el texto.
+  - El mismo pago por varios caminos queda una vez, con garantía de la base. Dos cafés iguales siguen siendo dos.
+  - «Cómo llegó» dice «Notificación del teléfono», y la pregunta «¿Es el mismo pago?» también sale entre dos avisos del teléfono.
+  - Configuración muestra solo el camino de cada teléfono cuando está `NEXT_PUBLIC_WALLET_SHORTCUT_27_URL`. Sin ella, ninguna pantalla cambia.
+  - Migración `20261227000001_pagos_por_notificacion.sql`: la aplica David a mano. Rama `feat/pagos-por-notificacion`.
+  - Sin comprobar en un iPhone con iOS 27: el orden de las tres partes de Wallet, los nombres en español de Atajos y la vista previa oculta.
+
 ## 27-dic-2026 · Fuera de etapa (REFINE, pedido por David)
 
 - **La app ya no cambia de claro a oscuro al entrar a Cuenta.**

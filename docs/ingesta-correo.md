@@ -114,6 +114,12 @@ Límites conocidos:
   instante.
 - Dividir un gasto que entró solo lo saca de «Entraron solos»: el original deja de existir.
 
+### Avisos del banco por notificación (27 dic 2026)
+
+La app del banco también puede avisar por el teléfono, con un atajo de iOS 27. Usa estos mismos lectores,
+pero entra por `/api/ingest/wallet` y cuenta como un pago del teléfono: el correo que llega después se le
+une. Ver «Pagos por notificación» en `docs/wallet-atajos.md`.
+
 ### Cuando el correo se queda callado (26 dic 2026)
 
 Transacciones avisa «Puede que el correo de BAC no esté llegando», una vez por banco y con un botón a
