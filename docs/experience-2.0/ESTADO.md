@@ -94,6 +94,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 - **W-2 · Cómo llegó cada gasto y preguntar solo cuando hay duda (26-dic, aprobado por David).** Rama `feat/gastos-origen-y-dudas`, encima de W-1: se mezcla después. Sin migración propia.
 - **W-3 · Los avisos del banco entran solos si ya conocés el comercio (26-dic, aprobado por David).** Rama `feat/correo-registra-solo`, PR #1184 en borrador, encima de W-2: se mezcla después. David aplica la migración `20261226000002_correo_registra_solo.sql` **antes** de mezclar. La sección 6 de la política de privacidad ya lo dice (texto aprobado por David); la versión legal sube al 2026-12-26, así que al desplegar vuelve a salir la barra de aceptación a todas las personas.
 - **W-4 · Recordar «No, son dos» y avisar si el correo del banco se queda callado (26-dic, pedido por David).** Rama `feat/correo-vigilancia`, en borrador, encima de W-3: se mezcla después. David aplica la migración `20261226000003_correo_vigilancia.sql` **antes** de mezclar.
+- **W-9 · Los pagos que esperan, a la vista en Hoy y en Transacciones (27-dic, aprobado por David).** Rama `feat/pagos-a-la-vista-sobre-main`, PR en borrador; W-2, W-3 y W-4 ya están en `main` (#1193). Sin migración propia. Falta probarlo en un iPhone real (fechas «Del» y «Al» incluidas) y aprobar las capturas si el diff visual marca alguna.
 
 ## Esperando a Memo
 

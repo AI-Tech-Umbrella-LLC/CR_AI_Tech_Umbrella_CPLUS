@@ -15,6 +15,18 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Rama `fix/apariencia-en-perfil`. Evidencia: `tests/a11y/barra-inferior-movil-apariencia.spec.ts` y `tests/unit/apariencia-movil.test.ts`.
   - Sin comprobar en un iPhone: si iOS avisa cambios de apariencia al preparar la imagen del selector de apps.
 
+## 27-dic-2026 · Fuera de etapa (EXTEND, aprobado por David)
+
+- **Los pagos que esperan, a la vista (W-9).**
+  - Hoy de `/m` v2 muestra una tarjeta con el pago más reciente, también en una cuenta sin datos del mes. En Transacciones van de primeros, en el grupo «Por guardar»; reemplaza a la píldora «Por revisar · N».
+  - Una sola hoja para los dos: el sobre y «Guardar gasto», sin ir a `?administrar=1`. Las dudas de W-2 y los posibles duplicados se contestan ahí antes de guardar, desde los dos lados.
+  - Bandejas anteriores (`/m` y web): fechas y casillas desde 5 pagos, «Del» y «Al» sin encimarse, sobre obligatorio al confirmar de a uno, importes con céntimos y ayuda cierta para Apple Pay y correo. Si parte de un lote falla, lo que falló sigue en la lista.
+  - Panel de la web: un aviso que lleva a Transacciones.
+  - «Administrar movimientos» dice «Abriendo…» y muestra el esqueleto en el acto. La carga pasa de 25 a 18 consultas en fila (con 40 ms de demora por consulta, de 1.332 a 1.060 ms).
+  - Peso: `/m` 601,7 → 601,2 kB y `/m/transacciones` 366,5 → 338,6 kB, sin subir topes. La tarjeta y la hoja se cargan aparte, solo si hay pagos.
+  - Evidencia: flujos completos contra un Supabase local con datos sintéticos (cero, uno y varios pagos, sin monto, dudas, corte de red, triple toque, ₡ en una cuenta en dólares); capturas a 320, 390 y 1280 px en claro y oscuro; axe sin faltas en lo nuevo. **Sin verificar en WebKit:** no está instalado en el entorno; falta un iPhone real.
+  - Sin migración. Rama `feat/pagos-a-la-vista-sobre-main`.
+
 ## 26-dic-2026 · Fuera de etapa (EXTEND, aprobado por David)
 
 - **Pagos de Apple Wallet sin monto (W-1).**
