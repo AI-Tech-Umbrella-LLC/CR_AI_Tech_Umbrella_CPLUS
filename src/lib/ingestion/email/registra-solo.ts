@@ -11,6 +11,7 @@
 import type { AlmacenPropuestas, DuenoAviso } from "@/lib/ingestion/email/une-wallet";
 import { buscarCandidato, parecenElMismo, ventanaDeFechas } from "@/lib/ingestion/reconcile";
 import { deburr } from "@/lib/ingestion/sources/common";
+import type { WalletRegla } from "@/lib/ingestion/wallet/ingest";
 import type { RawMovement } from "@/lib/ingestion/types";
 
 /** La que dan las plantillas exactas de compra. La lectura general llega a 0,85 como mucho. */
@@ -50,6 +51,11 @@ const NO_ES_COMPRA =
 export const SE_CAYO =
   /\b(?:reversad[ao]|reversos?|reversion|anulad[ao]|anulacion|devuelt[ao]|devolucion)\b|\bno (?:fue|se|ha sido) (?:aprob|autoriz|realiz|proces|complet)|\bno (?:aprobad|autorizad)[ao]/;
 
+/** ¿El correo dice que la compra no quedó en pie (se anuló, se devolvió, no se aprobó)? */
+export function compraSeCayo(texto: string): boolean {
+  return SE_CAYO.test(deburr(texto).toLowerCase());
+}
+
 /** ¿El aviso es, con certeza, de una compra con tarjeta que se puede registrar? */
 export function esCompraConTarjeta(m: RawMovement): boolean {
   if (m.kind !== "gasto" || m.confidence < CONFIANZA_DE_COMPRA) return false;
@@ -57,8 +63,8 @@ export function esCompraConTarjeta(m: RawMovement): boolean {
   // Una fecha que puso la app (la del correo) la tiene que ver la persona.
   if (!m.occurredOn || m.fechaEstimada) return false;
   if (NO_ES_COMPRA.test(deburr(`${m.merchant ?? ""} ${m.description}`).toLowerCase())) return false;
-  const texto = deburr(m.rawText).toLowerCase();
-  return !SE_CAYO.test(texto) && (DICE_COMPRA[m.bankCode]?.(texto) ?? false);
+  if (compraSeCayo(m.rawText)) return false;
+  return DICE_COMPRA[m.bankCode]?.(deburr(m.rawText).toLowerCase()) ?? false;
 }
 
 /** Un segundo intento para la escritura que, si falla, deja el aviso fuera de la vista. */
@@ -66,27 +72,28 @@ async function conReintento(escribir: () => Promise<boolean>): Promise<boolean> 
   return (await escribir().catch(() => false)) || (await escribir().catch(() => false));
 }
 
-/** Registra el aviso, ya guardado como pendiente. false = sigue en «Por revisar». */
+/** Registra el aviso, ya guardado como pendiente. Devuelve la regla con la que se guardó; null =
+ *  sigue en «Por revisar». */
 export async function registrarSolo(
   m: RawMovement,
   dueno: DuenoAviso,
   avisoId: string,
   { registro, avisos }: Pick<AlmacenPropuestas, "registro" | "avisos">,
-): Promise<boolean> {
-  if (!esCompraConTarjeta(m) || !m.merchant) return false;
+): Promise<WalletRegla | null> {
+  if (!esCompraConTarjeta(m) || !m.merchant) return null;
   try {
     // La preferencia y la regla son de la persona dueña del correo, no de otra del hogar.
-    if (!(await avisos.encendido(dueno.userId))) return false;
+    if (!(await avisos.encendido(dueno.userId))) return null;
     const regla = await registro.reglaPara(dueno.userId, m.merchant);
     // Una regla que además vincula con una deuda o una meta mueve otro registro: lo confirma ella.
-    if (!regla || regla.vinculada) return false;
+    if (!regla || regla.vinculada) return null;
 
     const esta = { ...m, id: avisoId };
     const { desde, hasta } = ventanaDeFechas([m])!;
     const otros = await registro.movimientosDelHogar(dueno.userId, desde, hasta);
     // Sin mirar el comercio, acá y con Apple Pay: a mano se anota «Almuerzo», no como lo llama el
     // banco. Mismo monto, moneda y fecha (±1 día) ya es una duda. `buscarCandidato` salta al propio.
-    if (buscarCandidato({ ...esta, merchant: null }, otros)) return false;
+    if (buscarCandidato({ ...esta, merchant: null }, otros)) return null;
     const pagos = await avisos.pagosDeApplePaySinAviso(dueno.userId, desde, hasta);
     const puedeSerApplePay = pagos.some((p) =>
       p.amount === null
@@ -96,9 +103,9 @@ export async function registrarSolo(
             { ...p, amount: p.amount, id: "", kind: "gasto", merchant: null },
           ),
     );
-    if (puedeSerApplePay) return false;
+    if (puedeSerApplePay) return null;
 
-    if (!(await avisos.reclamar(avisoId))) return false;
+    if (!(await avisos.reclamar(avisoId))) return null;
     let gasto: { id: string } | null;
     try {
       gasto = await registro.crearTransaccion(
@@ -121,15 +128,15 @@ export async function registrarSolo(
       gasto = await avisos.gastoCreado(dueno.userId, m).catch(() => null);
       if (!gasto) {
         await conReintento(() => avisos.devolver(avisoId));
-        return false;
+        return null;
       }
     }
     // El gasto ya existe: si esto falla no se devuelve el aviso (quedarían los dos). Se pierde el
     // «Deshacer», no el gasto, que se puede borrar como cualquier otro.
     const { id } = gasto;
     await conReintento(() => avisos.anotarGasto(avisoId, id));
-    return true;
+    return regla;
   } catch {
-    return false;
+    return null;
   }
 }

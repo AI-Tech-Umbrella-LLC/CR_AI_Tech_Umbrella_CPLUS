@@ -6,6 +6,8 @@ import "server-only";
  * Abre el buzón IMAP, arma las dependencias con service-role y procesa lo no
  * leído. Sin sesión de usuario: quien lo llama decide quién puede dispararlo.
  */
+import { after } from "next/server";
+import { pushEnabled } from "@/lib/flags";
 import { logger } from "@/lib/logger";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { parseNotification } from "@/lib/ingestion/sources";
@@ -38,6 +40,7 @@ import {
   pagosDeApplePaySinAviso,
   reglaPara,
 } from "@/lib/ingestion/wallet/registro";
+import { gastoPorAvisar, type GastoPorAvisar } from "@/lib/push/gasto-detectado";
 import { readEffectivePlan } from "@/lib/auth/effective-plan";
 import { can } from "@/lib/plan";
 
@@ -370,10 +373,12 @@ export function almacenPropuestas(
   };
 }
 
-/** Construye las dependencias del poller con service-role + el cliente IMAP. */
+/** Construye las dependencias del poller con service-role + el cliente IMAP. `porAvisar` junta los
+ *  gastos que hay que avisar en el teléfono; sin él, nada cambia. */
 export function buildDeps(
   supabase: ReturnType<typeof createServiceRoleClient>,
   markSeenUid: (uid: number) => Promise<void>,
+  porAvisar?: GastoPorAvisar[],
 ): EmailIngestDeps {
   return {
     lookupByAddress: (candidates: string[]) => lookupOwnerByIngestAddress(supabase, candidates),
@@ -403,8 +408,22 @@ export function buildDeps(
         );
     },
 
-    async saveProposals(movements, owner) {
-      return guardarAvisos(movements, owner, almacenPropuestas(supabase));
+    async saveProposals(movements, owner, correo) {
+      return guardarAvisos(
+        movements,
+        owner,
+        almacenPropuestas(supabase),
+        porAvisar &&
+          ((m, posicion, como) => {
+            // Corre en medio del guardado: un fallo acá nunca puede cortarlo.
+            try {
+              const gasto = gastoPorAvisar(m, posicion, como, owner, correo);
+              if (gasto) porAvisar.push(gasto);
+            } catch {
+              // Sin aviso.
+            }
+          }),
+      );
     },
 
     async saveNotice(notice, owner): Promise<void> {
@@ -441,7 +460,7 @@ export function buildDeps(
 }
 
 /** Buzón abierto + mensajes sin leer + deps listas. Quien lo usa debe cerrar con `close()`. */
-export async function openIngestMailbox(): Promise<{
+export async function openIngestMailbox(porAvisar?: GastoPorAvisar[]): Promise<{
   client: ImapClient;
   messages: ImapMessage[];
   deps: EmailIngestDeps;
@@ -450,7 +469,7 @@ export async function openIngestMailbox(): Promise<{
   const client = await createImapClient();
   const messages = await fetchUnseen(client);
   const supabase = createServiceRoleClient();
-  const deps = buildDeps(supabase, (uid) => client.markSeen(uid));
+  const deps = buildDeps(supabase, (uid) => client.markSeen(uid), porAvisar);
   return { client, messages, deps, close: () => client.close().catch(() => {}) };
 }
 
@@ -461,16 +480,36 @@ export type PollOutcome = { skipped: true; reason: string } | ({ skipped: false 
 // conexiones IMAP: en la misma instancia se serializan.
 let enCurso: Promise<PollOutcome> | null = null;
 
+/** Los avisos al teléfono salen después de contestar: ni el cron ni «Buscar avisos ahora» esperan. */
+function avisarDespues(gastos: GastoPorAvisar[]): void {
+  const avisar = async () => {
+    try {
+      const { avisarGastos } = await import("@/lib/push/avisar-gastos");
+      await avisarGastos(gastos);
+    } catch {
+      // Sin aviso. Los gastos ya están guardados.
+    }
+  };
+  try {
+    after(avisar);
+  } catch {
+    void avisar(); // Fuera de una petición no hay `after()`.
+  }
+}
+
 async function runOnce(): Promise<PollOutcome> {
   if (!isEmailIngestConfigured()) {
     return { skipped: true, reason: "IMAP de ingesta no configurado" };
   }
-  const box = await openIngestMailbox();
+  const porAvisar: GastoPorAvisar[] | undefined = pushEnabled() ? [] : undefined;
+  const box = await openIngestMailbox(porAvisar);
   try {
     const summary = await processInboundEmails(box.messages, parseNotification, box.deps);
     return { skipped: false, ...summary };
   } finally {
     await box.close();
+    // También si la lectura se cortó a la mitad: lo que alcanzó a guardarse se avisa.
+    if (porAvisar?.length) avisarDespues(porAvisar);
   }
 }
 

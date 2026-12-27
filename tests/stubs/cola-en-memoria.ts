@@ -13,7 +13,11 @@ type Filtro = (f: FilaMem) => boolean;
 export interface BaseEnMemoria {
   tablas: Record<string, FilaMem[]>;
   /** Corre antes de cada escritura; si devuelve un error, la escritura falla. */
-  fallar: (tabla: string, op: "insert" | "update" | "delete", datos: FilaMem) => Error | null;
+  fallar: (
+    tabla: string,
+    op: "insert" | "update" | "delete" | "upsert",
+    datos: FilaMem,
+  ) => Error | null;
   /** Lo mismo para las lecturas, con las columnas que se piden (por ejemplo, una que no existe). */
   fallarLectura: (tabla: string, columnas: string) => Error | null;
   from(tabla: string): unknown;
@@ -116,7 +120,9 @@ export function baseEnMemoria(tablas: Record<string, FilaMem[]> = {}): BaseEnMem
     from(tabla) {
       const filas = (tablas[tabla] ??= []);
       const filtros: Filtro[] = [];
-      let op: "select" | "insert" | "update" | "delete" = "select";
+      let op: "select" | "insert" | "update" | "delete" | "upsert" = "select";
+      let lote: FilaMem[] = [];
+      let choque: { cols: string[]; ignorar: boolean } = { cols: [], ignorar: false };
       let datos: FilaMem = {};
       let columnas = "";
       let orden: { col: string; asc: boolean } | null = null;
@@ -135,6 +141,18 @@ export function baseEnMemoria(tablas: Record<string, FilaMem[]> = {}): BaseEnMem
         } else {
           const falla = base.fallarLectura(tabla, columnas);
           if (falla) return { data: null, error: falla };
+        }
+        if (op === "upsert") {
+          // `on conflict`: con ignoreDuplicates devuelve solo las filas que entraron.
+          const tocadas: FilaMem[] = [];
+          for (const d of lote) {
+            const ya = filas.find((f) => choque.cols.every((c) => f[c] === d[c]));
+            if (ya && choque.ignorar) continue;
+            if (ya) Object.assign(ya, d);
+            else filas.push({ ...d });
+            tocadas.push(ya ?? d);
+          }
+          return { data: tocadas, error: null };
         }
         if (op === "insert") {
           if (!montoValido(datos)) return { data: null, error: CHECK };
@@ -177,6 +195,13 @@ export function baseEnMemoria(tablas: Record<string, FilaMem[]> = {}): BaseEnMem
       const q = {
         select: (c = "") => ((columnas = c), q),
         insert: (d: FilaMem) => ((op = "insert"), (datos = d), q),
+        upsert: (d: FilaMem | FilaMem[], o: { onConflict: string; ignoreDuplicates?: boolean }) => (
+          (op = "upsert"),
+          (lote = [d].flat()),
+          (datos = lote[0] ?? {}),
+          (choque = { cols: o.onConflict.split(","), ignorar: o.ignoreDuplicates === true }),
+          q
+        ),
         update: (d: FilaMem) => ((op = "update"), (datos = d), q),
         delete: () => ((op = "delete"), q),
         not: (c: string, _is: "is", v: null) => (filtros.push((f) => (f[c] ?? null) !== v), q),

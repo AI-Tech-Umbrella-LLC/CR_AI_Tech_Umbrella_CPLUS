@@ -244,6 +244,7 @@ export interface EmailIngestDeps {
   saveProposals(
     movements: RawMovement[],
     owner: EmailOwner,
+    correo: Pick<ImapMessage, "id" | "receivedAt">,
   ): Promise<{
     inserted: number;
     duplicated: number;
@@ -414,6 +415,7 @@ export async function processInboundEmails(
       const { inserted, duplicated, unidos, completados, registrados } = await deps.saveProposals(
         conFecha,
         owner,
+        message,
       );
       summary.propuestos += inserted;
       summary.duplicados += duplicated;
