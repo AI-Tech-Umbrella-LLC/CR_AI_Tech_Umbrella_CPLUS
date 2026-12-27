@@ -26,7 +26,7 @@ export const ESPERA_TRAS_AHORA_NO_MS = 30 * 24 * 60 * 60 * 1000;
 export const INVITACION = {
   titulo: "¿Te avisamos en el teléfono?",
   texto:
-    "Un recordatorio si un día no anotaste nada, y cada gasto que llegue del correo de tu banco. Nunca de noche.",
+    "Un recordatorio si un día no anotaste nada, y cada gasto que llegue del correo de tu banco, sin monto ni comercio.",
   si: "Sí, avisame",
   no: "Ahora no",
 } as const;

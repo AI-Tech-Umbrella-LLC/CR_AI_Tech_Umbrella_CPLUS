@@ -13,15 +13,10 @@ export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 export type NotificationPrefs = Record<NotificationChannel, boolean>;
 
 /**
- * El aviso de un gasto que llegó por el correo del banco. Viven en el mismo jsonb, aparte de los
- * canales; el aviso además necesita el canal `push`.
- *  · gastoNuevo: recibirlo. Ausente = encendido, como los canales.
- *  · gastoConDetalle: que diga monto, comercio y sobre. Ausente = APAGADO: se ve con el teléfono
- *    bloqueado y el texto pasa por Apple o Google, así que lo decide la persona.
+ * El aviso de un gasto que llegó por el correo del banco. Vive en el mismo jsonb, aparte de los
+ * canales, y además necesita el canal `push`. Ausente = encendido, como los canales.
  */
-export const AJUSTES_DE_GASTO = ["gastoNuevo", "gastoConDetalle"] as const;
-export type AjusteDeGasto = (typeof AJUSTES_DE_GASTO)[number];
-export type AjustesDeGasto = Record<AjusteDeGasto, boolean>;
+export const AVISO_DE_GASTOS = "gastoNuevo";
 
 /** Todos los canales encendidos por defecto. */
 const DEFAULTS: NotificationPrefs = { email: true, push: true, inApp: true };
@@ -46,14 +41,9 @@ export function mergeNotificationPrefs(
   return out;
 }
 
-/** Puro: los ajustes del aviso de gastos. Solo un `true` guardado muestra el detalle. */
-export function mergeAjustesDeGasto(
-  stored: Record<string, unknown> | null | undefined,
-): AjustesDeGasto {
-  return {
-    gastoNuevo: stored?.gastoNuevo !== false,
-    gastoConDetalle: stored?.gastoConDetalle === true,
-  };
+/** Puro: ¿tiene encendido el aviso de gastos? No mira el canal `push`. */
+export function prefiereAvisoDeGastos(stored: Record<string, unknown> | null | undefined): boolean {
+  return stored?.[AVISO_DE_GASTOS] !== false;
 }
 
 /** Lo guardado, tal cual. Lanza si no se pudo leer. */
@@ -68,14 +58,11 @@ async function leerGuardado(userId: string, ctx?: AuthContext): Promise<Record<s
   return { ...(data?.notifications as Record<string, unknown> | null) };
 }
 
-/** Lo que hace falta para avisar un gasto. LANZA si no se pudo leer: quien pregunta está por enviar,
- *  y ante la duda no se envía. */
-export async function getAjustesDeGasto(
-  userId: string,
-  ctx?: AuthContext,
-): Promise<AjustesDeGasto & { push: boolean }> {
+/** ¿Se le avisa un gasto? LANZA si no se pudo leer: quien pregunta está por enviar, y ante la duda no
+ *  se envía. */
+export async function quiereAvisoDeGastos(userId: string, ctx?: AuthContext): Promise<boolean> {
   const guardado = await leerGuardado(userId, ctx);
-  return { ...mergeAjustesDeGasto(guardado), push: mergeNotificationPrefs(guardado).push };
+  return mergeNotificationPrefs(guardado).push && prefiereAvisoDeGastos(guardado);
 }
 
 /** Preferencias de un usuario (defaults ON para lo ausente). */
@@ -92,11 +79,11 @@ export async function getNotificationPrefs(
   return mergeNotificationPrefs((data?.notifications ?? null) as Record<string, unknown> | null);
 }
 
-/** Enciende/apaga UN canal o ajuste para un usuario (read-modify-write del jsonb). Los demás quedan
+/** Enciende/apaga UN canal, o el aviso de gastos, para un usuario (read-modify-write del jsonb). Los demás quedan
  *  como estaban. Lanza si no se pudo leer o guardar: así la pantalla no dice que se guardó. */
 export async function setNotificationChannel(
   userId: string,
-  channel: NotificationChannel | AjusteDeGasto,
+  channel: NotificationChannel | typeof AVISO_DE_GASTOS,
   enabled: boolean,
   ctx?: AuthContext,
 ): Promise<void> {

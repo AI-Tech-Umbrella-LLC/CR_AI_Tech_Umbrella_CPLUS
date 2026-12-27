@@ -47,7 +47,12 @@ export function armarPedidoApns(token: string, jwt: string, m: MensajePush, ahor
       "apns-collapse-id": m.reemplaza ?? m.tipo,
     },
     body: {
-      aps: { alert: { title: m.titulo, body: m.cuerpo }, sound: "default" },
+      aps: {
+        alert: { title: m.titulo, body: m.cuerpo },
+        // «passive»: queda en la lista sin sonar. Nunca time-sensitive ni critical: esos se saltan
+        // el modo de concentración de la persona.
+        ...(m.sinSonido ? { "interruption-level": "passive" } : { sound: "default" }),
+      },
       tipo: m.tipo,
       ruta,
     },

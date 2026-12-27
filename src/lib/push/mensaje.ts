@@ -6,18 +6,13 @@ import "server-only";
  */
 import { sign, type KeyObject } from "node:crypto";
 import { safeInternalPath } from "@/lib/security/safe-redirect";
+import type { TextoDeGasto } from "@/lib/push/texto-de-gasto";
 import type { RhythmNotificationKind } from "@/lib/rhythm/notification-log";
 
 /** Tope de cada llamada de red a un proveedor. */
 export const TIMEOUT_MS = 5000;
 
-/** Los avisos que salen por push: los tres del ritmo y el gasto que llegó por el correo del banco. */
-export type TipoPush = RhythmNotificationKind | "gasto_detectado";
-
-export type MensajePush = {
-  tipo: TipoPush;
-  titulo: string;
-  cuerpo: string;
+type Comun = {
   /** Pantalla que abre el aviso. Ruta INTERNA: empieza con "/" y no con "//". Si no, no se envía. */
   ruta: string;
   /** Pasado este plazo el proveedor lo descarta en vez de entregarlo tarde. */
@@ -27,7 +22,22 @@ export type MensajePush = {
    * recordatorio de hoy tapa al de ayer. Hasta 64 bytes (tope de APNs).
    */
   reemplaza?: string;
+  /**
+   * Llega a la lista sin sonar ni prender la pantalla. Solo en iPhone: en Android el sonido es del
+   * canal, no de cada aviso.
+   */
+  sinSonido?: boolean;
 };
+
+/**
+ * Los avisos que salen por push: los tres del ritmo y el gasto que llegó por el correo del banco. El
+ * del gasto solo admite sus frases cerradas: un monto, un comercio o un sobre no compilan.
+ */
+export type MensajePush = Comun &
+  (
+    | { tipo: RhythmNotificationKind; titulo: string; cuerpo: string }
+    | ({ tipo: "gasto_detectado" } & TextoDeGasto)
+  );
 
 /**
  * Qué hacer con la respuesta del proveedor:

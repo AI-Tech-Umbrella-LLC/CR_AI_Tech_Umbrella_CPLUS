@@ -14,7 +14,6 @@ import {
   pushDisponible,
 } from "@/lib/capacitor/push";
 import { currencySymbol } from "@/lib/format";
-import type { AjusteDeGasto, AjustesDeGasto } from "@/lib/notifications/preferences";
 import {
   exportHouseholdDataAction,
   updateCurrencyAction,
@@ -41,8 +40,8 @@ import { useThemeMode } from "../use-theme-mode";
 import { HojaV2, useAvisoV2 } from "./hoja-v2";
 
 /** Se descarga solo cuando se pinta, y solo se pinta con la bandera de push prendida. */
-const AvisosDeGastoV2 = dynamic(() =>
-  import("./avisos-de-gasto-v2").then((m) => m.AvisosDeGastoV2),
+const AvisoDeGastosV2 = dynamic(() =>
+  import("./aviso-de-gastos-v2").then((m) => m.AvisoDeGastosV2),
 );
 
 /** La flecha de una fila que abre algo, como en el mockup. */
@@ -282,19 +281,16 @@ export function PreferenciasDeCuentaV2({ moneda }: { moneda: string }) {
 /** Seguridad: pedir la biometría al abrir, abrir con los montos ocultos y los avisos. */
 export function SeguridadDeCuentaV2({
   avisos,
-  avisosDeGasto = null,
+  avisoDeGastos = null,
 }: {
   avisos: { inApp: boolean; email: boolean; push?: boolean };
   /** `null` = no se ofrece (bandera de push apagada). */
-  avisosDeGasto?: AjustesDeGasto | null;
+  avisoDeGastos?: boolean | null;
 }) {
   const router = useRouter();
   const [aviso, avisar] = useAvisoV2();
   const [abierta, setAbierta] = useState(false);
-  const [prendidos, setPrendidos] = useState<typeof avisos & Partial<AjustesDeGasto>>({
-    ...avisos,
-    ...avisosDeGasto,
-  });
+  const [prendidos, setPrendidos] = useState({ ...avisos, gastoNuevo: avisoDeGastos === true });
   const [guardando, setGuardando] = useState(false);
   const [ocultar, setOcultar] = useState(false);
   // El candado es de la app del teléfono: en un navegador no hay biometría que pedir.
@@ -347,7 +343,7 @@ export function SeguridadDeCuentaV2({
     guardarEnElTelefono(PREFERENCIA.ocultarMontos, prendido);
   };
 
-  const cambiarAviso = async (id: "inApp" | "email" | AjusteDeGasto, prendido: boolean) => {
+  const cambiarAviso = async (id: "inApp" | "email" | "gastoNuevo", prendido: boolean) => {
     if (guardando) return;
     // Se ve prendido de una vez; si no se pudo guardar, vuelve a como estaba.
     setPrendidos((v) => ({ ...v, [id]: prendido }));
@@ -444,11 +440,11 @@ export function SeguridadDeCuentaV2({
               alCambiar={(prendido) => void cambiarTelefono(prendido)}
             />
           ) : null}
-          {avisosDeGasto && prendidos.push !== false ? (
-            <AvisosDeGastoV2
-              ajustes={{ ...avisosDeGasto, ...prendidos }}
+          {avisoDeGastos !== null && prendidos.push !== false ? (
+            <AvisoDeGastosV2
+              prendido={prendidos.gastoNuevo}
               quieto={guardando}
-              alCambiar={(id, prendido) => void cambiarAviso(id, prendido)}
+              alCambiar={(prendido) => void cambiarAviso("gastoNuevo", prendido)}
             />
           ) : null}
         </div>

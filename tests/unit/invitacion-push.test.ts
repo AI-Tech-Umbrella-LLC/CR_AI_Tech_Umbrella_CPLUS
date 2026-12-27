@@ -109,7 +109,7 @@ describe("el texto y la costura con RegistrarV2", () => {
     expect(INVITACION).toEqual({
       titulo: "¿Te avisamos en el teléfono?",
       texto:
-        "Un recordatorio si un día no anotaste nada, y cada gasto que llegue del correo de tu banco. Nunca de noche.",
+        "Un recordatorio si un día no anotaste nada, y cada gasto que llegue del correo de tu banco, sin monto ni comercio.",
       si: "Sí, avisame",
       no: "Ahora no",
     });

@@ -52,7 +52,7 @@ export const AVISOS: readonly { id: "inApp" | "email"; nombre: string; nota: str
  */
 export const AVISO_DEL_TELEFONO = {
   nombre: "En este teléfono",
-  nota: "Un recordatorio al día como máximo.",
+  nota: "Recordatorios y gastos de tu banco.",
 } as const;
 
 /**

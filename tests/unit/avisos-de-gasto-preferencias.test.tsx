@@ -11,11 +11,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => vi.fn() }));
 vi.mock("@/modules/account/api/actions", () => ({ updateNotificationPrefAction: vi.fn() }));
 
-import { filasDeGasto } from "@/lib/notifications/filas-de-gasto";
+import { FILA_DE_GASTOS } from "@/lib/notifications/fila-de-gastos";
 import {
-  getAjustesDeGasto,
-  mergeAjustesDeGasto,
   mergeNotificationPrefs,
+  prefiereAvisoDeGastos,
+  quiereAvisoDeGastos,
   setNotificationChannel,
 } from "@/lib/notifications/preferences";
 
@@ -30,23 +30,23 @@ describe("lo guardado", () => {
     return { base, ctx: { db: base as never, userId: "u-1" } };
   };
 
-  it("sin elegir nada: el aviso prendido y el detalle apagado", () => {
+  it("sin elegir nada, prendido", () => {
     for (const vacio of [null, undefined, {}, { email: false }]) {
-      expect(mergeAjustesDeGasto(vacio)).toEqual({ gastoNuevo: true, gastoConDetalle: false });
+      expect(prefiereAvisoDeGastos(vacio)).toBe(true);
     }
+    expect(prefiereAvisoDeGastos({ gastoNuevo: false })).toBe(false);
   });
 
-  it("cambiar un canal no pisa los ajustes de gastos, y al revés", async () => {
-    const { base, ctx } = ctxCon({ gastoNuevo: false, gastoConDetalle: true });
+  it("cambiar un canal no pisa el aviso de gastos, y al revés", async () => {
+    const { base, ctx } = ctxCon({ gastoNuevo: false });
     await setNotificationChannel("u-1", "email", false, ctx);
+    expect(await quiereAvisoDeGastos("u-1", ctx)).toBe(false);
     await setNotificationChannel("u-1", "gastoNuevo", true, ctx);
+    expect(await quiereAvisoDeGastos("u-1", ctx)).toBe(true);
     const quedo = base.tablas.user_settings![0]!.notifications as FilaMem;
     expect(mergeNotificationPrefs(quedo)).toEqual({ email: false, push: true, inApp: true });
-    expect(await getAjustesDeGasto("u-1", ctx)).toEqual({
-      gastoNuevo: true,
-      gastoConDetalle: true,
-      push: true,
-    });
+    await setNotificationChannel("u-1", "push", false, ctx);
+    expect(await quiereAvisoDeGastos("u-1", ctx)).toBe(false);
   });
 
   it("si no se puede leer o guardar, lanza en vez de pisar lo que había", async () => {
@@ -63,16 +63,11 @@ describe("lo guardado", () => {
 
 describe("las filas de la web", () => {
   const canales = { email: true, push: true, inApp: true };
-  const pintar = async (bandera: string, push = true, gastoNuevo = true) => {
+  const pintar = async (bandera: string, push = true) => {
     vi.resetModules();
     vi.stubEnv("NEXT_PUBLIC_PUSH", bandera);
     const { NotificationPrefs } = await import("@/modules/account/components/notification-prefs");
-    return renderToStaticMarkup(
-      <NotificationPrefs
-        prefs={{ ...canales, push }}
-        gastos={{ gastoNuevo, gastoConDetalle: false }}
-      />,
-    );
+    return renderToStaticMarkup(<NotificationPrefs prefs={{ ...canales, push }} gastos />);
   };
 
   it("con la bandera apagada no cambia nada", async () => {
@@ -82,17 +77,17 @@ describe("las filas de la web", () => {
     expect(html).not.toContain("Gastos de tu banco");
   });
 
-  it("con la bandera prendida se apagan aparte, y el detalle depende del aviso", async () => {
+  it("con la bandera prendida se apaga aparte, y sin push no se ofrece", async () => {
     const html = await pintar("1");
     expect(html).not.toContain("Próximamente");
     expect(html).toContain("Gastos de tu banco");
-    expect(html).toContain("Mostrar monto y comercio");
-    expect(await pintar("1", true, false)).not.toContain("Mostrar monto y comercio");
+    expect(html.match(/type="checkbox"/g)).toHaveLength(4);
     expect(await pintar("1", false)).not.toContain("Gastos de tu banco");
   });
 
   it("los textos no usan palabras nuestras", () => {
-    const textos = JSON.stringify(filasDeGasto({ gastoNuevo: true, gastoConDetalle: true }));
+    const { label, hint, ayuda } = FILA_DE_GASTOS;
+    const textos = `${label} ${hint} ${ayuda}`;
     expect(textos).not.toMatch(/propuesta|token|sincroniz|ingesta|push/i);
   });
 });

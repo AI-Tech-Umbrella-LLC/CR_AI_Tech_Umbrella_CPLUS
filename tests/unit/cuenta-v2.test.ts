@@ -135,7 +135,7 @@ describe("lo que dice cada fila", () => {
   it("la fila de este teléfono suma solo cuando se ve", () => {
     expect(AVISO_DEL_TELEFONO).toEqual({
       nombre: "En este teléfono",
-      nota: "Un recordatorio al día como máximo.",
+      nota: "Recordatorios y gastos de tu banco.",
     });
     const ambos = { inApp: true, email: true };
     // Sin la fila (bandera apagada, navegador, binario sin plugin): idéntico a antes.
@@ -158,8 +158,6 @@ describe("lo que dice cada fila", () => {
     expect(avisosALaVista({ ...dos, gastoNuevo: true }, false)).toBe("2 activos");
     expect(avisosALaVista({ ...dos, gastoNuevo: false }, true)).toBe("3 activos");
     expect(avisosALaVista({ ...dos, push: false, gastoNuevo: true }, true)).toBe("3 activos");
-    // El detalle no es un aviso: no cuenta.
-    expect(avisosALaVista({ ...dos, gastoConDetalle: true }, true)).toBe("3 activos");
   });
 
   it("la biometría se llama como en el teléfono: Face ID en iPhone, huella en Android", () => {

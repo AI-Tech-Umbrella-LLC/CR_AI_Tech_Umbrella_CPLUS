@@ -91,11 +91,29 @@ describe("pedido de APNs", () => {
 
 describe("qué aviso reemplaza a cuál", () => {
   it("con `reemplaza`, esa es la clave en los dos proveedores", () => {
-    const uno = { ...mensaje, tipo: "gasto_detectado" as const, reemplaza: "a".repeat(64) };
+    const uno = { ...mensaje, reemplaza: "a".repeat(64) };
     expect(armarMensajeFcm(TOKEN, uno)?.message.android.collapse_key).toBe(uno.reemplaza);
     // APNs rechaza el aviso si la clave pasa de 64 bytes.
     expect(armarPedidoApns(TOKEN, "jwt", uno, AHORA)?.headers["apns-collapse-id"]).toBe(
       uno.reemplaza,
+    );
+  });
+});
+
+describe("sin sonido", () => {
+  it("en iPhone queda en la lista sin sonar, y nunca se salta el modo de concentración", () => {
+    const aps = (sinSonido?: boolean) =>
+      armarPedidoApns(TOKEN, "jwt", { ...mensaje, sinSonido }, AHORA)?.body.aps;
+    expect(aps(true)).toStrictEqual({
+      alert: { title: "Título", body: "Cuerpo" },
+      "interruption-level": "passive",
+    });
+    expect(aps()).toStrictEqual({ alert: { title: "Título", body: "Cuerpo" }, sound: "default" });
+  });
+
+  it("en Android el mensaje es el mismo: el sonido lo decide el canal", () => {
+    expect(armarMensajeFcm(TOKEN, { ...mensaje, sinSonido: true })).toStrictEqual(
+      armarMensajeFcm(TOKEN, mensaje),
     );
   });
 });

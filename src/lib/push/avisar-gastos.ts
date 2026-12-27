@@ -13,45 +13,78 @@ import "server-only";
  * Se reclama ANTES de enviar: si el envío falla se pierde un aviso, nunca se repite. Y si el
  * reclamo no se puede hacer, no se envía.
  *
- * Los logs no llevan monto, comercio, persona ni token.
+ * DE NOCHE sale igual, sin sonido en iPhone, y se anota para el recordatorio de la mañana
+ * (`recordar-gastos.ts`).
+ *
+ * Los logs no llevan persona ni token.
  */
 import { pushEnabled } from "@/lib/flags";
 import { logger } from "@/lib/logger";
-import { getAjustesDeGasto } from "@/lib/notifications/preferences";
+import { quiereAvisoDeGastos } from "@/lib/notifications/preferences";
 import { configApns, configFcm } from "@/lib/push/config";
 import { personasConDispositivo } from "@/lib/push/devices";
 import {
   MAX_SUELTOS,
+  ZONA_POR_DEFECTO,
   restanteMs,
   rutaDelAviso,
-  textoDelGasto,
-  textoDelResumen,
   type GastoPorAvisar,
 } from "@/lib/push/gasto-detectado";
 import { enviarPushAPersona } from "@/lib/push/index";
+import { textoDeUno, textoDeVarios } from "@/lib/push/texto-de-gasto";
 import { vigenciaDePush } from "@/lib/rhythm/engine";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { hourInTz } from "@/lib/time/user-time-core";
 
 const PROVIDER = "push_gasto";
-const ZONA_POR_DEFECTO = "America/Costa_Rica";
+/** Los gastos avisados de noche: `event_id` es el id del aviso guardado y `processed_at`, cuándo. */
+export const PROVIDER_NOCHE = "push_gasto_noche";
 /** Personas a la vez: cada envío puede tardar hasta 10 s si el proveedor no contesta. */
 const EN_PARALELO = 10;
 
 type Db = ReturnType<typeof createServiceRoleClient>;
 
-/** Toma los gastos que nadie avisó todavía. Lanza si la base falla: ante la duda no se avisa. */
-async function reclamar(db: Db, gastos: GastoPorAvisar[]): Promise<GastoPorAvisar[]> {
+/** Toma las claves que nadie tomó todavía. Lanza si la base falla: ante la duda no se avisa. */
+export async function reclamar(db: Db, provider: string, claves: string[]): Promise<Set<string>> {
   const { data, error } = await db
     .from("processed_events")
     .upsert(
-      gastos.map((g) => ({ provider: PROVIDER, event_id: g.clave })),
+      claves.map((event_id) => ({ provider, event_id })),
       { onConflict: "provider,event_id", ignoreDuplicates: true },
     )
     .select("event_id");
   if (error) throw new Error(error.code || "sin código");
-  const ganadas = new Set((data ?? []).map((f) => f.event_id));
-  return gastos.filter((g) => ganadas.has(g.clave));
+  return new Set((data ?? []).map((f) => f.event_id));
+}
+
+/** Corre `tarea` con cada una, de a diez. Una que falla no deja sin aviso a las demás. */
+export async function conCadaPersona<T>(
+  lista: T[],
+  tarea: (una: T) => Promise<void>,
+): Promise<void> {
+  for (let i = 0; i < lista.length; i += EN_PARALELO) {
+    await Promise.all(lista.slice(i, i + EN_PARALELO).map((una) => tarea(una).catch(anotarFallo)));
+  }
+}
+
+export function anotarFallo(err: unknown): void {
+  logger.warn("push_gasto: no se pudo avisar", {
+    motivo: err instanceof Error ? err.message : "?",
+  });
+}
+
+/** Lo que se avisó de noche, para la mañana. Si no se puede anotar, no hay recordatorio. */
+async function anotarDeNoche(db: Db, tanda: GastoPorAvisar[], ahora: Date): Promise<void> {
+  const { error } = await db.from("processed_events").upsert(
+    tanda.map((g) => ({
+      provider: PROVIDER_NOCHE,
+      event_id: g.avisoId,
+      // El momento de antes de enviar: abrir la app al tocar el aviso cuenta como después.
+      processed_at: ahora.toISOString(),
+    })),
+    { onConflict: "provider,event_id", ignoreDuplicates: true },
+  );
+  if (error) logger.warn("push_gasto: sin recordatorio de la mañana", { code: error.code });
 }
 
 async function avisarAPersona(
@@ -60,31 +93,32 @@ async function avisarAPersona(
   gastos: GastoPorAvisar[],
   ahora: Date,
 ): Promise<void> {
-  // El mismo silencio de 21:00 a 7:00 de todos los avisos.
-  const hastaElSilencio = vigenciaDePush(hourInTz(gastos[0]?.timezone ?? ZONA_POR_DEFECTO, ahora));
-  if (hastaElSilencio === null) return;
+  if (!(await quiereAvisoDeGastos(userId, { db, userId }))) return;
 
-  const ajustes = await getAjustesDeGasto(userId, { db, userId });
-  if (!ajustes.push || !ajustes.gastoNuevo) return;
-
-  const mios = await reclamar(db, gastos);
+  // Las horas en que los avisos del ritmo callan (21:00 a 7:00). Este sale, sin sonar.
+  const deNoche = vigenciaDePush(hourInTz(gastos[0]?.timezone ?? ZONA_POR_DEFECTO, ahora)) === null;
+  const ganadas = await reclamar(
+    db,
+    PROVIDER,
+    gastos.map((g) => g.clave),
+  );
+  const mios = gastos.filter((g) => ganadas.has(g.clave));
   const tandas = mios.length > MAX_SUELTOS ? [mios] : mios.map((g) => [g]);
   for (const tanda of tandas) {
     const [primero] = tanda;
     if (!primero) continue;
-    await enviarPushAPersona(userId, {
+    const { entregados } = await enviarPushAPersona(userId, {
       tipo: "gasto_detectado",
       ...(tanda.length > 1
-        ? textoDelResumen(tanda)
-        : textoDelGasto(primero, ajustes.gastoConDetalle)),
+        ? textoDeVarios(tanda.length, tanda.filter((g) => !g.guardado).length)
+        : textoDeUno(primero)),
       ruta: rutaDelAviso(),
-      venceEnSegundos: Math.min(
-        hastaElSilencio,
-        ...tanda.map((g) => Math.floor(restanteMs(g, ahora) / 1000)),
-      ),
+      venceEnSegundos: Math.min(...tanda.map((g) => Math.floor(restanteMs(g, ahora) / 1000))),
       // Dos gastos son dos avisos: sin esto, el segundo reemplaza al primero en la pantalla.
       reemplaza: primero.clave,
+      ...(deNoche ? { sinSonido: true } : {}),
     });
+    if (deNoche && entregados > 0) await anotarDeNoche(db, tanda, ahora);
   }
 }
 
@@ -105,23 +139,12 @@ export async function avisarGastos(
       porPersona.set(g.userId, [...(porPersona.get(g.userId) ?? []), g]);
     }
     const conTelefono = await personasConDispositivo([...porPersona.keys()]);
-    const personas = [...porPersona].filter(([userId]) => conTelefono.has(userId));
-
     const db = createServiceRoleClient();
-    for (let i = 0; i < personas.length; i += EN_PARALELO) {
-      await Promise.all(
-        personas.slice(i, i + EN_PARALELO).map(([userId, suyos]) =>
-          avisarAPersona(db, userId, suyos, ahora).catch((err: unknown) =>
-            logger.warn("push_gasto: no se pudo avisar", {
-              motivo: err instanceof Error ? err.message : "?",
-            }),
-          ),
-        ),
-      );
-    }
+    await conCadaPersona(
+      [...porPersona].filter(([userId]) => conTelefono.has(userId)),
+      ([userId, suyos]) => avisarAPersona(db, userId, suyos, ahora),
+    );
   } catch (err) {
-    logger.warn("push_gasto: no se pudo avisar", {
-      motivo: err instanceof Error ? err.message : "?",
-    });
+    anotarFallo(err);
   }
 }
