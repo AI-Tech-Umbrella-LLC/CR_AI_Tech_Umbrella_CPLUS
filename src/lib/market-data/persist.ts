@@ -14,6 +14,8 @@ export async function persistMarketPrice(
   price: number,
   currency: string,
   provider: string,
+  /** Cuándo lo dio el proveedor: de esto depende hasta cuándo vale (`vigencia.ts`). */
+  fetchedAt: Date = new Date(),
 ): Promise<void> {
   try {
     const { createServiceRoleClient } = await import("@/lib/supabase/service-role");
@@ -26,7 +28,7 @@ export async function persistMarketPrice(
         price,
         currency,
         provider,
-        fetched_at: new Date().toISOString(),
+        fetched_at: fetchedAt.toISOString(),
         ttl_seconds: ttl,
       },
       { onConflict: "symbol,asset_type" },

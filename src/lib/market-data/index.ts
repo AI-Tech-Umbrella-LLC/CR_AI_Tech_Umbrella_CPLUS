@@ -10,6 +10,7 @@ import {
   configuredHighlights,
   yahooHistory,
   coingeckoHistory,
+  binance,
   binanceHistory,
   coinbaseHistory,
   logProviderMiss,
@@ -17,7 +18,7 @@ import {
   type Highlights,
 } from "@/lib/market-data/providers";
 import { precioAccion } from "@/lib/market-data/cadena-acciones";
-import { precioCripto, preciosCriptoEnLote } from "@/lib/market-data/cadena-cripto";
+import { precioCripto, preciosCriptoEnLote, TOPE_TOTAL_MS } from "@/lib/market-data/cadena-cripto";
 import { guardarPrecioCripto, leerFilaPrecio } from "@/lib/market-data/precio-guardado";
 import { precioGuardadoVigente } from "@/lib/market-data/vigencia";
 import { isValidSymbol } from "@/lib/market-data/symbol";
@@ -127,14 +128,12 @@ async function leerPrecioVigente(
 }
 
 /**
- * Refresca BTC sin CoinGecko (su llave tiene cuota mensual): Binance y, de respaldo, Coinbase. Si
- * contesta Coinbase, que no da la variación del día, se conserva la que ya estaba en caché.
+ * Refresca BTC solo con Binance, que no tiene cuota mensual y trae la variación del día. Si no
+ * contesta, el precio que hay queda como está: a los 5 minutos entra la cadena completa.
  */
-export async function refrescarBtcSinCoingecko(): Promise<void> {
-  const q = await precioCripto("BTC", { conCoingecko: false });
-  if (!q) return logProviderMiss("BTC", "crypto");
-  const previo = priceCache.get<Quote>("price:crypto:BTC");
-  guardarPrecioCripto("BTC", { ...q, changePct: q.changePct ?? previo?.changePct });
+export async function refrescarBtcConBinance(): Promise<void> {
+  const q = await binance("BTC", { hasta: Date.now() + TOPE_TOTAL_MS });
+  if (q) guardarPrecioCripto("BTC", q);
 }
 
 /** Primera serie cripto con ≥ 2 puntos: CoinGecko → Binance → Coinbase. */
