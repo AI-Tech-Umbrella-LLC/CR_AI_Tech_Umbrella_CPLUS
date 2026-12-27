@@ -138,7 +138,7 @@ describe("parseCsv de punta a punta", () => {
     // partió el número en dos columnas. Queda escrito para que nadie lo descubra en un
     // saldo. Las dos salidas correctas de un banco de la región —`;` como delimitador, o
     // el monto entre comillas— sí funcionan, y están cubiertas arriba.
-    const csv = ["fecha,descripcion,monto", "2026-08-01,Super,1500,50"].join("\n");
+    const csv = ["fecha,descripcion,monto", "2026-08-01,Super,-1500,50"].join("\n");
 
     const { rows } = parseCsv(csv, "CRC");
 
