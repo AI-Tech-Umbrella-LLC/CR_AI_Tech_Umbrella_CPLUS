@@ -4,14 +4,15 @@ Precios, ATH (cripto) y máximo de 52 semanas (acciones/ETF) de los activos que 
 cargados. La app, el asesor, la valuación y las alertas **leen del store** `market_price_cache`;
 casi nunca le pegan a un proveedor en vivo.
 
-## Dos caminos, una sola capa
+## Tres caminos, una sola capa
 
 | camino | dónde corre | cuándo | lee las llaves de |
 |---|---|---|---|
 | **Colector** — `scripts/market-data-collect.ts` | GitHub Actions, disparado por Vercel Cron | cada hora (minuto 17) | secrets y variables del Action |
 | **En vivo** — `src/lib/market-data/providers.ts` | Vercel | cuando el store no tiene el dato fresco | env de Vercel |
+| **Refresco rápido** — `src/lib/market-data/refresco-rapido.ts` | Vercel Cron | cripto cada minuto; acciones y ETF cada 5 con el mercado abierto | env de Vercel |
 
-Los dos hablan con los proveedores a través de la misma capa, `src/lib/market-data/vendors/`. Ahí
+Los tres piden acciones y ETF a través de la misma capa, `src/lib/market-data/vendors/`. Ahí
 hay **una** implementación de cada proveedor, detrás de un contrato único (`getQuotes` /
 `getHighlights`). Cambiar de proveedor es cambiar variables, no código.
 
@@ -25,6 +26,30 @@ API de GitHub, que sí corre siempre. Necesita en Vercel `GITHUB_DISPATCH_TOKEN`
 PAT de la cuenta `support@`, solo para este repo, con **Actions: Read and write**. Si falta, vence
 o no tiene permiso, el cron responde 503/502 y se ve en rojo en Vercel → Cron Jobs. Rotarlo antes
 de que venza.
+
+## El refresco rápido
+
+`/api/market-data/refresco-rapido` corre cada minuto y no depende de GitHub ni de que alguien abra
+Inversiones. Escribe solo el precio; los máximos los sigue trayendo el colector por hora, que además
+queda de respaldo.
+
+- **Cripto, cada minuto.** BTC siempre, más lo que alguien tiene o vigila. Un lote a Binance
+  (`data-api.binance.vision`), y Coinbase, moneda por moneda, para lo que falte. Nunca CoinGecko: su
+  cuota es mensual. Un par sin operaciones en los últimos 10 minutos se descarta. Binance rechaza el
+  lote entero si un solo par no existe, así que antes se filtra con la lista de pares vigentes, que se
+  guarda un día.
+- **Mismo ticker, otra moneda.** Binance y Coinbase se buscan por ticker y CoinGecko por id. Si el
+  precio nuevo es más de 1,5 veces mayor o menor que uno de CoinGecko de las últimas 24 horas, no se
+  escribe y sale en `dudosos`.
+- **Acciones y ETF, cada 5 minutos**, de lunes a viernes de 9:30 a 16:00 de Nueva York, por la cadena
+  de `MARKET_PROVIDER_STOCKS`. Hasta 30 símbolos por corrida (la mitad de las 60 llamadas por minuto
+  de Finnhub), los más viejos primero.
+- **Presupuesto.** Si `MARKET_BUDGET_DAILY_<PROVEEDOR>` está en **Vercel**, un proveedor que pasaría
+  el umbral queda fuera de este camino. Twelve Data solo entra con su tope declarado.
+- **No se pisan.** Un candado en Upstash que vence solo a los 35 segundos.
+
+En Vercel → Logs, buscar `market-data.refresco-rapido`: una línea por corrida con pedidos, escritos,
+fuentes, llamadas y milisegundos.
 
 ## Las llaves viven en DOS lugares
 
@@ -44,7 +69,8 @@ Cada llave se carga en los dos lados, por separado:
 | `MARKET_PROVIDER_STOCKS` | variable | env | cadena de acciones/ETF |
 | `MARKET_PROVIDER_CRYPTO` | variable | env | cadena de cripto |
 | `MARKET_EXCHANGE_SUFFIXES` | variable | env | bolsas extra para Twelve Data |
-| `MARKET_BUDGET_*`, `MARKET_RUNS_PER_DAY` | variable | — | guarda de costo; solo la lee el colector |
+| `MARKET_BUDGET_*` | variable | env, opcional | guarda de costo del colector y del refresco rápido |
+| `MARKET_RUNS_PER_DAY` | variable | — | corridas por día del colector |
 
 Al rotar una llave: **las dos**. Al cambiar de proveedor: **los dos**, y la cadena también.
 
