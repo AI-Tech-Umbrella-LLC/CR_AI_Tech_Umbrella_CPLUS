@@ -40,7 +40,7 @@ export function webV2Enabled(): boolean {
 }
 
 /**
- * Planes nuevos (Essential, Essential+, Pro): con la bandera encendida son los que se venden
+ * Planes nuevos (Essential, Essential+, Pro y Max): con la bandera encendida son los que se venden
  * (`planesEnVenta` en @/lib/plan). Apagada, se venden los tres planes de hoy. Estricta a `"1"`.
  */
 export function tiersV2Enabled(): boolean {

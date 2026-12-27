@@ -288,7 +288,7 @@ describe("deshacer una bajada cuando Stripe tiene una subida cobrada sin guardar
 
   it("aplica lo pagado y no vuelve al precio viejo", async () => {
     plan = "wealth";
-    expect(await deshacer()).toEqual({ ok: true, message: "Listo: ya tenés Wealth." });
+    expect(await deshacer()).toEqual({ ok: true, message: "Listo: ya tenés Max." });
     expect(st.update).not.toHaveBeenCalled();
     expect(perfil()).toMatchObject({ plan: "wealth", plan_pending: null });
   });

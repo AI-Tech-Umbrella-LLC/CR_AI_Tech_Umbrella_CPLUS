@@ -560,7 +560,8 @@
 .lp .emp-precio-max,
 .lp .emp-precio-ess,
 .lp .emp-precio-essplus,
-.lp .emp-precio-progrupo {
+.lp .emp-precio-progrupo,
+.lp .emp-precio-wealth {
   display: none;
 }
 .lp .emp-form:has(input[name="plan"][value="esencial"]:checked) .emp-precio-esencial,
@@ -568,7 +569,8 @@
 .lp .emp-form:has(input[name="plan"][value="max"]:checked) .emp-precio-max,
 .lp .emp-form:has(input[name="plan"][value="ess"]:checked) .emp-precio-ess,
 .lp .emp-form:has(input[name="plan"][value="essplus"]:checked) .emp-precio-essplus,
-.lp .emp-form:has(input[name="plan"][value="progrupo"]:checked) .emp-precio-progrupo {
+.lp .emp-form:has(input[name="plan"][value="progrupo"]:checked) .emp-precio-progrupo,
+.lp .emp-form:has(input[name="plan"][value="wealth"]:checked) .emp-precio-wealth {
   display: inline;
 }
 /* Y cada precio (el de la tarjeta y el del primer cobro) sigue al período marcado. Mensual

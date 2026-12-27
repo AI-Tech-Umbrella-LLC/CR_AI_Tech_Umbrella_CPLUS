@@ -17,6 +17,7 @@ import {
 } from "@/lib/billing/store-offerings";
 import {
   beneficiosSinResumen,
+  renglonesDelPlan,
   resumenDelPlan,
   tarjetaOfrecida,
 } from "@/lib/billing/paywall-planes";
@@ -37,11 +38,12 @@ const ANTERIORES = [
 const NUEVOS = [
   paq("cartera_ess_mensual", 14.99),
   paq("cartera_ess_anual", 149.99),
-  paq("cartera_essplus_mensual", 19.99),
-  paq("cartera_essplus_anual", 199.99),
+  paq("cartera_essplus_mensual", 24.99),
+  paq("cartera_essplus_anual", 249.99),
   paq("cartera_progrupo_mensual", 99.99),
-  paq("cartera_progrupo_anual", 999.99),
-  paq("cartera_wealth_mensual", 199.99),
+  paq("cartera_progrupo_anual", 799.99),
+  paq("cartera_wealth_mensual", 169.99),
+  paq("cartera_wealth_anual", 999.99),
 ];
 
 function ofertas(conV2 = true): OfertasDeTienda<Paq> {
@@ -98,18 +100,19 @@ describe("agruparPorPlan · nunca se mezclan planes anteriores y nuevos", () => 
     ]);
   });
 
-  it("bandera encendida: solo Essential, Essential+ y Pro (Wealth no está en venta)", () => {
+  it("bandera encendida: solo Essential, Essential+, Pro y Max", () => {
     expect(planes(agruparPorPlan(mezclados, { enVenta: planesEnVenta(true) }))).toEqual([
       "ess",
       "essplus",
       "progrupo",
+      "wealth",
     ]);
   });
 
   it("el plan que la persona ya paga se muestra aunque ya no esté en venta", () => {
     expect(
       planes(agruparPorPlan(mezclados, { enVenta: planesEnVenta(true), conservar: "pro" })),
-    ).toEqual(["ess", "essplus", "pro", "progrupo"]);
+    ).toEqual(["ess", "essplus", "pro", "progrupo", "wealth"]);
   });
 
   it("sin filtro: todo lo nuestro, como antes", () => {
@@ -146,6 +149,11 @@ describe("resumenDelPlan", () => {
       "Unas 300 consultas al mes",
       "400 escaneos de recibos al mes para todo el hogar",
     ]);
+    expect(resumenDelPlan("wealth")).toEqual([
+      "Hasta 6 cuentas",
+      "Unas 600 consultas al mes",
+      "1000 escaneos de recibos al mes para todo el hogar",
+    ]);
   });
 
   it("planes anteriores: sin resumen, la tarjeta queda como siempre", () => {
@@ -157,7 +165,7 @@ describe("resumenDelPlan", () => {
 
 describe("beneficiosSinResumen", () => {
   it("planes nuevos: no repiten las cuentas ni los escaneos del resumen", () => {
-    for (const plan of ["ess", "essplus", "progrupo"] as const) {
+    for (const plan of planesEnVenta(true)) {
       const suma = beneficiosSinResumen(plan);
       expect(suma.length).toBeGreaterThan(0);
       expect(suma.join("|")).not.toMatch(/cuentas|escaneos/);
@@ -167,6 +175,47 @@ describe("beneficiosSinResumen", () => {
 
   it("planes anteriores: los suyos, completos", () => {
     expect(beneficiosSinResumen("max")).toEqual(PLAN_BENEFITS.max);
+  });
+});
+
+describe("renglonesDelPlan", () => {
+  it("cada plan en venta dice algo distinto: Max no repite lo de Pro", () => {
+    const todos = planesEnVenta(true).map((p) => renglonesDelPlan(p).join("|"));
+    expect(new Set(todos).size).toBe(todos.length);
+    expect(renglonesDelPlan("wealth")).toEqual([
+      "Unas 600 consultas y 1000 recibos al mes",
+      "Todo lo de Pro, con Crecimiento incluido",
+    ]);
+  });
+});
+
+describe("la tienda todavía no trae Max", () => {
+  const sinMax = NUEVOS.filter((p) => !p.product.identifier.includes("wealth"));
+  const tarjetas = (paquetes: Paq[], periodo: "mensual" | "anual") =>
+    tarjetasDelPeriodo(agruparPorPlan(paquetes, { enVenta: planesEnVenta(true) }), periodo);
+
+  it.each(["mensual", "anual"] as const)("%s: tres tarjetas, ninguna vacía", (periodo) => {
+    const ts = tarjetas(sinMax, periodo);
+    expect(planes(ts)).toEqual(["ess", "essplus", "progrupo"]);
+    for (const t of ts) expect(t.paquete.product.price).toBeGreaterThan(0);
+  });
+
+  it("si trae solo Max mensual, la tarjeta sale en mensual y no en anual", () => {
+    const soloMensual = [...sinMax, paq("cartera_wealth_mensual", 169.99)];
+    expect(planes(tarjetas(soloMensual, "mensual"))).toContain("wealth");
+    expect(planes(tarjetas(soloMensual, "anual"))).not.toContain("wealth");
+  });
+
+  it("la oferta al pagar sigue igual sin Max", () => {
+    const ts = tarjetas(sinMax, "mensual");
+    expect(tarjetaOfrecida("ess", ts)?.plan).toBe("essplus");
+    expect(tarjetaOfrecida("essplus", ts)?.plan).toBe("progrupo");
+  });
+
+  it("con Max, las cuatro en los dos períodos", () => {
+    for (const periodo of ["mensual", "anual"] as const) {
+      expect(planes(tarjetas(NUEVOS, periodo))).toEqual([...planesEnVenta(true)]);
+    }
   });
 });
 
@@ -183,7 +232,7 @@ describe("tarjetaOfrecida · la oferta al pagar", () => {
     expect(tarjetaOfrecida("essplus", mensual)?.plan).toBe("progrupo");
   });
 
-  it("Pro, Wealth y los planes anteriores no tienen oferta", () => {
+  it("Pro, Max y los planes anteriores no tienen oferta", () => {
     const mensual = tarjetasDelPeriodo(grupos, "mensual");
     expect(tarjetaOfrecida("progrupo", mensual)).toBeNull();
     expect(tarjetaOfrecida("wealth", mensual)).toBeNull();

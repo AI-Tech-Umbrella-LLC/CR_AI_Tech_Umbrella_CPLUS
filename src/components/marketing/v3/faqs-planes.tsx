@@ -2,15 +2,22 @@
  * Las respuestas del FAQ que nombran planes, cupos o cuentas. Cambian con la bandera de los
  * planes nuevos y leen los nombres y los números de `plan.ts`.
  */
+import { Fragment } from "react";
 import { tiersV2Enabled } from "@/lib/flags";
 import { can, PLAN_LABEL, PLAN_SEATS, planesEnVenta, type PaidPlan } from "@/lib/plan";
 import { consultasAlMes } from "@/lib/planes/vitrina";
+
+/** Lo que va antes del elemento `i` de una enumeración de `n`: «a, b y c». */
+function enlace(i: number, n: number): string {
+  if (i === 0) return "";
+  return i === n - 1 ? " y " : ", ";
+}
 
 /** «¿Cómo registro un gasto?»: qué formas de registrar trae cada plan. */
 export function RegistroPorPlan() {
   if (tiersV2Enabled()) {
     return (
-      <p>Todas están en los tres planes. Lo que cambia es cuántos recibos podés escanear al mes.</p>
+      <p>Todas vienen en cualquier plan. Lo que cambia es cuántos recibos podés escanear al mes.</p>
     );
   }
   return (
@@ -24,30 +31,29 @@ export function RegistroPorPlan() {
 /** «¿Cuántas veces puedo preguntarle al mes?» */
 export function ConsultasPorPlan() {
   const v2 = tiersV2Enabled();
-  const [uno, dos, tres] = planesEnVenta(v2) as readonly [PaidPlan, PaidPlan, PaidPlan];
+  const planes = planesEnVenta(v2);
   // Los planes anteriores se nombran acá sin el «+»; en los nuevos el «+» distingue a dos.
   const nombre = (p: PaidPlan) => (v2 ? PLAN_LABEL[p] : PLAN_LABEL[p].replace("+", ""));
   return (
     <>
       <p>
         Alrededor de{" "}
-        <strong>
-          {consultasAlMes(uno)} consultas al mes en {nombre(uno)}
-        </strong>
-        , unas{" "}
-        <strong>
-          {consultasAlMes(dos)} en {nombre(dos)}
-        </strong>{" "}
-        y unas{" "}
-        <strong>
-          {consultasAlMes(tres)} en {nombre(tres)}
-        </strong>
+        {planes.map((p, i) => (
+          <Fragment key={p}>
+            {enlace(i, planes.length)}
+            {i > 0 ? "unas " : null}
+            <strong>
+              {consultasAlMes(p)}
+              {i === 0 ? " consultas al mes" : null} en {nombre(p)}
+            </strong>
+          </Fragment>
+        ))}
         . Son cifras aproximadas a propósito: una pregunta corta consume menos que una que obliga a
         revisar todo tu patrimonio, así que el número real se mueve según lo que preguntés.
       </p>
       <p>
-        Para dimensionarlo: en {nombre(uno)} son unas tres consultas por día, todos los días del
-        mes. No es un plan pensado para que estés midiendo cuánto te queda.
+        Para dimensionarlo: en {planes.slice(0, 1).map(nombre)} son unas tres consultas por día,
+        todos los días del mes. No es un plan pensado para que estés midiendo cuánto te queda.
       </p>
     </>
   );
@@ -109,7 +115,7 @@ export function AlCambiarDePlan() {
     return (
       <p>
         Tu información nunca se pierde al cambiar de plan. Lo que cambia es qué podés hacer con
-        ella: sin <strong>{PLAN_LABEL.progrupo}</strong>, por ejemplo, los paneles de Crecimiento
+        ella: en <strong>{PLAN_LABEL.essplus}</strong>, por ejemplo, los paneles de Crecimiento
         quedan cerrados. Antes de bajar, fijate cuántas personas hay en tu hogar:{" "}
         <strong>{PLAN_LABEL.ess}</strong> incluye hasta {PLAN_SEATS.ess} cuentas.
       </p>
@@ -131,15 +137,30 @@ export function AlCambiarDePlan() {
  */
 export function PreguntaCompartirPlan() {
   if (!tiersV2Enabled()) return null;
-  const [uno, dos, tres] = planesEnVenta(true) as readonly [PaidPlan, PaidPlan, PaidPlan];
+  const planes = planesEnVenta(true);
+  // Los planes que comparten tope van juntos: «en Essential+, Pro y Max, hasta 6».
+  const topes = [...new Set(planes.map((p) => PLAN_SEATS[p]))];
   return (
     <details className="qa">
       <summary>¿Puedo compartir mi plan?</summary>
       <div className="lp-r">
         <p>
-          Sí, sumando personas a tu hogar. En <strong>{PLAN_LABEL[uno]}</strong> entran hasta{" "}
-          {PLAN_SEATS[uno]} personas, y en <strong>{PLAN_LABEL[dos]}</strong> y{" "}
-          <strong>{PLAN_LABEL[tres]}</strong>, hasta {PLAN_SEATS[tres]}, contándote a vos.
+          Sí, sumando personas a tu hogar.{" "}
+          {topes.map((tope, i) => (
+            <Fragment key={tope}>
+              {i === 0 ? "En " : `${i === topes.length - 1 ? ", y" : ","} en `}
+              {planes
+                .filter((p) => PLAN_SEATS[p] === tope)
+                .map((p, j, grupo) => (
+                  <Fragment key={p}>
+                    {enlace(j, grupo.length)}
+                    <strong>{PLAN_LABEL[p]}</strong>
+                  </Fragment>
+                ))}
+              {i === 0 ? ` entran hasta ${tope} personas` : `, hasta ${tope}`}
+            </Fragment>
+          ))}
+          , contándote a vos.
         </p>
         <p>
           Las invitás por correo desde Configuración. Cada una entra con su propio usuario y ven
