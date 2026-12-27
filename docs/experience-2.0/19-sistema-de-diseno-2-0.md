@@ -1,6 +1,6 @@
-# 19 · Sistema de diseño 2.0 (M5 · paso 14) — propuesta
+# 19 · Sistema de diseño 2.0 (M5 · paso 14)
 
-> Estado: **aprobado por Memo el 26-dic** («sí a todo»): el plan de 5 PR, la bandera `NEXT_PUBLIC_DIRECCION_C`, el puente iOS de «Reducir transparencia» y `@capacitor/status-bar`. Avance: PR 1 (#1163), PR 2 (#1166), PR 3 (#1168) y PR 4 (#1180) mergeados; el PR 5 suma «Reducir transparencia» (ajuste de la app y puente iOS) y la barra de estado con el tema.
+> Estado: **aprobado por Memo el 26-dic** («sí a todo»): el plan de 5 PR, la bandera `NEXT_PUBLIC_DIRECCION_C`, el puente iOS de «Reducir transparencia» y `@capacitor/status-bar`. **Cerrado el 26-dic:** PR 1 (#1163), PR 2 (#1166), PR 3 (#1168), PR 4 (#1180) y PR 5 (#1182) mergeados, y la vitrina en el diff visual (#1181). La validación de rendimiento del §6 se hizo el 27-dic con la dirección C encendida: no empeora frente a la dirección actual (doc 21, §5.1). Queda probar en el iPhone el puente de «Reducir transparencia» y la barra de estado (doc 21, §5.2).
 > Evoluciona el sistema que ya existe con el ADN aprobado (dirección C, E2-04 y E2-05). No crea un sistema paralelo.
 
 ## En una mirada
