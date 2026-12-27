@@ -182,10 +182,10 @@ describe("getMarketPrice · cripto", () => {
     expect(await getMarketPrice("LINK", "crypto")).toBeNull();
   });
 
-  it("acciones no consultan el store", async () => {
+  it("acciones: sin precio en vivo ni guardado → null (su respaldo, en cadena-acciones.test.ts)", async () => {
     red(() => json(503, {}));
     expect(await getMarketPrice("ZZZZ", "stock")).toBeNull();
-    expect(store.consultas).toBe(0);
+    expect(store.consultas).toBe(1);
   });
 });
 

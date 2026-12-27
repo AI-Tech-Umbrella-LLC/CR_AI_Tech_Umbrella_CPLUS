@@ -18,7 +18,8 @@ import {
 } from "@/lib/market-data/providers";
 import { precioAccion } from "@/lib/market-data/cadena-acciones";
 import { precioCripto, preciosCriptoEnLote } from "@/lib/market-data/cadena-cripto";
-import { guardarPrecioCripto, leerFilaCripto } from "@/lib/market-data/cripto-guardado";
+import { guardarPrecioCripto, leerFilaPrecio } from "@/lib/market-data/precio-guardado";
+import { precioGuardadoVigente } from "@/lib/market-data/vigencia";
 import { isValidSymbol } from "@/lib/market-data/symbol";
 import { sanitizePrice } from "@/lib/market-data/validity";
 
@@ -32,9 +33,6 @@ export type MarketPrice = Quote & {
   asOf?: string;
 };
 import { persistMarketPrice } from "@/lib/market-data/persist";
-
-/** Antigüedad máxima del store para servir cripto cuando toda la cadena falla. */
-const STORE_CRIPTO_MAX_MS = 24 * 60 * 60 * 1000;
 
 // Single-flight: coalesce ráfagas idénticas (mismo set de símbolos en vuelo) → un render = 1 batch,
 // no N. Clave = set ordenado; el promise se comparte y se limpia al resolver.
@@ -110,20 +108,22 @@ export async function getMarketPrice(
   });
   if (quote) return { ...quote, symbol, assetType, cached: false };
 
-  // Toda la cadena falló. En cripto, el último precio guardado (lo escribe también el colector de
-  // GitHub Actions, que sí alcanza CoinGecko) sirve si tiene menos de 24 h: mejor que un 404. Va
-  // marcado `cached` con su `asOf`, y NO se mete al caché en memoria: el próximo pedido vuelve a
+  // Toda la cadena falló: el último precio guardado (lo escribe también el colector de GitHub
+  // Actions) sirve mientras siga vigente para ese tipo de activo (`vigencia.ts`): mejor que un 404.
+  // Va marcado `cached` con su `asOf`, y NO se mete al caché en memoria: el próximo pedido vuelve a
   // intentar los proveedores.
-  if (assetType === "crypto") return readCryptoPriceFromStore(symbol);
-  return null;
+  return leerPrecioVigente(symbol, assetType);
 }
 
-/** Precio de cripto desde market_price_cache si es de las últimas 24 h; si no, null. */
-async function readCryptoPriceFromStore(symbol: string): Promise<MarketPrice | null> {
-  const fila = await leerFilaCripto(symbol);
-  if (!fila || Date.now() - Date.parse(fila.fetchedAt) > STORE_CRIPTO_MAX_MS) return null;
+/** Precio de market_price_cache si sigue vigente; si no, null. */
+async function leerPrecioVigente(
+  symbol: string,
+  assetType: AssetType,
+): Promise<MarketPrice | null> {
+  const fila = await leerFilaPrecio(symbol, assetType);
+  if (!fila || !precioGuardadoVigente(assetType, fila.fetchedAt, Date.now())) return null;
   const { fetchedAt, ...quote } = fila;
-  return { ...quote, symbol, assetType: "crypto", cached: true, asOf: fetchedAt };
+  return { ...quote, symbol, assetType, cached: true, asOf: fetchedAt };
 }
 
 /**

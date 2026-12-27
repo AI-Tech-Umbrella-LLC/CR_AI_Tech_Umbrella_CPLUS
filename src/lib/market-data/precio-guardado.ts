@@ -1,5 +1,6 @@
 /**
- * Lo último que se sabe del precio de una cripto, sin pedírselo a ningún proveedor, y cómo se guarda.
+ * El último precio guardado de un activo, sin pedírselo a ningún proveedor, y cómo se guarda el de
+ * una cripto.
  *
  * Para BTC hay además una clave propia de CONVERSIÓN (`fx:btc-usd`) con la hora del precio. Se
  * escribe junto con la del precio de mercado: el bitcoin que convierte y el que valora inversiones
@@ -10,6 +11,7 @@ import { after } from "next/server";
 import { priceCache, TTL } from "@/lib/market-data/cache";
 import { persistMarketPrice } from "@/lib/market-data/persist";
 import { isValidPrice, sanitizePrice } from "@/lib/market-data/validity";
+import type { AssetType } from "@/lib/market-data";
 import type { Quote } from "@/lib/market-data/providers";
 
 const CLAVE_BTC = "fx:btc-usd";
@@ -45,10 +47,16 @@ export function guardarPrecioCripto(symbol: string, q: Quote): void {
   if (!despuesDeResponder(persistir)) void persistir();
 }
 
-export type FilaCripto = { price: number; currency: string; provider: string; fetchedAt: string };
+export type FilaPrecio = { price: number; currency: string; provider: string; fetchedAt: string };
 
-/** Fila de market_price_cache, de cualquier antigüedad. Best-effort: cualquier fallo de BD → null. */
-export async function leerFilaCripto(symbol: string): Promise<FilaCripto | null> {
+/**
+ * Fila de market_price_cache, de cualquier antigüedad. La clave es símbolo Y tipo: el mismo símbolo
+ * puede estar como "stock", "etf" y "crypto" con precios distintos. Cualquier fallo de BD → null.
+ */
+export async function leerFilaPrecio(
+  symbol: string,
+  assetType: AssetType,
+): Promise<FilaPrecio | null> {
   try {
     const { createServiceRoleClient } = await import("@/lib/supabase/service-role");
     const admin = createServiceRoleClient();
@@ -56,7 +64,7 @@ export async function leerFilaCripto(symbol: string): Promise<FilaCripto | null>
       .from("market_price_cache")
       .select("price, currency, provider, fetched_at")
       .eq("symbol", symbol)
-      .eq("asset_type", "crypto")
+      .eq("asset_type", assetType)
       .maybeSingle();
     if (!data?.fetched_at || !Number.isFinite(Date.parse(data.fetched_at))) return null;
     const price = sanitizePrice(data.price != null ? Number(data.price) : null);
@@ -86,7 +94,7 @@ export async function leerBtcGuardado(): Promise<PrecioBtc | null> {
     async () => null,
   );
   if (enCache) return enCache;
-  const fila = await leerFilaCripto("BTC");
+  const fila = await leerFilaPrecio("BTC", "crypto");
   if (fila?.currency === "USD") {
     const deBase = { price: fila.price, asOf: Date.parse(fila.fetchedAt) };
     if (!ultimoBtc || deBase.asOf >= ultimoBtc.asOf) ultimoBtc = deBase;

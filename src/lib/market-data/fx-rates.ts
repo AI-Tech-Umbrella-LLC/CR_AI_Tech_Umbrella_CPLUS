@@ -15,7 +15,7 @@ import {
   despuesDeResponder,
   leerBtcGuardado,
   type PrecioBtc,
-} from "@/lib/market-data/cripto-guardado";
+} from "@/lib/market-data/precio-guardado";
 import { FX_PER_USD, completeRateTable, btcPerUsd } from "@/lib/fx";
 import { logger } from "@/lib/logger";
 
