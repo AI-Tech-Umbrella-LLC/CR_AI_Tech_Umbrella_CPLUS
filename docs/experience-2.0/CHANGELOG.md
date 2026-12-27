@@ -50,6 +50,15 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Evidencia: flujos completos contra un Supabase local con datos sintéticos (cero, uno y varios pagos, sin monto, dudas, corte de red, triple toque, ₡ en una cuenta en dólares); capturas a 320, 390 y 1280 px en claro y oscuro; axe sin faltas en lo nuevo. **Sin verificar en WebKit:** no está instalado en el entorno; falta un iPhone real.
   - Sin migración. Rama `feat/pagos-a-la-vista-sobre-main`.
 
+## 27-dic-2026 · Fuera de etapa (EXTEND, pedido por David)
+
+- **Constancia en Hoy (serie Hábito, H-04), apagada.**
+  - Un chip en la cabecera de Hoy con los días seguidos. Al tocarlo, una hoja con el mes en puntos, los comodines que quedan y cómo se cuenta.
+  - Cuenta el día en que la persona registró algo o respondió «Hoy no gasté». Abrir la app no cuenta, ni lo que la app escribe sola (aporte y prima del mes, recurrentes).
+  - Diaria, con dos comodines automáticos por mes (`src/lib/constancia/reglas.ts`). La alternativa semanal sigue sin decidir.
+  - Se calcula con `transactions` y `product_events`: sin migración, sin tabla y sin IA.
+  - Bandera `NEXT_PUBLIC_CONSTANCIA`. Rama `feat/constancia`. Evidencia: `tests/unit/constancia-*.test.ts*`.
+
 ## 26-dic-2026 · Fuera de etapa (EXTEND, aprobado por David)
 
 - **Precios finales de los planes y Max en venta (REFINE, lista de David del 26-dic).**

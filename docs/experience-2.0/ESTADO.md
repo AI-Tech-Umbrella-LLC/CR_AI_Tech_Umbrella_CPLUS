@@ -90,6 +90,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 ## Fuera de etapa
 
 - **W-10 · Cierre de mes con el estado de cuenta (27-dic, pedido por David).** Rama `feat/cierre-con-estado-de-cuenta`, PR #1208, publicación aprobada por David. Sin migración. Falta probarlo con archivos de cada banco en un teléfono real.
+- **H-04 · Constancia en Hoy (27-dic, pedido por David).** Rama `feat/constancia`, PR en borrador. Apagada con `NEXT_PUBLIC_CONSTANCIA`. Sin migración. Falta decidir si la cuenta es diaria (como está) o semanal, y verla en un teléfono.
 - **Apariencia en `/m` (27-dic, pedido por David).** Rama `fix/apariencia-en-perfil`, PR en borrador, sin mezclar. Falta probar en un iPhone el paso por el selector de apps.
 - **W-6 · Aviso en el teléfono de los gastos del correo del banco (27-dic, pedido por David).** Rama `feat/push-gasto-detectado`, PR en borrador, sin mezclar. Sin migración. Detrás de `NEXT_PUBLIC_PUSH`, apagada. Los avisos no llevan monto, comercio ni sobre. Antes de prenderla: probar en un iPhone y un Android.
 - **W-1 · Pagos de Apple Wallet sin monto (26-dic, aprobado por David).** Rama `feat/wallet-monto-pendiente`, sin mezclar. David aplica la migración `20261226000001_wallet_sin_monto.sql` **antes** de mezclar (sin ella, el pago sin monto no se guarda y la persona recibe el pedido de registrarlo a mano).
