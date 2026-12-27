@@ -35,6 +35,7 @@ import {
   type DefenseFundsReport,
   type SurplusDecisionReport,
 } from "@/modules/wealth";
+import { getPrimaryCurrency } from "@/modules/financial-base";
 import { getDraft } from "@/modules/personal-profile";
 import { buildActionPlan, resolveActionPriority } from "@/modules/actions/engine/action-engine";
 import type {
@@ -136,7 +137,11 @@ export const getActionPlan = cache(async function getActionPlan(
       userToday(ctx),
     ]);
 
-  const fundsReport = funds ?? fallbackFunds;
+  // Aunque el reporte no llegue, un aviso ya guardado trae su monto en la moneda principal.
+  const fundsReport = funds ?? {
+    ...fallbackFunds,
+    currency: await getPrimaryCurrency(ctx).catch(fallo("currency", fallbackFunds.currency)),
+  };
   const currency = control?.currency ?? surplus?.currency ?? fundsReport.currency;
 
   // Sin control no hay diagnóstico: el plan se arma con lo que sí llegó (fondos, insights).

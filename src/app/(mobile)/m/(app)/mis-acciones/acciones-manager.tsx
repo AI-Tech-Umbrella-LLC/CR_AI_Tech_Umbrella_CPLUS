@@ -488,8 +488,8 @@ function Tarjeta({
  * La cifra grande de la hero: el número solo, abreviado si no cabe. Un porcentaje o un plazo no
  * tienen moneda, así que van tal cual.
  */
-function cifraCorta(action: Action, currency: string): string {
-  const { kind, value, label } = action.impact;
+function cifraCorta(action: Action, monedaDelPlan: string): string {
+  const { kind, value, label, currency = monedaDelPlan } = action.impact;
   if (kind === "monto" || kind === "brecha") return mAmount(value ?? 0, currency, 11);
   return label;
 }
@@ -499,8 +499,8 @@ function cifraCorta(action: Action, currency: string): string {
  * ("₡640.000 de interés que no pagás" → "de interés que no pagás"). Repetir la cifra dos veces
  * en dos líneas seguidas la hace parecer dos cifras distintas.
  */
-function descripcionImpacto(action: Action, currency: string): string {
-  const { kind, value, label } = action.impact;
+function descripcionImpacto(action: Action, monedaDelPlan: string): string {
+  const { kind, value, label, currency = monedaDelPlan } = action.impact;
   if (kind !== "monto" && kind !== "brecha") return label;
   const monto = formatMoney(value ?? 0, currency);
   return label.startsWith(monto) ? label.slice(monto.length).trim() : label;
