@@ -20,6 +20,7 @@ import { comercioParecido, normalizarComercio } from "@/lib/ai/duplicate-guard";
 import { todayISOInTz } from "@/lib/time/user-time-core";
 import { formatMoney } from "@/lib/format";
 import { parsearMonto } from "@/lib/ingestion/wallet/amount";
+import { esTextoDeRelleno } from "@/lib/ingestion/wallet/relleno";
 import { hashTokenWallet, tokenDeAutorizacion } from "@/lib/ingestion/wallet/token";
 
 export const WALLET_SOURCE_KIND = "apple_wallet";
@@ -208,6 +209,18 @@ const r = (
 });
 
 const MSG_ERROR = "No pudimos registrar el pago ahora. Probá de nuevo más tarde.";
+/** Los campos van sin comillas: en español no está confirmado cómo se llaman (Monto, Importe…). */
+const MSG_RELLENO =
+  "El atajo mandó el nombre del campo en vez del pago y no anotamos nada. En Atajos, elegí el comercio y el monto desde «Entrada del atajo», tipo Transacción.";
+
+/** El cuerpo sin los textos de relleno: cada uno vale como un campo que no llegó. */
+function sinRelleno(body: WalletBody): WalletBody {
+  const limpio = { ...body };
+  for (const campo of Object.keys(limpio) as Array<keyof WalletBody>) {
+    if (esTextoDeRelleno(limpio[campo])) delete limpio[campo];
+  }
+  return limpio;
+}
 
 /** Fecha del pago: la que manda el atajo si se puede leer (ISO 8601), si no ahora. */
 export function fechaDelPago(fecha: string | undefined, ahora: Date): Date {
@@ -348,7 +361,7 @@ export async function procesarPagoWallet(
     return r(
       200,
       "sin-plan",
-      "Importar tus pagos de Apple Wallet es parte del plan Pro de CARTERA+.",
+      "Tu cuenta no incluye importar pagos de Apple Wallet. Mirá los planes en CARTERA+.",
     );
   }
   const ajustes = await deps.ajustes(userId);
@@ -364,7 +377,7 @@ export async function procesarPagoWallet(
   // 3) Cuerpo.
   const parsed = walletBodySchema.safeParse(rawBody);
   if (!parsed.success) return r(400, "invalido", "No entendí los datos que mandó el atajo.");
-  const body = parsed.data;
+  const body = sinRelleno(parsed.data);
   const monto = parsearMonto(body.monto, ajustes.primaryCurrency);
   const cuando = fechaDelPago(body.fecha, deps.ahora());
   const merchant = body.comercio ?? body.nombre ?? null;
@@ -376,8 +389,15 @@ export async function procesarPagoWallet(
   };
 
   if (!monto) {
+    const hayComercio = !!merchant && !!normalizarComercio(merchant);
+    const { comercio, nombre, monto: montoCrudo } = parsed.data;
+    // El atajo está mal armado y no hay de dónde sacar el pago. Con un comercio real es un pago de
+    // verdad, aunque el monto sea de relleno: sigue de largo y queda en «Falta el monto».
+    if (!hayComercio && [montoCrudo, comercio, nombre].some(esTextoDeRelleno)) {
+      return r(200, "sin-monto", MSG_RELLENO);
+    }
     // «Probar conexión» o el botón ▶: el atajo corrió sin un pago adentro.
-    if (!merchant || !normalizarComercio(merchant)) {
+    if (!hayComercio) {
       return r(200, "sin-monto", "No llegó ningún pago en este aviso, así que no anotamos nada.");
     }
     return anotarPagoSinMonto(

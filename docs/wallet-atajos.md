@@ -13,7 +13,8 @@ CARTERA+ (`POST /api/ingest/wallet`). No hace falta un build nuevo de la app de 
 | El mismo pago ya entró (reintento del atajo, disparador que corrió dos veces, o el aviso del banco llegó antes) | `duplicado` | Nada. |
 | Importación apagada en Configuración | `desactivado` | Nada. |
 | No trae ni comercio ni monto (es «Probar conexión» o el botón ▶), o trae comercio pero no se pudo anotar | `sin-monto` | Nada. Si no se pudo anotar, el mensaje pide registrarlo a mano. |
-| El plan no incluye la ingesta (Pro+) | `sin-plan` | Nada. |
+| El atajo mandó el nombre de una variable («Shortcut Input → Amount») en vez del valor, y no llegó ni un comercio real ni un monto | `sin-monto` | Nada. El mensaje dice cómo corregirlo. Ver «El atajo manda el nombre del campo». |
+| El plan no incluye la ingesta (`email_ingest` en `src/lib/plan.ts`) | `sin-plan` | Nada. |
 | Llave inválida o revocada | `no-autorizado` (401) | Nada. |
 
 Todas las respuestas traen `mensaje`, que es lo que el atajo muestra en la notificación.
@@ -137,6 +138,30 @@ Sin `NEXT_PUBLIC_WALLET_SHORTCUT_URL` no aparece «Agregar atajo». Se arma igua
 **Atajos → Automatización → Nueva automatización → Wallet → Nuevo atajo en blanco**, con la llave
 en el encabezado: `Authorization` = `Bearer cpw_…`.
 
+### El atajo manda el nombre del campo
+
+Si el atajo se armó a mano y la notificación dice «El atajo mandó el nombre del campo en vez del
+pago», en el cuerpo JSON quedó **escrito** el nombre de la variable («Shortcut Input → Merchant»,
+«Entrada del atajo → Comercio») y no la variable. Se arregla en el iPhone:
+
+1. Abrí la automatización en **Atajos** y buscá **Obtener contenido de URL**.
+2. En `comercio`, borrá el texto y elegí la variable **Entrada del atajo** (**Shortcut Input** en
+   inglés). Tiene que quedar como una burbuja de color, no como texto.
+3. Tocá la burbuja, elegí el tipo **Transacción** y después el comercio.
+4. Hacé lo mismo en `monto` con el importe, y en `nombre` y `tarjeta` si los mandás.
+
+Ese texto vale como un campo que no llegó (`wallet/relleno.ts`):
+
+- **Sin comercio real ni monto:** no se anota nada. Ese pago hay que registrarlo a mano.
+- **Comercio real y monto mal:** el pago queda en **Falta el monto**, como cualquier pago sin monto.
+  La notificación es la de siempre: si todos los pagos llegan así, revisá `monto` en el atajo.
+- **Monto real y comercio mal:** el pago sigue como siempre, con el `nombre` si llegó bien o sin
+  comercio.
+
+Los nombres en español están sin confirmar en un iPhone: las guías publicadas no coinciden y Apple
+no los documenta. El importe puede decir «Importe», «Monto» o «Cantidad»; el comercio, «Comercio» o
+«Comerciante»; y la entrada, «Entrada del atajo» o «Entrada de atajo».
+
 ## Si no llega nada
 
 - **Datos móviles para Wallet:** Ajustes → Datos móviles → activá **Wallet** (y **Atajos**). Sin
@@ -181,4 +206,4 @@ en el encabezado: `Authorization` = `Bearer cpw_…`.
 - **Pago sin su aviso:** si pasan 30 minutos y no llega ningún correo de ese banco, Transacciones avisa
   que puede no estar llegando. Ver «Cuando el correo se queda callado» en `docs/ingesta-correo.md`.
 - **Rate-limit:** 20 pagos por minuto por llave y 60 intentos por minuto por IP (Upstash).
-- **Plan:** el mismo gate que la lectura de correo (`email_ingest`, Pro+).
+- **Plan:** el mismo gate que la lectura de correo (`email_ingest`). `src/lib/plan.ts` dice qué planes lo traen.
