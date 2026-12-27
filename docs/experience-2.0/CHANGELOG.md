@@ -48,6 +48,12 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Rama `fix/suscripcion-precio-del-periodo`, sin mezclar. Evidencia: `tests/unit/suscripcion-precio-del-periodo.test.tsx`, que compara cada tarjeta con el precio que se le pide a Stripe.
   - Sin probar a mano con una suscripción anual de Stripe.
 
+
+- **Una visita sin sesión ya no pone a trabajar a la app (R-3, primera parte).**
+  - `loadBaseView` comprueba la sesión antes de leer nada. El modo demo pasa como antes, y con sesión carga lo mismo y en el mismo orden.
+  - Un redirect o un `notFound` dentro de la carga ya no se anota como error: sigue de largo (`unstable_rethrow`).
+  - Falta: `/m`, `/m/mis-acciones`, `/m/deudas`, `/m/indicadores`, `/m/asesor` y `/m/configurar` todavía piden datos afuera sin sesión, por otros cargadores. El inventario está en el PR.
+  - Rama `fix/sin-sesion-no-se-carga`. Evidencia: `tests/unit/base-view-sin-sesion.test.ts`. Sin cambios visuales.
 - **La app ya no cambia de claro a oscuro al entrar a Cuenta.**
   - El selector suponía «Sistema» mientras leía la preferencia y dejaba puesto el tema del teléfono. Ahora no escribe ni muestra nada hasta leerla.
   - Con «Sistema», la app sigue al teléfono desde cualquier pantalla de `/m`: un solo oyente, en el layout. Con la página oculta no cambia; al volver se pone al día.
