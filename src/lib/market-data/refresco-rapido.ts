@@ -146,6 +146,8 @@ function esDudoso(price: number, guardada: FilaGuardada | undefined, ahora: numb
 
 type Escritura = { fila: StoreRow; quote: Quote };
 
+const CLAVE_BTC = "fx:btc-usd";
+
 /**
  * Guarda en `market_price_cache` (un solo upsert) y en el caché compartido, con las claves que lee
  * la app. En Upstash va un `MSET`: es UN comando sin importar cuántos símbolos haya, y Upstash cobra
@@ -161,13 +163,18 @@ async function escribir(escrituras: Escritura[], deps: Deps): Promise<number> {
     );
   if (error) throw new Error(error.message);
 
-  const lote: Record<string, Entry<Quote>> = {};
-  for (const { fila, quote } of escrituras) {
-    const nombre = `price:${fila.asset_type}:${fila.symbol}`;
-    const ttl = TTL[fila.asset_type as Tipo];
-    if (!deps.redis) priceCache.set(nombre, quote, ttl);
+  const lote: Record<string, Entry<unknown>> = {};
+  const alCache = (nombre: string, valor: unknown, ttl: number) => {
+    if (!deps.redis) priceCache.set(nombre, valor, ttl);
     else
-      lote[`cache:market-data:${nombre}`] = { value: quote, expiresAt: deps.ahora() + ttl * 1000 };
+      lote[`cache:market-data:${nombre}`] = { value: valor, expiresAt: deps.ahora() + ttl * 1000 };
+  };
+  for (const { fila, quote } of escrituras) {
+    alCache(`price:${fila.asset_type}:${fila.symbol}`, quote, TTL[fila.asset_type as Tipo]);
+    // El BTC que convierte montos tiene su propia clave, con la hora del precio en ms (la lee
+    // precio-guardado.ts). Sale de la misma cotización que el que valora inversiones.
+    if (fila.symbol === "BTC" && fila.asset_type === "crypto")
+      alCache(CLAVE_BTC, { price: fila.price, asOf: Date.parse(fila.fetched_at) }, TTL.crypto);
   }
   try {
     await deps.redis?.mset(lote);
