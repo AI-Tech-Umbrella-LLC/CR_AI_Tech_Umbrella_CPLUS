@@ -84,7 +84,10 @@ export default function PrivacidadPage() {
           preguntártelos. Puede incluir cosas personales que mencionés al pasar — trabajo, familia,
           planes.
         </li>
-        <li>Las fotos de recibos que escaneás.</li>
+        <li>
+          Las fotos de recibos que escaneás. Las de pólizas se leen para llenar el formulario y no
+          las guardamos.
+        </li>
         <li>
           Los correos de tu banco o comercio que reenviés a tu dirección de ingesta, y las
           propuestas de gasto que se extraen de ellos.
@@ -96,7 +99,10 @@ export default function PrivacidadPage() {
       </ul>
 
       <h3>2.5 Preferencias</h3>
-      <p>Moneda principal y de visualización, zona horaria, tema y preferencias de avisos.</p>
+      <p>
+        Moneda principal y de visualización, zona horaria, tema y preferencias de avisos. También si
+        permitís usar la IA, con la fecha de cada decisión.
+      </p>
 
       <h3>2.6 Diagnóstico</h3>
       <p>
@@ -141,8 +147,11 @@ export default function PrivacidadPage() {
               <td>Ejecución del contrato</td>
             </tr>
             <tr>
-              <td>Responder con My Agent C+ y recordar lo que le contás</td>
-              <td>Tu consentimiento</td>
+              <td>
+                Responder con My Agent C+, leer tus fotos, sugerirte sobres y recordar lo que le
+                contás
+              </td>
+              <td>Tu consentimiento (el permiso para usar la IA)</td>
             </tr>
             <tr>
               <td>Leer los correos que reenviás para proponerte gastos</td>
@@ -201,8 +210,9 @@ export default function PrivacidadPage() {
             <tr>
               <td>Google (Gemini)</td>
               <td>
-                Procesa el contexto de tu situación financiera, tus mensajes del chat y las imágenes
-                de recibos para poder responderte
+                Es la IA que usa la aplicación. Recibe lo que se detalla en la sección 5: lo que
+                escribís, tus finanzas, tu perfil, la memoria del asesor y las fotos de recibos y
+                pólizas
               </td>
             </tr>
             <tr>
@@ -274,9 +284,39 @@ export default function PrivacidadPage() {
 
       <h2>5. El asistente My Agent C+</h2>
       <p>
-        Cuando le escribís, junto a tu mensaje se envía un resumen de tu situación financiera
-        —cifras de flujo, deudas, metas, patrimonio y cartera— para que la respuesta tenga sentido
-        en tu caso y no sea un consejo genérico.
+        My Agent C+ y la lectura de fotos funcionan con Gemini, la IA de Google. Según lo que uses,
+        le mandamos:
+      </p>
+      <ul>
+        <li>
+          Lo que escribís: tus preguntas, la conversación reciente y los estados de cuenta que
+          pegás.
+        </li>
+        <li>
+          Tus finanzas: ingresos, movimientos, presupuesto, deudas, metas, inversiones, seguros y
+          patrimonio, para que la respuesta tenga sentido en tu caso.
+        </li>
+        <li>
+          Tu nombre y tu perfil: tu etapa de vida, cuántas personas dependen de vos y cómo te sentís
+          y decidís con la plata. También la memoria del asesor.
+        </li>
+        <li>Las fotos de recibos y pólizas que escaneás.</li>
+        <li>
+          El comercio de un movimiento y los nombres de tus sobres, para sugerirte en cuál va.
+        </li>
+      </ul>
+      <p>
+        <strong>Tu permiso.</strong> Antes de mandarle algo tuyo a Gemini te pedimos permiso, aparte
+        de esta política. Si elegís «Ahora no», My Agent C+ no responde, no leemos fotos y la IA no
+        te sugiere sobres; lo demás sigue igual. Podés cambiarlo cuando quieras con «Permitir la IA
+        de Google», en Configuración o en Cuenta. Si lo apagás, desde ese momento no le mandamos
+        nada más.
+      </p>
+      <p>
+        <strong>Si compartís un hogar,</strong> el permiso es de cada persona. Si otra persona de tu
+        hogar lo permite, sus consultas incluyen las finanzas del hogar, también las que registraste
+        vos, aunque vos hayas elegido «Ahora no». Tu perfil, tus conversaciones y tu memoria del
+        asesor no se incluyen.
       </p>
       <p>
         <strong>El asistente nunca ejecuta nada por su cuenta.</strong> Cuando propone registrar un
@@ -289,9 +329,8 @@ export default function PrivacidadPage() {
       </p>
       <p>
         <strong>Memoria del asesor:</strong> podés verla, editarla, borrar cada hecho por separado o
-        vaciarla entera desde Configuración. Hoy no existe un interruptor para apagarla: si no
-        querés que se registre nada, vaciala y escribinos a{" "}
-        <a href={`mailto:${CORREO_PRIVACIDAD}`}>{CORREO_PRIVACIDAD}</a>.
+        vaciarla entera desde Configuración. No tiene un interruptor propio: si apagás el permiso de
+        la IA, deja de anotar cosas nuevas, y lo que ya anotó queda hasta que lo borres.
       </p>
 
       <h2>6. Pagos que llegan por correo o desde tu teléfono</h2>
@@ -399,6 +438,10 @@ export default function PrivacidadPage() {
             <tr>
               <td>Memoria del asesor</td>
               <td>Hasta que la borres</td>
+            </tr>
+            <tr>
+              <td>Tus decisiones sobre el permiso de la IA</td>
+              <td>Se eliminan al borrar la cuenta</td>
             </tr>
             <tr>
               <td>Correos reenviados y sus propuestas</td>
