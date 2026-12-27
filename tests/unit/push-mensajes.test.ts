@@ -89,6 +89,17 @@ describe("pedido de APNs", () => {
   });
 });
 
+describe("qué aviso reemplaza a cuál", () => {
+  it("con `reemplaza`, esa es la clave en los dos proveedores", () => {
+    const uno = { ...mensaje, tipo: "gasto_detectado" as const, reemplaza: "a".repeat(64) };
+    expect(armarMensajeFcm(TOKEN, uno)?.message.android.collapse_key).toBe(uno.reemplaza);
+    // APNs rechaza el aviso si la clave pasa de 64 bytes.
+    expect(armarPedidoApns(TOKEN, "jwt", uno, AHORA)?.headers["apns-collapse-id"]).toBe(
+      uno.reemplaza,
+    );
+  });
+});
+
 describe("ruta inválida", () => {
   it.each(["", "m/gastos", "https://example.invalid/x", "//example.invalid", "/\\example.invalid"])(
     "%j no se envía por ningún proveedor",

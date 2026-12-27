@@ -11,14 +11,22 @@ import type { RhythmNotificationKind } from "@/lib/rhythm/notification-log";
 /** Tope de cada llamada de red a un proveedor. */
 export const TIMEOUT_MS = 5000;
 
+/** Los avisos que salen por push: los tres del ritmo y el gasto que llegó por el correo del banco. */
+export type TipoPush = RhythmNotificationKind | "gasto_detectado";
+
 export type MensajePush = {
-  tipo: RhythmNotificationKind;
+  tipo: TipoPush;
   titulo: string;
   cuerpo: string;
   /** Pantalla que abre el aviso. Ruta INTERNA: empieza con "/" y no con "//". Si no, no se envía. */
   ruta: string;
   /** Pasado este plazo el proveedor lo descarta en vez de entregarlo tarde. */
   venceEnSegundos: number;
+  /**
+   * Un aviso con la misma clave reemplaza al anterior en el teléfono. Sin decirlo es el tipo: el
+   * recordatorio de hoy tapa al de ayer. Hasta 64 bytes (tope de APNs).
+   */
+  reemplaza?: string;
 };
 
 /**
