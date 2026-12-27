@@ -75,6 +75,8 @@ export function FlujoGastosV2({
                 key={c.id}
                 href={hrefDe(c.id)}
                 className={c.oscuro ? "mk-tmc mk-dk" : "mk-tmc"}
+                data-rotulo={c.rotulo}
+                data-resto={c.resto || undefined}
                 aria-label={c.descripcion}
                 style={{
                   left: `${c.izquierda}%`,
@@ -86,12 +88,8 @@ export function FlujoGastosV2({
                   padding: c.angosta ? "8px 7px" : undefined,
                 }}
               >
-                {c.rotulo === "nada" ? null : (
-                  <>
-                    <span>{c.nombre}</span>
-                    <b style={c.rotulo === "corto" ? { fontSize: 11 } : undefined}>{c.monto}</b>
-                  </>
-                )}
+                <span>{c.nombre}</span>
+                <b style={c.rotulo === "corto" ? { fontSize: 11 } : undefined}>{c.monto}</b>
               </Link>
             ))}
           </div>
