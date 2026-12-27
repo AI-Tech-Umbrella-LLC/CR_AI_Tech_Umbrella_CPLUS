@@ -118,6 +118,17 @@ export function formatMoney(amount: number, currency: string, decimals?: number)
 }
 
 /**
+ * El importe de UN movimiento, como lo cobró el banco: con centavos si los tiene ($123,45) y sin
+ * ellos si es redondo ($3.000). Colones y pesos colombianos van siempre enteros. Los totales siguen
+ * con `formatMoney`.
+ */
+export function formatMovimiento(amount: number, currency: string): string {
+  if (isCryptoCurrency(currency)) return formatMoney(amount, currency);
+  const entera = currency === "CRC" || currency === "COP";
+  return formatMoney(amount, currency, entera || Math.round(amount * 100) % 100 === 0 ? 0 : 2);
+}
+
+/**
  * Un decimal suelto —no un importe— con la puntuación de la casa: coma decimal.
  *
  * Existe porque los indicadores de patrimonio se pintaban con interpolación directa

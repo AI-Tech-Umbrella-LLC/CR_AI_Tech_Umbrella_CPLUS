@@ -389,7 +389,7 @@ export function diasALaVista(
   return dias.flatMap((dia) => {
     const filas = dia.filas.filter((f) => pasaElFiltro(f, criterio));
     if (filas.length === 0) return [];
-    const neto = Math.round(filas.reduce((s, f) => s + f.valor, 0));
+    const neto = Math.round(filas.reduce((s, f) => s + f.valor, 0) * 100) / 100;
     return [
       {
         ...dia,
