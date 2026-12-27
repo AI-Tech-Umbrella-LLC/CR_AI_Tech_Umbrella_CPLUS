@@ -85,6 +85,8 @@ export type PlanesMetasV2 = {
   etiqueta: string;
   ahorrado: number;
   veredicto: { texto: string; tono: "pos" | "aviso" | "neutro" };
+  /** Cuántas metas con objetivo no llegan con su aporte: la insignia de Planes en la barra. */
+  atrasadas: number;
   metas: TarjetaDeMeta[];
   simulador: SimuladorDeMeta | null;
   /** Lo que se dice si no hay ninguna meta; `null` si hay. */
@@ -207,6 +209,7 @@ export function planesMetasV2(
         : "Ahorrado para tus metas",
     ahorrado,
     veredicto,
+    atrasadas,
     metas,
     simulador,
     vacio:

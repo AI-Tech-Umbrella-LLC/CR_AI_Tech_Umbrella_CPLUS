@@ -1,10 +1,44 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
-import { itemsDeBarraMovil } from "../lib/barra-inferior-movil";
+import { NUCLEOS } from "@/lib/constants/nav-v2";
+
+import { insigniaDe, itemsDeBarraMovil } from "../lib/barra-inferior-movil";
+import { contarInsignias, type Insignias } from "../lib/insignias-accion";
+
+/** Cuánto vale lo ya contado: navegar dentro de ese minuto no vuelve a pedirlo. */
+const VIGENCIA_DE_INSIGNIAS_MS = 60_000;
+/** Lo último contado. Vive fuera del componente: la barra está en el layout y no se remonta. */
+let ultimas: { cuando: number; insignias: Insignias } | null = null;
+
+/**
+ * Las insignias, pedidas después de pintar (doc 22, PR 2): ninguna navegación las espera. Se
+ * vuelven a pedir al navegar si pasó más de un minuto. Si el pedido falla, no hay insignias y la
+ * barra queda como siempre.
+ */
+function useInsignias(pathname: string): Insignias | null {
+  const [insignias, setInsignias] = useState<Insignias | null>(ultimas?.insignias ?? null);
+  useEffect(() => {
+    if (ultimas && Date.now() - ultimas.cuando < VIGENCIA_DE_INSIGNIAS_MS) {
+      setInsignias(ultimas.insignias);
+      return;
+    }
+    let vigente = true;
+    contarInsignias()
+      .then((i) => {
+        ultimas = { cuando: Date.now(), insignias: i };
+        if (vigente) setInsignias(i);
+      })
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [pathname]);
+  return insignias;
+}
 
 /**
  * La barra inferior de `/m`: los cinco núcleos. Detrás de `mShellV2Enabled()`; quien la monta es
@@ -20,6 +54,7 @@ export function BarraInferiorMovil() {
   const pathname = usePathname() ?? "/m";
   const searchParams = useSearchParams();
   const items = itemsDeBarraMovil(pathname, searchParams?.toString() ?? null);
+  const insignias = useInsignias(pathname);
   if (items.length === 0) return null;
   const indiceActivo = items.findIndex((it) => it.activo);
 
@@ -44,17 +79,29 @@ export function BarraInferiorMovil() {
             C<i>+</i>
           </span>
         </span>
-        {items.map((it) => (
-          <Link
-            key={it.id}
-            href={it.hrefM}
-            className={`ms2-item${it.activo ? " on" : ""}`}
-            aria-current={it.activo ? "page" : undefined}
-          >
-            <IconoDeNucleo id={it.id} />
-            <span className="ms2-etq">{it.etiqueta}</span>
-          </Link>
-        ))}
+        {items.map((it) => {
+          const clave = NUCLEOS.find((n) => n.id === it.id)?.badgeKey;
+          const insignia = insigniaDe(clave, clave ? insignias?.[clave] : null);
+          return (
+            <Link
+              key={it.id}
+              href={it.hrefM}
+              className={`ms2-item${it.activo ? " on" : ""}`}
+              aria-current={it.activo ? "page" : undefined}
+            >
+              <IconoDeNucleo id={it.id} />
+              <span className="ms2-etq">{it.etiqueta}</span>
+              {insignia ? (
+                <>
+                  <span className="ms2-insignia" aria-hidden="true" data-insignia={clave}>
+                    {insignia.visible}
+                  </span>
+                  <span className="ms2-oculto">, {insignia.texto}</span>
+                </>
+              ) : null}
+            </Link>
+          );
+        })}
       </nav>
       {/* La cuenta, al pie de la barra lateral (solo escritorio): fuera de la barra, para que la
           barra siga siendo los cinco núcleos y nada más. */}

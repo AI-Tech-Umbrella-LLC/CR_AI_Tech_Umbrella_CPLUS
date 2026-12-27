@@ -97,3 +97,46 @@ describe("la bandera", () => {
     expect(cabeceraBanderas({ NEXT_PUBLIC_M_SHELL_V2: "1" })).toBe("M_SHELL_V2=1");
   });
 });
+
+describe("insignias de los núcleos (doc 22, PR 2)", () => {
+  it("lo que se ve y lo que se oye", async () => {
+    const { insigniaDe } = await import("../../src/app/(mobile)/m/lib/barra-inferior-movil");
+    expect(insigniaDe("acciones", 3)).toEqual({ visible: "3", texto: "3 acciones pendientes" });
+    expect(insigniaDe("acciones", 1)).toEqual({ visible: "1", texto: "1 acción pendiente" });
+    expect(insigniaDe("porRevisar", 12)).toEqual({
+      visible: "9+",
+      texto: "12 movimientos por revisar",
+    });
+    expect(insigniaDe("metasRiesgo", 2)?.texto).toBe("2 metas necesitan más aporte");
+  });
+
+  it("sin nada que contar, no hay insignia", async () => {
+    const { insigniaDe } = await import("../../src/app/(mobile)/m/lib/barra-inferior-movil");
+    expect(insigniaDe("acciones", 0)).toBeNull();
+    expect(insigniaDe("acciones", null)).toBeNull();
+    expect(insigniaDe(undefined, 4)).toBeNull();
+    expect(insigniaDe("otra", 4)).toBeNull();
+  });
+
+  it("los tres núcleos con insignia la piden por su clave de nav-v2", async () => {
+    const { NUCLEOS } = await import("../../src/lib/constants/nav-v2");
+    const claves = Object.fromEntries(NUCLEOS.map((n) => [n.id, n.badgeKey ?? null]));
+    expect(claves).toEqual({
+      hoy: "acciones",
+      flujo: "porRevisar",
+      planes: "metasRiesgo",
+      patrimonio: null,
+      asesor: null,
+    });
+  });
+
+  it("la barra pide las insignias después de pintar y con un minuto de memoria", async () => {
+    const { readFileSync } = await import("node:fs");
+    const barra = readFileSync("src/app/(mobile)/m/components/barra-inferior-movil.tsx", "utf8");
+    expect(barra).toMatch(/const VIGENCIA_DE_INSIGNIAS_MS = 60_000;/);
+    expect(barra).toMatch(/useEffect\(\(\) => \{[\s\S]*contarInsignias\(\)/);
+    // El número exacto lo oye el lector; lo visible va oculto para él.
+    expect(barra).toMatch(/className="ms2-insignia" aria-hidden="true"/);
+    expect(barra).toMatch(/className="ms2-oculto">, \{insignia\.texto\}/);
+  });
+});
