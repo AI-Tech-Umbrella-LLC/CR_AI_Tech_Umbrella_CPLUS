@@ -93,6 +93,42 @@
     width: calc(var(--esc-lateral) - 28px);
     box-sizing: border-box;
   }
+  /* «Buscar o ir a…» (doc 22, PR 1): sobre la cuenta, con su atajo a la vista. */
+  .m-shell[data-web-v2] .ms2-buscar {
+    display: flex;
+    position: fixed;
+    z-index: 41;
+    left: 14px;
+    bottom: 66px;
+    width: calc(var(--esc-lateral) - 28px);
+    height: 40px;
+    box-sizing: border-box;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    border: 1px solid var(--esc-linea);
+    border-radius: 10px;
+    background: none;
+    color: var(--text-muted);
+    font:
+      600 13.5px var(--font-manrope),
+      sans-serif;
+    cursor: pointer;
+  }
+  .m-shell[data-web-v2] .ms2-buscar .ms2-ico {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+  .m-shell[data-web-v2] .ms2-buscar-atajo {
+    margin-left: auto;
+    font: inherit;
+    font-size: 12px;
+    opacity: 0.7;
+  }
 
   /* El «+» de registrar va arriba de los núcleos, con su nombre: en escritorio un botón redondo
      flotando en una esquina es del teléfono. */
@@ -415,8 +451,14 @@
   .m-shell[data-web-v2] .ms2-barra .ms2-etq,
   .m-shell[data-web-v2] .ms2-barra .ms2-marca-nombre,
   .m-shell[data-web-v2] .ms2-cuenta-nombre,
+  .m-shell[data-web-v2] .ms2-buscar-nombre,
+  .m-shell[data-web-v2] .ms2-buscar-atajo,
   .m-shell[data-web-v2] .m-fab::after {
     display: none;
+  }
+  .m-shell[data-web-v2] .ms2-buscar {
+    justify-content: center;
+    padding: 0;
   }
   .m-shell[data-web-v2] .ms2-barra .ms2-marca {
     left: 50%;

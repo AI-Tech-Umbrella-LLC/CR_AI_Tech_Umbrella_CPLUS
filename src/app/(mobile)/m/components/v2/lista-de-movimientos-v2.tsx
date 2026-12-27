@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 
 import { formatMoney } from "@/lib/format";
@@ -64,7 +64,9 @@ export function ListaDeMovimientosV2({
   trasLosPagos?: ReactNode;
 }) {
   const router = useRouter();
-  const [texto, setTexto] = useState("");
+  // La búsqueda que trae la paleta «Buscar o ir a…» (`?q=`, doc 22): la lista abre con ella.
+  const consultaInicial = useSearchParams()?.get("q") ?? "";
+  const [texto, setTexto] = useState(consultaInicial);
   const [filtro, setFiltro] = useState<FiltroDeMovimientos>("todo");
   const [abierta, setAbierta] = useState<string | null>(null);
   const [paraSobre, setParaSobre] = useState<FilaDeMovimiento | null>(null);

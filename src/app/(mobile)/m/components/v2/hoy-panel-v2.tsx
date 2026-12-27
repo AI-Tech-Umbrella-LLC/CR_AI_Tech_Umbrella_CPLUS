@@ -8,6 +8,7 @@ import type { LibreParaGastar } from "@/modules/financial-base";
 import { hoyPanelV2 } from "../../lib/hoy-panel-v2";
 import type { PagosDeLaPantalla } from "../../lib/pagos-por-revisar-datos";
 import { LIENZO_RITMO } from "../../lib/hoy-movil";
+import { BotonBuscarV2 } from "../buscar-v2";
 import { ConstanciaDeHoy } from "./constancia-de-hoy";
 import { OjoDeMontos } from "./ojo-de-montos";
 import { PagosV2 } from "./pagos-v2";
@@ -61,6 +62,7 @@ export function HoyPanelV2({
               <ConstanciaDeHoy />
             </Suspense>
           ) : null}
+          <BotonBuscarV2 />
           <OjoDeMontos />
           <Link className="mk-ib mk-av" href="/m/perfil" aria-label="Cuenta y configuración">
             {inicial}

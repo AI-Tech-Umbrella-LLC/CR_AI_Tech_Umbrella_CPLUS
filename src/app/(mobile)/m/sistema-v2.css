@@ -408,3 +408,82 @@ html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell
   min-height: 0;
   overflow: hidden;
 }
+
+/* ── Paleta «Buscar o ir a…» (M6 · paso 16 · PR 1, doc 22) ──────────────────────────────────── */
+.m-shell .mks-paleta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  min-height: 0;
+}
+.m-shell .mks-paleta-campo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: 0 var(--esp-3);
+  border-radius: var(--radio-campo);
+  background: var(--color-superficie-3);
+}
+.m-shell .mks-paleta-campo input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: var(--etiqueta);
+  font-size: 16px;
+}
+/* El anillo de foco lo lleva el campo entero (`:focus-within`), no el `input` de adentro: dos
+   anillos, uno dentro del otro, se leían como un error. */
+.m-shell .mks-paleta-campo input:is(:focus, :focus-visible) {
+  outline: none;
+  animation: none;
+}
+.m-shell .mks-paleta-campo:focus-within {
+  box-shadow: 0 0 0 2px var(--color-acento);
+}
+.m-shell .mks-paleta-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: min(56vh, 460px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.m-shell .mks-paleta-grupo {
+  padding: var(--esp-3) var(--esp-2) var(--esp-1);
+}
+.m-shell .mks-paleta-op {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  min-height: 44px;
+  padding: 0 var(--esp-3);
+  border-radius: var(--radio-campo);
+  color: var(--texto);
+  font: var(--etiqueta);
+  font-size: 15px;
+  cursor: pointer;
+}
+.m-shell .mks-paleta-op[aria-selected="true"] {
+  background: var(--color-superficie-3);
+  box-shadow: inset 3px 0 0 var(--color-acento);
+}
+.m-shell .mks-paleta-candado {
+  display: inline-flex;
+  align-items: center;
+}
+.m-shell .mks-paleta-pie kbd {
+  font: inherit;
+  padding: 0 4px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--linea);
+}
+/* En el teléfono no hay teclado físico: la chuleta de teclas sobra. */
+@media (pointer: coarse) {
+  .m-shell .mks-paleta-pie {
+    display: none;
+  }
+}

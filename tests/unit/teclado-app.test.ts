@@ -125,6 +125,7 @@ describe("vale para todo /m y sigue valiendo", () => {
     ".m-fab", // crear: no se usa mientras se escribe
     ".ms2-barra", // la navegación
     ".ms2-cuenta", // solo en escritorio
+    ".ms2-buscar", // solo en escritorio (doc 22): abre la paleta, no se usa mientras se escribe
     ".m-rhythm-nudge", // un aviso sin campos
     ".mkv-pie-plan", // elegir plan: la pantalla no tiene campos
   ];
