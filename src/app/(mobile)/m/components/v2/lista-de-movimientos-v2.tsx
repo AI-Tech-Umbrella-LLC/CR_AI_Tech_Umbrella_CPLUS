@@ -360,7 +360,8 @@ function Contenido({ fila }: { fila: FilaDeMovimiento }) {
  * así todo lo del deslizado también se alcanza con teclado o con un lector de pantalla. Si le
  * falta el sobre, el toque lo asigna, como dice su renglón.
  */
-function RenglonQueSeDesliza({
+/** Exportado para la vitrina de movimiento (`/m/dev/movimiento`); la lista es su único uso real. */
+export function RenglonQueSeDesliza({
   fila,
   abierta,
   alAbrir,
