@@ -55,8 +55,6 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Sin probar a mano con una suscripción anual de Stripe.
 
 
-- **Una visita sin sesión ya no pone a trabajar a la app (R-3, primera parte).**
-
 - **Una visita sin sesión ya no pone a trabajar a la app (R-3).**
   - `loadBaseView` comprueba la sesión antes de leer nada. El modo demo pasa como antes, y con sesión carga lo mismo y en el mismo orden.
   - Un redirect o un `notFound` dentro de la carga ya no se anota como error: sigue de largo (`unstable_rethrow`).
