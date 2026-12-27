@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { capacitorPlatform, isCapacitor } from "@/lib/capacitor/native";
-import { restaurar, urlDeGestion } from "@/lib/capacitor/purchases";
+import { restaurar, urlDeGestion } from "@/lib/capacitor/purchases-sesion";
 import { abrirGestionTienda, refrescarAlVolver } from "./gestion-tienda";
 import type { OrigenSuscripcion } from "@/lib/billing/subscription-source";
 import { GESTION_TIENDA } from "@/lib/billing/aviso-tienda-borrado";

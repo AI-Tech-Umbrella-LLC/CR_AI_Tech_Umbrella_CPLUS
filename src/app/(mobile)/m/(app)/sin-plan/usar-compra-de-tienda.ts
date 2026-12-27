@@ -6,12 +6,11 @@ import { capacitorPlatform, isCapacitor } from "@/lib/capacitor/native";
 import {
   PRORATION_MODE,
   comprar,
-  configurarCompras,
   modoDeCambio,
   obtenerOfertas,
-  restaurar,
   type PaqueteOfertado,
 } from "@/lib/capacitor/purchases";
+import { configurarCompras, restaurar } from "@/lib/capacitor/purchases-sesion";
 import type { PlanConPeriodos, Tarjeta } from "@/lib/billing/store-offerings";
 import type { PaidPlan, Periodo } from "@/lib/plan";
 import { registrarCambioDiferido } from "@/modules/account/api/cambio-diferido-actions";

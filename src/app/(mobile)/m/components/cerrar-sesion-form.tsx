@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { signOutAction } from "@/lib/auth/actions";
-import { cerrarSesionCompras } from "@/lib/capacitor/purchases";
+import { cerrarSesionCompras } from "@/lib/capacitor/purchases-sesion";
 import { desactivarPush } from "@/lib/capacitor/push";
 
 /**
