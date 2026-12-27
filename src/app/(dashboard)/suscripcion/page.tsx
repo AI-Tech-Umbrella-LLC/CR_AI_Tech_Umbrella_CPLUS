@@ -13,6 +13,7 @@
 import { requireUser } from "@/lib/auth/session";
 import { getEstadoSuscripcion } from "@/modules/account/services/subscription-service";
 import { getCobroEnPantalla } from "@/modules/account/services/cobro-en-pantalla";
+import { estadoEnPantalla } from "@/modules/account/services/renovacion-en-pantalla";
 import { stripeConfigurado } from "@/lib/billing/stripe";
 import { textoDeCancelacion } from "@/lib/billing/subscription-detail-rules";
 import { PlanesPicker } from "@/modules/account/components/planes-picker";
@@ -42,6 +43,9 @@ export default async function SuscripcionPage({
   const user = await requireUser();
   const e = await getEstadoSuscripcion(user.id);
   const cobro = await getCobroEnPantalla(user.id, e);
+  // Lo que se cuenta del plan: con la tienda y Stripe a la vez, la renovación del que cobra. Qué se
+  // puede hacer lo sigue diciendo `e`.
+  const v = await estadoEnPantalla(e);
   const sinPlan = e.plan === "ninguno";
   // La misma regla que el checkout: la prueba gratis se da una sola vez.
   const cobraHoy = sinPlan && e.finDePrueba != null;
@@ -49,7 +53,7 @@ export default async function SuscripcionPage({
   const yaPaga = e.origen === "stripe" && !e.enPrueba;
   const enTienda = e.origen === "store";
   // Lo pendiente es quedarse sin plan: canceló. No hay próximo cobro ni prueba que anunciar.
-  const cancelo = e.planPendiente === "ninguno";
+  const cancelo = v.planPendiente === "ninguno";
   // El plan que traía de la landing solo manda si todavía no tiene ninguno:
   // a alguien que ya paga no se le empuja un cambio que no pidió.
   const preelegido = sinPlan && esPlanDePago(plan) ? plan : null;
@@ -80,63 +84,63 @@ export default async function SuscripcionPage({
         </div>
       ) : null}
 
-      {enTienda ? (
+      {v.origen === "store" ? (
         <div className="card card-pad" style={{ marginBottom: 24 }}>
           <p style={{ margin: 0, fontSize: 15 }}>
             Tu suscripción se gestiona desde la app (App Store / Google Play).
           </p>
           <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
-            Estás en <strong>{PLAN_LABEL[e.plan]}</strong>
-            {!cancelo && e.tienda?.finDePeriodo
-              ? ` · se renueva el ${fecha(e.tienda.finDePeriodo)}`
+            Estás en <strong>{PLAN_LABEL[v.plan]}</strong>
+            {!cancelo && v.tienda?.finDePeriodo
+              ? ` · se renueva el ${fecha(v.tienda.finDePeriodo)}`
               : ""}
             . {cancelo ? "Para reactivarlo o cambiar de plan" : "Para cambiar de plan o cancelar"},
             entrá a las suscripciones de{" "}
-            {e.tienda?.plataforma === "android"
+            {v.tienda?.plataforma === "android"
               ? "Google Play"
-              : e.tienda?.plataforma === "ios"
+              : v.tienda?.plataforma === "ios"
                 ? "tu cuenta de Apple"
                 : "tu tienda"}
             .
           </p>
           {cancelo ? (
             <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
-              {textoDeCancelacion(e.cambiaEl, e.origen)}.
+              {textoDeCancelacion(v.cambiaEl, v.origen)}.
             </p>
-          ) : e.planPendiente && e.cambiaEl ? (
+          ) : v.planPendiente && v.cambiaEl ? (
             <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
-              Programado: pasás a <strong>{PLAN_LABEL[e.planPendiente]}</strong> el{" "}
-              {fecha(e.cambiaEl)}. Hasta entonces conservás todo lo de tu plan actual.
+              Programado: pasás a <strong>{PLAN_LABEL[v.planPendiente]}</strong> el{" "}
+              {fecha(v.cambiaEl)}. Hasta entonces conservás todo lo de tu plan actual.
             </p>
           ) : null}
         </div>
       ) : !sinPlan ? (
         <div className="card card-pad" style={{ marginBottom: 24 }}>
           <p style={{ margin: 0, fontSize: 15 }}>
-            Estás en <strong>{PLAN_LABEL[e.plan]}</strong>
+            Estás en <strong>{PLAN_LABEL[v.plan]}</strong>
             {cancelo
               ? ""
-              : e.enPrueba && e.finDePrueba
-                ? ` · en prueba hasta el ${fecha(e.finDePrueba)}`
-                : e.finDePeriodo
-                  ? ` · próximo cobro el ${fecha(e.finDePeriodo)}`
+              : v.enPrueba && v.finDePrueba
+                ? ` · en prueba hasta el ${fecha(v.finDePrueba)}`
+                : v.finDePeriodo
+                  ? ` · próximo cobro el ${fecha(v.finDePeriodo)}`
                   : ""}
           </p>
           {cancelo ? (
             <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
-              {textoDeCancelacion(e.cambiaEl, e.origen)}.
-              {e.origen === "stripe"
+              {textoDeCancelacion(v.cambiaEl, v.origen)}.
+              {v.origen === "stripe"
                 ? " Si cambiás de idea, reactivalo en «Facturación y método de pago»."
                 : ""}
             </p>
-          ) : e.planPendiente && e.cambiaEl ? (
+          ) : v.planPendiente && v.cambiaEl ? (
             <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
-              Programado: pasás a <strong>{PLAN_LABEL[e.planPendiente]}</strong> el{" "}
-              {fecha(e.cambiaEl)}. Hasta entonces conservás todo lo de tu plan actual.
+              Programado: pasás a <strong>{PLAN_LABEL[v.planPendiente]}</strong> el{" "}
+              {fecha(v.cambiaEl)}. Hasta entonces conservás todo lo de tu plan actual.
             </p>
           ) : null}
-          {cancelo ? null : (
-            <SeguirEnPlanButton actual={e.plan} programado={e.planPendiente != null} />
+          {cancelo || enTienda ? null : (
+            <SeguirEnPlanButton actual={v.plan} programado={v.planPendiente != null} />
           )}
           <div style={{ marginTop: 14 }}>
             <FacturacionButton />

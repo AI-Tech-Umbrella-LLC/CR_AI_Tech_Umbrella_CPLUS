@@ -51,7 +51,14 @@ export type EstadoSuscripcion = {
   /** La suscripción de Stripe guardada, si hay. Solo dice algo cuando `origen` es "stripe". */
   stripeSubscriptionId?: string | null;
   /** Datos de la tienda, solo si `origen` es "store". */
-  tienda: { plataforma: "ios" | "android" | null; finDePeriodo: string | null } | null;
+  tienda: {
+    plataforma: "ios" | "android" | null;
+    finDePeriodo: string | null;
+    /** El producto que cobra la tienda: puede ser de otro plan que el de la cuenta. */
+    productoId?: string | null;
+    /** El producto que entra al renovar, si pidió un cambio en la tienda. */
+    productoPendiente?: string | null;
+  } | null;
 };
 
 /**
@@ -64,7 +71,7 @@ export async function getEstadoSuscripcion(userId: string): Promise<EstadoSuscri
   const { data, error } = await db()
     .from("profiles")
     .select(
-      "plan, plan_pending, plan_effective_at, period_end, trial_ends_at, stripe_subscription_id, store_subscription_active, store_platform, store_period_end",
+      "plan, plan_pending, plan_effective_at, period_end, trial_ends_at, stripe_subscription_id, store_subscription_active, store_platform, store_product_id, store_product_pending, store_period_end",
     )
     .eq("id", userId)
     .maybeSingle();
@@ -91,6 +98,8 @@ export async function getEstadoSuscripcion(userId: string): Promise<EstadoSuscri
         ? {
             plataforma: (data?.store_platform as "ios" | "android" | null) ?? null,
             finDePeriodo: (data?.store_period_end as string | null) ?? null,
+            productoId: (data?.store_product_id as string | null) ?? null,
+            productoPendiente: (data?.store_product_pending as string | null) ?? null,
           }
         : null,
   };
