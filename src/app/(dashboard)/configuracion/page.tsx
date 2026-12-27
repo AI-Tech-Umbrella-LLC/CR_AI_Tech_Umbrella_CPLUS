@@ -302,7 +302,7 @@ export default async function Page() {
         title="Notificaciones"
         desc="Elige por dónde quieres recibir tu acompañamiento. Puedes apagar lo que no quieras."
       >
-        <NotificationPrefs prefs={acc.notifications} />
+        <NotificationPrefs prefs={acc.notifications} gastos={acc.avisosDeGasto} />
       </SetRow>
 
       <SetRow title="Preferencias" desc="Ajustes de personalización.">

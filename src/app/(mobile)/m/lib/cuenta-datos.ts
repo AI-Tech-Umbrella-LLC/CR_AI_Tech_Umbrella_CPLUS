@@ -10,6 +10,8 @@ import "server-only";
 
 import { textoDeCancelacion } from "@/lib/billing/subscription-detail-rules";
 import { currencySymbol } from "@/lib/format";
+import { pushEnabled } from "@/lib/flags";
+import type { AjustesDeGasto } from "@/lib/notifications/preferences";
 import { PLAN_LABEL } from "@/lib/plan";
 import { getAccountInfo } from "@/modules/account/services/account-service";
 import { getDetalleSuscripcion } from "@/modules/account/services/subscription-detail";
@@ -22,6 +24,8 @@ export type CuentaDatos = {
   moneda: string;
   /** Qué avisos están prendidos. `push` no tiene fila propia: lo prende la de este teléfono. */
   avisos: { inApp: boolean; email: boolean; push: boolean };
+  /** El aviso de los gastos que llegan del banco. `null` = no se ofrece (bandera apagada). */
+  avisosDeGasto: AjustesDeGasto | null;
 };
 
 export async function getCuentaV2(): Promise<CuentaDatos> {
@@ -34,9 +38,12 @@ export async function getCuentaV2(): Promise<CuentaDatos> {
     push: cuenta.notifications.push,
   };
 
+  const avisosDeGasto = pushEnabled() ? cuenta.avisosDeGasto : null;
+
   return {
     moneda: cuenta.currency,
     avisos,
+    avisosDeGasto,
     vm: cuentaV2({
       nombre: cuenta.name,
       correo: cuenta.email,

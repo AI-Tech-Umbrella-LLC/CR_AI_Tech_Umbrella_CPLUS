@@ -77,7 +77,7 @@ export function CuentaV2({
         Seguridad
       </h2>
       <div className="mk-card" style={{ padding: "0 16px" }}>
-        <SeguridadDeCuentaV2 avisos={datos.avisos} />
+        <SeguridadDeCuentaV2 avisos={datos.avisos} avisosDeGasto={datos.avisosDeGasto} />
       </div>
 
       {/* La tarjeta de invitación y la lista de referidos viven en la pantalla de siempre: esta

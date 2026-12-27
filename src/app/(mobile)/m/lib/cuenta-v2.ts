@@ -57,10 +57,13 @@ export const AVISO_DEL_TELEFONO = {
 
 /**
  * «2 activos», «1 activo», «Apagados». `telefono` es la fila de este teléfono: `undefined` cuando
- * no se ve, y entonces no cuenta.
+ * no se ve, y entonces no cuenta. `gastoNuevo` cuenta solo si este teléfono avisa.
  */
 export function avisosALaVista(prendidos: Record<string, boolean>, telefono?: boolean): string {
-  const n = AVISOS.filter((a) => prendidos[a.id] === true).length + (telefono === true ? 1 : 0);
+  const n =
+    AVISOS.filter((a) => prendidos[a.id] === true).length +
+    (telefono === true ? 1 : 0) +
+    (telefono === true && prendidos.gastoNuevo === true && prendidos.push !== false ? 1 : 0);
   return n === 0 ? "Apagados" : `${n} ${n === 1 ? "activo" : "activos"}`;
 }
 
