@@ -17,7 +17,7 @@
 import { comercioParecido } from "@/lib/ai/duplicate-guard";
 import { esOtraTarjeta } from "@/lib/ingestion/email/une-wallet";
 import { parecenElMismo, type Movimiento } from "@/lib/ingestion/reconcile";
-import { canalesDe, ENTRE_CANALES_MS } from "@/lib/ingestion/telefono/un-solo-gasto";
+import { canalesDe, PARA_PREGUNTAR_MS } from "@/lib/ingestion/telefono/un-solo-gasto";
 
 /** Aviso del banco que espera en «Por revisar». */
 export interface AvisoPendiente extends Movimiento {
@@ -110,7 +110,8 @@ export function hayDudaDelTelefono(aviso: AvisoPendiente, pago: PagoDeApplePay):
   if (aviso.id === pago.id || aviso.cuenta !== pago.cuenta || aviso.kind !== "gasto") return false;
   const suyos = canalesDe(aviso.llegoPor);
   if (canalesDe(pago.llegoPor).some((c) => suyos.includes(c))) return false;
-  if (Math.abs(Date.parse(aviso.creado) - Date.parse(pago.creado)) > ENTRE_CANALES_MS) return false;
+  if (Math.abs(Date.parse(aviso.creado) - Date.parse(pago.creado)) > PARA_PREGUNTAR_MS)
+    return false;
   return (
     pago.amount === null ||
     parecenElMismo(

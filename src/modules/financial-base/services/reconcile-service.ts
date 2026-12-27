@@ -615,6 +615,11 @@ async function unirDosDelTelefono(
   const suma = {
     llego_por: [...new Set([...canalesDe(pago.llegoPor), ...canalesDe(aviso.llegoPor)])],
     ...(!pago.cardLast4 && aviso.cardLast4 ? { card_last4: aviso.cardLast4 } : {}),
+    ...(!pago.merchant && aviso.merchant
+      ? gasto
+        ? { merchant_or_source: aviso.merchant }
+        : { merchant: aviso.merchant }
+      : {}),
     ...(!(gasto ?? filaPago)?.bank_code && aviso.bankCode ? { bank_code: aviso.bankCode } : {}),
   };
   const { data: listo } = gasto
@@ -631,7 +636,24 @@ async function unirDosDelTelefono(
         .eq("status", estado === "sin_monto" ? "sin_monto" : "pending")
         .select("id")
         .maybeSingle();
-  if (listo) return { ok: true };
+  if (listo) {
+    // Un correo del banco que ya se había unido al aviso sigue al pago: si después lo descartan, tiene
+    // que volver a «Por revisar».
+    if (aviso.bankCode) {
+      await avisarSiFalla(
+        supabase
+          .from("ingest_proposals")
+          .update(
+            gasto
+              ? { merged_into: gasto.id, merged_into_proposal: null }
+              : { merged_into_proposal: pagoId },
+          )
+          .eq("merged_into_proposal", aviso.id)
+          .eq("status", "merged"),
+      );
+    }
+    return { ok: true };
+  }
 
   // El pago cambió en el medio: el aviso vuelve a «Por revisar».
   await avisarSiFalla(

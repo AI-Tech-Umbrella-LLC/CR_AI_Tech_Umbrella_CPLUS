@@ -21,7 +21,7 @@ import {
   type WalletAjustes,
   type WalletRegla,
 } from "@/lib/ingestion/wallet/ingest";
-import { ENTRE_CANALES_MS, type PagoDelTelefono } from "@/lib/ingestion/telefono/un-solo-gasto";
+import { PARA_PREGUNTAR_MS, type PagoDelTelefono } from "@/lib/ingestion/telefono/un-solo-gasto";
 import { logger } from "@/lib/logger";
 // Rutas directas y no el barrel: el poller se importa desde Configuración, y el barrel de
 // financial-base arrastra componentes con gráficos.
@@ -233,7 +233,7 @@ export async function crearTransaccion(
 const FALTA_MIGRACION = new Set(["42703", "42883", "PGRST202", "PGRST204"]);
 
 /**
- * Lo que le llegó a esta persona por el teléfono en los últimos minutos, en el estado que esté: también
+ * Lo que le llegó a esta persona por el teléfono en la última hora, en el estado que esté: también
  * lo que ya confirmó o quitó, porque el otro aviso puede venir atrasado. null = sin la migración.
  */
 export async function pagosDelTelefono(
@@ -242,7 +242,7 @@ export async function pagosDelTelefono(
   ahora: Date = new Date(),
 ): Promise<PagoDelTelefono[] | null> {
   // Un minuto de más que el plazo: la base compara con su propio reloj.
-  const desde = new Date(ahora.getTime() - ENTRE_CANALES_MS - 60_000).toISOString();
+  const desde = new Date(ahora.getTime() - PARA_PREGUNTAR_MS - 60_000).toISOString();
   const { data, error } = await db
     .from("ingest_proposals")
     .select(

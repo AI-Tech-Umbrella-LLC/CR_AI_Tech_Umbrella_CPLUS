@@ -204,7 +204,8 @@ comercio parecido y sin dos tarjetas distintas.
 - **Dos cafés iguales son dos gastos:** dan dos avisos del **mismo** camino. Cada compra recibe un solo
   aviso de cada camino.
 - **El toque llegó sin monto:** la notificación lo completa.
-- **Mismo monto, pero otro comercio u otra tarjeta:** no se unen ni se registran solos. En **Por
+- **Mismo monto, pero otro comercio, otra tarjeta, un comercio que falta o más de 10 minutos (hasta una
+  hora):** no se unen ni se registran solos. En **Por
   revisar**, el que llegó después pregunta «¿Es el mismo pago?». También entre dos personas del hogar: el
   banco le avisa a quien tiene la cuenta la compra que hizo la otra.
 - **El correo que llega después** se une como siempre. Si llegó antes, la notificación no suma nada.
