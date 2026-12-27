@@ -8,10 +8,22 @@
  * abajo por si cambia de idea, pero ya no son una decisión pendiente.
  */
 import { useState, useTransition } from "react";
-import { PLAN_LABEL, PLAN_PRICE_USD, TRIAL_DAYS, type PaidPlan } from "@/lib/plan";
+import { PLAN_LABEL, precioPara, TRIAL_DAYS, type PaidPlan } from "@/lib/plan";
 import { elegirPlanAction } from "@/modules/account/api/subscription-actions";
 
-export function ContinuarPago({ plan }: { plan: PaidPlan }) {
+export function ContinuarPago({
+  plan,
+  conCodigo = false,
+  yaUsoPrueba = false,
+}: {
+  plan: PaidPlan;
+  /** Va con el precio con código de referido. */
+  conCodigo?: boolean;
+  /** Ya tuvo la prueba gratis: el checkout le cobra hoy. */
+  yaUsoPrueba?: boolean;
+}) {
+  // Desde acá el checkout es siempre mensual.
+  const precio = precioPara(plan, "mensual", conCodigo);
   const [pendiente, empezar] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -21,8 +33,13 @@ export function ContinuarPago({ plan }: { plan: PaidPlan }) {
         <span className="ov">TU ELECCIÓN</span>
         <h2 style={{ margin: "6px 0 2px", fontSize: 22 }}>{PLAN_LABEL[plan]}</h2>
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-          ${PLAN_PRICE_USD[plan].mensual} al mes · {TRIAL_DAYS} días sin cobro · Cancelás cuando
-          querás
+          {yaUsoPrueba ? (
+            <>${precio} al mes. Se cobra hoy, al confirmar el pago.</>
+          ) : (
+            <>
+              ${precio} al mes · {TRIAL_DAYS} días sin cobro · Cancelás cuando querás
+            </>
+          )}
         </p>
       </div>
       <div>
