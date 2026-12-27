@@ -569,7 +569,7 @@ function DebtsPlan({ overview }: { overview: DebtsOverview }) {
           const otraMoneda = filaCur !== currency;
           const filaOriginal = otraMoneda && raw ? raw.originalAmount : d.originalAmount;
           const filaMensual = otraMoneda && raw ? raw.currentPayment : d.monthlyPayment;
-          const filaMin = otraMoneda && raw ? raw.minPayment : d.minPayment;
+          const filaMin = otraMoneda && raw && d.balance > 0 ? raw.minPayment : d.minPayment;
           return (
             <div key={d.id} style={{ position: "relative" }}>
               <Link href={`/deudas/${d.id}`} className="debt-row">

@@ -65,6 +65,7 @@ export async function getExpenseJars(args: {
     delta?: string;
     categoryId?: string | null;
     goalType?: string | null;
+    saldada?: boolean;
   }): JarEntity => ({
     id: e.id,
     name: e.name,
@@ -73,6 +74,7 @@ export async function getExpenseJars(args: {
     delta: e.delta,
     categoryId: e.categoryId ?? null,
     goalType: e.goalType ?? null,
+    saldada: e.saldada,
     // La moneda NATIVA sobrevive junto al importe convertido: un gasto sobre este sobre
     // vinculado tiene que capturarse en la moneda de la entidad, no en la de display.
     currency: e.currency,

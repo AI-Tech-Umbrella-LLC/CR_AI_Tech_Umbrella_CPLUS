@@ -135,6 +135,8 @@ export type DetailedEntity = {
   /** goal_type del ahorro (p.ej. 'defensa:fondo_paz'); solo para goals. Para
    *  deduplicar los fondos fijos sugeridos que el usuario ya creó. */
   goalType?: string | null;
+  /** Deuda ya pagada: no tiene cuota. Su frasco solo la muestra si hubo un pago en el mes. */
+  saldada?: boolean;
 };
 export type DetailedEntities = {
   debt: DetailedEntity[];
@@ -147,7 +149,7 @@ export type DetailedEntities = {
 /**
  * Como listLinkableEntities pero con el monto representativo de cada entidad
  * (cuota de deuda, aporte de meta, prima de póliza, valor de inversión) y un
- * subtítulo. SELECTs ligeros con RLS — sin importar control/wealth (sin ciclo).
+ * subtítulo. SELECTs ligeros con RLS; de control solo entra, y dinámico, qué deudas ya se pagaron.
  */
 export async function listLinkableEntitiesDetailed(): Promise<DetailedEntities> {
   const user = await requireUser();
@@ -183,16 +185,21 @@ export async function listLinkableEntitiesDetailed(): Promise<DetailedEntities> 
 
   const out: DetailedEntities = { debt: [], goal: [], holding: [], policy: [], rental: [] };
 
+  // Import dinámico: control depende de financial-base, y el estático cerraría el ciclo.
+  const { idsDeDeudasSaldadas } = await import("@/modules/control/services/debts-service");
+  const saldadas = debts.data?.length ? await idsDeDeudasSaldadas() : new Set<string>();
   for (const d of debts.data ?? []) {
+    const saldada = saldadas.has(d.id);
     const cuota =
       Number(d.current_payment) > 0 ? Number(d.current_payment) : Number(d.min_payment ?? 0);
     out.debt.push({
       id: d.id,
       name: d.name,
       sub: "Cuota mensual",
-      amount: cuota,
+      amount: saldada ? 0 : cuota,
       currency: d.currency,
       kind: "debt",
+      saldada,
     });
   }
   for (const g of goals.data ?? []) {

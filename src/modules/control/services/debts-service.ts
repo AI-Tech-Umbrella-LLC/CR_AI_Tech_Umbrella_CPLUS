@@ -135,6 +135,9 @@ export async function getDebtsOverview(
       now,
     );
     const apr = effectiveApr(d, indexRates);
+    // Una deuda ya pagada se sigue viendo en la lista, pero no tiene cuota ni vencimiento: si los
+    // llevara, el pago del mes, el ratio de deuda y el plan sumarían plata que ya no se debe.
+    const viva = d.balance > 0;
     return {
       id: d.id,
       name: d.name,
@@ -150,15 +153,15 @@ export async function getDebtsOverview(
       rateSpread: d.rateSpread ?? null,
       introApr: d.introApr ?? null,
       introFixedMonths: d.introFixedMonths ?? null,
-      minPayment: conv(d.minPayment, d.currency),
-      monthlyPayment: conv(d.currentPayment, d.currency),
-      insurance: d.insurance != null ? conv(d.insurance, d.currency) : 0,
-      extraMonthly: d.extraMonthly != null ? conv(d.extraMonthly, d.currency) : 0,
+      minPayment: viva ? conv(d.minPayment, d.currency) : 0,
+      monthlyPayment: viva ? conv(d.currentPayment, d.currency) : 0,
+      insurance: viva && d.insurance != null ? conv(d.insurance, d.currency) : 0,
+      extraMonthly: viva && d.extraMonthly != null ? conv(d.extraMonthly, d.currency) : 0,
       termMonths: d.termMonths ?? null,
       startDate: d.startDate ?? null,
       rateNote: buildRateNote(d, indexRates),
-      nextDue: due.nextDue,
-      dueSoon: due.dueSoon,
+      nextDue: viva ? due.nextDue : null,
+      dueSoon: viva && due.dueSoon,
       paidThisMonth: due.paidThisMonth,
     };
   });

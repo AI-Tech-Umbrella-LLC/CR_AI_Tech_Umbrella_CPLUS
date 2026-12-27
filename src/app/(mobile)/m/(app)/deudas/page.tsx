@@ -131,7 +131,12 @@ export default async function MobileDeudas({
   const pctPagado = totalOriginal > 0 ? Math.min(1, pagado / totalOriginal) : 0;
   // Lo que hay que pagar este mes (mínimos) y la tasa que más duele.
   const minMes = debts.reduce((s, d) => s + (d.monthlyPayment || d.minPayment), 0);
-  const peorApr = debts.reduce((worst, d) => (d.apr > (worst?.apr ?? -1) ? d : worst), debts[0]!);
+  // Las ya pagadas siguen en la lista, pero no son deudas activas ni la tasa que más duele.
+  const activas = debts.filter((d) => d.balance > 0);
+  const peorApr = activas.reduce<DebtVM | null>(
+    (worst, d) => (d.apr > (worst?.apr ?? -1) ? d : worst),
+    null,
+  );
   const inputs: DebtInput[] = debts.map((d) => ({
     id: d.id,
     name: d.name,
@@ -188,7 +193,7 @@ export default async function MobileDeudas({
             <>
               {totalOriginal > 0
                 ? `Llevas ${formatMoney(pagado, currency)} pagados de ${formatMoney(totalOriginal, currency)} que pediste.`
-                : `${debts.length} ${debts.length === 1 ? "deuda activa" : "deudas activas"}.`}
+                : `${activas.length} ${activas.length === 1 ? "deuda activa" : "deudas activas"}.`}
               {hasForeign
                 ? ` · Total convertido a ${currencySymbol(currency)}; cada deuda en su moneda.`
                 : ""}
@@ -207,7 +212,7 @@ export default async function MobileDeudas({
         <MMetricGrid style={{ marginBottom: 16 }}>
           <MMetricCard
             label="Deudas activas"
-            value={String(debts.length)}
+            value={String(activas.length)}
             sub={sim.feasible ? `libre en ≈${sim.months} meses` : "los mínimos no bastan"}
             tone={sim.feasible ? "neutral" : "danger"}
           />
@@ -218,8 +223,8 @@ export default async function MobileDeudas({
           />
           <MMetricCard
             label="APR más alta"
-            value={formatPercent(peorApr.apr / 100, 1)}
-            sub={peorApr.name}
+            value={peorApr ? formatPercent(peorApr.apr / 100, 1) : "—"}
+            sub={peorApr?.name ?? "sin deudas activas"}
             tone="danger"
           />
           <MMetricCard
