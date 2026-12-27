@@ -268,6 +268,32 @@ export default function PrivacidadPage() {
         funcionar. Si nunca reenviás nada, esa dirección no recibe ni guarda nada.
       </p>
 
+      <h3>Pagos con Apple Pay</h3>
+      <p>
+        Si lo encendés en Configuración, un atajo de tu iPhone nos manda los datos de cada pago con
+        Apple Pay: comercio, monto, fecha y nombre de la tarjeta, que puede incluir sus últimos
+        cuatro dígitos. Nunca recibimos el número completo de la tarjeta ni tus claves.
+      </p>
+
+      <h3>Notificaciones del teléfono</h3>
+      <p>
+        También podés usar un atajo que nos manda el texto de las notificaciones de las apps que vos
+        elegís, como Wallet o la de tu banco. Lo leemos en el momento para saber si es un pago. Si
+        lo es, guardamos solo sus datos: comercio, monto, moneda, fecha y tarjeta o banco.{" "}
+        <strong>El texto de la notificación no se guarda.</strong> Si no es un pago, como un código
+        de seguridad, una clave, un saldo o una promoción, lo descartamos y anotamos únicamente el
+        motivo, sin el contenido.
+      </p>
+
+      <h3>En los dos casos</h3>
+      <p>
+        Los pagos esperan a que vos los guardes o los quites: <strong>nada se registra solo</strong>
+        , salvo que lo enciendas en Configuración. Si compartís un hogar, sus integrantes también
+        los ven. Lo que recibimos para proponerte cada pago se borra a los 30 días, lo hayas
+        resuelto o no; los gastos que guardaste quedan en tu cuenta. Podés apagarlo cuando quieras
+        en Configuración: la llave del atajo deja de servir al instante.
+      </p>
+
       <h2>7. Hogar compartido</h2>
       <p>
         Si formás parte de un hogar, sus integrantes ven la información financiera compartida:
@@ -304,6 +330,10 @@ export default function PrivacidadPage() {
             </tr>
             <tr>
               <td>Correos reenviados y sus propuestas</td>
+              <td>30 días</td>
+            </tr>
+            <tr>
+              <td>Pagos que llegan desde tu teléfono y esperan que los guardes</td>
               <td>30 días</td>
             </tr>
             <tr>
