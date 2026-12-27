@@ -106,3 +106,12 @@ export function ritualCierreEnabled(): boolean {
 export function diaDePagoEnabled(): boolean {
   return process.env.NEXT_PUBLIC_DIA_DE_PAGO === "1";
 }
+
+/**
+ * «Tu ruta» (serie Hábito, H-11): en Hoy · Progreso de `/m` v2, en qué etapa del camino está la
+ * persona, qué le falta para la siguiente y una acción. Apagada no hay sección, ni consulta, ni JS
+ * de más. Solo tiene efecto junto con `mShellV2Enabled`. Estricta a `"1"`.
+ */
+export function rutaEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_RUTA === "1";
+}

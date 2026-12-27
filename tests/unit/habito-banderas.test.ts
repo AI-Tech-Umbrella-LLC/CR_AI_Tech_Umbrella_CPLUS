@@ -11,6 +11,7 @@ import {
   constanciaEnabled,
   diaDePagoEnabled,
   ritualCierreEnabled,
+  rutaEnabled,
   tuSemanaEnabled,
 } from "@/lib/flags";
 import { BANDERAS_UI } from "@/lib/qa/banderas";
@@ -24,6 +25,7 @@ describe.each([
   ["NEXT_PUBLIC_TU_SEMANA", tuSemanaEnabled],
   ["NEXT_PUBLIC_RITUAL_CIERRE", ritualCierreEnabled],
   ["NEXT_PUBLIC_DIA_DE_PAGO", diaDePagoEnabled],
+  ["NEXT_PUBLIC_RUTA", rutaEnabled],
 ])("%s", (nombre, encendida) => {
   it("es estricta a «1»", () => {
     for (const valor of ["", "0", "true"]) {
