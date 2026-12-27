@@ -41,6 +41,13 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 27-dic-2026 · Fuera de etapa (REFINE, pedido por David)
 
+- **El precio que se ve en `/suscripcion` es el que se cobra.**
+  - Quien paga por la web ve el precio de su período, y con código si le corresponde. Su propio plan va con lo que Stripe le cobra hoy.
+  - Sin plan, el precio y el aviso de la prueba gratis coinciden con el checkout.
+  - Mensual y sin código, nada cambia. En la tienda tampoco: esa página no muestra precios.
+  - Rama `fix/suscripcion-precio-del-periodo`, sin mezclar. Evidencia: `tests/unit/suscripcion-precio-del-periodo.test.tsx`, que compara cada tarjeta con el precio que se le pide a Stripe.
+  - Sin probar a mano con una suscripción anual de Stripe.
+
 - **La app ya no cambia de claro a oscuro al entrar a Cuenta.**
   - El selector suponía «Sistema» mientras leía la preferencia y dejaba puesto el tema del teléfono. Ahora no escribe ni muestra nada hasta leerla.
   - Con «Sistema», la app sigue al teléfono desde cualquier pantalla de `/m`: un solo oyente, en el layout. Con la página oculta no cambia; al volver se pone al día.
