@@ -21,6 +21,7 @@ import { AndroidBackHandler } from "./components/android-back-handler";
 import { TecladoApp } from "./components/teclado-app";
 import { AparienciaDelTelefono } from "./components/apariencia-del-telefono";
 import { SistemaDelTelefono } from "./components/sistema-del-telefono";
+import { SeleccionQueVibra } from "./components/seleccion-que-vibra";
 
 /**
  * Layout raíz del grupo móvil (mobile)/m. NO hereda el shell de escritorio
@@ -80,6 +81,8 @@ export default function MobileRootLayout({ children }: { children: React.ReactNo
         <AparienciaDelTelefono />
         {/* «Reducir transparencia» del iPhone y la barra de estado con el tema. Solo en la app. */}
         <SistemaDelTelefono />
+        {/* El tic de selección al elegir una píldora o una vista (doc 21). Solo en la app. */}
+        <SeleccionQueVibra />
         {children}
       </ToastProvider>
     </div>

@@ -233,7 +233,7 @@ function Seleccion() {
       id="seleccion"
       titulo="Selección"
       tokens="--mov-seleccion 200 ms, --mov-interruptor 300 ms"
-      reglas="La marca se corre hasta lo elegido con un resorte corto. Elegir en un selector o en un menú da el tic de selección en la app nativa; las píldoras y el interruptor no vibran (son botones comunes)."
+      reglas="La marca se corre hasta lo elegido con un resorte corto. En la app nativa, elegir una píldora que no estaba elegida, una vista, una opción del selector o del menú da el tic de selección. El interruptor no vibra."
     >
       <div style={fila} role="group" aria-label="Período">
         {(
