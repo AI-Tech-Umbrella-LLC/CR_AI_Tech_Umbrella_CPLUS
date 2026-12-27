@@ -124,6 +124,7 @@ it("apagado en un hogar compartido: dice que las finanzas comunes pueden salir p
   const apagado = { estado: "apagado" as const, desde: null };
   expect(notaDelPermiso(apagado)).not.toContain("hogar");
   expect(notaDelPermiso(apagado, { enHogar: true })).toContain(NOTA_DEL_HOGAR);
+  expect(NOTA_DEL_HOGAR).toContain("también las tuyas aunque no la permitas");
 });
 
 describe("sin permiso, cada puerta se cierra antes de trabajar", () => {

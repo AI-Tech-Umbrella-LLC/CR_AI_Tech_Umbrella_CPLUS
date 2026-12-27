@@ -45,7 +45,7 @@ export function permisoDeFila(fila: FilaPermisoIA | null | undefined): PermisoIA
 const NOTA_APAGADO = "Apagado: desde tu cuenta no se manda nada a la IA.";
 /** El permiso es de cada quien, pero las finanzas del hogar son comunes: hay que decirlo. */
 export const NOTA_DEL_HOGAR =
-  "Si otra persona de tu hogar la permite, sus consultas incluyen las finanzas del hogar.";
+  "Si otra persona de tu hogar usa el Asesor, sus consultas incluyen las finanzas de todo el hogar, también las tuyas aunque no la permitas.";
 
 /** Lo que dice la fila del interruptor. `zona` es la del perfil: la fecha es la que vivió la persona. */
 export function notaDelPermiso(
