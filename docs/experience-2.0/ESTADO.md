@@ -90,6 +90,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 ## Fuera de etapa
 
 - **H-04 · Constancia en Hoy (27-dic, pedido por David).** Rama `feat/constancia`, PR en borrador. Apagada con `NEXT_PUBLIC_CONSTANCIA`. Sin migración. Falta decidir si la cuenta es diaria (como está) o semanal, y verla en un teléfono.
+- **H-06 · «Tu semana» en Flujo · Resumen (27-dic, pedido por David).** Rama `feat/tu-semana`, PR en borrador. Apagada con `NEXT_PUBLIC_TU_SEMANA`. Sin migración. Falta decidir si lleva trivias, la revisión de diseño de la hoja y verla en un teléfono.
 - **H-07 · Ritual de cierre de mes (27-dic, pedido por David).** Rama `feat/ritual-cierre-de-mes`, PR en borrador, sin mezclar. Va apagado detrás de `NEXT_PUBLIC_RITUAL_CIERRE`. Falta probarlo en un teléfono y con una cuenta real.
 - **Apariencia en `/m` (27-dic, pedido por David).** Rama `fix/apariencia-en-perfil`, PR en borrador, sin mezclar. Falta probar en un iPhone el paso por el selector de apps.
 - **W-1 · Pagos de Apple Wallet sin monto (26-dic, aprobado por David).** Rama `feat/wallet-monto-pendiente`, sin mezclar. David aplica la migración `20261226000001_wallet_sin_monto.sql` **antes** de mezclar (sin ella, el pago sin monto no se guarda y la persona recibe el pedido de registrarlo a mano).
