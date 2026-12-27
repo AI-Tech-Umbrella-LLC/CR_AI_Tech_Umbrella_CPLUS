@@ -47,7 +47,7 @@ const NO_ES_COMPRA =
 
 /** Lo que el correo diga de una compra que no quedó en pie. No tiene que calzar con el pie de
  *  siempre («si usted no realizó esta compra…»). */
-const SE_CAYO =
+export const SE_CAYO =
   /\b(?:reversad[ao]|reversos?|reversion|anulad[ao]|anulacion|devuelt[ao]|devolucion)\b|\bno (?:fue|se|ha sido) (?:aprob|autoriz|realiz|proces|complet)|\bno (?:aprobad|autorizad)[ao]/;
 
 /** ¿El aviso es, con certeza, de una compra con tarjeta que se puede registrar? */
