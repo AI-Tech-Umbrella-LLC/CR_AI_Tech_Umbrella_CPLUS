@@ -348,9 +348,8 @@ describe("la tarjeta", () => {
     ["v2", "/m/perfil?administrar=1#correos-del-banco"],
   ] as const)("%s: nombra el banco, lleva a Correos del banco y se cierra", (piel, href) => {
     const out = html(bancos, piel);
-    const texto = out.replace(/<[^>]+>/g, "");
-    expect(texto).toContain("Puede que el correo del Banco Nacional no esté llegando");
-    expect(texto).toContain("Puede que el correo de BAC no esté llegando");
+    expect(out).toMatch(/Puede que el correo del Banco Nacional no esté <span[^>]*>llegando /);
+    expect(out).toMatch(/Puede que el correo de BAC no esté <span[^>]*>llegando /);
     expect(out.split(`href="${href}"`)).toHaveLength(3);
     expect(out).toContain('aria-label="Cerrar el aviso del correo de BAC"');
     if (piel === "v2") expect(out).not.toMatch(/class="(?!mk-|help-btn)/);
