@@ -388,7 +388,7 @@ export function WalletShortcutCard({
             Importar mis pagos de Apple Wallet
             <Tip text={TIP_IMPORTAR} />
           </div>
-          {!initial.planIncluye ? <div className="nd">Incluido en el plan Pro.</div> : null}
+          {!initial.planIncluye ? <div className="nd">Tu cuenta no lo incluye.</div> : null}
         </div>
         <Interruptor
           label="Importar mis pagos de Apple Wallet"
