@@ -4,7 +4,7 @@
  * `record_debt_payment` nunca decrementa— en vez del saldo VIVO derivado (ancla − pagos).
  *
  * Estos tests mockean SOLO la capa CRUDA (listDebts = ancla, listDebtPaymentsByDebt = pagos): la
- * derivación real (getCurrentDebtBalances → currentDebtBalance → recomputeFromPayments) corre encima.
+ * derivación real (getCurrentDebtBalances → saldoDeHoy → recomputeFromPayments) corre encima.
  * Así se prueba ancla≠vivo de punta a punta: ancla ₡500.000 + un abono de ₡500.000 ⇒ saldo vivo 0.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -18,7 +18,14 @@ const h = vi.hoisted(() => ({
 
 // Capa cruda: el ancla y los pagos. La derivación NO se mockea — corre de verdad.
 vi.mock("@/modules/control/services/control-service", () => ({
-  listDebts: async () => h.debts,
+  listDebts: async () => {
+    // Igual que el servicio real: el saldo sale ya con los pagos descontados.
+    const { saldoDeHoy } = await import("@/modules/control/engine/saldo-deuda");
+    return h.debts.map((d) => ({
+      ...d,
+      balance: saldoDeHoy(d as never, (h.payments[d.id as string] ?? []) as never),
+    }));
+  },
   listDebtPaymentsByDebt: async () => h.payments,
   listDebtPaymentDatesThisMonth: async () => ({}),
 }));
@@ -39,7 +46,7 @@ import { getCurrentDebtBalances } from "@/modules/control/services/debts-service
 import { resolveActionProposal } from "@/lib/ai/action-resolver";
 import { getSurplusDecision } from "@/modules/wealth/services/surplus-decision-service";
 
-/** Deuda esqueleto: solo los campos que leen currentDebtBalance + effectiveApr. Tasa fija (rateType
+/** Deuda esqueleto: solo los campos que leen saldoDeHoy + effectiveApr. Tasa fija (rateType
  *  null → effectiveApr = apr); sin cuota mensual para que el recompute no acumule interés ordinario. */
 function debt(over: Record<string, unknown>): Record<string, unknown> {
   return {
@@ -131,7 +138,7 @@ describe("P2 deuda-saldada · el asesor lee el saldo VIVO, no el ancla de alta",
   it("verificación #3: el debtTotals del contexto = total DERIVADO (cierra la sobreestimación del ancla)", async () => {
     // Deuda parcialmente pagada: ancla 500k − abono 200k = vivo 300k. El contexto ANTES sumaba el
     // ancla (500k, sobreestimación gruesa); AHORA suma el vivo (300k), idéntico al que muestran
-    // /deudas y Patrimonio (mismo currentDebtBalance canónico).
+    // /deudas y Patrimonio (mismo saldoDeHoy canónico).
     h.debts = [debt({ id: "d-parcial", name: "Hipoteca", balance: 500_000 })];
     h.payments = {
       "d-parcial": [

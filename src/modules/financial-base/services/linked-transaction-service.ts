@@ -92,7 +92,7 @@ export async function propagateLinkedTransaction(
     // se estima con el engine de amortización (null si no hay tasa).
     const { data: debt, error: dErr } = await supabase
       .from("debts")
-      .select("balance,apr,current_payment,min_payment,currency")
+      .select("apr,current_payment,min_payment,currency")
       .eq("id", args.linkedId)
       .in("user_id", scope)
       .maybeSingle();
@@ -106,6 +106,10 @@ export async function propagateLinkedTransaction(
       throw new Error(`El pago viene en ${args.currency} pero la deuda está en ${debt.currency}.`);
     }
 
+    // El interés de esta cuota sale del saldo de hoy, no del guardado al dar de alta la deuda.
+    const { getCurrentDebtBalances } = await import("@/modules/control/services/debts-service");
+    const saldo =
+      (await getCurrentDebtBalances(ctx)).find((d) => d.id === args.linkedId)?.currentBalance ?? 0;
     const { estimatePaymentSplit } = await import("@/modules/control/engine/amortization");
     const cuota =
       Number(debt.current_payment) > 0
@@ -114,7 +118,7 @@ export async function propagateLinkedTransaction(
     const split = estimatePaymentSplit({
       totalPaid: args.amount,
       cuota,
-      balance: Number(debt.balance),
+      balance: saldo,
       apr: debt.apr == null ? null : Number(debt.apr),
     });
 

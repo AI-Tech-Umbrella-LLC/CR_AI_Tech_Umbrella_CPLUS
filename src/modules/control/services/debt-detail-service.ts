@@ -10,8 +10,13 @@ import { getDebt, listDebtPayments } from "@/modules/control/services/control-se
 import { getDisplayCurrency } from "@/modules/financial-base";
 import { convertCurrency } from "@/lib/fx";
 import { getFxRates } from "@/lib/market-data/fx-rates";
-import { buildSchedule, recomputeFromPayments } from "@/modules/control/engine/amortization";
+import {
+  buildSchedule,
+  ordenDePagos,
+  recomputeFromPayments,
+} from "@/modules/control/engine/amortization";
 import { effectiveApr, buildRateNote } from "@/modules/control/services/index-rates";
+import { saldoDeHoy } from "@/modules/control/engine/saldo-deuda";
 import { computeDueStatus } from "@/modules/control/engine/due-dates";
 import type { ScheduleRow } from "@/modules/control/engine/amortization";
 import type { DebtPayment, DebtRateType, DebtRateIndex } from "@/modules/control/types";
@@ -90,13 +95,13 @@ export interface DebtDetailVM {
  * con el saldo actual y la proyección continúe sin saltos.
  */
 function buildPaidRows(
-  input: { apr: number; insurance: number; originalAmount: number | null; balance: number },
+  input: { apr: number; insurance: number; balance: number },
   pmts: DebtPayment[],
 ): ScheduleVMRow[] {
   const r = (input.apr ?? 0) / 100 / 12;
   const insurance = input.insurance ?? 0;
-  let balance = input.originalAmount ?? input.balance;
-  const sorted = [...pmts].sort((a, b) => a.paymentDate.localeCompare(b.paymentDate));
+  let balance = input.balance;
+  const sorted = [...pmts].sort(ordenDePagos);
   return sorted.map((p, i) => {
     if (p.kind === "extraordinario") {
       // Abono a capital: interés 0, sin seguro, todo el monto reduce el saldo.
@@ -151,8 +156,13 @@ export async function getDebtDetail(
   const conv = (n: number) => convertCurrency(n, debt.currency, currency, rates);
   const apr = effectiveApr(debt, indexRates);
 
+  // Dos tasas a propósito: los pagos ya hechos se cuentan con la guardada en la deuda; lo que falta
+  // se proyecta con la de hoy (`apr`, que en una variable sigue al índice).
+  const aprDeLosPagos = debt.apr ?? 0;
+  const ancla = conv(debt.saldoAncla ?? debt.balance);
+
   const input = {
-    balance: conv(debt.balance),
+    balance: ancla,
     apr,
     termMonths: debt.termMonths,
     monthlyPayment: debt.currentPayment > 0 ? conv(debt.currentPayment) : null,
@@ -182,23 +192,19 @@ export async function getDebtDetail(
   }));
 
   const recompute =
-    pmts.length > 0
-      ? recomputeFromPayments(
-          input,
-          pmts.map((p) => ({
-            paymentDate: p.paymentDate,
-            amount: p.amount,
-            extraAmount: p.extraAmount,
-            kind: p.kind,
-          })),
-        )
-      : null;
+    pmts.length > 0 ? recomputeFromPayments({ balance: ancla, apr: aprDeLosPagos }, pmts) : null;
 
-  const currentBalance = recompute ? recompute.currentBalance : input.balance;
+  // La misma cuenta que la lista, Patrimonio y el Asesor, y recién después se convierte.
+  const currentBalance = conv(
+    saldoDeHoy({ balance: debt.saldoAncla ?? debt.balance, apr: debt.apr }, payments),
+  );
 
   // Cuotas ya pagadas (historial) + proyección futura. La proyección se fecha a
   // partir del mes siguiente al último pago para que la tabla sea continua.
-  const paidRows = buildPaidRows(input, pmts);
+  const paidRows = buildPaidRows(
+    { apr: aprDeLosPagos, insurance: input.insurance, balance: ancla },
+    pmts,
+  );
   const lastPaymentDate = paidRows[paidRows.length - 1]?.date ?? null;
   const projectionStart = lastPaymentDate
     ? addMonthsISO(lastPaymentDate, 1)
@@ -217,11 +223,11 @@ export async function getDebtDetail(
     paymentId: null,
   }));
   const schedule: ScheduleVMRow[] = [...paidRows, ...projectedRows];
-  const progress = recompute
-    ? recompute.progressPct
-    : input.originalAmount && input.originalAmount > 0
+  // Cuánto falta contra lo que prestó el banco: cuenta también lo pagado antes de usar la app.
+  const progress =
+    input.originalAmount && input.originalAmount > 0
       ? Math.min(1, Math.max(0, (input.originalAmount - currentBalance) / input.originalAmount))
-      : 0;
+      : (recompute?.progressPct ?? 0);
 
   return {
     id: debt.id,

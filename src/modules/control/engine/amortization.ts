@@ -256,6 +256,16 @@ export interface PaymentRecord {
   kind?: "ordinario" | "extraordinario";
 }
 
+/**
+ * Orden en que se aplican los pagos. El mismo día puede haber cuota y abono a capital, y el saldo
+ * cambia según cuál va primero; sin desempatar, dependía del orden en que la base devolviera las
+ * filas y dos pantallas podían diferir. Primero la cuota, después el abono.
+ */
+export function ordenDePagos(a: PaymentRecord, b: PaymentRecord): number {
+  const abono = (p: PaymentRecord) => (p.kind === "extraordinario" ? 1 : 0);
+  return a.paymentDate.localeCompare(b.paymentDate) || abono(a) - abono(b) || a.amount - b.amount;
+}
+
 export interface RecomputeResult {
   currentBalance: number;
   paidPrincipal: number;
@@ -280,7 +290,7 @@ export function recomputeFromPayments(
   let paidPrincipal = 0;
   let paidInterest = 0;
 
-  const sorted = [...payments].sort((a, b) => a.paymentDate.localeCompare(b.paymentDate));
+  const sorted = [...payments].sort(ordenDePagos);
   for (const p of sorted) {
     if (p.kind === "extraordinario") {
       // Abono directo a capital: interés 0, todo el monto reduce el saldo. No es

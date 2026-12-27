@@ -12,7 +12,7 @@
  * DEUDAS: no hay función equivalente a propósito. El saldo de una deuda no es
  * una columna que se decrementa: el servidor lo RECALCULA reproduciendo todos
  * los pagos por el motor de amortización (`debts.balance` es un ancla inmutable,
- * ver `currentDebtBalance`). El cliente manda cuota + extra y no sabe cuánto de
+ * ver `saldoDeHoy`). El cliente manda cuota + extra y no sabe cuánto de
  * la cuota fue interés, así que restar el monto pagado mostraría un saldo que
  * después sube. Anticiparlo bien exigiría el historial de pagos en el cliente,
  * que la vista no tiene.

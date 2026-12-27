@@ -58,6 +58,10 @@ vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: vi.fn(async () => mockSupabase()),
 }));
 
+vi.mock("@/modules/control/services/debts-service", () => ({
+  getCurrentDebtBalances: async () => [{ id: "debt-1", currentBalance: 1000 }],
+}));
+
 import { propagateLinkedTransaction } from "@/modules/financial-base/services/linked-transaction-service";
 
 beforeEach(() => {
