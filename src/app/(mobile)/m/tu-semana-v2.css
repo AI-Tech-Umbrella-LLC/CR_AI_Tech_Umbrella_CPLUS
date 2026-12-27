@@ -1,0 +1,7 @@
+/* «Tu semana» (H-06). Se carga con la hoja, no con la pantalla.
+
+   Cada «?» deja su hoja cerrada justo debajo del borde, con la sombra hacia arriba. Una no se nota;
+   las tres de esta hoja se suman y oscurecen el pie. Cerrada no necesita sombra. */
+.m-shell:has([data-tu-semana]) .mkv-capa[data-hoja-v2="cerrada"] .mk-sh {
+  box-shadow: none;
+}
