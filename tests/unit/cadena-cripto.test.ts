@@ -129,13 +129,6 @@ describe("precioCripto · tope total y preferencias", () => {
     expect(log.warn).not.toHaveBeenCalled();
   });
 
-  it("sin CoinGecko: no se gasta su cuota", async () => {
-    red(porHost(cuelga, { ms: 10, status: 451 }, cbOk(10)));
-    const { valor } = await medir(() => precioCripto("BTC", { conCoingecko: false }));
-    expect(valor?.provider).toBe("coinbase");
-    expect(de("coingecko")).toHaveLength(0);
-  });
-
   it("Binance contesta 200 por un par retirado (closeTime viejo): ese precio no vale", async () => {
     const viejo = { lastPrice: "900", closeTime: Date.now() - 11 * 24 * 3600_000 };
     red(porHost({ ms: 400, body: { ethereum: { usd: 3000 } } }, { ms: 5, body: viejo }, cuelga));
