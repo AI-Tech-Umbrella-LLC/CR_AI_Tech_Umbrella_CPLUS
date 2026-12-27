@@ -13,10 +13,15 @@ import { reescriturasWebV2 } from "./src/lib/routing/reescrituras-web-v2";
 const encendidas = banderasDeProduccion(process.env);
 Object.assign(process.env, encendidas);
 
-// Una variable sin declarar no se inlinea y su rama muerta se queda en el bundle. Declarada vacía
-// (que en todas partes cuenta como apagada), el compilador descarta el ritual de cierre de mes: con
-// la bandera apagada, `/m/mis-acciones` pesa lo mismo que sin él.
-process.env.NEXT_PUBLIC_RITUAL_CIERRE ??= "";
+// Las banderas de la serie Hábito van siempre en `env`, vacías (o sea, apagadas) si nadie las puso:
+// Next no reemplaza una variable sin definir, y sin una constante el compilador no puede descartar la
+// rama apagada. Solo alcanza donde la pantalla compara `process.env.…` literal alrededor del import.
+const BANDERAS_DE_HABITO = [
+  "NEXT_PUBLIC_CONSTANCIA",
+  "NEXT_PUBLIC_TU_SEMANA",
+  "NEXT_PUBLIC_RITUAL_CIERRE",
+];
+const habito = Object.fromEntries(BANDERAS_DE_HABITO.map((b) => [b, process.env[b] ?? ""]));
 
 /**
  * CARTERA+ — configuración Next.js
@@ -24,9 +29,7 @@ process.env.NEXT_PUBLIC_RITUAL_CIERRE ??= "";
  */
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  // `NEXT_PUBLIC_TU_SEMANA` va siempre, vacía si nadie la puso: Next no reemplaza una variable sin
-  // definir, y sin una constante el compilador no puede descartar la rama apagada de la pantalla.
-  env: { ...encendidas, NEXT_PUBLIC_TU_SEMANA: process.env.NEXT_PUBLIC_TU_SEMANA ?? "" },
+  env: { ...encendidas, ...habito },
   poweredByHeader: false,
   // Tree-shaking dirigido de librerías con muchos exports: importa solo lo usado
   // en vez del barrel completo (mejora el tamaño de bundle y el cold start).
