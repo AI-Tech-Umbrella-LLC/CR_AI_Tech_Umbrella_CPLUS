@@ -72,6 +72,7 @@ export default function EliminarCuentaPage() {
         <li>Los correos reenviados a tu dirección de ingesta y sus propuestas de gasto.</li>
         <li>Los pagos que llegaron desde tu teléfono y esperaban que los guardes.</li>
         <li>El identificador que usamos para mandarle avisos a tu teléfono.</li>
+        <li>Tus decisiones sobre el permiso para usar la IA.</li>
         <li>Tus registros de auditoría.</li>
         <li>Si tenés una suscripción activa, se cancela en el mismo paso.</li>
       </ul>
