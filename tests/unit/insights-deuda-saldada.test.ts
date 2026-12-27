@@ -28,7 +28,14 @@ vi.mock("@/modules/control/services/control-service", async (importOriginal) => 
   const actual = (await importOriginal()) as Record<string, unknown>;
   return {
     ...actual,
-    listDebts: async () => h.debts,
+    listDebts: async () => {
+      // Igual que el servicio real: el saldo sale ya con los pagos descontados.
+      const { saldoDeHoy } = await import("@/modules/control/engine/saldo-deuda");
+      return h.debts.map((d) => ({
+        ...d,
+        balance: saldoDeHoy(d as never, (h.payments[d.id as string] ?? []) as never),
+      }));
+    },
     listDebtPaymentsByDebt: async () => h.payments,
     listDebtPaymentDatesThisMonth: async () => ({}),
   };
@@ -44,7 +51,7 @@ import { getCurrentDebtBalances } from "@/modules/control/services/debts-service
 import { deriveDebtsForEngine } from "@/modules/control/services/control-service";
 import { detectExpensiveDebt, detectGrowingDebt } from "@/lib/insights/detectors";
 
-/** Deuda esqueleto: sólo los campos que leen currentDebtBalance y los detectores. */
+/** Deuda esqueleto: sólo los campos que leen saldoDeHoy y los detectores. */
 function debt(over: Record<string, unknown>): Debt {
   return {
     id: "d",

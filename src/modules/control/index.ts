@@ -43,7 +43,7 @@ export { goalInputSchema } from "./schemas";
 export {
   getDebtsOverview,
   getCurrentDebtBalances,
-  currentDebtBalance,
+  idsDeDeudasSaldadas,
 } from "./services/debts-service";
 export type { DebtBalance } from "./services/debts-service";
 export { getDebtDetail } from "./services/debt-detail-service";

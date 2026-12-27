@@ -24,7 +24,14 @@ vi.mock("@/modules/control/services/control-service", async (importOriginal) => 
   const actual = (await importOriginal()) as Record<string, unknown>;
   return {
     ...actual,
-    listDebts: async () => h.debts,
+    listDebts: async () => {
+      // Igual que el servicio real: el saldo sale ya con los pagos descontados.
+      const { saldoDeHoy } = await import("@/modules/control/engine/saldo-deuda");
+      return h.debts.map((d) => ({
+        ...d,
+        balance: saldoDeHoy(d as never, (h.payments[d.id as string] ?? []) as never),
+      }));
+    },
     listGoals: async () => [],
     listDebtPaymentsByDebt: async () => h.payments,
     listDebtPaymentDatesThisMonth: async () => ({}),

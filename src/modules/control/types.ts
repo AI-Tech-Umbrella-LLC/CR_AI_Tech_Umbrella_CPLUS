@@ -48,7 +48,11 @@ export type Debt = {
    *  Opcional en el tipo (factories de test la omiten); en producción `rowToDebt` siempre la puebla. */
   createdAt?: string;
   debtType?: string | null;
+  /** Lo que se debe HOY, con los pagos ya descontados. Así llega de `listDebts` y `getDebt`. */
   balance: number;
+  /** Lo guardado en `debts.balance`: el saldo antes de los pagos registrados. Solo para rehacer la
+   *  cuenta (`saldoDeHoy`, tabla de cuotas); nunca se muestra. */
+  saldoAncla?: number;
   minPayment: number;
   /** Cuota mensual (columna current_payment). */
   currentPayment: number;
