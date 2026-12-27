@@ -103,11 +103,11 @@ async function correrRefresco(): Promise<PrecioBtc | null> {
   const edadMs = antes ? Date.now() - antes.asOf : Infinity;
   if (edadMs <= BTC_FRESCO_MS || Date.now() - ultimoRefresco < BTC_FRESCO_MS) return antes;
   ultimoRefresco = Date.now();
-  const { getMarketPrice, refrescarBtcSinCoingecko } = await import("@/lib/market-data");
+  const { getMarketPrice, refrescarBtcConBinance } = await import("@/lib/market-data");
   // CoinGecko tiene cuota mensual: entra solo cuando nadie trajo BTC en los últimos 5 minutos, el
-  // mismo ritmo que ya marcaba el caché. En el medio alcanza con Binance y Coinbase.
+  // mismo ritmo que ya marcaba el caché. En el medio alcanza con Binance.
   if (edadMs >= TTL.crypto * 1000) await getMarketPrice("BTC", "crypto");
-  else await refrescarBtcSinCoingecko();
+  else await refrescarBtcConBinance();
   return leerBtcGuardado();
 }
 
