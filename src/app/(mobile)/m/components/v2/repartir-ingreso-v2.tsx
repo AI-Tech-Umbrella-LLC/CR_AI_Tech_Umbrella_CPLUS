@@ -21,6 +21,7 @@ import {
   type Destino,
   type IngresoARepartir,
 } from "@/lib/dia-de-pago/reparto";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { currencySymbol } from "@/lib/format";
 import { addGoalContributionAction } from "@/modules/control/api/actions";
 
@@ -191,7 +192,9 @@ export function RepartirIngresoV2({
     try {
       const final = await registrarAportes(lote, {
         aportar: (a) =>
-          addGoalContributionAction({
+          // Con la guarda de repetidos (#1205): si el aporte ya parece estar, el renglón lo dice y
+          // volver a registrar lo mismo es la respuesta.
+          sinRepetir(addGoalContributionAction, {
             goalId: a.id,
             amount: a.monto,
             currency: a.moneda,
