@@ -6,6 +6,7 @@ import { mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { AsesorV2 } from "../../components/v2/asesor-v2";
 import { getAsesorV2 } from "../../lib/asesor-datos";
+import { exigirSesionMovil } from "../../lib/exigir-sesion";
 
 /**
  * /m/asesor — el Asesor, el quinto núcleo de la barra. Es una pantalla NUEVA del shell v2
@@ -26,6 +27,7 @@ export default async function MobileAsesor({
   const cola = consulta ? `?consulta=${encodeURIComponent(consulta)}` : "";
   if (!mShellV2Enabled()) redirect(`/m/asistente${cola}`);
 
+  await exigirSesionMovil();
   const datos = await getAsesorV2();
   return (
     <div className="m-scroll">
