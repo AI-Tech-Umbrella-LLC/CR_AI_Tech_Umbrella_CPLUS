@@ -1,0 +1,125 @@
+/* El resultado de comparar el archivo del banco. Mismo dibujo en la hoja de /m y en la ventana de
+   la web: solo usa tokens que existen en las dos. */
+.caja {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.resumen {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.resumen p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.resumen strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+/* El «?» mide 22 px; la zona de toque, 44. */
+.ayuda :global(.help-btn) {
+  position: relative;
+}
+.ayuda :global(.help-btn)::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
+}
+.resumen p:focus {
+  outline: none;
+}
+.linea {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.error {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--neg-texto, var(--neg));
+}
+.titulo {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lista li + li {
+  border-top: 1px solid var(--line);
+}
+.fila {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 0;
+}
+label.fila {
+  cursor: pointer;
+}
+.fila input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
+.quien {
+  flex: 1 1 auto;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.comercio {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.nota {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.monto {
+  flex: none;
+  max-width: 55%;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
