@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { PlanesFondosDatos } from "../../lib/planes-fondos-datos";
 import { AyudaV2 } from "./ayuda-v2";
@@ -16,12 +17,15 @@ export function PlanesFondosV2({
   datos,
   inicial,
   hrefAdministrar,
+  capsula,
 }: {
   datos: PlanesFondosDatos;
   /** La inicial de la persona, para el botón de cuenta. */
   inicial: string;
   /** Donde se crean los fondos y se les aporta. */
   hrefAdministrar: string;
+  /** El chip «¿Por qué…?» de hoy, si toca (`capsulasEnabled`). */
+  capsula?: ReactNode;
 }) {
   const { vm } = datos;
   const columnas = `repeat(${vm.meses?.celdas.length ?? 1},minmax(0,1fr))`;
@@ -131,6 +135,8 @@ export function PlanesFondosV2({
           <span className="mk-note">{vm.vacio.nota}</span>
         </div>
       ) : null}
+
+      {capsula}
 
       {/* Lo que el mockup no dibuja y la app ya hacía: crear un fondo, aportarle, elegir cuántos
           meses cubre el de paz. Queda a un toque, como píldora del mismo mockup. Al lado, el

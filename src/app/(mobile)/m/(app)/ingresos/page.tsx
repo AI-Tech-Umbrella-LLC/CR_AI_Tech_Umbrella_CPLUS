@@ -96,6 +96,13 @@ export default async function MobileIngresos({
     // Solo el mes en curso se corrige o se anota desde su renglón (es la vista que ya se cargó).
     const delMes = `${view.period.year}-${String(view.period.month).padStart(2, "0")}`;
     const enCurso = !mes || mes === delMes;
+    // Literal, y no `capsulasEnabled()`: apagada, el compilador descarta el import (ver next.config).
+    const capsula =
+      process.env.NEXT_PUBLIC_CAPSULAS === "1"
+        ? await import("../../components/v2/capsula-entrada-v2").then((m) =>
+            m.capsulaDe({ lugar: "ingresos", enCurso, recibido: vm.recibido, moneda }),
+          )
+        : undefined;
     return (
       <div className="m-scroll">
         <FlujoIngresosV2
@@ -110,6 +117,7 @@ export default async function MobileIngresos({
               <IngresosParaRepartir ingresos={await getIngresosParaRepartir()} />
             ) : undefined
           }
+          capsula={capsula}
         />
         <HomeAddLauncher />
       </div>

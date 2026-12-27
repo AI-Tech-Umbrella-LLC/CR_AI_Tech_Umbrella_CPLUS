@@ -39,6 +39,8 @@ export type PatrimonioInversionesDatos = {
   hoyISO?: string;
   /** Cada posición en su moneda propia (las filas guardadas), para aportarle en su hoja. */
   aportables?: Record<string, PosicionAportable>;
+  /** A alguna posición le falta el precio de hoy: en el valor entra a su costo. */
+  sinPrecio?: boolean;
 };
 
 export async function getPatrimonioInversionesV2(): Promise<PatrimonioInversionesDatos> {
@@ -58,6 +60,7 @@ export async function getPatrimonioInversionesV2(): Promise<PatrimonioInversione
   return {
     moneda,
     hoyISO,
+    sinPrecio: a.holdingsWithPerformance.some((h) => h.priceUnavailable),
     // De las filas guardadas (`reporte.holdings`, nativas), no de las del análisis: esas vienen
     // convertidas a la moneda de la cuenta.
     aportables: Object.fromEntries(

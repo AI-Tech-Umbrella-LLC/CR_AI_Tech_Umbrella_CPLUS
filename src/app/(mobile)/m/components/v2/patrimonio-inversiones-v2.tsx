@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { PatrimonioInversionesDatos } from "../../lib/patrimonio-inversiones-datos";
 import { POSICIONES_A_LA_VISTA } from "../../lib/patrimonio-inversiones-v2";
@@ -25,6 +26,7 @@ export function PatrimonioInversionesV2({
   fmt,
   inicial,
   hrefAdministrar,
+  capsula,
 }: {
   datos: PatrimonioInversionesDatos;
   fmt: (n: number) => string;
@@ -32,6 +34,8 @@ export function PatrimonioInversionesV2({
   inicial: string;
   /** Donde se registran y se editan las posiciones, las compras, las ventas y los aportes. */
   hrefAdministrar: string;
+  /** El chip «¿Por qué…?» de hoy, si toca (`capsulasEnabled`). */
+  capsula?: ReactNode;
 }) {
   const { vm, aportables, hoyISO } = datos;
   const f = vm.frenteAAportes;
@@ -132,6 +136,8 @@ export function PatrimonioInversionesV2({
           <span className="mk-note">{vm.vacio.nota}</span>
         </div>
       ) : null}
+
+      {capsula}
 
       {/* Lo que el mockup no dibuja y la app ya hacía: registrar y editar una posición, anotarle
           una venta, un dividendo o una alerta. Queda a un toque, como píldora del mismo mockup

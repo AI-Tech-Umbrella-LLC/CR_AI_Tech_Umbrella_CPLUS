@@ -97,6 +97,18 @@ export default async function MobileLibertad({
       getPrimaryCurrency().catch(() => "CRC"),
       getDesiredMonthlyLifestyle().catch(() => null),
     ]);
+    // Literal, y no `capsulasEnabled()`: apagada, el compilador descarta el import (ver next.config).
+    const capsula =
+      process.env.NEXT_PUBLIC_CAPSULAS === "1"
+        ? await import("../../components/v2/capsula-entrada-v2").then((m) => {
+            const llegada = datos.vm.escenarios[0]?.llegas;
+            // Solo si hay un año que decir: «con este aporte no se llega» no es para acá.
+            return m.capsulaDe({
+              lugar: "libertad",
+              anio: llegada?.tono === "info" ? (llegada.texto.match(/\d{4}/)?.[0] ?? null) : null,
+            });
+          })
+        : undefined;
     return (
       <div className="m-scroll">
         <PatrimonioLibertadV2
@@ -104,6 +116,7 @@ export default async function MobileLibertad({
           inicial={inicial}
           hrefAdministrar={`${RUTA}?administrar=1`}
           estilo={{ actual, monedaPrincipal }}
+          capsula={capsula}
         />
         <HomeAddLauncher />
       </div>

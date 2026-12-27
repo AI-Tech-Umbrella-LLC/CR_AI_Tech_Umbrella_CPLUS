@@ -20,6 +20,7 @@ import {
 } from "@/modules/control/engine/debt-strategy";
 import { getDebtsOverview } from "@/modules/control/services/debts-service";
 import { getIndexRates } from "@/modules/control/services/index-rates";
+import { DEBT_INVEST_THRESHOLD } from "@/modules/wealth/engine/surplus-decision";
 
 import type { DeudaPagable } from "./pago-de-deuda";
 import { planesDeudasV2, soloLosMinimos, type PlanesDeudasV2 } from "./planes-deudas-v2";
@@ -29,6 +30,8 @@ export type PlanesDeudasDatos = {
   hoyISO?: string;
   /** Cada deuda en su moneda propia, para anotarle un pago en su hoja. */
   pagables?: Record<string, DeudaPagable>;
+  /** La de tasa más alta, si pasa del umbral del motor de acciones (12 % anual); si no, `null`. */
+  cara?: { nombre: string; tasa: string } | null;
 };
 
 export async function getPlanesDeudasV2(): Promise<PlanesDeudasDatos> {
@@ -57,8 +60,15 @@ export async function getPlanesDeudasV2(): Promise<PlanesDeudasDatos> {
   const porId = new Map(activas.map((d) => [d.id, d]));
   const plan = simulateStrategy(orden, metodo, 0);
 
+  // «38», «12,5»: un decimal, sin el cero de relleno.
+  const fmtTasa = (n: number) => formatDecimal(n, 1).replace(/,0$/, "");
+  const [cara] = activas
+    .filter((d) => d.apr / 100 > DEBT_INVEST_THRESHOLD)
+    .sort((a, b) => b.apr - a.apr);
+
   return {
     hoyISO,
+    cara: cara ? { nombre: cara.name, tasa: fmtTasa(cara.apr) } : null,
     // De las filas guardadas (`raw`), no de las del resumen: esas traen los montos convertidos a
     // la moneda de visualización, y precargar de ahí con la etiqueta de la deuda es el P0 del #437.
     pagables: Object.fromEntries(
@@ -87,8 +97,7 @@ export async function getPlanesDeudasV2(): Promise<PlanesDeudasDatos> {
         ),
       },
       (n) => formatMoney(n, resumen.currency, 0),
-      // «38», «12,5»: un decimal, sin el cero de relleno.
-      (n) => formatDecimal(n, 1).replace(/,0$/, ""),
+      fmtTasa,
     ),
   };
 }

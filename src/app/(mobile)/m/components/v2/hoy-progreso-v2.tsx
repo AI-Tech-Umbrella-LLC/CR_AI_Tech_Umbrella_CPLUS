@@ -18,11 +18,14 @@ export function HoyProgresoV2({
   vm,
   inicial,
   cierre,
+  capsula,
 }: {
   vm: HoyProgresoVM;
   inicial: string;
   /** La fila «Cerrá tu mes», solo en los días de cierre y con su bandera (`ritualCierreEnabled`). */
   cierre?: ReactNode;
+  /** El chip «¿Por qué…?» de hoy, si toca (`capsulasEnabled`). */
+  capsula?: ReactNode;
 }) {
   return (
     <PantallaV2
@@ -99,6 +102,8 @@ export function HoyProgresoV2({
         </div>
         <p className="mk-note">{vm.nota}</p>
       </div>
+
+      {capsula}
 
       {vm.filas.length > 0 ? (
         <div className="mk-card" style={{ padding: "6px 16px" }}>

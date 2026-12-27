@@ -44,9 +44,16 @@ export default async function MobileMisAcciones({
         ? import("../../components/v2/cierre-del-mes-entrada-v2").then((m) => m.entradaDelCierre())
         : undefined,
     ]);
+    // Literal, y no `capsulasEnabled()`: apagada, el compilador descarta el import (ver next.config).
+    const capsula =
+      process.env.NEXT_PUBLIC_CAPSULAS === "1"
+        ? await import("../../components/v2/capsula-entrada-v2").then((m) =>
+            m.capsulaDe({ lugar: "progreso", meses: vm.barras, hayOtroAviso: Boolean(cierre) }),
+          )
+        : undefined;
     return (
       <div className="m-scroll">
-        <HoyProgresoV2 vm={vm} inicial={inicial} cierre={cierre} />
+        <HoyProgresoV2 vm={vm} inicial={inicial} cierre={cierre} capsula={capsula} />
         <HomeAddLauncher />
       </div>
     );

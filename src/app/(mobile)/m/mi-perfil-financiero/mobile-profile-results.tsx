@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { ProfileDraft, ProfileDiagnosis } from "@/modules/personal-profile/types";
 import { RISK_DISPLAY } from "@/modules/personal-profile/constants";
@@ -40,9 +41,12 @@ function labels(list: O.Option[], values: unknown): string[] {
 export function MobileProfileResults({
   draft,
   diagnosis,
+  capsula,
 }: {
   draft: ProfileDraft;
   diagnosis: ProfileDiagnosis;
+  /** El chip «¿Por qué…?» de hoy, si toca (`capsulasEnabled`). */
+  capsula?: ReactNode;
 }) {
   const reading = diagnosis.reading;
   const goals = labels(O.GOALS, draft.goals);
@@ -110,6 +114,8 @@ export function MobileProfileResults({
           slot={<MProgress value={diagnosis.completion / 100} height={8} />}
           style={{ marginBottom: 16 }}
         />
+
+        {capsula ? <div style={{ marginBottom: 16 }}>{capsula}</div> : null}
 
         {/* Narrativa — prosa que envuelve: encabezado del kit + tarjeta, nunca MDataRow. */}
         {diagnosis.narrative ? (

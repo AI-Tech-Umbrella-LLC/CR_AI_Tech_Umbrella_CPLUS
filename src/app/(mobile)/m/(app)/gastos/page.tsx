@@ -58,6 +58,19 @@ export default async function MobileGastos({
   // se registra en ellos. Tocar un sobre abre su detalle (`/m/gastos/sobre/<id>`).
   if (view && mShellV2Enabled() && !administrar) {
     const { vm, selector, moneda } = await getFlujoGastosV2(mes, RUTA, view);
+    // Literal, y no `capsulasEnabled()`: apagada, el compilador descarta el import (ver next.config).
+    const capsula =
+      process.env.NEXT_PUBLIC_CAPSULAS === "1"
+        ? await import("../../components/v2/capsula-entrada-v2").then((m) =>
+            m.capsulaDe({
+              lugar: "gastos",
+              // La vista cargada es siempre la del mes en curso.
+              enCurso: !mes || mes === view.period.from.slice(0, 7),
+              gastado: vm.gastado,
+              moneda,
+            }),
+          )
+        : undefined;
     return (
       <div className="m-scroll">
         <FlujoGastosV2
@@ -66,6 +79,7 @@ export default async function MobileGastos({
           fmt={(n) => formatMoney(n, moneda, 0)}
           hrefSobres={`${RUTA}?administrar=1`}
           rutaDeSobre={`${RUTA}/sobre`}
+          capsula={capsula}
         />
         <HomeAddLauncher />
       </div>

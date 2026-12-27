@@ -73,9 +73,23 @@ export default async function MobileTransacciones({
     // La carga del mes en curso va primero: es la que lo materializa.
     const actual = await loadBaseView();
     if (actual) {
+      const datos = await getFlujoTransaccionesV2(sp.mes, RUTA, actual);
+      // Literal, y no `capsulasEnabled()`: apagada, el compilador descarta el import (ver next.config).
+      const capsula =
+        process.env.NEXT_PUBLIC_CAPSULAS === "1"
+          ? await import("../../components/v2/capsula-entrada-v2").then((m) =>
+              m.capsulaDe({
+                lugar: "transacciones",
+                enCurso: !sp.mes || sp.mes === datos.hoyISO.slice(0, 7),
+                movimientos: actual.real.count,
+                hayOtroAviso:
+                  datos.porRevisar.pagos.length + datos.solos.length + datos.callados.length > 0,
+              }),
+            )
+          : undefined;
       return (
         <div className="m-scroll">
-          <FlujoTransaccionesV2 datos={await getFlujoTransaccionesV2(sp.mes, RUTA, actual)} />
+          <FlujoTransaccionesV2 datos={datos} capsula={capsula} />
           <HomeAddLauncher />
         </div>
       );
