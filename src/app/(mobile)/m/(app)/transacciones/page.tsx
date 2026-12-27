@@ -1,10 +1,8 @@
+import { Suspense } from "react";
+
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
 import { getExpenseJarsAsOf } from "@/modules/financial-base/services/expense-jars-service";
-import {
-  listMisPagosSinMonto,
-  listMyPendingProposals,
-  type PendingProposalView,
-} from "@/modules/financial-base/services/ingest-proposals-view";
+import { leerPagosPorRevisar } from "@/modules/financial-base/services/ingest-proposals-view";
 import {
   selectUncategorized,
   selectableCategoryLeaves,
@@ -41,6 +39,7 @@ import { mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { FlujoTransaccionesV2 } from "../../components/v2/flujo-transacciones-v2";
 import { getFlujoTransaccionesV2 } from "../../lib/flujo-transacciones-datos";
+import MobileAppLoading from "../loading";
 
 /**
  * /m/transacciones — paridad con la web /transacciones ("Transacciones", nombre exacto
@@ -62,7 +61,7 @@ export default async function MobileTransacciones({
 
   // Shell v2 (decisión 20): Flujo · Transacciones ES el mockup `Flujo-Transacciones.dc.html`. La
   // pantalla anterior queda detrás de «Administrar movimientos»: ahí se edita y se divide un
-  // movimiento, se confirma lo que llegó por correo y se manejan cuentas, reglas e importación.
+  // movimiento, se confirman varios pagos de una vez y se manejan cuentas, reglas e importación.
   if (mShellV2Enabled() && !sp.administrar) {
     // La carga del mes en curso va primero: es la que lo materializa.
     const actual = await loadBaseView();
@@ -76,7 +75,21 @@ export default async function MobileTransacciones({
     }
   }
 
-  const view = await loadBaseView(sp.period);
+  // Pasar de una pantalla a la otra solo cambia `?administrar`, y con eso Next no muestra el
+  // esqueleto de la ruta: el teléfono quedaba quieto hasta que llegaba todo. Con su propio límite,
+  // el esqueleto aparece en el acto y la pantalla entra cuando está lista.
+  if (mShellV2Enabled())
+    return (
+      <Suspense key={`administrar-${sp.period ?? ""}`} fallback={<MobileAppLoading />}>
+        <Administrar periodo={sp.period} />
+      </Suspense>
+    );
+  return <Administrar periodo={sp.period} />;
+}
+
+/** La pantalla anterior completa: la bandeja, las reglas, las cuentas, las plantillas y la lista. */
+async function Administrar({ periodo }: { periodo: string | undefined }) {
+  const view = await loadBaseView(periodo);
 
   if (!view) {
     return (
@@ -124,16 +137,10 @@ export default async function MobileTransacciones({
   });
 
   // Bandeja "Por ordenar" — mismas fuentes que la web (cero consultas nuevas):
-  //  · propuestas de ingesta (best-effort: si falla la lectura, la página no se rompe);
+  //  · los pagos que llegaron solos (si falla la lectura, la página no se rompe);
   //  · movimientos sin sobre + hojas de categoría seleccionables;
   //  · candidatos sin vincular + alertas plan-vs-real por entidad.
-  let proposals: PendingProposalView[] = [];
-  try {
-    proposals = await listMyPendingProposals();
-  } catch {
-    proposals = [];
-  }
-  const sinMonto = await listMisPagosSinMonto();
+  const { proposals, sinMonto } = await leerPagosPorRevisar();
   const uncategorized = selectUncategorized(transactions);
   const selectableCategories = selectableCategoryLeaves(view.categories);
   // Categorías de ingreso (mismas que el composer web) para exigir categoría en el ingreso manual.
