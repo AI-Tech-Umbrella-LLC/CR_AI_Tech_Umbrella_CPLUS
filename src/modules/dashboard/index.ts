@@ -1,6 +1,6 @@
 /** Barrel público del panel. */
 export { DashboardView } from "./components/dashboard-view";
-export { getDashboardData } from "./services/dashboard-service";
+export { getDashboardData, getNombreDelPanel } from "./services/dashboard-service";
 export { buildInsights } from "./engine/insights";
 export { buildPanel } from "./engine/pillars";
 export { buildDashboardKpis } from "./engine/kpis";
