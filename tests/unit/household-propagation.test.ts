@@ -48,7 +48,9 @@ function mockSupabase() {
           (inserted[table] ??= []).push(payload);
           return { error: null };
         },
-        select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }),
+        select: () => ({
+          eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }),
+        }),
         update: () => ({ eq: () => ({ eq: async () => ({ error: null }) }) }),
       };
     },
