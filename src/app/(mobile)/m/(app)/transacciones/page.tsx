@@ -247,7 +247,7 @@ async function Administrar({ periodo }: { periodo: string | undefined }) {
             {monthFlow.capital.out > 0 || monthFlow.capital.in > 0
               ? `Capital: moviste ${mAmount(monthFlow.capital.out, currency, 9)} a inversiones/metas${monthFlow.capital.in > 0 ? ` · recuperaste ${mAmount(monthFlow.capital.in, currency, 9)}` : ""}. `
               : ""}
-            {monthFlow.pending.count > 0 ? `Por revisar: ${monthFlow.pending.count} mov.` : ""}
+            {monthFlow.pending.count > 0 ? `Sin confirmar: ${monthFlow.pending.count} mov.` : ""}
           </div>
         ) : null}
 

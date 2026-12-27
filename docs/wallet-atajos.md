@@ -8,7 +8,7 @@ CARTERA+ (`POST /api/ingest/wallet`). No hace falta un build nuevo de la app de 
 | Situación | Respuesta (`estado`) | Qué hace CARTERA+ |
 |---|---|---|
 | El comercio tiene regla con sobre y «Registrar solo cuando ya conozco el comercio» está encendido | `registrado` | Crea la transacción confirmada (origen `apple_wallet`). |
-| Cualquier otro caso | `por-revisar` | Deja una propuesta en **Transacciones → Por revisar**. Al confirmarla con un sobre, «Recordar este comercio» crea la regla (también en los avisos de gasto del banco). |
+| Cualquier otro caso | `por-revisar` | Deja una propuesta en **Transacciones → Pagos por guardar**. Al confirmarla con un sobre, «Recordar este comercio» crea la regla (también en los avisos de gasto del banco). |
 | El pago trae comercio pero no monto | `monto-pendiente` | Lo anota aparte, en **Transacciones → Falta el monto**. Ver «Cuando falta el monto». |
 | El mismo pago ya entró (reintento del atajo, disparador que corrió dos veces, o el aviso del banco llegó antes) | `duplicado` | Nada. |
 | Importación apagada en Configuración | `desactivado` | Nada. |
@@ -23,9 +23,9 @@ Todas las respuestas traen `mensaje`, que es lo que el atajo muestra en la notif
 | Dónde | Qué se ve |
 |---|---|
 | Hoy (`/m` v2), con datos del mes o sin ellos | Una tarjeta debajo de la cifra principal con el más reciente y **Elegir sobre** (o **Completar pago** si falta el monto). Con más de uno, «Ver los N». |
-| Flujo → Transacciones (`/m` v2) | Un grupo **Por guardar** arriba de la lista. Cada pago dice «Falta el sobre» o «Falta el monto». |
+| Flujo → Transacciones (`/m` v2) | Un grupo **Pagos por guardar** arriba de la lista. Cada pago dice «Falta el sobre» o «Falta el monto». |
 | Panel de la web | Un aviso con el más reciente, que lleva a las tarjetas de Transacciones. |
-| Transacciones de la web y «Administrar movimientos» de `/m` | Las bandejas **Falta el monto** y **Por revisar**. |
+| Transacciones de la web y «Administrar movimientos» de `/m` | Las bandejas **Falta el monto** y **Pagos por guardar**. |
 
 En `/m` v2 los dos lugares abren la misma hoja, sin salir de la pantalla: se toca el sobre y
 **Guardar gasto**. El sobre que ya se usó en ese comercio va primero. «Recordar este comercio» viene
@@ -44,12 +44,12 @@ borra a los 30 días si nadie lo completa. Se completa de una de dos maneras:
 - **Con el correo del banco.** Cuando llega el aviso de un gasto en un comercio parecido, con la
   misma fecha o un día de diferencia, le pone el monto, la moneda y la tarjeta. El comercio y la
   fecha siguen siendo los del pago. Gana el pago de la misma fecha y, entre iguales, el más viejo.
-  El pago pasa a **Por revisar**, o se registra solo si quien pagó tiene encendido «Registrar solo
+  El pago pasa a **Pagos por guardar**, o se registra solo si quien pagó tiene encendido «Registrar solo
   cuando ya conozco el comercio», hay regla con sobre, el aviso es confiable (0,9 o más) y ese
   gasto no está ya registrado por otro lado.
 - **A mano.** En **Transacciones → Falta el monto** se escribe cuánto fue y se guarda, o se toca
   «No fue una compra» para quitarlo. Un monto escrito por la persona nunca se pisa. Si ya hay un
-  gasto que parece el mismo, no se registra otra vez: pasa a **Por revisar** y ahí se decide.
+  gasto que parece el mismo, no se registra otra vez: pasa a **Pagos por guardar** y ahí se decide.
 
 No se anota un pago sin monto si en los últimos 2 minutos ya se anotó otro de esa persona en un
 comercio parecido, ni si en los últimos 30 minutos llegó un aviso del banco de ese comercio, con
@@ -62,7 +62,7 @@ el monto.
 **Cuando el pago ya es un gasto registrado**, el aviso del banco se une solo si es claramente el
 mismo: monto, moneda y fecha iguales, comercio parecido y sin tarjetas distintas. Cada gasto recibe
 un solo aviso, así que dos cafés iguales esperan dos avisos. Ante la duda, el aviso queda en
-**Por revisar**.
+**Pagos por guardar**.
 
 **Si los correos del banco se registran solos** (tienen su propio interruptor, en «Correos del banco»),
 un aviso no entra directo mientras haya un pago de Apple Pay que pueda ser el mismo y espere el suyo:
@@ -72,18 +72,18 @@ mismo monto y moneda a un día o menos, o uno sin monto de esa fecha.
 
 A veces el aviso del banco y el pago de Apple Pay podrían ser la misma compra, pero no es claro: el
 comercio no se parece, la tarjeta es otra o el pago llegó sin monto. Ahí no se unen solos: la fila
-del aviso, en **Por revisar**, pregunta «¿Es el mismo pago?». En la hoja de `/m` v2 la pregunta sale
+del aviso, en **Pagos por guardar**, pregunta «¿Es el mismo pago?». En la hoja de `/m` v2 la pregunta sale
 desde los dos lados (el aviso y el pago), y hasta contestarla no aparecen los sobres ni «Guardar».
 
 | El pago de Apple Pay | Cuándo se pregunta |
 |---|---|
-| Tiene monto (espera en Por revisar o ya es un gasto) y no recibió su aviso | Mismo monto y moneda, un día o menos de diferencia, y comercio que no se parece o tarjeta distinta |
+| Tiene monto (espera en Pagos por guardar o ya es un gasto) y no recibió su aviso | Mismo monto y moneda, un día o menos de diferencia, y comercio que no se parece o tarjeta distinta |
 | Le falta el monto | Misma fecha, y los dos entraron con 60 minutos o menos de diferencia |
 
 Se pregunta solo si hay **un** candidato de cada lado. Con dos cafés del mismo precio no se pregunta.
 
 - **«Sí, es el mismo»** une el aviso al pago y no crea ningún gasto. El pago queda con el nombre del
-  banco, y con la tarjeta si le faltaba. Si le faltaba el monto, recibe el del aviso y pasa a Por revisar.
+  banco, y con la tarjeta si le faltaba. Si le faltaba el monto, recibe el del aviso y pasa a Pagos por guardar.
 - **«No, son dos»** se recuerda: por ese aviso y ese pago no se vuelve a preguntar, ni se unen solos al
   confirmar el pago. Si aparece otro pago que podría ser ese aviso, por ese sí se pregunta. Lo ve todo el
   hogar.
@@ -94,7 +94,7 @@ Se pregunta solo si hay **un** candidato de cada lado. Con dos cafés del mismo 
 El detalle de un movimiento dice **Cómo llegó**: «Apple Pay», «Correo de BAC», «Apple Pay y correo
 de BAC», «A mano y correo de BAC» o «Recibo y correo de BAC». Sin aviso del banco, lo anotado a
 mano, con un recibo o desde un archivo no dice nada. Corregir un movimiento no cambia ese dato. En
-**Por revisar**, cada fila también lo muestra.
+**Pagos por guardar**, cada fila también lo muestra.
 
 ## Activarlo (un minuto, sin armar nada en Atajos)
 

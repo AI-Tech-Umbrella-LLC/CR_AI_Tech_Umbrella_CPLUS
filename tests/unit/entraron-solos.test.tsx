@@ -88,7 +88,7 @@ describe("cableado", () => {
   it("deshacer llama a su acción y dice dónde quedó", () => {
     const gancho = leer("src/modules/financial-base/components/v2/use-deshacer-solo.ts");
     expect(gancho).toContain("deshacerRegistroSoloAction(id)");
-    expect(gancho).toContain("Listo, volvió a «Por revisar»");
+    expect(gancho).toContain("Listo, volvió a «Pagos por guardar»");
   });
 
   it("Apple Wallet y los correos usan la misma fila de interruptor", () => {

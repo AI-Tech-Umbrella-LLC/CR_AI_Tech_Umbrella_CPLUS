@@ -145,7 +145,7 @@ aplica a correos nuevos.
 
 1. Reenviá **a mano** (opción E) un aviso del banco que ya tengas en la bandeja.
 2. En **Configuración → Correos del banco** tocá **Buscar avisos ahora** (o esperá: el buzón se revisa solo cada 5 minutos).
-3. Abrí CARTERA+ → **Transacciones → Por revisar**. Ahí debería estar el movimiento.
+3. Abrí CARTERA+ → **Transacciones → Pagos por guardar**. Ahí debería estar el movimiento.
 
 Si en Configuración → Correos del banco aparece «recibimos N avisos que todavía no sabemos leer», tu
 reenvío **funciona**: el problema es solo el formato de ese banco, y ya lo tenemos en la cola.
@@ -154,7 +154,7 @@ reenvío **funciona**: el problema es solo el formato de ese banco, y ya lo tene
 
 ## Paso 4 · Confirmá tu primer movimiento
 
-En **Por revisar** cada aviso llega como propuesta:
+En **Pagos por guardar** cada aviso llega como propuesta:
 
 - **Confirmar** — un toque, y entra a tus números.
 - **Editar** — si el banco puso mal el comercio o la fecha, o querés dejarlo en su **sobre** o cambiarle
@@ -169,7 +169,7 @@ diferencia, comercio parecido), la fila lo dice antes de confirmar: «Parece el 
 ₡4.720 · 4 oct que ya registraste». Tocás **Sí, es el mismo** y se unen: queda **un solo**
 movimiento, ahora con la referencia del banco y la tarjeta. Si es otro gasto igual (dos cafés el
 mismo día), tocás **No, es otro**. Y al revés también: si registrás algo a mano y el aviso del banco
-ya estaba esperando en Por revisar, se une solo y te lo avisa.
+ya estaba esperando en Pagos por guardar, se une solo y te lo avisa.
 
 ### Para que no te preguntemos lo que ya sabemos (opcional)
 
@@ -185,10 +185,10 @@ cuando no hay dudas:
 - no hay otro gasto del mismo monto en esos días, ni un pago de Apple Pay que pueda ser el mismo.
 
 Los SINPE, las transferencias, los retiros, los pagos de tarjeta y los ingresos **siempre** esperan en
-Por revisar.
+Pagos por guardar.
 
 Lo que entró así aparece en **Transacciones → Entraron solos** durante 7 días. Si algo no va, tocá
-**Deshacer**: el gasto se borra y el aviso vuelve a Por revisar. Después de esos días lo podés editar o
+**Deshacer**: el gasto se borra y el aviso vuelve a Pagos por guardar. Después de esos días lo podés editar o
 borrar como cualquier otro movimiento.
 
 > Si vas a cargar tu historial (Paso 5) y preferís revisarlo, hacelo **antes** de encenderlo: también
@@ -210,7 +210,7 @@ solo. Para traer un mes (o tres) de una sola vez:
 4. En «Para» pegá tu dirección de ingesta → **Enviar**. Es un solo correo con todos los avisos
    adentro.
 5. En CARTERA+, **Configuración → Correos del banco → Buscar avisos ahora**.
-6. En **Transacciones → Por revisar**: filtrá **del / al** por fecha, marcá **Todos** y tocá
+6. En **Transacciones → Pagos por guardar**: filtrá **del / al** por fecha, marcá **Todos** y tocá
    **Registrar N**. Lo que ya tenías registrado aparece marcado como posible duplicado para que lo
    decidás uno por uno; lo que no querés, **Descartar**.
 
@@ -260,7 +260,7 @@ No. Tu dirección de ingesta es única e irrepetible. Lo que llega a ella entra 
 familia, si compartís una) y a ninguna otra. Un correo que no llegue a una dirección conocida se ignora.
 
 **¿Se registra algo sin que yo lo apruebe?**
-No, salvo que vos lo enciendas. De entrada, todo espera tu confirmación en Por revisar. En el Paso 4 está
+No, salvo que vos lo enciendas. De entrada, todo espera tu confirmación en Pagos por guardar. En el Paso 4 está
 cómo hacer que las compras en comercios que ya conocés entren solas, y cómo deshacerlas.
 
 **¿Y las compras en efectivo, o lo que el banco avisa solo por SMS?**

@@ -91,7 +91,7 @@ export function IngestNotices({ view }: { view: IngestNoticesView }) {
               </>
             ) : null}
             Hoy leemos los avisos de BAC y estamos agregando los demás bancos. Los correos ya están
-            guardados: cuando el tuyo esté listo, aparecen solos en «Por revisar».
+            guardados: cuando el tuyo esté listo, aparecen solos en «Pagos por guardar».
           </p>
         </div>
       ) : null}

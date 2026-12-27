@@ -52,7 +52,7 @@ export function useDeshacerSolo(
         const res = await deshacerRegistroSoloAction(id);
         if (res.ok) {
           setHechos((prev) => new Set(prev).add(id));
-          avisar("Listo, volvió a «Por revisar»", "bien");
+          avisar("Listo, volvió a «Pagos por guardar»", "bien");
         } else {
           avisar(res.message ?? "No pudimos deshacerlo. Probá de nuevo.", "mal");
         }

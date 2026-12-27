@@ -18,8 +18,8 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 ## 27-dic-2026 · Fuera de etapa (EXTEND, aprobado por David)
 
 - **Los pagos que esperan, a la vista (W-9).**
-  - Hoy de `/m` v2 muestra una tarjeta con el pago más reciente, también en una cuenta sin datos del mes. En Transacciones van de primeros, en el grupo «Por guardar»; reemplaza a la píldora «Por revisar · N».
-  - Una sola hoja para los dos: el sobre y «Guardar gasto», sin ir a `?administrar=1`. Las dudas de W-2 y los posibles duplicados se contestan ahí antes de guardar, desde los dos lados.
+  - Hoy de `/m` v2 muestra una tarjeta con el pago más reciente, también en una cuenta sin datos del mes. En Transacciones van de primeros, en el grupo «Pagos por guardar»; reemplaza a la píldora «Por revisar · N».
+  - Una sola hoja para los dos: el sobre y «Guardar gasto», sin ir a `?administrar=1`. Las dudas de W-2 y los posibles duplicados se contestan ahí antes de guardar, desde los dos lados; «No, son dos» queda guardado en el servidor (W-4). En toda la app la bandeja se llama «Pagos por guardar».
   - Bandejas anteriores (`/m` y web): fechas y casillas desde 5 pagos, «Del» y «Al» sin encimarse, sobre obligatorio al confirmar de a uno, importes con céntimos y ayuda cierta para Apple Pay y correo. Si parte de un lote falla, lo que falló sigue en la lista.
   - Panel de la web: un aviso que lleva a Transacciones.
   - «Administrar movimientos» dice «Abriendo…» y muestra el esqueleto en el acto. La carga pasa de 25 a 18 consultas en fila (con 40 ms de demora por consulta, de 1.332 a 1.060 ms).

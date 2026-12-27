@@ -271,7 +271,7 @@ function IngestSetupGuide({ address }: { address: string }) {
           «seleccionar todos», tocá los tres puntos ⋮ →{" "}
           <strong>Reenviar como archivo adjunto</strong>, poné <code>{address}</code> y enviá. Un
           solo correo con todos los avisos adentro: los leemos uno por uno. Después, en{" "}
-          <strong>Transacciones → Por revisar</strong>, filtrá por fecha, marcá «Todos» y tocá{" "}
+          <strong>Transacciones → Pagos por guardar</strong>, filtrá por fecha, marcá «Todos» y tocá{" "}
           <strong>Registrar</strong>. Lo que ya tenías registrado a mano o por recibo aparece
           marcado como posible duplicado para que decidás.
         </p>
@@ -280,8 +280,8 @@ function IngestSetupGuide({ address }: { address: string }) {
       <p style={NOTE_STYLE}>
         <strong>Probalo:</strong> reenviá a mano un aviso que ya tengas. Tocá «Buscar avisos ahora»
         (o esperá: el buzón se revisa solo cada 5 minutos); el movimiento aparece en{" "}
-        <strong>Transacciones → Por revisar</strong>, donde lo confirmás con un toque o lo editás
-        antes.
+        <strong>Transacciones → Pagos por guardar</strong>, donde lo confirmás con un toque o lo
+        editás antes.
       </p>
     </details>
   );

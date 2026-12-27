@@ -332,11 +332,11 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                       tarjeta.
                     </p>
                     <p>
-                      <strong>Vos decidís qué entra.</strong> Te espera en «Por revisar»: confirmás
-                      con un toque, o editás ahí mismo monto, moneda, fecha, comercio, sobre, cuenta
-                      y nota antes de confirmar. Si preferís, podés encender que las compras en
-                      comercios que ya conocés se registren solas, y deshacerlas. Un aviso reenviado
-                      dos veces no se duplica, y una compra rechazada no se propone.
+                      <strong>Vos decidís qué entra.</strong> Te espera en «Pagos por guardar»:
+                      confirmás con un toque, o editás ahí mismo monto, moneda, fecha, comercio,
+                      sobre, cuenta y nota antes de confirmar. Si preferís, podés encender que las
+                      compras en comercios que ya conocés se registren solas, y deshacerlas. Un
+                      aviso reenviado dos veces no se duplica, y una compra rechazada no se propone.
                     </p>
                     <p>
                       La guía paso a paso, clic por clic, está en{" "}
@@ -465,7 +465,7 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                       leemos uno por uno (hasta 200 por correo).
                     </p>
                     <p>
-                      Después tocá «Buscar avisos ahora» en Configuración y, en «Por revisar»,
+                      Después tocá «Buscar avisos ahora» en Configuración y, en «Pagos por guardar»,
                       filtrá por fecha, marcá «Todos» y <strong>Registrar</strong>. Lo que ya tenías
                       registrado aparece marcado como posible duplicado para que lo decidás.
                     </p>

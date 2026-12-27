@@ -343,7 +343,7 @@ export function RevisionInbox({
         <MEmptyState
           icon="goal"
           title="Todo conciliado"
-          description="No te queda nada por revisar, clasificar ni vincular. Cuando llegue algo, aparecerá aquí."
+          description="No te queda nada por guardar, clasificar ni vincular. Cuando llegue algo, aparecerá aquí."
         />
       </div>
     );
@@ -376,7 +376,7 @@ export function RevisionInbox({
 
       {/* ── Por revisar: propuestas de ingesta ─────────────────────────── */}
       {todasProposals.length > 0 && (
-        <Block title="Por revisar" n={todasProposals.length} ayuda={AYUDA_POR_REVISAR}>
+        <Block title="Pagos por guardar" n={todasProposals.length} ayuda={AYUDA_POR_REVISAR}>
           {/* Lote: fechas + todos + registrar/descartar la selección. */}
           {conLote ? (
             <div style={{ display: "grid", gap: 8, margin: "8px 0 4px" }}>
