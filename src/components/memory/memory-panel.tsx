@@ -20,8 +20,8 @@ import {
   forgetMemoryFactAction,
   deleteMemoryFactAction,
   clearMyMemoryAction,
-  type MemoryItem,
 } from "@/modules/assistant/api/actions";
+import type { MemoryItem } from "@/modules/assistant/services/memory-service";
 import { MEMORY_CATEGORY_LABEL, MAX_FACT_LEN } from "@/lib/ai/memory-facts";
 
 type Skin = "web" | "mobile";
