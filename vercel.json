@@ -79,6 +79,10 @@
     {
       "path": "/api/market-data/dispatch",
       "schedule": "17 * * * *"
+    },
+    {
+      "path": "/api/market-data/refresco-rapido",
+      "schedule": "* * * * *"
     }
   ]
 }
