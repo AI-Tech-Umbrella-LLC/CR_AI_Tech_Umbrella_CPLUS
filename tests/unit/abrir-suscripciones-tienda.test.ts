@@ -15,7 +15,7 @@ vi.mock("@/lib/capacitor/native", () => ({
   capacitorBrowser: () =>
     nat.plataforma === "web" ? null : { open: nat.open, close: async () => {} },
 }));
-vi.mock("@/lib/capacitor/purchases", () => ({
+vi.mock("@/lib/capacitor/purchases-sesion", () => ({
   urlDeGestion: async () => nat.managementUrl,
 }));
 

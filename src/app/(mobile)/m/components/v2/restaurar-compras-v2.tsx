@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { isCapacitor } from "@/lib/capacitor/native";
-import { restaurar } from "@/lib/capacitor/purchases";
+import { restaurar } from "@/lib/capacitor/purchases-sesion";
 
 /**
  * «Restaurar compras» suelto, para la pantalla sin planes: quien ya pagó en la tienda tiene que

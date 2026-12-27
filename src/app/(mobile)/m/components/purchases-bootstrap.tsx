@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { isCapacitor } from "@/lib/capacitor/native";
-import { configurarCompras } from "@/lib/capacitor/purchases";
+import { configurarCompras } from "@/lib/capacitor/purchases-sesion";
 
 /**
  * Configura RevenueCat con el UUID de la cuenta al abrir la app (solo app nativa; no-op en

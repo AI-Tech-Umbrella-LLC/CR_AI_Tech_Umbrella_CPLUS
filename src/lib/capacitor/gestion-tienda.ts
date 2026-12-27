@@ -1,5 +1,5 @@
 import { capacitorBrowser, capacitorPlatform } from "@/lib/capacitor/native";
-import { urlDeGestion } from "@/lib/capacitor/purchases";
+import { urlDeGestion } from "@/lib/capacitor/purchases-sesion";
 import { GESTION_TIENDA, type Tienda } from "@/lib/billing/aviso-tienda-borrado";
 
 /**
