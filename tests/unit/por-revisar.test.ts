@@ -28,7 +28,7 @@ describe("las fechas y la selección múltiple", () => {
       expect(src).not.toMatch(/"[^"\n]*[Pp]ropuesta[^"\n]* [^"\n]*"/);
       expect(src).toContain("Elegí el sobre antes de confirmar.");
     }
-    expect(AYUDA_POR_REVISAR).toMatch(/Apple Pay.*correos de tu banco/);
+    expect(AYUDA_POR_REVISAR).toMatch(/desde tu teléfono.*correos de tu banco/);
   });
 
   it("«Del» y «Al» no se enciman: caja propia, sin el ancho mínimo que iOS le da a una fecha", () => {
