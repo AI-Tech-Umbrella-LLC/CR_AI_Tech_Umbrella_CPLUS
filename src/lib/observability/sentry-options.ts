@@ -6,7 +6,7 @@
  * App financiera → cero PII: sin datos por defecto + scrubbing de correos e
  * importes en `beforeSend`.
  */
-import type { ErrorEvent, Event, EventHint } from "@sentry/nextjs";
+import type { ErrorEvent, EventHint } from "@sentry/nextjs";
 
 export const SENTRY_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
@@ -16,16 +16,6 @@ const MONEY_RE = /\b\d[\d.,\s]{4,}\d\b/g;
 
 function scrub(value: string): string {
   return value.replace(EMAIL_RE, "[email]").replace(MONEY_RE, "[monto]");
-}
-
-/**
- * El cuerpo de una petición nunca sale de acá: puede traer un pago o el texto de una notificación del
- * banco, con un código adentro. El SDK lo captura aunque `sendDefaultPii` esté apagado, y también en
- * las trazas, que no pasan por `beforeSend`.
- */
-export function sinCuerpo<T extends Event>(event: T): T {
-  if (event.request && "data" in event.request) delete event.request.data;
-  return event;
 }
 
 /** Limpia recursivamente strings de PII en el evento antes de enviarlo. */
@@ -41,7 +31,7 @@ export function beforeSend(event: ErrorEvent, _hint: EventHint): ErrorEvent | nu
     }
     return v;
   };
-  return walk(sinCuerpo(event)) as ErrorEvent;
+  return walk(event) as ErrorEvent;
 }
 
 export const COMMON_INIT = {
@@ -51,5 +41,4 @@ export const COMMON_INIT = {
   sendDefaultPii: false,
   ignoreErrors: ["NEXT_REDIRECT", "NEXT_NOT_FOUND"] as (string | RegExp)[],
   beforeSend,
-  beforeSendTransaction: <T extends Event>(event: T): T => sinCuerpo(event),
 };
