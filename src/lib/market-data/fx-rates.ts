@@ -10,7 +10,12 @@
  */
 import "server-only";
 import { cache } from "react";
-import { priceCache } from "@/lib/market-data/cache";
+import { priceCache, TTL } from "@/lib/market-data/cache";
+import {
+  despuesDeResponder,
+  leerBtcGuardado,
+  type PrecioBtc,
+} from "@/lib/market-data/cripto-guardado";
 import { FX_PER_USD, completeRateTable, btcPerUsd } from "@/lib/fx";
 import { logger } from "@/lib/logger";
 
@@ -54,8 +59,8 @@ async function currencyApi(): Promise<Record<string, number> | null> {
 
 /**
  * Tasas FIAT (por USD). Cacheada 6 h (las divisas no se mueven rápido). Nunca lanza: ante
- * fallo total devuelve el respaldo estático. BTC NO se cachea aquí (se mueve rápido); se
- * añade fresco en getFxRates.
+ * fallo total devuelve el respaldo estático. BTC NO se cachea aquí (se mueve rápido): lo añade
+ * getFxRates.
  */
 async function _getFiatRates(): Promise<Record<string, number>> {
   const cached = priceCache.get<Record<string, number>>(CACHE_KEY);
@@ -74,26 +79,82 @@ async function _getFiatRates(): Promise<Record<string, number>> {
   return { ...FX_PER_USD };
 }
 
-/**
- * BTC/USD del FEED CRIPTO (Binance/CoinGecko vía getMarketPrice), la MISMA fuente que valora
- * los holdings BTC del portafolio → un solo precio de BTC en toda la app. Devuelve la tasa
- * (unidades BTC por 1 USD) y si es `stale` (feed caído → respaldo estático, no vivo).
- */
-export async function getBtcUsdInfo(): Promise<{
-  usdPrice: number | null;
-  perUsd: number;
-  stale: boolean;
-}> {
-  const { getMarketPrice } = await import("@/lib/market-data");
-  const quote = await getMarketPrice("BTC", "crypto").catch(() => null);
-  const { rate, stale } = btcPerUsd(quote?.price ?? null);
-  if (stale) logger.warn("fx-rates: BTC sin precio vivo; tasa estática marcada stale");
-  return { usdPrice: quote?.price ?? null, perUsd: rate, stale };
-}
+/** Con más de esto, el precio de BTC se sirve igual y se manda a refrescar. */
+const BTC_FRESCO_MS = 60 * 1000;
+
+let refrescoEnVuelo: Promise<PrecioBtc | null> | null = null;
+let ultimoRefresco = -Infinity;
 
 /**
- * Tabla de tasas (por USD) lista para `convertCurrency`: fiat (cache 6 h) + BTC VIVO del feed
- * cripto (fresco cada request, no cae en el cache 6 h del fiat). Nunca lanza.
+ * Pide el precio de BTC a los proveedores y devuelve lo mejor que haya quedado. Una sola corrida a
+ * la vez por instancia y, si falla, no se repite hasta pasado `BTC_FRESCO_MS`: con los proveedores
+ * caídos, cada visita no vuelve a pedirles.
+ */
+function refrescarBtc(): Promise<PrecioBtc | null> {
+  refrescoEnVuelo ??= correrRefresco().finally(() => {
+    refrescoEnVuelo = null;
+  });
+  return refrescoEnVuelo;
+}
+
+async function correrRefresco(): Promise<PrecioBtc | null> {
+  // Se vuelve a leer: entre que se programó y ahora, otra visita u otra instancia pudo refrescar.
+  const antes = await leerBtcGuardado();
+  const edadMs = antes ? Date.now() - antes.asOf : Infinity;
+  if (edadMs <= BTC_FRESCO_MS || Date.now() - ultimoRefresco < BTC_FRESCO_MS) return antes;
+  ultimoRefresco = Date.now();
+  const { getMarketPrice, refrescarBtcSinCoingecko } = await import("@/lib/market-data");
+  // CoinGecko tiene cuota mensual: entra solo cuando nadie trajo BTC en los últimos 5 minutos, el
+  // mismo ritmo que ya marcaba el caché. En el medio alcanza con Binance y Coinbase.
+  if (edadMs >= TTL.crypto * 1000) await getMarketPrice("BTC", "crypto");
+  else await refrescarBtcSinCoingecko();
+  return leerBtcGuardado();
+}
+
+export type BtcUsdInfo = {
+  usdPrice: number | null;
+  perUsd: number;
+  /** El precio tiene más de 5 minutos, o no hay ninguno y se usa el fijo. */
+  stale: boolean;
+  /** Hora del precio (ISO); null si es el fijo. */
+  asOf: string | null;
+};
+
+/**
+ * BTC/USD para CONVERTIR, sin esperar a un proveedor: responde con el último precio conocido (el
+ * mismo que valora el portafolio), de la edad que sea, y si pasa del minuto lo refresca después de
+ * responder. Solo espera si nunca se guardó un precio (con el tope de la cadena) o fuera de una
+ * petición, donde no hay un «después». Nunca lanza.
+ */
+async function _getBtcUsdInfo(): Promise<BtcUsdInfo> {
+  let btc = await leerBtcGuardado();
+  if (!btc) {
+    btc = await refrescarBtc().catch(() => null);
+  } else if (Date.now() - btc.asOf > BTC_FRESCO_MS) {
+    const programado = despuesDeResponder(async () => {
+      await refrescarBtc();
+      await priceCache.whenIdle();
+    });
+    if (!programado) btc = (await refrescarBtc().catch(() => null)) ?? btc;
+  }
+
+  if (!btc) logger.error("fx-rates: BTC sin ningún precio guardado; se usa la tasa fija");
+  const vigente = btc !== null && Date.now() - btc.asOf <= TTL.crypto * 1000;
+  const { rate, stale } = btcPerUsd(btc?.price, vigente);
+  return {
+    usdPrice: btc?.price ?? null,
+    perUsd: rate,
+    stale,
+    asOf: btc ? new Date(btc.asOf).toISOString() : null,
+  };
+}
+
+/** Dedup por request: la misma respuesta para toda la pantalla. */
+export const getBtcUsdInfo = cache(_getBtcUsdInfo);
+
+/**
+ * Tabla de tasas (por USD) lista para `convertCurrency`: fiat (cache 6 h) + el último BTC conocido.
+ * Nunca lanza.
  */
 async function _getFxRates(): Promise<Record<string, number>> {
   const fiat = await _getFiatRates();

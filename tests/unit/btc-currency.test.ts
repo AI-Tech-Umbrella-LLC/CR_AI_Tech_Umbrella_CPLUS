@@ -31,6 +31,10 @@ describe("BTC como moneda", () => {
     expect(btcPerUsd(NaN).stale).toBe(true);
   });
 
+  it("precio guardado viejo → se usa ese, no el estático, marcado stale", () => {
+    expect(btcPerUsd(48000, false)).toEqual({ rate: 1 / 48000, stale: true });
+  });
+
   it("formato: BTC con 8 decimales (satoshis); fiat sin cambios", () => {
     expect(currencyDecimals("BTC")).toBe(8);
     expect(currencyDecimals("USD")).toBe(0);

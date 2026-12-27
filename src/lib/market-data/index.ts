@@ -20,6 +20,7 @@ import {
   type Highlights,
 } from "@/lib/market-data/providers";
 import { precioCripto, preciosCriptoEnLote } from "@/lib/market-data/cadena-cripto";
+import { guardarPrecioCripto, leerFilaCripto } from "@/lib/market-data/cripto-guardado";
 import { isValidSymbol } from "@/lib/market-data/symbol";
 import { sanitizePrice } from "@/lib/market-data/validity";
 
@@ -84,8 +85,7 @@ export async function getCryptoPricesBatch(
       for (const s of need) if (!quotes[s]) logProviderMiss(s, "crypto");
       const mapped: Record<string, MarketPrice> = {};
       for (const [s, q] of Object.entries(quotes)) {
-        priceCache.set(`price:crypto:${s}`, q, TTL.crypto);
-        persistMarketPrice(s, "crypto", q.price, q.currency, q.provider);
+        guardarPrecioCripto(s, q);
         mapped[s] = { ...q, symbol: s, assetType: "crypto", cached: false };
       }
       return mapped;
@@ -118,8 +118,9 @@ export async function getMarketPrice(
         ? await precioCripto(symbol)
         : await primeroConPrecio(symbol, STOCK_CHAIN);
     if (q) {
-      // Persiste en BD para historial y acceso offline (fire-and-forget).
-      persistMarketPrice(symbol, assetType, q.price, q.currency, q.provider);
+      // Persiste en BD para historial y acceso offline, sin hacer esperar a quien pidió el precio.
+      if (assetType === "crypto") guardarPrecioCripto(symbol, q);
+      else void persistMarketPrice(symbol, assetType, q.price, q.currency, q.provider);
       return q;
     }
     logProviderMiss(symbol, assetType);
@@ -135,37 +136,23 @@ export async function getMarketPrice(
   return null;
 }
 
-/**
- * Precio de cripto desde market_price_cache si es de las últimas 24 h; si no, null. Best-effort:
- * cualquier fallo de BD → null.
- */
+/** Precio de cripto desde market_price_cache si es de las últimas 24 h; si no, null. */
 async function readCryptoPriceFromStore(symbol: string): Promise<MarketPrice | null> {
-  try {
-    const { createServiceRoleClient } = await import("@/lib/supabase/service-role");
-    const admin = createServiceRoleClient();
-    const { data } = await admin
-      .from("market_price_cache")
-      .select("price, currency, provider, fetched_at")
-      .eq("symbol", symbol)
-      .eq("asset_type", "crypto")
-      .maybeSingle();
-    if (!data?.fetched_at) return null;
-    const edad = Date.now() - new Date(data.fetched_at).getTime();
-    if (!Number.isFinite(edad) || edad > STORE_CRIPTO_MAX_MS) return null;
-    const price = sanitizePrice(data.price != null ? Number(data.price) : null);
-    if (price === null) return null;
-    return {
-      price,
-      currency: data.currency ?? "USD",
-      provider: data.provider ?? "store",
-      symbol,
-      assetType: "crypto",
-      cached: true,
-      asOf: data.fetched_at,
-    };
-  } catch {
-    return null;
-  }
+  const fila = await leerFilaCripto(symbol);
+  if (!fila || Date.now() - Date.parse(fila.fetchedAt) > STORE_CRIPTO_MAX_MS) return null;
+  const { fetchedAt, ...quote } = fila;
+  return { ...quote, symbol, assetType: "crypto", cached: true, asOf: fetchedAt };
+}
+
+/**
+ * Refresca BTC sin CoinGecko (su llave tiene cuota mensual): Binance y, de respaldo, Coinbase. Si
+ * contesta Coinbase, que no da la variación del día, se conserva la que ya estaba en caché.
+ */
+export async function refrescarBtcSinCoingecko(): Promise<void> {
+  const q = await precioCripto("BTC", { conCoingecko: false });
+  if (!q) return logProviderMiss("BTC", "crypto");
+  const previo = priceCache.get<Quote>("price:crypto:BTC");
+  guardarPrecioCripto("BTC", { ...q, changePct: q.changePct ?? previo?.changePct });
 }
 
 /** Primera serie cripto con ≥ 2 puntos: CoinGecko → Binance → Coinbase. */
