@@ -9,6 +9,10 @@
  *     zona de SU perfil y no haya registrado nada. Correr cada hora es lo que hace que
  *     "las 19:00" sean las de la persona y no las de Vercel (que corre en UTC).
  *
+ * La corrida de cada hora también dispara el recordatorio de la mañana de los gastos del banco
+ * (`src/lib/push/recordar-gastos.ts`), que no es del ritmo: tiene su propio candado, corre después de
+ * contestar y solo con la bandera de push prendida.
+ *
  * Una ruta con segmento dinámico y no tres archivos: los tres comparten autenticación,
  * CORS, manejo de error y forma de respuesta, y lo único que cambia es qué función
  * llaman. Tres copias del mismo envoltorio se desincronizan a la primera corrección.
@@ -37,7 +41,9 @@
 import { NextResponse } from "next/server";
 import { corsHeaders } from "@/lib/security/cors";
 import { toSafeResponse, AppError } from "@/lib/errors";
+import { pushEnabled } from "@/lib/flags";
 import { logger } from "@/lib/logger";
+import { despuesDeContestar } from "@/lib/push/despues";
 import type { CronOutcome } from "@/lib/rhythm/cron-service";
 
 export const runtime = "nodejs";
@@ -64,6 +70,12 @@ async function handle(req: Request, ctx: { params: Promise<{ job: string }> }) {
 
     const { job } = await ctx.params;
     if (!isJob(job)) throw new AppError("NOT_FOUND");
+
+    if (job === "diario" && pushEnabled()) {
+      despuesDeContestar(async () =>
+        (await import("@/lib/push/recordar-gastos")).recordarGastosDeLaNoche(),
+      );
+    }
 
     const { runVentanaCron, runCierreCron, runRecordatorioDiarioCron } =
       await import("@/lib/rhythm/cron-service");
