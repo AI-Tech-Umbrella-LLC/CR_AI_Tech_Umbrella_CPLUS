@@ -16,8 +16,10 @@ import {
   textoDiagnostico,
   textoSalida,
   semanaISO,
+  sinCuotasSaldadas,
   type SobrePace,
 } from "@/lib/rhythm/spend-pace";
+import type { BudgetItem } from "@/modules/financial-base/types";
 
 /** Formateador trivial: los tests afirman sobre las CIFRAS, no sobre la coma de miles. */
 const fmt = (n: number, c: string) => `${c}${Math.round(n)}`;
@@ -478,5 +480,60 @@ describe("moneda del sobre en las señales de ritmo", () => {
     });
     const apretado = senales.find((s) => s.categoryId === "s-a");
     expect(apretado?.salidas.some((x) => x.tipo === "mover")).toBe(true);
+  });
+});
+
+describe("sinCuotasSaldadas · antes y después de poner al día el presupuesto, el mismo aviso", () => {
+  const linea = (id: string, amount: number, deuda?: string) =>
+    ({
+      id,
+      type: "expense",
+      name: id,
+      categoryId: deuda ? "deudas" : id,
+      amount,
+      currency: "CRC",
+      sourceKind: deuda ? "debt" : "manual",
+      sourceId: deuda ?? null,
+    }) as BudgetItem;
+  const total = (items: BudgetItem[]) => {
+    const expenseByKey: Record<string, { label: string; value: number }> = {};
+    for (const it of items) {
+      const k = it.categoryId!;
+      expenseByKey[k] = { label: k, value: (expenseByKey[k]?.value ?? 0) + it.amount };
+    }
+    return { items, expenseByKey };
+  };
+  const manuales = [linea("formacion", 85_000), linea("resto", 1_398_597)];
+  const vigente = linea("carro", 150_000, "d-carro");
+  const pagada = linea("tarjeta", 92_500, "d-tarjeta");
+  const saldadas = new Set(["d-tarjeta"]);
+  const igual = (n: number) => n;
+
+  it("la cuota de la tarjeta ya pagada no cuenta, esté o no todavía en el presupuesto", () => {
+    const antes = sinCuotasSaldadas(total([...manuales, vigente, pagada]), saldadas, igual);
+    const despues = sinCuotasSaldadas(total([...manuales, vigente]), saldadas, igual);
+    expect(antes).toEqual(despues);
+
+    // Con la cuota adentro, Formación pesaba menos del mínimo y el aviso no salía.
+    const avisa = (sobres: typeof antes) =>
+      detectarRitmo({
+        dia: 18,
+        diasDelMes: 30,
+        currency: "CRC",
+        sobres: Object.entries(sobres).map(([categoryId, b]) => ({
+          categoryId,
+          path: b.label,
+          budget: b.value,
+          spent: categoryId === "formacion" ? b.value : 0,
+        })),
+      }).length;
+    expect(avisa(total([...manuales, vigente, pagada]).expenseByKey)).toBe(0);
+    expect(avisa(antes)).toBe(1);
+  });
+
+  it("si era la única deuda, el sobre desaparece; y no toca lo que recibió", () => {
+    const budget = total([...manuales, pagada]);
+    expect(sinCuotasSaldadas(budget, saldadas, igual)).not.toHaveProperty("deudas");
+    expect(budget.expenseByKey).toHaveProperty("deudas");
   });
 });

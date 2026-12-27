@@ -24,6 +24,7 @@
  * mes`. Nada de tendencias ni suavizados — el usuario tiene que poder rehacer la cuenta de
  * cabeza, porque una cifra que no puede verificar no le genera confianza, le genera dudas.
  */
+import type { BudgetItem } from "@/modules/financial-base/types";
 
 // ── Parámetros (nombrados y exportados para poder ajustarlos sin cazar números) ──
 
@@ -70,6 +71,28 @@ export type SobrePace = {
    */
   derivada?: boolean;
 };
+
+type Sobres = Record<string, { label: string; value: number }>;
+
+/** Los sobres del mes sin las líneas de deudas ya pagadas. Un sobre que era solo eso, desaparece. */
+export function sinCuotasSaldadas(
+  budget: { items: BudgetItem[]; expenseByKey: Sobres },
+  saldadas: ReadonlySet<string>,
+  convertir: (amount: number, from: string) => number,
+): Sobres {
+  const out = { ...budget.expenseByKey };
+  for (const it of budget.items) {
+    if (it.type !== "expense" || it.sourceKind !== "debt") continue;
+    if (!it.sourceId || !saldadas.has(it.sourceId)) continue;
+    const key = it.categoryId ?? `name:${it.name.trim().toLowerCase()}`;
+    const sobre = out[key];
+    if (!sobre) continue;
+    const value = sobre.value - convertir(it.amount, it.currency);
+    if (value > 0.005) out[key] = { ...sobre, value };
+    else delete out[key];
+  }
+  return out;
+}
 
 /** Una salida accionable concreta. `tipo` decide qué botón se pinta. */
 export type SalidaRitmo =
