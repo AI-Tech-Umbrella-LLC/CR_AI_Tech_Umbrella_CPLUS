@@ -7,6 +7,14 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 27-dic-2026 · Fuera de etapa (REFINE, pedido por David)
+
+- **La app ya no cambia de claro a oscuro al entrar a Cuenta.**
+  - El selector suponía «Sistema» mientras leía la preferencia y dejaba puesto el tema del teléfono. Ahora no escribe ni muestra nada hasta leerla.
+  - Con «Sistema», la app sigue al teléfono desde cualquier pantalla de `/m`: un solo oyente, en el layout. Con la página oculta no cambia; al volver se pone al día.
+  - Rama `fix/apariencia-en-perfil`. Evidencia: `tests/a11y/barra-inferior-movil-apariencia.spec.ts` y `tests/unit/apariencia-movil.test.ts`.
+  - Sin comprobar en un iPhone: si iOS avisa cambios de apariencia al preparar la imagen del selector de apps.
+
 ## 26-dic-2026 · Fuera de etapa (EXTEND, aprobado por David)
 
 - **Pagos de Apple Wallet sin monto (W-1).**

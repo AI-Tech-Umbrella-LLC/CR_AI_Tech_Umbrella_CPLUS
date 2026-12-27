@@ -89,6 +89,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 ## Fuera de etapa
 
+- **Apariencia en `/m` (27-dic, pedido por David).** Rama `fix/apariencia-en-perfil`, PR en borrador, sin mezclar. Falta probar en un iPhone el paso por el selector de apps.
 - **W-1 · Pagos de Apple Wallet sin monto (26-dic, aprobado por David).** Rama `feat/wallet-monto-pendiente`, sin mezclar. David aplica la migración `20261226000001_wallet_sin_monto.sql` **antes** de mezclar (sin ella, el pago sin monto no se guarda y la persona recibe el pedido de registrarlo a mano).
 
 ## Esperando a Memo
