@@ -114,16 +114,16 @@
       "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 525,7 kB + 3 % (antes 519 kB)."
     },
     "/m/ingresos": {
-      "kb": 343,
-      "porque": "Textos definitivos de los planes Essential, Essential+ y Pro en src/lib/plan.ts, que esta ruta ya cargaba. Medido 332,2 kB + 3 % (antes 332 kB)."
+      "kb": 344,
+      "porque": "La paleta «Buscar o ir a…» (M6 · paso 16 · PR 1, doc 22, #1221) vive en el armazón de todas las pantallas de /m: el botón, el atajo ⌘K y el cargador suman ~0,9 kB (la paleta en sí se descarga al abrirla). Medido 343,8 kB. Antes 343 kB. Aprobado por Memo el 27-dic."
     },
     "/m/inversiones": {
       "kb": 564,
       "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 547,1 kB + 3 % (antes 539 kB)."
     },
     "/m/libertad": {
-      "kb": 544,
-      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 527,8 kB + 3 % (antes 520 kB)."
+      "kb": 545,
+      "porque": "La paleta «Buscar o ir a…» (M6 · paso 16 · PR 1, doc 22, #1221) vive en el armazón de todas las pantallas de /m: el botón, el atajo ⌘K y el cargador suman ~0,9 kB (la paleta en sí se descarga al abrirla). Medido 544,7 kB. Antes 544 kB. Aprobado por Memo el 27-dic."
     },
     "/m/login": {
       "kb": 359
@@ -148,15 +148,15 @@
       "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 532,2 kB + 3 % (antes 526 kB)."
     },
     "/m/perfil": {
-      "kb": 592,
-      "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 574,2 kB + 3 % (antes 566 kB)."
+      "kb": 593,
+      "porque": "La paleta «Buscar o ir a…» (M6 · paso 16 · PR 1, doc 22, #1221) vive en el armazón de todas las pantallas de /m: el botón, el atajo ⌘K y el cargador suman ~0,9 kB (la paleta en sí se descarga al abrirla). Medido 592,9 kB. Antes 592 kB. Aprobado por Memo el 27-dic."
     },
     "/m/perfil-financiero": {
       "kb": 296
     },
     "/m/perfil/plan": {
-      "kb": 328,
-      "porque": "La vitrina interna /m/dev/sistema (PR #1180, M5 · PR 4) comparte componentes de /m y reacomoda los chunks compartidos: esta ruta pasa de 321,7 a 325,7 kB sin cambiar su código (/m/sin-plan baja 6 kB). Se conserva la holgura de antes (~2,3 kB). Antes 324 kB."
+      "kb": 329,
+      "porque": "La paleta «Buscar o ir a…» (M6 · paso 16 · PR 1, doc 22, #1221) vive en el armazón de todas las pantallas de /m: el botón, el atajo ⌘K y el cargador suman ~0,9 kB (la paleta en sí se descarga al abrirla). Medido 328,1 kB. Antes 328 kB. Aprobado por Memo el 27-dic."
     },
     "/m/proteccion": {
       "kb": 551,
@@ -177,8 +177,8 @@
       "porque": "PR #1160: la ruta suma la pantalla «Primera vez» (suscripciones cerradas) y conserva la de planes para cuando se abran. Medido 324,3 kB + 3 % (antes 324 kB)."
     },
     "/m/transacciones": {
-      "kb": 366,
-      "porque": "PR #1100: el contrato de los planes nuevos agranda src/lib/plan.ts (cuatro planes más, con sus precios, beneficios y límites), que entra en el JS del cliente. Medido 354,4 kB + 3 % (antes 354 kB)."
+      "kb": 367,
+      "porque": "La paleta «Buscar o ir a…» (M6 · paso 16 · PR 1, doc 22, #1221) vive en el armazón de todas las pantallas de /m: el botón, el atajo ⌘K y el cargador suman ~0,9 kB (la paleta en sí se descarga al abrirla). Medido 366,9 kB. Antes 366 kB. Aprobado por Memo el 27-dic."
     },
     "/mi-base-financiera": {
       "kb": 574,
