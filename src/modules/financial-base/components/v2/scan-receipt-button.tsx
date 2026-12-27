@@ -92,6 +92,7 @@ export function ScanReceiptButton({
       } else if (res.data.amount == null) {
         toast("No detecté el monto; complétalo y guarda.", "info");
       }
+      if (res.data.aviso) toast(res.data.aviso, "info");
     });
   };
 

@@ -6,7 +6,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { scanReceipt } from "@/lib/ai/orchestrator";
-import { assertTokenBudget, recordUsage } from "@/lib/ai/usage";
+import { escanearConCupo } from "@/lib/ai/escanear-con-cupo";
+import { extraccionVacia } from "@/lib/ai/scan-errors";
 import { getUser, isSupabaseConfigured } from "@/lib/auth/session";
 import { rateLimit, clientIp, RATE_LIMITS } from "@/lib/rate-limit";
 import { assertTrustedOrigin, corsHeaders } from "@/lib/security/cors";
@@ -84,15 +85,19 @@ export async function POST(req: Request) {
       );
     }
 
-    if (user) await assertTokenBudget(user.id);
+    const { imageBase64, mimeType } = parsed.data;
+    const leer = async () => {
+      const { extract, tokensIn, tokensOut } = await scanReceipt(imageBase64, mimeType);
+      return { valor: extract, leido: !extraccionVacia(extract), tokensIn, tokensOut };
+    };
+    const { valor: extract, aviso } = user
+      ? await escanearConCupo(user.id, leer)
+      : { valor: (await leer()).valor, aviso: null };
 
-    const { extract, tokensIn, tokensOut } = await scanReceipt(
-      parsed.data.imageBase64,
-      parsed.data.mimeType,
+    return NextResponse.json(
+      { extract, aviso },
+      { headers: corsHeaders(req.headers.get("origin")) },
     );
-    if (user) await recordUsage(user.id, tokensIn, tokensOut);
-
-    return NextResponse.json({ extract }, { headers: corsHeaders(req.headers.get("origin")) });
   } catch (err) {
     // Una línea propia ANTES de la genérica de toSafeResponse: deja el contexto del escaneo
     // (peso, formato) junto al motivo, que es lo que hacía falta para diagnosticar los fallos

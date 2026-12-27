@@ -781,7 +781,12 @@ export function AssistantConversation({
           role: "assistant",
           text: vacio
             ? mensajeFalloEscaneo({ tipo: "vacio" })
-            : "Leí tu recibo. Revisá y corregí lo que haga falta antes de registrarlo:",
+            : [
+                "Leí tu recibo. Revisá y corregí lo que haga falta antes de registrarlo:",
+                typeof data.aviso === "string" ? data.aviso : null,
+              ]
+                .filter(Boolean)
+                .join("\n\n"),
           receipt,
         },
       ]);

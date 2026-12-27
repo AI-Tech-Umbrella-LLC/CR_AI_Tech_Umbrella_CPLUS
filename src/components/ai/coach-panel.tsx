@@ -116,6 +116,7 @@ export function CoachPanel() {
       }
       // Los tres campos en null: se abre la tarjeta igual (vacía pero editable) y se dice por qué.
       if (extraccionVacia(data.extract)) setScanError(mensajeFalloEscaneo({ tipo: "vacio" }));
+      else if (typeof data.aviso === "string") setScanError(data.aviso);
       // Los defaults (moneda no declarada, fecha imposible) los decide `draftFromExtract`, la
       // MISMA regla que aplica el chat móvil. Acá solo se le da el contexto del usuario.
       setReceipt(

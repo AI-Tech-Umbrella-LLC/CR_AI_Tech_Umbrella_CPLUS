@@ -1531,6 +1531,14 @@ export interface Database {
           | { resultado: "creado"; id: string }
           | { resultado: "unido" | "completado" | "repetido" | "cambio" };
       };
+      reservar_escaneo: {
+        Args: { p_user: string; p_periodo: string; p_tope: number };
+        Returns: { titular: string; usados: number; estado: string }[];
+      };
+      cerrar_escaneo: {
+        Args: { p_titular: string; p_periodo: string; p_resultado: string; p_tokens?: number };
+        Returns: undefined;
+      };
       resolve_referral_code: {
         Args: { p_code: string };
         Returns: string | null;
