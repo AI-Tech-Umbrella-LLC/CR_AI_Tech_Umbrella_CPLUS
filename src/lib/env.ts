@@ -78,6 +78,9 @@ const serverSchema = z.object({
   // Alertas operativas → Slack Incoming Webhook. Si falta, las alertas solo
   // quedan en el log (no se notifica a nadie).
   SLACK_ALERT_WEBHOOK_URL: optionalStr, // https://hooks.slack.com/services/...
+  // Correo que recibe los avisos de operación (precios guardados que envejecen). Si falta, el
+  // aviso solo queda en el log.
+  OPS_ALERT_EMAIL: optionalStr,
   TURNSTILE_SECRET_KEY: optionalStr,
   PAYMENT_WEBHOOK_SECRET: optionalStr,
   // Stripe. Si faltan, la app corre igual pero sin cobro: la página de
