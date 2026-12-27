@@ -1,6 +1,6 @@
 "use client";
 
-import { formatDayMonthTiny, formatMoney } from "@/lib/format";
+import { formatDayMonthTiny } from "@/lib/format";
 import {
   mergeIngestProposalAction,
   sonDosPagosAction,
@@ -12,6 +12,7 @@ import {
   unidoConApplePay,
   volverALaFila,
 } from "@/modules/financial-base/components/v2/pregunta-apple-pay";
+import { importeExacto } from "@/modules/financial-base/engine/por-revisar";
 import type { DuplicateHint } from "@/modules/financial-base/services/reconcile-service";
 
 const SM_BTN: React.CSSProperties = { padding: "7px 11px", fontSize: 12.5 };
@@ -79,7 +80,7 @@ export function PreguntaDelPar({
         <>
           Parece el mismo que{" "}
           <strong>
-            {con.description} · {formatMoney(con.amount, con.currency)} ·{" "}
+            {con.description} · {importeExacto(con.amount, con.currency)} ·{" "}
             {formatDayMonthTiny(new Date(`${con.occurredOn}T00:00:00`))}
           </strong>{" "}
           que ya registraste.

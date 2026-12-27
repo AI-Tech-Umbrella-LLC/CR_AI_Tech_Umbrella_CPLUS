@@ -455,20 +455,26 @@ describe("la pantalla y su cableado", () => {
     expect(pagina).toContain("<MobileTxnList");
     expect(pagina).toContain("<RevisionInbox");
     expect(marco).toContain("Administrar movimientos");
-    expect(marco).toContain("Por revisar · {porRevisar}");
+    // Lo que llegó solo ya no es una píldora al final: va de primero en la lista.
+    expect(marco).not.toContain("Por revisar");
+    expect(lista.indexOf("<PagosV2")).toBeLessThan(lista.indexOf("{visibles.map((dia)"));
+    // Llevar a la pantalla anterior avisa que está cargando, en el toque y en el esqueleto.
+    expect(marco).toContain("<EnlaceConCargaV2 href={hrefAdministrar}>");
+    expect(pagina).toContain("fallback={<MobileAppLoading />}");
     expect(datos).toContain("?administrar=1");
   });
 
   it("los datos se componen de lo que ya calcula la app; nada se decide de nuevo", () => {
     for (const servicio of [
       "describeMoneyFlow(t).effect",
-      "selectableSobresByFrasco(",
-      "listMyPendingProposals()",
+      "sobresAsignables(vista)",
+      "leerPagosPorRevisar()",
       "convertCurrency(",
     ])
       expect(datos).toContain(servicio);
-    // Los pagos sin monto también esperan algo de la persona: suman a la misma píldora.
-    expect(datos).toContain("propuestas.length + sinMonto.length");
+    expect(leer("src/app/(mobile)/m/lib/pagos-por-revisar-datos.ts")).toContain(
+      "selectableSobresByFrasco(",
+    );
     expect(datos).not.toMatch(/\.from\("/);
     // Rutas directas: un barrel con gráficos le sumaría peso al teléfono.
     expect(datos).not.toMatch(/from "@\/modules\/[a-z-]+"/);

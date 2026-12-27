@@ -1535,6 +1535,41 @@ html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell
   line-height: 1.35;
 }
 
+/* Dos fechas lado a lado («Del» y «Al»). En iOS un campo de fecha trae un ancho mínimo propio y
+   no se achica con su caja: en un iPhone se encimaban. Se le quita la apariencia y el mínimo, y si
+   dos no entran holgadas (320 px) van una debajo de la otra. */
+.m-shell .m-fechas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 8px;
+}
+.m-shell .m-fechas > * {
+  min-width: 0;
+  margin-bottom: 0;
+}
+.m-shell .m-fechas input[type="date"] {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  /* Vacío y sin apariencia, iOS lo deja sin alto. */
+  min-height: 50px;
+  padding-inline: 12px;
+}
+.m-shell .m-fechas input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+/* El sobre de cada pago de «Por revisar», pegado a sus botones. */
+.m-shell .m-fila-sobre .m-qfield {
+  margin-bottom: 4px;
+}
+.m-shell .m-fila-sobre .m-qlabel {
+  margin-bottom: 4px;
+  font-size: 12.5px;
+}
+
 /* select + textarea sobre la base de .m-inp */
 .m-shell .m-select {
   appearance: none;

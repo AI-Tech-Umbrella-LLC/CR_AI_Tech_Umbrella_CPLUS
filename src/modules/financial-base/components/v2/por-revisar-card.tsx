@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Bandeja "Por revisar" — propuestas de ingesta detectadas desde los correos del
+ * Bandeja "Por revisar" — lo que llegó solo, por Apple Pay o por los correos del
  * banco (ingest_proposals, status 'pending'). Calcada de ReconciliationCard:
  * colapsable, filas densas. Si no hay propuestas, no se renderiza. Solo UI: la
  * lógica vive en las server actions confirm/discardIngestProposalAction.
@@ -9,20 +9,27 @@
  * La promesa del producto es «un clic, y si hay que corregir algo, ahí mismo».
  * Por eso cada fila trae el sobre a mano (es lo que más se ajusta) y un «Editar»
  * que despliega monto, moneda, fecha, comercio, nota y cuenta sin salir de la
- * bandeja. Confirmar sin tocar nada sigue siendo un solo clic.
+ * bandeja. El sobre se elige antes de confirmar: sin él no se registra.
  */
 import { useState, useTransition } from "react";
 import { parseMonto } from "@/lib/parse-monto";
 import { useRouter } from "next/navigation";
+import { HelpTip } from "@/components/shared/help-tip";
 import { Icon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
-import { formatMoney } from "@/lib/format";
 import {
   PreguntaDeApplePay,
   unidoConApplePay,
   volverALaFila,
 } from "@/modules/financial-base/components/v2/pregunta-apple-pay";
 import { clavePregunta } from "@/modules/financial-base/engine/clave-pregunta";
+import {
+  AYUDA_POR_REVISAR,
+  importeExacto,
+  losQueSiguen,
+  ofreceLote,
+  registrarSeleccion,
+} from "@/modules/financial-base/engine/por-revisar";
 import { origenDeLoPendiente } from "@/modules/financial-base/engine/origen-del-gasto";
 import {
   confirmIngestProposalAction,
@@ -44,6 +51,13 @@ import type { PendingProposalView } from "@/modules/financial-base/services/inge
 import type { DuplicateHint } from "@/modules/financial-base/services/reconcile-service";
 
 const CURRENCIES = ["CRC", "USD"];
+const CASILLA: React.CSSProperties = {
+  width: 18,
+  height: 18,
+  flex: "none",
+  margin: 0,
+  accentColor: "var(--accent)",
+};
 
 /** Borrador editable de una propuesta (strings: es lo que hay en los inputs). */
 type Draft = {
@@ -96,9 +110,6 @@ function diffOverrides(p: PendingProposalView, d: Draft, categoryId: string): Pr
   return ov;
 }
 
-const HELP =
-  "Movimientos detectados desde tus correos del banco. Confirmá para agregarlos a tus transacciones.";
-
 export function PorRevisarCard({
   proposals,
   categories = [],
@@ -133,38 +144,42 @@ export function PorRevisarCard({
   const [sel, setSel] = useState<Set<string>>(() => new Set());
 
   const visibleTodas = proposals.filter((p) => !hidden.has(p.id));
+  // Con pocos pagos no hay fechas ni casillas, así que tampoco filtran ni quedan marcados.
+  const conLote = ofreceLote(visibleTodas.length);
   const visible = visibleTodas.filter(
-    (p) => (!desde || p.occurredOn >= desde) && (!hasta || p.occurredOn <= hasta),
+    (p) => !conLote || ((!desde || p.occurredOn >= desde) && (!hasta || p.occurredOn <= hasta)),
   );
   if (visibleTodas.length === 0) return null;
-  const seleccionadas = visible.filter((p) => sel.has(p.id));
+  const seleccionadas = conLote ? visible.filter((p) => sel.has(p.id)) : [];
   // «Todos» no incluye los posibles duplicados: esos se deciden uno por uno.
   const seleccionables = visible.filter((p) => !p.possibleDuplicate || respondida(p));
   const todosMarcados = seleccionables.length > 0 && seleccionables.every((p) => sel.has(p.id));
 
   const lote = (
-    action: (ids: string[]) => Promise<{ ok: boolean; hechas: number; fallidas: number }>,
+    action: (ids: string[]) => Promise<{ hechas: number; fallidas: number; hechos: string[] }>,
     verbo: string,
   ) => {
     const ids = seleccionadas.map((p) => p.id);
     if (ids.length === 0) return;
     setBusy("__lote__");
     startTransition(async () => {
-      const r = await action(ids);
-      setBusy(null);
-      if (r.hechas > 0) {
-        setHidden((prev) => {
-          const next = new Set(prev);
-          ids.forEach((id) => next.add(id));
-          return next;
-        });
-        setSel(new Set());
-        toast(
-          `${r.hechas} ${r.hechas === 1 ? "movimiento" : "movimientos"} ${verbo}${r.fallidas ? ` · ${r.fallidas} no se pudieron` : ""}`,
-        );
-        router.refresh();
-      } else {
-        toast("No se pudo procesar la selección", "error");
+      try {
+        const r = await action(ids);
+        if (r.hechas > 0) {
+          // Solo se ocultan los que quedaron: uno que falló sigue en la lista.
+          setHidden((prev) => new Set([...prev, ...r.hechos]));
+          setSel(new Set());
+          toast(
+            `${r.hechas} ${r.hechas === 1 ? "movimiento" : "movimientos"} ${verbo}${losQueSiguen(r.fallidas)}`,
+          );
+          router.refresh();
+        } else {
+          toast("No pudimos completar los pagos marcados. Probá de nuevo.", "error");
+        }
+      } catch {
+        toast("No pudimos completar los pagos marcados. Revisá la conexión.", "error");
+      } finally {
+        setBusy(null);
       }
     });
   };
@@ -177,16 +192,21 @@ export function PorRevisarCard({
   ) => {
     setBusy(id);
     startTransition(async () => {
-      const res = await action(id);
-      setBusy(null);
-      if (res.ok) {
-        toast(okMsg);
-        if (ocultar) setHidden((prev) => new Set(prev).add(id));
-        setEditing(null);
-        setDraft(null);
-        router.refresh();
-      } else {
-        toast(res.message ?? "No se pudo procesar", "error");
+      try {
+        const res = await action(id);
+        if (res.ok) {
+          toast(okMsg);
+          if (ocultar) setHidden((prev) => new Set(prev).add(id));
+          setEditing(null);
+          setDraft(null);
+          router.refresh();
+        } else {
+          toast(res.message ?? "No se pudo procesar", "error");
+        }
+      } catch {
+        toast("No pudimos guardarlo. Revisá la conexión y probá de nuevo.", "error");
+      } finally {
+        setBusy(null);
       }
     });
   };
@@ -215,17 +235,21 @@ export function PorRevisarCard({
     });
   };
 
-  /** Confirmar: con lo que haya (sobre de la fila + borrador si está abierto). */
-  const confirmar = (p: PendingProposalView) => {
+  /** Lo que viaja al confirmar: el sobre de la fila y lo corregido, si está abierta. */
+  const datosDe = (p: PendingProposalView): ProposalOverrides => {
     const d = editing === p.id && draft ? draft : draftFrom(p);
     const ov = diffOverrides(p, d, sobre[p.id] ?? "");
     if (ofreceRecordar(p, ov.categoryId) && !olvidar.has(p.id)) ov.recordarComercio = true;
-    const hayCambios = Object.keys(ov).length > 0;
-    run(
-      p.id,
-      (id) => confirmIngestProposalAction(id, hayCambios ? ov : undefined),
-      hayCambios ? "Movimiento corregido y agregado" : "Movimiento agregado a tus transacciones",
-    );
+    return ov;
+  };
+  const confirmar = (p: PendingProposalView) => {
+    const ov = datosDe(p);
+    const haySobres = categories.some((c) => categoryMatchesKind(c.categoryType, p.kind));
+    if (haySobres && !ov.categoryId) {
+      toast("Elegí el sobre antes de confirmar.", "info");
+      return;
+    }
+    run(p.id, (id) => confirmIngestProposalAction(id, ov), "Movimiento agregado");
   };
 
   const abrirEdicion = (p: PendingProposalView) => {
@@ -241,155 +265,173 @@ export function PorRevisarCard({
   return (
     <div className="card" style={{ padding: 0 }}>
       {/* Resumen de una línea (toggle) + ayuda en tooltip. */}
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          width: "100%",
-          padding: "12px 18px",
-          background: "transparent",
-          border: "none",
-          cursor: "pointer",
-          textAlign: "left",
-          fontSize: 13,
-          color: "var(--ink-2)",
-        }}
-      >
-        <span
-          className="chip"
+      <div style={{ display: "flex", alignItems: "center", gap: 8, paddingRight: 18 }}>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
           style={{
-            background: "var(--warn-soft, rgba(190,140,40,.12))",
-            color: "var(--warn)",
-            fontSize: 10.5,
-            flex: "none",
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            flex: 1,
+            minWidth: 0,
+            padding: "12px 10px 12px 18px",
+            background: "transparent",
+            border: "none",
+            cursor: "pointer",
+            textAlign: "left",
+            fontSize: 13,
+            color: "var(--ink-2)",
           }}
         >
-          {visible.length}
-        </span>
-        <span style={{ fontWeight: 500 }}>
-          Por revisar: {visible.length} {visible.length === 1 ? "movimiento" : "movimientos"} del
-          banco
-        </span>
-        <span
-          className="tip"
-          data-tip={HELP}
-          style={{ display: "inline-flex", color: "var(--muted)", flex: "none" }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <Icon name="info" style={{ width: 14, height: 14 }} />
-        </span>
-        <span
-          className="muted"
-          style={{
-            marginLeft: "auto",
-            display: "inline-flex",
-            transform: open ? "rotate(90deg)" : "none",
-            transition: "transform .15s",
-          }}
-        >
-          <Icon name="chev" style={{ width: 14, height: 14 }} />
-        </span>
-      </button>
+          <span
+            className="chip"
+            style={{
+              background: "var(--warn-soft)",
+              color: "var(--warn)",
+              fontSize: 10.5,
+              flex: "none",
+            }}
+          >
+            {visible.length}
+          </span>
+          <span style={{ fontWeight: 500 }}>
+            Por revisar: {visible.length} {visible.length === 1 ? "pago" : "pagos"} sin guardar
+          </span>
+          <span
+            className="muted"
+            style={{
+              marginLeft: "auto",
+              display: "inline-flex",
+              transform: open ? "rotate(90deg)" : "none",
+              transition: "transform .15s",
+            }}
+          >
+            <Icon name="chev" style={{ width: 14, height: 14 }} />
+          </span>
+        </button>
+        <HelpTip text={AYUDA_POR_REVISAR} label="Qué es «Por revisar»" />
+      </div>
 
       {open ? (
         <div style={{ padding: "0 18px 12px", borderTop: "1px solid var(--line)" }}>
           {/* Barra de lote: fechas + seleccionar todos + registrar/descartar la selección. */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              flexWrap: "wrap",
-              padding: "10px 0",
-              borderBottom: "1px solid var(--line)",
-              fontSize: 12,
-            }}
-          >
-            <label
-              className="muted"
-              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+          {conLote ? (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                flexWrap: "wrap",
+                padding: "10px 0",
+                borderBottom: "1px solid var(--line)",
+                fontSize: 12,
+              }}
             >
-              <input
-                type="checkbox"
-                aria-label="Seleccionar todos los visibles"
-                checked={todosMarcados}
-                disabled={pending || seleccionables.length === 0}
-                onChange={(e) =>
-                  setSel(e.target.checked ? new Set(seleccionables.map((p) => p.id)) : new Set())
-                }
-              />
-              Todos
-            </label>
-            <label
-              className="muted"
-              style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-            >
-              Del
-              <input
-                type="date"
-                className="inp"
-                style={{ fontSize: 11, padding: "3px 6px", width: "auto" }}
-                value={desde}
-                onChange={(e) => setDesde(e.target.value)}
-              />
-            </label>
-            <label
-              className="muted"
-              style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-            >
-              al
-              <input
-                type="date"
-                className="inp"
-                style={{ fontSize: 11, padding: "3px 6px", width: "auto" }}
-                value={hasta}
-                onChange={(e) => setHasta(e.target.value)}
-              />
-            </label>
-            {desde || hasta ? (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                style={{ fontSize: 11, padding: "3px 8px" }}
-                onClick={() => {
-                  setDesde("");
-                  setHasta("");
-                }}
+              <label
+                className="muted"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
               >
-                Quitar fechas
-              </button>
-            ) : null}
-            <span className="muted" style={{ marginLeft: "auto" }}>
-              {visible.length} de {visibleTodas.length}
-              {seleccionadas.length ? ` · ${seleccionadas.length} seleccionados` : ""}
-            </span>
-            {seleccionadas.length > 0 ? (
-              <>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  style={{ fontSize: 11, padding: "4px 10px" }}
-                  disabled={pending}
-                  onClick={() => lote(confirmIngestProposalsBatchAction, "registrados")}
-                >
-                  {pending && busy === "__lote__" ? "…" : `Registrar ${seleccionadas.length}`}
-                </button>
+                <input
+                  type="checkbox"
+                  style={CASILLA}
+                  aria-label="Seleccionar todos los visibles"
+                  checked={todosMarcados}
+                  disabled={pending || seleccionables.length === 0}
+                  onChange={(e) =>
+                    setSel(e.target.checked ? new Set(seleccionables.map((p) => p.id)) : new Set())
+                  }
+                />
+                Todos
+              </label>
+              <label
+                className="muted"
+                style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+              >
+                Del
+                <input
+                  type="date"
+                  className="inp"
+                  style={{ fontSize: 11, padding: "3px 6px", width: "auto" }}
+                  value={desde}
+                  onChange={(e) => setDesde(e.target.value)}
+                />
+              </label>
+              <label
+                className="muted"
+                style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+              >
+                al
+                <input
+                  type="date"
+                  className="inp"
+                  style={{ fontSize: 11, padding: "3px 6px", width: "auto" }}
+                  value={hasta}
+                  onChange={(e) => setHasta(e.target.value)}
+                />
+              </label>
+              {desde || hasta ? (
                 <button
                   type="button"
                   className="btn btn-ghost"
-                  style={{ fontSize: 11, padding: "4px 10px" }}
-                  disabled={pending}
-                  onClick={() => lote(discardIngestProposalsBatchAction, "descartados")}
+                  style={{ fontSize: 11, padding: "3px 8px" }}
+                  onClick={() => {
+                    setDesde("");
+                    setHasta("");
+                  }}
                 >
-                  Descartar {seleccionadas.length}
+                  Quitar fechas
                 </button>
-              </>
-            ) : null}
-          </div>
+              ) : null}
+              <span className="muted" style={{ marginLeft: "auto" }}>
+                {visible.length} de {visibleTodas.length}
+                {seleccionadas.length ? ` · ${seleccionadas.length} seleccionados` : ""}
+              </span>
+              {seleccionadas.length > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    style={{ fontSize: 11, padding: "4px 10px" }}
+                    disabled={pending}
+                    onClick={() =>
+                      lote(
+                        (ids) =>
+                          registrarSeleccion(
+                            ids,
+                            (id) => {
+                              const p = seleccionadas.find((x) => x.id === id);
+                              const ov = p && datosDe(p);
+                              return ov?.categoryId ? ov : undefined;
+                            },
+                            confirmIngestProposalAction,
+                            confirmIngestProposalsBatchAction,
+                          ),
+                        "registrados",
+                      )
+                    }
+                  >
+                    {pending && busy === "__lote__" ? "…" : `Registrar ${seleccionadas.length}`}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    style={{ fontSize: 11, padding: "4px 10px" }}
+                    disabled={pending}
+                    onClick={() =>
+                      lote(async (ids) => {
+                        const r = await discardIngestProposalsBatchAction(ids);
+                        return { ...r, hechos: r.fallidas === 0 ? ids : [] };
+                      }, "descartados")
+                    }
+                  >
+                    Descartar {seleccionadas.length}
+                  </button>
+                </>
+              ) : null}
+            </div>
+          ) : null}
           {visible.length === 0 ? (
             <p className="muted" style={{ fontSize: 12.5, margin: "10px 0 0" }}>
               Nada entre esas fechas. Quitá el filtro para ver el resto.
@@ -415,22 +457,25 @@ export function PorRevisarCard({
                   opacity: rowBusy ? 0.5 : 1,
                 }}
               >
-                <input
-                  type="checkbox"
-                  aria-label={`Seleccionar ${p.merchant ?? "movimiento"}`}
-                  checked={sel.has(p.id)}
-                  disabled={rowBusy}
-                  onChange={(e) =>
-                    setSel((prev) => {
-                      const next = new Set(prev);
-                      if (e.target.checked) next.add(p.id);
-                      else next.delete(p.id);
-                      return next;
-                    })
-                  }
-                />
+                {conLote ? (
+                  <input
+                    type="checkbox"
+                    style={CASILLA}
+                    aria-label={`Seleccionar ${p.merchant ?? "movimiento"}`}
+                    checked={sel.has(p.id)}
+                    disabled={rowBusy}
+                    onChange={(e) =>
+                      setSel((prev) => {
+                        const next = new Set(prev);
+                        if (e.target.checked) next.add(p.id);
+                        else next.delete(p.id);
+                        return next;
+                      })
+                    }
+                  />
+                ) : null}
                 <span className="tnum" style={{ fontWeight: 600, flex: "none" }}>
-                  {formatMoney(p.amount, p.currency)}
+                  {importeExacto(p.amount, p.currency)}
                 </span>
                 <span
                   style={{
@@ -454,8 +499,8 @@ export function PorRevisarCard({
                     style={{
                       fontSize: 10,
                       flex: "none",
-                      background: "var(--warn-soft, rgba(190,140,40,.12))",
-                      color: "var(--warn)",
+                      background: "var(--warn-soft)",
+                      color: "var(--warn-texto)",
                     }}
                   >
                     verificar
@@ -484,7 +529,7 @@ export function PorRevisarCard({
                       disabled={rowBusy}
                       onChange={(e) => setSobre((prev) => ({ ...prev, [p.id]: e.target.value }))}
                     >
-                      <option value="">Sobre…</option>
+                      <option value="">Elegí el sobre</option>
                       {sobres.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
@@ -558,7 +603,7 @@ export function PorRevisarCard({
                       fontSize: 12,
                       padding: "6px 10px",
                       borderRadius: 8,
-                      background: "var(--warn-soft, rgba(190,140,40,.12))",
+                      background: "var(--warn-soft)",
                     }}
                   >
                     {p.possibleDuplicate.duda ? (
@@ -568,8 +613,8 @@ export function PorRevisarCard({
                         Parece el mismo que{" "}
                         <strong>
                           {p.possibleDuplicate.description} ·{" "}
-                          {formatMoney(p.possibleDuplicate.amount, p.possibleDuplicate.currency)} ·{" "}
-                          {p.possibleDuplicate.occurredOn}
+                          {importeExacto(p.possibleDuplicate.amount, p.possibleDuplicate.currency)}{" "}
+                          · {p.possibleDuplicate.occurredOn}
                         </strong>{" "}
                         que ya registraste.
                       </span>
