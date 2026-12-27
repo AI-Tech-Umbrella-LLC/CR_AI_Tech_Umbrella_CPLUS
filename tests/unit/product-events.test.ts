@@ -98,6 +98,32 @@ describe("recordProductEvent · qué se escribe", () => {
     });
   });
 
+  it("capsula_vista: una por día, sea cual sea la cápsula", async () => {
+    await recordProductEvent("u1", "2026-12-02", { kind: "capsula_vista", capsula: "deuda_cara" });
+    expect(insert).toHaveBeenCalledWith({
+      user_id: "u1",
+      name: "capsula_vista",
+      local_day: "2026-12-02",
+      props: { capsula: "deuda_cara" },
+      once_key: "dia",
+    });
+  });
+
+  it("capsula_respondida: cuál y qué hizo", async () => {
+    await recordProductEvent("u1", "2026-12-02", {
+      kind: "capsula_respondida",
+      capsula: "deuda_cara",
+      respuesta: "descartar",
+    });
+    expect(insert).toHaveBeenCalledWith({
+      user_id: "u1",
+      name: "capsula_respondida",
+      local_day: "2026-12-02",
+      props: { capsula: "deuda_cara", respuesta: "descartar" },
+      once_key: "deuda_cara",
+    });
+  });
+
   it("aviso_respondido: el aviso y la respuesta", async () => {
     await recordProductEvent("u1", "2026-12-23", {
       kind: "aviso_respondido",

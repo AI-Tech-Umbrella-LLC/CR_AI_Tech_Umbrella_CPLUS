@@ -10,7 +10,7 @@ fuera del repo.
 
 | Fuente                   | Qué guarda                                                                                                                       |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `product_events`         | `dia_activo` (se abrió la app ese día), `aviso_mostrado`, `aviso_respondido`, `push_enviado`, `push_abierto`, `apertura_pedida` y `cierre_terminado` |
+| `product_events`         | `dia_activo` (se abrió la app ese día), `aviso_mostrado`, `aviso_respondido`, `push_enviado`, `push_abierto`, `apertura_pedida`, `cierre_terminado`, `capsula_vista` y `capsula_respondida` |
 | `transactions`           | cada movimiento, con su `origin` y su `source`                                                                                   |
 | `budget_items`           | el presupuesto; `source_kind = 'manual'` es el que la persona armó a mano                                                        |
 | `notification_log`       | los avisos por correo (`channel = 'email'`), los intentos de push (`channel = 'push'`) y los silencios in-app                    |
@@ -18,7 +18,7 @@ fuera del repo.
 
 `product_events` **no guarda contenido**: ni montos, ni descripciones, ni comercios, ni nombres de
 sobres o metas. Solo el nombre del evento, el día en la zona de la persona (`local_day`) y un `props`
-con identificadores del catálogo (`superficie`, `aviso`, `respuesta`). Cada evento entra a lo sumo una
+con identificadores del catálogo (`superficie`, `aviso`, `respuesta`, `capsula`). Cada evento entra a lo sumo una
 vez por persona y día (por aviso, en los de avisos).
 
 `push_enviado` es el único que **no** es actividad de la persona: lo escribe el cron cuando el proveedor
@@ -44,6 +44,13 @@ hacerlo antes de enviar la app a revisión de Apple.
 contenido. Entra una vez por día, no por mes: contá personas distintas por mes. El mes sale de
 `local_day`: del día 28 en adelante es ese mes; del 1 al 5, el anterior. Solo existe con
 `NEXT_PUBLIC_RITUAL_CIERRE=1`.
+
+`capsula_vista` y `capsula_respondida`: el chip «¿Por qué…?» quedó a la vista, y la persona lo abrió
+(`abrir`) o lo descartó (`descartar`). `props.capsula` es el nombre de la cápsula en
+`src/lib/capsulas/catalogo.ts`; nunca lleva la cifra que muestra. `capsula_vista` entra una sola vez
+por persona y día, sea cual sea la cápsula. La app también las lee, para no repetir la que ya se abrió
+o se descartó. `capsula_respondida` entra una vez por cápsula y día: abrirla y descartarla el mismo día
+deja solo la primera. Solo existen con `NEXT_PUBLIC_CAPSULAS=1`.
 
 En `aviso_respondido`, `respuesta` es `cta` (botón principal), `descartar` (botón secundario) o
 `cerrar` (la X). En `registro_diario`, `descartar` es **«Hoy no gasté»**: no es un rechazo del aviso.
