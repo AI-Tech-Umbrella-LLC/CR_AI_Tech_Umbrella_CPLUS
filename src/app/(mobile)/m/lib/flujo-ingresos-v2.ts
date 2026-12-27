@@ -116,6 +116,8 @@ export type FlujoIngresosV2 = {
   /** Seis columnas; el alto es 0–100 y la del mes en curso va atenuada. */
   meses: {
     mes: string;
+    /** «Jul», debajo de su barra. */
+    etiqueta: string;
     alto: number;
     enCurso: boolean;
     /** Lo que dice la etiqueta al explorar el mes con el dedo: «Ago · ₡1.870.000». */
@@ -267,6 +269,7 @@ export function flujoIngresosV2(
   });
   const mayor = Math.max(0, ...columnas.map((c) => c.total));
   const largo = (mes: string) => MES_LARGO[indice(mes)]!;
+  const etiquetaDe = (mes: string) => MES_CORTO_DE_LA_ETIQUETA[indice(mes)]!;
 
   return {
     ojo: e.enCurso ? `Día ${e.hoy} de ${e.diasDelMes}` : "Mes cerrado",
@@ -280,10 +283,11 @@ export function flujoIngresosV2(
     estabilidad,
     meses: columnas.map((c) => ({
       mes: c.mes,
+      etiqueta: etiquetaDe(c.mes),
       alto:
         mayor > 0 && c.total > 0 ? Math.max(ALTO_MINIMO, Math.round((c.total / mayor) * 100)) : 0,
       enCurso: c.enCurso,
-      texto: `${MES_CORTO_DE_LA_ETIQUETA[Number(c.mes.slice(5, 7)) - 1] ?? c.mes} · ${fmt(c.total)}${c.enCurso ? " a hoy" : ""}`,
+      texto: `${etiquetaDe(c.mes)} · ${fmt(c.total)}${c.enCurso ? " a hoy" : ""}`,
     })),
     descripcionDeMeses:
       `Ingresos de ${largo(columnas[0]!.mes)} a ${largo(e.mes)}. ` +

@@ -172,17 +172,33 @@ export function FlujoIngresosV2({
           >
             {vm.meses.map((m) => (
               <div key={m.mes}>
+                {/* Un mes sin ingresos deja su lugar marcado con una línea de base; uno con muy
+                    poco se sigue viendo como barra, más alta que esa línea. */}
                 <i
-                  style={{
-                    height: `${m.alto}%`,
-                    background: "var(--accent)",
-                    opacity: m.enCurso ? 0.5 : undefined,
-                  }}
+                  style={
+                    m.alto > 0
+                      ? {
+                          height: `${m.alto}%`,
+                          minHeight: 5,
+                          background: "var(--accent)",
+                          opacity: m.enCurso ? 0.5 : undefined,
+                        }
+                      : { height: 2, background: "var(--dim)" }
+                  }
                 />
               </div>
             ))}
           </div>
         </GraficoExplorableV2>
+        <div
+          className="mk-mono mk-c"
+          style={{ display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: 12 }}
+          aria-hidden="true"
+        >
+          {vm.meses.map((m) => (
+            <span key={m.mes}>{m.etiqueta}</span>
+          ))}
+        </div>
       </div>
 
       {/* Lo que el mockup no dibuja y la app ya hacía: agregar una fuente, editarla, marcarla
