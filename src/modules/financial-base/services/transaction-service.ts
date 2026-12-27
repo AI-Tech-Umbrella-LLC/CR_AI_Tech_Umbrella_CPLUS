@@ -60,6 +60,7 @@ function rowToTransaction(r: TransactionRow): Transaction {
     incomeSourceId: r.income_source_id ?? null,
     countsInBudget: r.counts_in_budget ?? true,
     bankCode: r.bank_code ?? null,
+    llegoPor: r.llego_por ?? null,
   };
 }
 

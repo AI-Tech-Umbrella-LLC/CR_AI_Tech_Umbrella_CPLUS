@@ -495,7 +495,7 @@ export function RevisionInbox({
                 </span>
               </div>
               <div className="muted" style={{ fontSize: 11.5 }}>
-                {origenDeLoPendiente(p.sourceKind, p.bankCode)}
+                {origenDeLoPendiente(p.sourceKind, p.bankCode, p.llegoPor)}
               </div>
               {p.possibleDuplicate && !respondida(p) ? (
                 <PreguntaDelPar

@@ -9,11 +9,15 @@
  * Si la persona ya contestó «No, son dos», ese par deja de contar: no se pregunta otra vez ni estorba
  * para preguntar por otro.
  *
+ * También se pregunta entre dos avisos del TELÉFONO (el toque de Apple Pay y una notificación) que
+ * llegaron casi juntos con el mismo monto y no se unieron solos: `dudasDelTelefono`.
+ *
  * PURO y sin "server-only": quien llama trae las filas.
  */
 import { comercioParecido } from "@/lib/ai/duplicate-guard";
 import { esOtraTarjeta } from "@/lib/ingestion/email/une-wallet";
 import { parecenElMismo, type Movimiento } from "@/lib/ingestion/reconcile";
+import { canalesDe, ENTRE_CANALES_MS } from "@/lib/ingestion/telefono/un-solo-gasto";
 
 /** Aviso del banco que espera en «Por revisar». */
 export interface AvisoPendiente extends Movimiento {
@@ -23,6 +27,8 @@ export interface AvisoPendiente extends Movimiento {
   bankCode: string | null;
   /** Cuándo entró (ISO). */
   creado: string;
+  /** Solo si este aviso también llegó por el teléfono: por qué caminos. */
+  llegoPor?: string[] | null;
 }
 
 /** Dónde está el pago: ya es un gasto, espera en «Por revisar» o le falta el monto. */
@@ -41,6 +47,7 @@ export interface PagoDeApplePay {
   merchant: string | null;
   cardLast4: string | null;
   creado: string;
+  llegoPor?: string[] | null;
 }
 
 /** ¿La persona ya dijo que estos dos son compras distintas? Recibe el id del aviso y el del pago. */
@@ -89,6 +96,44 @@ export function dudasDeApplePay(
     if (!pago || candidatos.length > 1 || !hayDuda(aviso, pago)) continue;
     if (avisos.filter((a) => posibles(a, pago)).length > 1) continue;
     out.set(aviso.id, pago);
+  }
+  return out;
+}
+
+/**
+ * ¿Estos dos avisos del teléfono podrían ser la misma compra? Llegaron por caminos distintos, casi
+ * juntos y con el mismo monto (o a uno le falta). Los que además se parecen en el comercio y la tarjeta
+ * ya se unieron al llegar. Entre dos personas del hogar nunca se unen solos: el banco le puede avisar a
+ * quien tiene la cuenta la compra que hizo la otra.
+ */
+export function hayDudaDelTelefono(aviso: AvisoPendiente, pago: PagoDeApplePay): boolean {
+  if (aviso.id === pago.id || aviso.cuenta !== pago.cuenta || aviso.kind !== "gasto") return false;
+  const suyos = canalesDe(aviso.llegoPor);
+  if (canalesDe(pago.llegoPor).some((c) => suyos.includes(c))) return false;
+  if (Math.abs(Date.parse(aviso.creado) - Date.parse(pago.creado)) > ENTRE_CANALES_MS) return false;
+  return (
+    pago.amount === null ||
+    parecenElMismo(
+      { ...aviso, merchant: null },
+      { ...pago, amount: pago.amount, kind: "gasto", merchant: null },
+    )
+  );
+}
+
+/** El pago por el que se pregunta en cada aviso del teléfono. Si los dos esperan, pregunta el que llegó
+ *  después: una sola pregunta por par. */
+export function dudasDelTelefono(
+  avisos: AvisoPendiente[],
+  pagos: PagoDeApplePay[],
+  sonDos: SonDos = () => false,
+): Map<string, PagoDeApplePay> {
+  const llegoAntes = (a: AvisoPendiente, p: PagoDeApplePay) =>
+    p.estado !== "pendiente" || p.creado < a.creado || (p.creado === a.creado && p.id < a.id);
+  const out = new Map<string, PagoDeApplePay>();
+  for (const aviso of avisos) {
+    const posibles = pagos.filter((p) => hayDudaDelTelefono(aviso, p) && !sonDos(aviso.id, p.id));
+    const pago = posibles[0];
+    if (pago && posibles.length === 1 && llegoAntes(aviso, pago)) out.set(aviso.id, pago);
   }
   return out;
 }

@@ -10,6 +10,7 @@ import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formateadorFecha } from "@/lib/format";
 import { resolveCardLabel } from "@/lib/ingestion/cards-service";
+import { WALLET_SOURCE_KIND } from "@/lib/ingestion/email/une-wallet";
 import { logger } from "@/lib/logger";
 import { getUserTimezone } from "@/lib/time/user-time";
 import {
@@ -35,6 +36,8 @@ export interface PendingProposalView {
   externalRef: string | null;
   /** Puerta por la que entró ('bank_notification', 'apple_wallet', …). */
   sourceKind?: string | null;
+  /** Por qué caminos del teléfono llegó. */
+  llegoPor?: string[] | null;
   /** Movimiento ya registrado por otra puerta que parece el mismo, o pago de Apple Pay por el que
    *  hay que preguntar (conciliador). */
   possibleDuplicate?: DuplicateHint | null;
@@ -101,15 +104,24 @@ export async function listMyPendingProposals(): Promise<PendingProposalView[]> {
   // Lo pendiente siempre tiene monto (check de la base); una fila sin él no se muestra acá.
   const filas = data.flatMap((r) => (r.amount === null ? [] : [{ ...r, amount: r.amount }]));
   // Las tarjetas solo ponen su nombre: no hacen falta para comparar, así que las tres van a la par.
+  const llegoPorId = data.some((r) => r.source_kind === WALLET_SOURCE_KIND)
+    ? leerLlegoPor(supabase)
+    : Promise.resolve(new Map<string, string[]>());
   // Conciliador: marca las que parecen un movimiento ya registrado por otra puerta.
   const respondidos = filas.length > 0 ? leerParesDistintos(supabase) : Promise.resolve(null);
-  const [{ data: cardRows }, hints, dudas] = await Promise.all([
+  const [{ data: cardRows }, hints, dudas, llegoPor] = await Promise.all([
     supabase.from("account_cards").select("last4, label, holder_name"),
     attachDuplicateHints(
       filas.map((r) => mapProposalRow(r, [])),
       respondidos,
     ),
-    buscarDudas(data, respondidos),
+    llegoPorId.then((llego) =>
+      buscarDudas(
+        data.map((r) => ({ ...r, llego_por: llego.get(r.id) ?? null })),
+        respondidos,
+      ),
+    ),
+    llegoPorId,
   ]);
   const views = filas.map((r) => mapProposalRow(r, (cardRows ?? []) as CardRow[]));
   return views.map((v) => {
@@ -120,10 +132,24 @@ export async function listMyPendingProposals(): Promise<PendingProposalView[]> {
     const elMismo = parecido && duda?.duda.pagoId === parecido.transactionId;
     return {
       ...v,
+      llegoPor: llegoPor.get(v.id) ?? null,
       possibleDuplicate: (elMismo ? duda : (parecido ?? duda)) ?? null,
       ...(parecido && duda && !elMismo ? { otraDuda: duda } : {}),
     };
   });
+}
+
+/** Por qué caminos llegó cada pago del teléfono que espera. Va aparte y best-effort: sin la migración
+ *  20261227000001 la columna no existe, y la bandeja sale igual (todo cuenta como Apple Pay). */
+async function leerLlegoPor(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+): Promise<Map<string, string[]>> {
+  const { data } = await supabase
+    .from("ingest_proposals")
+    .select("id, llego_por")
+    .eq("status", "pending")
+    .not("llego_por", "is", null);
+  return new Map((data ?? []).flatMap((f) => (f.llego_por ? [[f.id, f.llego_por]] : [])));
 }
 
 /** Pago de Apple Wallet que llegó sin importe: la persona lo escribe o lo completa el banco. */

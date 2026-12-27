@@ -509,7 +509,9 @@ export function PorRevisarCard({
                 <span className="muted" style={{ flex: "none" }}>
                   {p.occurredOn}
                 </span>
-                <span className="muted">{origenDeLoPendiente(p.sourceKind, p.bankCode)}</span>
+                <span className="muted">
+                  {origenDeLoPendiente(p.sourceKind, p.bankCode, p.llegoPor)}
+                </span>
                 <span
                   style={{
                     display: "flex",

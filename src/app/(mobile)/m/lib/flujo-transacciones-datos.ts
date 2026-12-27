@@ -127,7 +127,7 @@ export async function getFlujoTransaccionesV2(
           vinculo: t.linkedKind ?? "none",
           cuentaId: t.accountId,
           origen: t.origin,
-          llego: origenDelGasto(t.origin, t.bankCode),
+          llego: origenDelGasto(t.origin, t.bankCode, t.llegoPor),
         })),
       },
       (n, deQue) => formatMoney(n, deQue, 0),

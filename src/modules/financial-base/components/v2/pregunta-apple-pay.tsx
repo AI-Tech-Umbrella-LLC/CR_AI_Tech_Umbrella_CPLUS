@@ -14,13 +14,13 @@ export function volverALaFila(boton: HTMLElement): void {
   boton.closest<HTMLElement>("[data-fila]")?.focus({ preventScroll: true });
 }
 
-/** La pregunta de una duda, para la fila del aviso del banco. La usan la web y /m; la piel la pone
+/** La pregunta de una duda, para la fila del aviso. La usan la web y /m; la piel la pone
  *  cada bandeja. */
 export function PreguntaDeApplePay({ pago }: { pago: PagoEnDuda }) {
   const fecha = formatDayMonthTiny(pago.occurredOn);
   return (
     <span style={{ overflowWrap: "anywhere" }}>
-      ¿Es el mismo pago? Apple Pay nos avisó de uno
+      ¿Es el mismo pago? {pago.porNotificacion ? "Tu teléfono" : "Apple Pay"} nos avisó de uno
       {pago.description ? (
         <>
           {" "}

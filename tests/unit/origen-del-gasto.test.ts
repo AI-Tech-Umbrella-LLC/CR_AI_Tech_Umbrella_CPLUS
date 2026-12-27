@@ -42,6 +42,29 @@ describe("origenDelGasto", () => {
   });
 });
 
+describe("lo que llegó por el teléfono", () => {
+  const N = "notificacion:wallet";
+  it.each([
+    [["toque"], null, "Apple Pay"],
+    [[N], null, "Notificación del teléfono"],
+    [["notificacion:app", "notificacion:sms"], null, "Notificación del teléfono"],
+    [["toque", N], null, "Apple Pay y notificación del teléfono"],
+    [[N, "toque"], null, "Apple Pay y notificación del teléfono"],
+    [[N], "BAC", "Notificación del teléfono y correo de BAC"],
+    [["toque", N], "BAC", "Apple Pay, notificación del teléfono y correo de BAC"],
+    [[], "BAC", "Apple Pay y correo de BAC"],
+    [null, null, "Apple Pay"],
+  ])("%j + %s → %s", (llegoPor, banco, texto) => {
+    expect(origenDelGasto("apple_wallet", banco, llegoPor)).toBe(texto);
+    expect(origenDeLoPendiente("apple_wallet", banco, llegoPor)).toBe(texto);
+  });
+
+  it("no cambia lo que entró por otra puerta", () => {
+    expect(origenDelGasto("manual", null, [N])).toBeNull();
+    expect(origenDelGasto("imported", "BAC", [N])).toBe("Correo de BAC");
+  });
+});
+
 describe("origenDeLoPendiente", () => {
   it("en «Por revisar» siempre se sabe por dónde llegó", () => {
     expect(origenDeLoPendiente("apple_wallet", null)).toBe("Apple Pay");

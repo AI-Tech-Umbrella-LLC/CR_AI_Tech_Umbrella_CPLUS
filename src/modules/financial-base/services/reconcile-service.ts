@@ -33,7 +33,9 @@ import {
 } from "@/lib/ingestion/reconcile";
 import {
   dudasDeApplePay,
+  dudasDelTelefono,
   hayDuda,
+  hayDudaDelTelefono,
   type AvisoPendiente,
   type EstadoDePago,
   type PagoDeApplePay,
@@ -43,6 +45,7 @@ import {
   esOtraTarjeta,
   WALLET_SOURCE_KIND,
 } from "@/lib/ingestion/email/une-wallet";
+import { canalesDe } from "@/lib/ingestion/telefono/un-solo-gasto";
 import {
   leerParesDistintos,
   type YaSonDos,
@@ -69,6 +72,8 @@ export interface PagoEnDuda {
   amount: number | null;
   currency: string;
   occurredOn: string;
+  /** Ese pago lo avisó una notificación del teléfono y no el toque de Apple Pay. */
+  porNotificacion?: true;
 }
 
 export type DuplicateHint = MovimientoParecido | PagoEnDuda;
@@ -227,12 +232,15 @@ export type FilaParaDudas = Pick<
   | "source_kind"
   | "status"
   | "created_at"
->;
+> & { llego_por?: string[] | null };
 
+/** ¿La fila es un aviso del teléfono (el toque de Apple Pay o una notificación)? */
+const esDelTelefono = (f: Pick<FilaParaDudas, "source_kind">) =>
+  f.source_kind === WALLET_SOURCE_KIND;
+
+/** Un aviso que espera en «Por revisar», del correo o del teléfono. */
 function comoAviso(f: FilaParaDudas): AvisoPendiente | null {
-  if (f.source_kind === WALLET_SOURCE_KIND || f.status !== "pending" || f.amount === null) {
-    return null;
-  }
+  if (f.status !== "pending" || f.amount === null) return null;
   return {
     id: f.id,
     cuenta: f.household_id ?? f.user_id,
@@ -244,12 +252,18 @@ function comoAviso(f: FilaParaDudas): AvisoPendiente | null {
     cardLast4: f.card_last4,
     bankCode: f.bank_code,
     creado: f.created_at,
+    ...(esDelTelefono(f) ? { llegoPor: f.llego_por ?? null } : {}),
   };
 }
 
 /** null si no es un pago de Apple Pay que siga esperando su aviso. */
 function comoPagoPendiente(f: FilaParaDudas): PagoDeApplePay | null {
-  if (f.source_kind !== WALLET_SOURCE_KIND || f.kind !== "gasto" || f.bank_code) return null;
+  return f.bank_code ? null : comoPagoDelTelefono(f);
+}
+
+/** Lo mismo, aunque el correo del banco ya lo haya confirmado. */
+function comoPagoDelTelefono(f: FilaParaDudas): PagoDeApplePay | null {
+  if (!esDelTelefono(f) || f.kind !== "gasto") return null;
   const estado =
     f.status === "sin_monto" ? "sin_monto" : f.status === "pending" ? "pendiente" : null;
   if (!estado || (estado === "pendiente" && f.amount === null)) return null;
@@ -263,6 +277,7 @@ function comoPagoPendiente(f: FilaParaDudas): PagoDeApplePay | null {
     merchant: f.merchant,
     cardLast4: f.card_last4,
     creado: f.created_at,
+    llegoPor: f.llego_por ?? null,
   };
 }
 
@@ -282,7 +297,7 @@ function comoPagoRegistrado(
     | "description"
     | "card_last4"
     | "created_at"
-  >,
+  > & { llego_por?: string[] | null },
 ): PagoDeApplePay {
   return {
     id: t.id,
@@ -294,6 +309,7 @@ function comoPagoRegistrado(
     merchant: t.merchant_or_source ?? t.description,
     cardLast4: t.card_last4,
     creado: t.created_at,
+    llegoPor: t.llego_por ?? null,
   };
 }
 
@@ -307,8 +323,12 @@ export async function buscarDudas(
   respondidos: Promise<YaSonDos | null>,
 ): Promise<Map<string, PagoEnDuda>> {
   const out = new Map<string, PagoEnDuda>();
-  const avisos = pendientes.flatMap((f) => comoAviso(f) ?? []);
-  const ventana = ventanaDeFechas(avisos.filter((a) => a.kind === "gasto"));
+  const delCorreo = pendientes.filter((f) => !esDelTelefono(f)).flatMap((f) => comoAviso(f) ?? []);
+  // Con un solo camino (el toque) no hay con qué confundirlo: no se busca nada de más.
+  const delTelefono = pendientes.some((f) => f.llego_por?.some((c) => c !== "toque"))
+    ? pendientes.filter(esDelTelefono).flatMap((f) => comoAviso(f) ?? [])
+    : [];
+  const ventana = ventanaDeFechas([...delCorreo, ...delTelefono].filter((a) => a.kind === "gasto"));
   if (!ventana) return out;
   try {
     const user = await requireUser();
@@ -323,11 +343,11 @@ export async function buscarDudas(
         .lte("occurred_on", ventana.hasta),
       supabase
         .from("transactions")
-        .select(COLS_GASTO)
+        // «*» trae `llego_por` si la migración 20261227000001 está aplicada, y no falla si no.
+        .select("*")
         .in("user_id", await householdMemberIds(supabase, user.id))
         .eq("origin", WALLET_SOURCE_KIND)
         .eq("kind", "gasto")
-        .is("bank_code", null)
         .gte("occurred_on", ventana.desde)
         .lte("occurred_on", ventana.hasta),
     ]);
@@ -342,7 +362,7 @@ export async function buscarDudas(
     );
     const pagos = [
       ...enCola.filter((p) => !unidos.has(p.id)),
-      ...(gastos.data ?? []).map(comoPagoRegistrado),
+      ...(gastos.data ?? []).filter((t) => !t.bank_code).map(comoPagoRegistrado),
     ];
     const yaSonDos = await respondidos;
     const refs = new Map(
@@ -352,9 +372,23 @@ export async function buscarDudas(
       ]),
     );
     const conRef = (id: string) => ({ id, ref: refs.get(id) });
-    const dudas = dudasDeApplePay(avisos, pagos, (avisoId, pagoId) =>
-      Boolean(yaSonDos?.(conRef(avisoId), conRef(pagoId))),
-    );
+    const sonDos = (avisoId: string, pagoId: string) =>
+      Boolean(yaSonDos?.(conRef(avisoId), conRef(pagoId)));
+    const dudas = [
+      ...dudasDeApplePay(delCorreo, pagos, sonDos),
+      ...(delTelefono.length > 0
+        ? dudasDelTelefono(
+            delTelefono,
+            [
+              ...[...pendientes, ...(sinMonto.data ?? [])].flatMap(
+                (f) => comoPagoDelTelefono(f) ?? [],
+              ),
+              ...(gastos.data ?? []).map(comoPagoRegistrado),
+            ],
+            sonDos,
+          )
+        : []),
+    ];
     for (const [avisoId, p] of dudas) {
       out.set(avisoId, {
         duda: { pagoId: p.id, estado: p.estado },
@@ -362,6 +396,7 @@ export async function buscarDudas(
         amount: p.amount,
         currency: p.currency,
         occurredOn: p.occurredOn,
+        ...(canalesDe(p.llegoPor).includes("toque") ? {} : { porNotificacion: true as const }),
       });
     }
   } catch (err) {
@@ -419,11 +454,14 @@ export async function unirAvisoConPago(
 
   const { data: filaAviso } = await supabase
     .from("ingest_proposals")
-    .select(COLS_PARA_DUDAS)
+    .select("*")
     .eq("id", avisoId)
     .maybeSingle();
   const aviso = filaAviso ? comoAviso(filaAviso) : null;
   if (!filaAviso || !aviso) return { ok: false, message: YA_NO_ESTA };
+  if (esDelTelefono(filaAviso)) {
+    return unirDosDelTelefono(supabase, aviso, pagoId, estado, user.id);
+  }
 
   if (estado === "registrado") {
     const { data: gasto } = await supabase
@@ -531,6 +569,79 @@ export async function unirAvisoConPago(
       .eq("status", "pending"),
   );
   return { ok: false, message: NO_SE_PUDO };
+}
+
+/**
+ * «Sí, es el mismo», entre dos avisos del teléfono. Al revés que con el correo, primero se reclama el
+ * aviso: así no lo puede confirmar nadie en el medio. Queda 'merged' sin apuntar a la fila del pago,
+ * porque no es un correo que tenga que volver si después descartan ese pago.
+ */
+async function unirDosDelTelefono(
+  supabase: Cliente,
+  aviso: AvisoPendiente,
+  pagoId: string,
+  estado: EstadoDePago,
+  userId: string,
+): Promise<{ ok: boolean; message?: string }> {
+  const registrado = estado === "registrado";
+  const { data: filaPago } = registrado
+    ? { data: null }
+    : await supabase.from("ingest_proposals").select("*").eq("id", pagoId).maybeSingle();
+  const { data: gasto } = registrado
+    ? await supabase
+        .from("transactions")
+        .select("*")
+        .eq("id", pagoId)
+        .in("user_id", await householdMemberIds(supabase, userId))
+        .eq("origin", WALLET_SOURCE_KIND)
+        .eq("kind", "gasto")
+        .maybeSingle()
+    : { data: null };
+  const pago = gasto ? comoPagoRegistrado(gasto) : filaPago ? comoPagoDelTelefono(filaPago) : null;
+  if (!pago || pago.estado !== estado || !hayDudaDelTelefono(aviso, pago)) {
+    return { ok: false, message: EL_PAGO_CAMBIO };
+  }
+
+  const { data: reclamado } = await supabase
+    .from("ingest_proposals")
+    .update({ status: "merged", ...(gasto ? { merged_into: gasto.id } : {}) })
+    .eq("id", aviso.id)
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
+  if (!reclamado) return { ok: false, message: YA_NO_ESTA };
+
+  // Lo que el pago recibe: por dónde más llegó y solo lo que le faltaba.
+  const suma = {
+    llego_por: [...new Set([...canalesDe(pago.llegoPor), ...canalesDe(aviso.llegoPor)])],
+    ...(!pago.cardLast4 && aviso.cardLast4 ? { card_last4: aviso.cardLast4 } : {}),
+    ...(!(gasto ?? filaPago)?.bank_code && aviso.bankCode ? { bank_code: aviso.bankCode } : {}),
+  };
+  const { data: listo } = gasto
+    ? await supabase.from("transactions").update(suma).eq("id", gasto.id).select("id").maybeSingle()
+    : await supabase
+        .from("ingest_proposals")
+        .update({
+          ...suma,
+          ...(estado === "sin_monto"
+            ? { amount: aviso.amount, currency: aviso.currency, status: "pending" as const }
+            : {}),
+        })
+        .eq("id", pagoId)
+        .eq("status", estado === "sin_monto" ? "sin_monto" : "pending")
+        .select("id")
+        .maybeSingle();
+  if (listo) return { ok: true };
+
+  // El pago cambió en el medio: el aviso vuelve a «Por revisar».
+  await avisarSiFalla(
+    supabase
+      .from("ingest_proposals")
+      .update({ status: "pending", merged_into: null })
+      .eq("id", aviso.id)
+      .eq("status", "merged"),
+  );
+  return { ok: false, message: EL_PAGO_CAMBIO };
 }
 
 /** Devolver el pago a como estaba es lo último que se intenta: si no se puede, queda en el log. */

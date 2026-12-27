@@ -106,6 +106,8 @@ export type Transaction = {
   countsInBudget?: boolean;
   /** Banco que lo confirmó por correo. Solo lectura: lo pone la ingesta, nunca un formulario. */
   readonly bankCode?: string | null;
+  /** Por qué caminos del teléfono llegó (toque de Apple Pay, notificación). */
+  readonly llegoPor?: readonly string[] | null;
 };
 
 /** Ítem de presupuesto, scopeado por mes. */
