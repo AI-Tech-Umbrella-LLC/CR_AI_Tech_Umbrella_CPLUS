@@ -14,6 +14,9 @@ import { SINONIMOS, type ItemPaleta } from "@/lib/command-palette/items";
 /** La ruta especial que abre la hoja de registrar en vez de navegar. */
 export const RUTA_REGISTRAR = "#registrar";
 
+/** La ruta especial que abre la lista de atajos de teclado (doc 22, PR 4). */
+export const RUTA_ATAJOS = "#atajos";
+
 /** Más palabras para lo que solo existe en `/m`. */
 const SINONIMOS_V2: Record<string, string[]> = {
   ...SINONIMOS,
@@ -99,6 +102,14 @@ export function construirItemsV2(conCrecimiento = true): ItemPaleta[] {
       ruta: RUTA_REGISTRAR,
       icono: "plus",
       palabras: ["gasto", "ingreso", "anotar", "traslado", "compra", "nuevo movimiento"],
+    },
+    {
+      id: "accion-atajos",
+      grupo: "Acciones",
+      etiqueta: "Ver los atajos de teclado",
+      ruta: RUTA_ATAJOS,
+      icono: "info",
+      palabras: ["teclado", "atajos", "teclas", "shortcuts", "ayuda"],
     },
   ];
   for (const nucleo of NUCLEOS) {

@@ -69,6 +69,7 @@ export function BotonRegistrarV2({
       {/* El mismo botón de siempre: lo que cambia es lo que abre. */}
       <Fab
         label="Registrar movimiento"
+        atajo="N"
         onClick={() => {
           setTraida(true);
           setVez((v) => v + 1);
