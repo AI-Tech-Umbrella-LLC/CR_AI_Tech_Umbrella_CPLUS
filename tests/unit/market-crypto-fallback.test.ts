@@ -82,7 +82,11 @@ describe("binance()", () => {
     red(() => BINANCE_451);
     expect(await binance("ETH")).toBeNull();
     expect(urls).toHaveLength(1);
-    expect(log.info).toHaveBeenCalledWith("binance.call", { pair: "ETHUSDT", status: 451 });
+    expect(log.info).toHaveBeenCalledWith("binance.call", {
+      pair: "ETHUSDT",
+      status: 451,
+      ms: expect.any(Number),
+    });
   });
 
   it("par inexistente (400): sigue con el siguiente par", async () => {
@@ -102,7 +106,11 @@ describe("coinbase()", () => {
       provider: "coinbase",
     });
     expect(urls[0]).toBe("https://api.coinbase.com/v2/prices/ETH-USD/spot");
-    expect(log.info).toHaveBeenCalledWith("coinbase.call", { pair: "ETH-USD", status: 200 });
+    expect(log.info).toHaveBeenCalledWith("coinbase.call", {
+      pair: "ETH-USD",
+      status: 200,
+      ms: expect.any(Number),
+    });
   });
 
   it("404 (moneda que no lista) → null", async () => {
