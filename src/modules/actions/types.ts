@@ -23,6 +23,7 @@ export type ActionSource = "surplus" | "control" | "insight" | "defense" | "weal
 export type ActionImpact = {
   kind: "monto" | "meses" | "porcentaje" | "brecha";
   value?: number;
+  /** La moneda de `value`. No siempre es la del plan: un fondo va en la suya. */
   currency?: string;
   label: string;
 };
