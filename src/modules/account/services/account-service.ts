@@ -8,7 +8,10 @@ import { aiTokenLimit, PLAN_RANK, type Plan } from "@/lib/plan";
 import { getEffectivePlan } from "@/lib/auth/feature-gate";
 import {
   setNotificationChannel,
+  mergeAjustesDeGasto,
   mergeNotificationPrefs,
+  type AjusteDeGasto,
+  type AjustesDeGasto,
   type NotificationPrefs,
   type NotificationChannel,
 } from "@/lib/notifications/preferences";
@@ -51,6 +54,8 @@ export type AccountInfo = {
   tokenLimit: number;
   currency: string;
   notifications: NotificationPrefs;
+  /** El aviso en el teléfono de un gasto que llegó por el correo del banco. */
+  avisosDeGasto: AjustesDeGasto;
   configured: boolean;
 };
 
@@ -75,6 +80,7 @@ export async function getAccountInfo(): Promise<AccountInfo> {
       tokenLimit: aiTokenLimit("ninguno"),
       currency: "CRC",
       notifications: mergeNotificationPrefs(null),
+      avisosDeGasto: mergeAjustesDeGasto(null),
       configured: false,
     };
   }
@@ -96,6 +102,7 @@ export async function getAccountInfo(): Promise<AccountInfo> {
     getEffectivePlan(),
   ]);
   const plan = (profile?.plan ?? "ninguno") as Plan;
+  const guardadas = (settings?.notifications ?? null) as Record<string, unknown> | null;
   // getEffectivePlan cae a 'ninguno' si la RPC falla: para MOSTRAR nunca se baja del propio.
   const planEfectivo = PLAN_RANK[efectivo] > PLAN_RANK[plan] ? efectivo : plan;
   return {
@@ -107,9 +114,8 @@ export async function getAccountInfo(): Promise<AccountInfo> {
     currency: settings?.primary_currency ?? "CRC",
     tokensUsed: Number(usage?.tokens_used ?? 0),
     tokenLimit: aiTokenLimit(planEfectivo),
-    notifications: mergeNotificationPrefs(
-      (settings?.notifications ?? null) as Record<string, unknown> | null,
-    ),
+    notifications: mergeNotificationPrefs(guardadas),
+    avisosDeGasto: mergeAjustesDeGasto(guardadas),
     configured: true,
   };
 }
@@ -121,9 +127,9 @@ export function textoPlanHeredado(heredadoDe: { titular: string | null }): strin
     : "Incluido en tu hogar";
 }
 
-/** Enciende/apaga un canal de notificación del usuario en sesión. */
+/** Enciende/apaga un canal de notificación, o un ajuste del aviso de gastos, de quien inició sesión. */
 export async function updateNotificationChannel(
-  channel: NotificationChannel,
+  channel: NotificationChannel | AjusteDeGasto,
   enabled: boolean,
 ): Promise<void> {
   const user = await requireUser();

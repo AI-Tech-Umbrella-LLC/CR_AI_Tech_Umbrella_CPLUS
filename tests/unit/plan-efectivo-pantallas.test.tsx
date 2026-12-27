@@ -58,6 +58,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/notifications/preferences", () => ({
   mergeNotificationPrefs: () => ({}),
+  mergeAjustesDeGasto: () => ({}),
   setNotificationChannel: async () => {},
 }));
 vi.mock("@/lib/time/user-time", () => ({
