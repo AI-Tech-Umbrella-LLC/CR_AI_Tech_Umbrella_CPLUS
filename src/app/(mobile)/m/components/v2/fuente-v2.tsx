@@ -8,6 +8,7 @@ import {
   receivePartialIncomeAction,
   updateIncomeSourceAction,
 } from "@/modules/financial-base/api/v2-actions";
+import { diaDePagoEnabled } from "@/lib/flags";
 import { formatMoney } from "@/lib/format";
 
 import {
@@ -52,6 +53,7 @@ export function FuenteV2({
   const guardar = (
     fn: () => Promise<{ ok: boolean; message?: string; fueraDeFase?: boolean }>,
     exito: string,
+    alGuardar?: () => void,
   ) =>
     iniciar(async () => {
       const res = await fn();
@@ -65,6 +67,7 @@ export function FuenteV2({
       );
       if (res.ok) {
         setAbierta(false);
+        alGuardar?.();
         router.refresh();
       }
     });
@@ -73,7 +76,17 @@ export function FuenteV2({
     if (recibiendo) {
       const r = cargaDeLoRecibido(fuente, monto, fecha, hoyISO);
       if (!r.ok) return avisar(r.error, "mal");
-      return guardar(() => receivePartialIncomeAction(r.carga), "Ingreso registrado");
+      return guardar(
+        () => receivePartialIncomeAction(r.carga),
+        "Ingreso registrado",
+        // Día de pago (H-08): lo escucha la tarjeta de repartir, que se carga aparte.
+        () => {
+          if (!diaDePagoEnabled()) return;
+          const { amount: monto, date } = r.carga;
+          const detail = { nombre: fuente.name, monto, moneda: fuente.currency, fecha: date };
+          window.dispatchEvent(new CustomEvent("ca:ingreso-anotado", { detail }));
+        },
+      );
     }
     const r = cargaDeLaFuente(fuente, cambios);
     if (!r.ok) return avisar(r.error, "mal");
