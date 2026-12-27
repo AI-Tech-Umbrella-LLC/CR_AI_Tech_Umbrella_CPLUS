@@ -695,7 +695,7 @@ Al subir el CSV en Transacciones se compara con lo registrado **antes de guardar
 
 - **Leer el archivo** (`engine/csv-parse.ts`). Las formas están probadas con ejemplos inventados; ninguna está confirmada con el archivo de un banco puntual.
   - El encabezado se busca en las primeras 40 líneas por sus columnas: fecha y monto, o fecha y débito o crédito (también cargos y abonos, debe y haber, retiros y depósitos). De esa línea sale el separador: coma, punto y coma o tabulador.
-  - Lo de arriba y las líneas de saldos y totales no se cuentan. Un saldo nunca se toma como monto. Una fila con débito y crédito a la vez no se entendió.
+  - Lo de arriba, las líneas de saldos y totales y un resumen de puros números al final no se cuentan. Un saldo nunca se toma como monto. Una fila con débito y crédito a la vez no se entendió.
   - Si todo viene en positivo y nada dice si entró o salió, se pregunta una vez: «¿Qué son los montos de este archivo?».
   - Las fechas son día/mes. Si alguna solo puede ser mes/día, el archivo entero se lee así; si hay de las dos, las ambiguas y las de mes/día no se entendieron.
 - **Qué es el mismo movimiento:** lo decide `conciliar` (`src/lib/ai/statement-reconcile.ts`), la misma comparación del chat: mismo tipo, moneda y monto, hasta 3 días, y cada registro se usa una sola vez. `engine/comparar-archivo.ts` solo elige el orden: primero el comercio parecido y la fecha más cercana.
@@ -712,7 +712,7 @@ Al subir el CSV en Transacciones se compara con lo registrado **antes de guardar
 **Límites conocidos**
 
 - En una columna única con montos negativos y positivos manda el signo: el negativo es gasto. Un estado de tarjeta que ponga las compras en positivo y los pagos en negativo se lee al revés.
-- Un archivo es una sola lista en una sola moneda, o con la moneda en cada fila. Con dos columnas de monto (colones y dólares) se lee la primera, y las filas de la otra salen como no entendidas.
+- Un archivo es una sola lista en una sola moneda, o con la moneda en cada fila. Con una columna por moneda («Monto colones», «Monto dólares»), cada fila usa la que trae monto; si traen las dos, por ejemplo con la conversión, no se entendió.
 - El comercio no es condición, como en el chat: dos movimientos distintos del mismo monto a 3 días o menos pueden calzar, también entre cuentas distintas o en los bordes del mes.
 - Un movimiento dividido en la app se reconoce por la suma de sus partes, si conservan el comercio y el día. Si se cambian, la fila puede volver a salir como faltante.
 - PDF y texto pegado no pasan por acá.
