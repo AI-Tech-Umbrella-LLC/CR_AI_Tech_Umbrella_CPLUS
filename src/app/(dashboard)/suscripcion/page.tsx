@@ -45,6 +45,8 @@ export default async function SuscripcionPage({
   const sinPlan = e.plan === "ninguno";
   // La misma regla que el checkout: la prueba gratis se da una sola vez.
   const cobraHoy = sinPlan && e.finDePrueba != null;
+  // Ya paga por la web: subir de plan se cobra hoy, así que no se le promete la prueba.
+  const yaPaga = e.origen === "stripe" && !e.enPrueba;
   const enTienda = e.origen === "store";
   // Lo pendiente es quedarse sin plan: canceló. No hay próximo cobro ni prueba que anunciar.
   const cancelo = e.planPendiente === "ninguno";
@@ -153,7 +155,7 @@ export default async function SuscripcionPage({
         </div>
       )}
 
-      {enTienda ? null : cobraHoy ? (
+      {enTienda || yaPaga ? null : cobraHoy ? (
         <p className="muted" style={{ fontSize: 12.5, marginTop: 22 }}>
           Ya usaste la prueba gratis: el plan se cobra al confirmar el pago. Cancelás cuando querás.
         </p>
