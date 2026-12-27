@@ -5,7 +5,9 @@ import "server-only";
  * Inversiones. Lo llama /api/market-data/refresco-rapido (cron de Vercel).
  *
  * - Cripto, cada minuto: BTC siempre, más lo que alguien tiene o vigila. Ver cripto-rapida.ts.
- * - Acciones y ETF, cada 5 minutos con el mercado de Nueva York abierto, por la cadena configurada.
+ * - Acciones y ETF, cada 5 minutos con el mercado de Nueva York abierto y hasta 20 minutos después del
+ *   cierre, por la cadena configurada. Sin esas últimas corridas, el precio más nuevo sería de antes
+ *   del cierre hasta que pasara el colector.
  *
  * Solo el precio. Los máximos (ATH y 52 semanas) los sigue trayendo el colector por hora, que queda
  * además como respaldo: acá no se manda ninguna columna de máximos, así que no se pisan.
@@ -15,7 +17,12 @@ import { priceCache, TTL } from "@/lib/market-data/cache";
 import { tomarCandado, type RedisCandado } from "@/lib/market-data/candado";
 import { collectTargets } from "@/lib/market-data/collector";
 import { preciosCriptoRapidos } from "@/lib/market-data/cripto-rapida";
-import { mercadoAbierto, MINUTOS_DE_MERCADO } from "@/lib/market-data/horario-mercado";
+import {
+  enVentanaDeCierre,
+  mercadoAbierto,
+  MINUTOS_DE_MERCADO,
+  MINUTOS_VENTANA_CIERRE,
+} from "@/lib/market-data/horario-mercado";
 import type { Quote } from "@/lib/market-data/providers";
 import {
   budgetConfigFromEnv,
@@ -44,7 +51,9 @@ const TOPE_PRECIOS_MS = 12_000;
 const TOPE_ESCRITURA_MS = 5_000;
 
 const CADA_MIN_ACCIONES = 5;
-const CORRIDAS_ACCIONES_DIA = Math.ceil(MINUTOS_DE_MERCADO / CADA_MIN_ACCIONES);
+const CORRIDAS_ACCIONES_DIA = Math.ceil(
+  (MINUTOS_DE_MERCADO + MINUTOS_VENTANA_CIERRE) / CADA_MIN_ACCIONES,
+);
 /**
  * Acciones y ETF por corrida. Finnhub gratis da 60 llamadas por minuto y cobra una por símbolo: se
  * usa la mitad y la otra queda para el camino en vivo y el colector. Si hay más, se refrescan
@@ -313,7 +322,7 @@ async function refrescarAcciones(
 }
 
 function motivoSinAcciones(objetivos: Objetivo[], ahora: number) {
-  if (!mercadoAbierto(ahora)) return "mercado-cerrado" as const;
+  if (!mercadoAbierto(ahora) && !enVentanaDeCierre(ahora)) return "mercado-cerrado" as const;
   if (new Date(ahora).getUTCMinutes() % CADA_MIN_ACCIONES !== 0) return "no-toca" as const;
   return objetivos.length === 0 ? ("sin-objetivos" as const) : null;
 }

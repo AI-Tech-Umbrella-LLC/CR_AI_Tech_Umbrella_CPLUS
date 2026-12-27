@@ -10,7 +10,7 @@ casi nunca le pegan a un proveedor en vivo.
 |---|---|---|---|
 | **Colector** — `scripts/market-data-collect.ts` | GitHub Actions, disparado por Vercel Cron | cada hora (minuto 17) | secrets y variables del Action |
 | **En vivo** — `src/lib/market-data/providers.ts` | Vercel | cuando el store no tiene el dato fresco | env de Vercel |
-| **Refresco rápido** — `src/lib/market-data/refresco-rapido.ts` | Vercel Cron | cripto cada minuto; acciones y ETF cada 5 con el mercado abierto | env de Vercel |
+| **Refresco rápido** — `src/lib/market-data/refresco-rapido.ts` | Vercel Cron | cripto cada minuto; acciones y ETF cada 5 con el mercado abierto y hasta 20 minutos después del cierre | env de Vercel |
 
 Los tres piden acciones y ETF a través de la misma capa, `src/lib/market-data/vendors/`. Ahí
 hay **una** implementación de cada proveedor, detrás de un contrato único (`getQuotes` /
@@ -41,9 +41,10 @@ queda de respaldo.
 - **Mismo ticker, otra moneda.** Binance y Coinbase se buscan por ticker y CoinGecko por id. Si el
   precio nuevo es más de 1,5 veces mayor o menor que uno de CoinGecko de las últimas 24 horas, no se
   escribe y sale en `dudosos`.
-- **Acciones y ETF, cada 5 minutos**, de lunes a viernes de 9:30 a 16:00 de Nueva York, por la cadena
-  de `MARKET_PROVIDER_STOCKS`. Hasta 30 símbolos por corrida (la mitad de las 60 llamadas por minuto
-  de Finnhub), los más viejos primero.
+- **Acciones y ETF, cada 5 minutos**, de lunes a viernes de 9:30 a 16:15 de Nueva York, por la cadena
+  de `MARKET_PROVIDER_STOCKS`. Las cuatro corridas desde las 16:00 guardan el precio de cierre: sin
+  ellas, el último sería de las 15:55 hasta que pasara el colector. Hasta 30 símbolos por corrida (la
+  mitad de las 60 llamadas por minuto de Finnhub), los más viejos primero.
 - **Presupuesto.** Si `MARKET_BUDGET_DAILY_<PROVEEDOR>` está en **Vercel**, un proveedor que pasaría
   el umbral queda fuera de este camino. Twelve Data solo entra con su tope declarado.
 - **No se pisan.** Un candado en Upstash que vence solo a los 35 segundos.

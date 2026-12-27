@@ -1,6 +1,11 @@
 /** Horario del mercado de Nueva York, incluidos los dos cambios de hora de 2027. */
 import { describe, it, expect } from "vitest";
-import { mercadoAbierto, MINUTOS_DE_MERCADO } from "@/lib/market-data/horario-mercado";
+import {
+  enVentanaDeCierre,
+  mercadoAbierto,
+  MINUTOS_DE_MERCADO,
+  MINUTOS_VENTANA_CIERRE,
+} from "@/lib/market-data/horario-mercado";
 
 const abierto = (iso: string) => mercadoAbierto(Date.parse(iso));
 
@@ -37,5 +42,28 @@ describe("mercadoAbierto", () => {
 
   it("un día hábil tiene 390 minutos de mercado", () => {
     expect(MINUTOS_DE_MERCADO).toBe(390);
+  });
+});
+
+describe("enVentanaDeCierre: los 20 minutos después del cierre", () => {
+  it.each([
+    ["15:59", "2027-01-05T20:59:59Z", false],
+    ["16:00", "2027-01-05T21:00:00Z", true],
+    ["16:19", "2027-01-05T21:19:59Z", true],
+    ["16:20", "2027-01-05T21:20:00Z", false],
+    ["antes de abrir", "2027-01-05T14:15:00Z", false],
+    ["recién abierto", "2027-01-05T14:30:00Z", false],
+    ["sábado a las 16:10", "2027-01-09T21:10:00Z", false],
+    ["verano, 15:59", "2027-07-06T19:59:59Z", false],
+    ["verano, 16:00", "2027-07-06T20:00:00Z", true],
+    ["verano, 16:19", "2027-07-06T20:19:59Z", true],
+    ["verano, 16:20", "2027-07-06T20:20:00Z", false],
+  ])("%s → %s: %s", (_nombre, iso, esperado) => {
+    expect(enVentanaDeCierre(Date.parse(iso))).toBe(esperado);
+  });
+
+  it("dura 20 minutos y el mercado ya figura cerrado", () => {
+    expect(MINUTOS_VENTANA_CIERRE).toBe(20);
+    expect(abierto("2027-01-05T21:10:00Z")).toBe(false);
   });
 });
