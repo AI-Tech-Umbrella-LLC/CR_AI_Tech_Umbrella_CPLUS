@@ -140,7 +140,11 @@ export const getActionPlan = cache(async function getActionPlan(
   // Aunque el reporte no llegue, un aviso ya guardado trae su monto en la moneda principal.
   const fundsReport = funds ?? {
     ...fallbackFunds,
-    currency: await getPrimaryCurrency(ctx).catch(fallo("currency", fallbackFunds.currency)),
+    currency: await withTimeout(
+      getPrimaryCurrency(ctx).catch(fallo("currency", fallbackFunds.currency)),
+      TIMEOUT_MS,
+      fallbackFunds.currency,
+    ),
   };
   const currency = control?.currency ?? surplus?.currency ?? fundsReport.currency;
 
