@@ -8,6 +8,7 @@ import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.Plugin;
 import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
@@ -23,6 +24,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Registra el puente propio del widget ANTES de super.onCreate (patrón Capacitor 7).
         registerPlugin(WidgetBridge.class);
+        // Los que solo van en algunos binarios (README, «Pagos por notificación»).
+        for (Class<? extends Plugin> plugin : PluginsOpcionales.TODOS) registerPlugin(plugin);
         super.onCreate(savedInstanceState);
         bridge.addWebViewListener(new WebViewListener() {
             @Override

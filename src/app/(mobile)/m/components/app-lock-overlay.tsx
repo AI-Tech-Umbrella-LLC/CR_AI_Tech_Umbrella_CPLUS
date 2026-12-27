@@ -187,7 +187,7 @@ export function AppLockOverlay() {
     // Los avisos push de esta cuenta se olvidan mientras todavía hay sesión (tope de 3 s).
     await desactivarPush();
     await cerrarSesionCompras();
-    await signOutAction("/m/login");
+    await signOutAction("/m/login?salida=1");
   }, []);
 
   if (!enabled || !locked) return null;

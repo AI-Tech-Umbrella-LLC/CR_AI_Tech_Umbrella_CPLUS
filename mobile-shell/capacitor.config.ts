@@ -47,6 +47,10 @@ const config: CapacitorConfig = {
         },
       }),
   android: {
+    // En un build de debug, Capacitor escribe en Logcat los datos de cada llamada a un plugin, y por
+    // `AvisosDePago.encender` pasa la llave de la persona. CAP_LOGS=1 los vuelve a mostrar para
+    // depurar, con una cuenta de prueba. En release Capacitor nunca los escribe.
+    loggingBehavior: process.env.CAP_LOGS === '1' ? 'debug' : 'none',
     // Fondo detrás del webview / status bar acorde a la canvas CLARA del diseño (--canvas).
     backgroundColor: '#F1EFE8',
   },

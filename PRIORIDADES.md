@@ -137,3 +137,8 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   tapa «Cerrar sesión» en escritorio. Aviso de Dependabot #192 (`es-toolkit`, alta) abierto, sin PR automático todavía.
 - 26-dic-2026 · Las muestras de prueba pasan a datos sintéticos y la guarda de higiene revisa también los IBAN, en todo
   lo versionado. Sin cambios en la lógica de los lectores. Sigue: revisión y mezcla por David o Memo.
+- 27-dic-2026 · Pagos por notificación en Android (W-7): la app lee las notificaciones de las apps que la persona elige y
+  manda solo las que parecen un pago. Apagado con `NEXT_PUBLIC_ANDROID_AVISOS`, PR en borrador. Sigue: mezclar W-8 antes,
+  probar en un teléfono real con un pago de verdad, política de privacidad y declaraciones de Google Play **antes** de
+  subir un AAB con `-Pavisos=true`, que es el único que lo trae. Bloqueo: la política de SMS de Google; va sin la app de
+  mensajes.

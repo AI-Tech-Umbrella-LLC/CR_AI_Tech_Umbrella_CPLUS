@@ -71,3 +71,15 @@ export function altasAbiertas(): boolean {
 export function pushEnabled(): boolean {
   return process.env.NEXT_PUBLIC_PUSH === "1";
 }
+
+/**
+ * Avisos de pago en la app de Android: leer las notificaciones de las apps que la persona elige y
+ * mandar las que parecen un pago (mobile-shell/README.md, «Pagos por notificación»). Apagada, en el
+ * navegador, en el iPhone o en un binario sin el plugin no se ve nada.
+ *
+ * También es el freno: al apagarla, los teléfonos que la tenían encendida borran su llave la próxima
+ * vez que abren la app (`cuidar`, en el plugin). Estricta a `"1"`.
+ */
+export function androidAvisosEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_ANDROID_AVISOS === "1";
+}
