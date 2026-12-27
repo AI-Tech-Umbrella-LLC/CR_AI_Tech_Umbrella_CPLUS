@@ -556,6 +556,19 @@ export type PushDeviceRow = {
 };
 
 /**
+ * Decisiones sobre el uso de la IA de Google (migración 20261227000003). Solo crece: cada decisión es
+ * una fila y vale la última. La lee y la agrega su dueño; nadie la edita ni la borra.
+ */
+export type AiConsentRow = {
+  id: number;
+  user_id: string;
+  decision: "permitido" | "rechazado" | "retirado";
+  /** `PERMISO_IA_VERSION`: qué texto tenía a la vista. */
+  version: string;
+  created_at: string;
+};
+
+/**
  * Rollup DIARIO del tablero de calidad del agente. Métrica del PRODUCTO (sin user_id): se escribe
  * y se lee solo con service-role. `guards`, `lat_por_carril` y `provider_errors` son mapas jsonb.
  */
@@ -1445,6 +1458,11 @@ export interface Database {
         PushDeviceRow,
         Partial<PushDeviceRow> & { user_id: string; platform: "ios" | "android"; token: string },
         Partial<PushDeviceRow>
+      >;
+      ai_consents: TableShape<
+        AiConsentRow,
+        Pick<AiConsentRow, "user_id" | "decision" | "version">,
+        never
       >;
       // Tablero de calidad del agente. Métricas del PRODUCTO: sin user_id y sin políticas RLS —
       // solo service-role (la ruta admin con CRON_SECRET) las alcanza.
