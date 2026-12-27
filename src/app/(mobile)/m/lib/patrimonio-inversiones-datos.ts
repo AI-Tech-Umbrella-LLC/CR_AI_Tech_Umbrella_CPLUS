@@ -91,6 +91,7 @@ export async function getPatrimonioInversionesV2(): Promise<PatrimonioInversione
           valor: h.currentValue,
           aportado: h.costBasis,
           sinPrecio: h.priceUnavailable,
+          precioConHora: h.precioConHora,
         })),
       },
       (n) => formatMoney(n, moneda, 0),
