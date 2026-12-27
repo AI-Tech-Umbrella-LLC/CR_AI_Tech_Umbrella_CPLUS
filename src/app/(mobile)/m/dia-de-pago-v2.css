@@ -1,0 +1,165 @@
+/* Día de pago (H-08): la hoja «Repartir este ingreso». Viaja con su componente, que se carga
+   aparte. Solo tokens del mockup. */
+
+.m-shell .mkv-rep-titulo {
+  outline: none;
+}
+/* El bloque de un grupo: su nombre, lo asignado y sus renglones. */
+.m-shell .mkv-rep-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.m-shell .mkv-rep-grupo > .mk-pl {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+.m-shell .mkv-rep-renglon {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 156px;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 4px;
+  padding: 8px 0;
+}
+.m-shell .mkv-rep-renglon[data-largo] {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* El pie va pegado abajo: al llegar con Tab, el campo no queda detrás. */
+.m-shell .mkv-rep-grupo :is(input, button) {
+  scroll-margin-block: 20px 150px;
+}
+.m-shell .mkv-rep-nombre {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.m-shell .mkv-rep-nombre b {
+  font:
+    600 14.5px/1.25 var(--font-manrope),
+    Manrope,
+    sans-serif;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.m-shell .mkv-rep-campo {
+  position: relative;
+}
+.m-shell .mkv-rep-campo > span {
+  position: absolute;
+  left: 12px;
+  top: 0;
+  line-height: 46px;
+  font-size: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.m-shell .mkv-rep-campo input {
+  width: 100%;
+  height: 46px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0 12px 0 28px;
+  text-align: right;
+  /* 16 px: por debajo, iOS acerca la pantalla al tocar el campo. */
+  font:
+    600 16px var(--font-sora),
+    Sora,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+/* Al 50 % de fábrica, el «0» no llega al contraste AA. */
+.m-shell .mkv-rep-campo input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.m-shell .mkv-rep-campo input[aria-invalid="true"] {
+  border-color: var(--neg);
+}
+.m-shell .mkv-rep-error {
+  grid-column: 1 / -1;
+  color: var(--neg);
+}
+.m-shell .mkv-rep-equivale {
+  grid-column: 1 / -1;
+  text-align: right;
+}
+
+/* Lo que queda y el botón, siempre a la vista mientras se ajustan los montos. */
+.m-shell .mkv-capa .mkv-rep-pie {
+  position: sticky;
+  bottom: calc(-30px - env(safe-area-inset-bottom, 0px));
+  margin: 0 -20px calc(-30px - env(safe-area-inset-bottom, 0px));
+  padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--s2);
+  border-top: 1px solid var(--line);
+}
+html[data-m-teclado] .m-shell .mkv-capa .mkv-rep-pie {
+  bottom: -20px;
+  margin-bottom: -20px;
+  padding-bottom: 12px;
+}
+.m-shell .mkv-rep-queda {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    600 14.5px/1.3 var(--font-sora),
+    Sora,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.m-shell .mkv-rep-queda svg {
+  flex: none;
+}
+.m-shell .mkv-rep-queda[data-tono="exceso"] {
+  color: var(--neg);
+}
+.m-shell .mkv-rep-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* Solo para lectores de pantalla. */
+.m-shell .mkv-rep-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.m-shell .mkv-rep-fila {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font:
+    500 14px/1.35 var(--font-manrope),
+    Manrope,
+    sans-serif;
+}
+.m-shell .mkv-rep-fila:first-child {
+  border-top: 0;
+}
+.m-shell .mkv-rep-fila > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.m-shell .mkv-rep-fila[data-estado="guardado"] .mk-note {
+  color: var(--pos);
+}
+.m-shell .mkv-rep-fila > .mk-num {
+  flex: none;
+  font-size: 14.5px;
+}
