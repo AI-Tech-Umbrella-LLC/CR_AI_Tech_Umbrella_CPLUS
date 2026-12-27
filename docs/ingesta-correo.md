@@ -702,7 +702,7 @@ Al subir el CSV en Transacciones se compara con lo registrado **antes de guardar
 - **Dónde se busca:** en los movimientos del hogar, con 3 días de margen antes y después de las fechas del archivo. Se lee por páginas, y una lectura que falla es un error, no «falta todo».
 - **Grupos:**
   - registrados;
-  - los que esperan en «Pagos por guardar» (el que no tiene monto calza por comercio y fecha, y se dice «puede ser este»);
+  - los que esperan en «Pagos por guardar» (el que no tiene monto calza por comercio y fecha, y se dice «puede ser este»). Una compra que avisó por varios caminos del teléfono es una sola fila en la cola: cuenta una vez;
   - los que faltan, ya marcados;
   - los que parecen un pago de tarjeta, un traslado o una devolución, sin marcar y con su razón. El cargo que se devolvió va con ellos.
 - **Al revés:** los registrados en esas fechas que no están en el archivo solo se cuentan.
@@ -711,6 +711,9 @@ Al subir el CSV en Transacciones se compara con lo registrado **antes de guardar
 
 **Límites conocidos**
 
+- Mientras espera la respuesta a «¿Es el mismo pago?», un pago está dos veces en la cola. El segundo puede
+  tomar otra fila del mismo monto en esos días: sale como que espera, no como faltante. Al responder y
+  volver a comparar, aparece.
 - En una columna única con montos negativos y positivos manda el signo: el negativo es gasto. Un estado de tarjeta que ponga las compras en positivo y los pagos en negativo se lee al revés.
 - Un archivo es una sola lista en una sola moneda, o con la moneda en cada fila. Con una columna por moneda («Monto colones», «Monto dólares»), cada fila usa la que trae monto; si traen las dos, por ejemplo con la conversión, no se entendió.
 - El comercio no es condición, como en el chat: dos movimientos distintos del mismo monto a 3 días o menos pueden calzar, también entre cuentas distintas o en los bordes del mes.
