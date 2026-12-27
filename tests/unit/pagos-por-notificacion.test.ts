@@ -188,6 +188,21 @@ describe("la app del banco", () => {
     expect(gastos()).toEqual([]);
   });
 
+  it("Google Wallet con el monto y la tarjeta juntos: una sola compra con el aviso del banco, y espera", async () => {
+    encender();
+    const google = {
+      app: "Google Wallet com.google.android.apps.walletnfcrel",
+      titulo: "CAFE PRUEBA",
+      subtitulo: "",
+      texto: "₡2,500.00 con Visa •••• 0000",
+    };
+    expect((await mandar(google)).body).toMatchObject({ estado: "por-revisar", avisar: "si" });
+    expect((await mandar(APP)).body.estado).toBe("duplicado");
+    expect(cola()).toHaveLength(1);
+    expect(cola()[0]).toMatchObject({ amount: 2500, merchant: "CAFE PRUEBA", raw_text: null });
+    expect(gastos()).toHaveLength(0);
+  });
+
   it("una regla que vincula con una deuda la confirma la persona", async () => {
     encender();
     h.regla = { ...h.regla, linkedKind: "debt", linkedId: "deuda-1" };

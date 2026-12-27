@@ -211,12 +211,39 @@ function noEsUnComercio(parte: string, comercio: string): Motivo | null {
 const pareceTarjeta = (parte: string) =>
   ES_TARJETA.test(plano(parte)) || detectBank(parte) !== null;
 
+/** «₡2,500.00 con Visa •••• 0000»: el monto y la tarjeta en el mismo renglón. */
+const MONTO_CON_TARJETA = new RegExp(
+  `^([+-]?\\s*${MONTO})\\s+(?:con|with|usando|using)\\s+(.+)$`,
+  "i",
+);
+/** Una tarjeta y nada más: su nombre y, si los trae, los últimos cuatro dígitos detrás de los puntos o
+ *  de «terminada en». Con cualquier otro número ya no lo es: podría ser un código. */
+const SOLO_TARJETA =
+  /^[a-z][a-z .'-]{1,50}?(\s*(?:[*•·x.]{2,}|\b(?:terminad[ao] en|ending in))\s*\d{4})?\.?$/;
+
+function esSoloTarjeta(parte: string): boolean {
+  const forma = plano(parte).match(SOLO_TARJETA);
+  return forma !== null && (Boolean(forma[1]) || pareceTarjeta(parte));
+}
+
+/** Separa ese renglón en sus dos partes. Si lo que sigue al monto no es una tarjeta, lo deja igual. */
+function separarTarjeta(parte: string): string[] {
+  const m = parte.match(MONTO_CON_TARJETA);
+  const tarjeta = m?.[2]?.trim() ?? "";
+  return m && esSoloTarjeta(tarjeta) ? [m[1]!, tarjeta] : [parte];
+}
+
 /**
  * Las tres partes de Wallet: banco, comercio con su lugar y monto. No se sabe en qué campo viene cada
  * una, así que se reconocen por su forma. null = no tiene esa forma.
  */
-function leerWallet(partes: string[], esWallet: boolean, moneda: string): Lectura | null {
-  const montos = partes.filter((p) => SOLO_MONTO.test(plano(p)));
+function leerWallet(crudas: string[], esWallet: boolean, moneda: string): Lectura | null {
+  const esMonto = (p: string) => SOLO_MONTO.test(plano(p));
+  // Solo si es una billetera y el monto no vino en su propio renglón. Ese formato no está comprobado
+  // en un teléfono, así que el pago espera a la persona: nunca se registra solo.
+  const juntas = esWallet && !crudas.some(esMonto);
+  const partes = juntas ? crudas.flatMap(separarTarjeta) : crudas;
+  const montos = partes.filter(esMonto);
   if (montos.length !== 1) return null;
   const resto = partes.filter((p) => p !== montos[0]);
   const conLugar = resto.filter((p) => comercioSinLugar(p));
@@ -234,9 +261,13 @@ function leerWallet(partes: string[], esWallet: boolean, moneda: string): Lectur
   const monto = parsearMonto(montos[0], moneda);
   if (!monto) return { tipo: "descartado", motivo: "sin-pago" };
 
-  const tarjetas = otras.filter(pareceTarjeta);
-  const candidatas = otras.filter((p) => !pareceTarjeta(p));
+  const esTarjeta = juntas ? esSoloTarjeta : pareceTarjeta;
+  const tarjetas = otras.filter(esTarjeta);
+  const candidatas = otras.filter((p) => !esTarjeta(p));
   const comercio = lugar ? comercioSinLugar(lugar) : (candidatas[0] ?? null);
+  // En el formato sin comprobar, lo que quedó como comercio tiene que parecerlo.
+  const raro = juntas && comercio ? noEsUnComercio(comercio, comercio) : null;
+  if (raro) return { tipo: "descartado", motivo: raro };
   const claro = Boolean(comercio) && (lugar !== null || candidatas.length === 1);
   const tarjeta = tarjetas[0] ?? null;
   return {
@@ -248,7 +279,7 @@ function leerWallet(partes: string[], esWallet: boolean, moneda: string): Lectur
     cardLast4: tarjeta?.match(/(\d{4})\D*$/)?.[1] ?? null,
     occurredOn: null,
     confidence: claro ? 0.9 : 0.6,
-    exacta: claro,
+    exacta: claro && !juntas,
   };
 }
 

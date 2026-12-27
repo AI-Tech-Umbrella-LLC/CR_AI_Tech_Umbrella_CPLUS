@@ -134,6 +134,73 @@ describe("notificación de Wallet", () => {
       });
   });
 
+  describe("el monto y la tarjeta en el mismo renglón (como podría avisar Google Wallet)", () => {
+    const GOOGLE = "Google Wallet com.google.android.apps.walletnfcrel";
+    const enGoogle = (texto: string, over: Partial<AvisoDelTelefono> = {}) =>
+      leer({ app: GOOGLE, titulo: "CAFE PRUEBA", texto, ...over });
+
+    it.each([
+      ["₡2,500.00 con Visa •••• 0000", 2500, "CRC", "Visa •••• 0000", "0000"],
+      ["₡2.500,00 con Visa •••• 0000", 2500, "CRC", "Visa •••• 0000", "0000"],
+      ["CRC\u00a02,500.00 with Visa ••0000", 2500, "CRC", "Visa ••0000", "0000"],
+      [
+        "$12.34 con Mastercard terminada en 0000.",
+        12.34,
+        "USD",
+        "Mastercard terminada en 0000.",
+        "0000",
+      ],
+      ["US$12.34 usando Personal •••• 0000", 12.34, "USD", "Personal •••• 0000", "0000"],
+      ["₡2.500 con BAC Crédito", 2500, "CRC", "BAC Crédito", null],
+    ])("«%s»", (texto, amount, currency, tarjeta, cardLast4) => {
+      expect(enGoogle(texto)).toMatchObject({
+        tipo: "pago",
+        canal: "notificacion:wallet",
+        amount,
+        currency,
+        merchant: "CAFE PRUEBA",
+        tarjeta,
+        cardLast4,
+      });
+    });
+
+    it("espera siempre a la persona: ese formato todavía no se vio en un teléfono", () => {
+      expect(enGoogle("₡2,500.00 con Visa •••• 0000")).toMatchObject({ exacta: false });
+      expect(enGoogle("₡2,500.00")).toMatchObject({ exacta: true });
+    });
+
+    it.each([
+      ["₡2,500.00 con Visa •••• 0000. Código 482913"],
+      ["₡2,500.00 con Visa 482913"],
+      ["₡2,500.00 con el código 482913"],
+      ["₡2,500.00 con tu clave dinámica"],
+      ["₡2,500.00 con Visa rechazada"],
+      ["₡2,500.00 con descuento en tu próxima compra"],
+      ["+₡2,500.00 con Visa •••• 0000"],
+      ["Hasta ₡2,500.00 con Visa •••• 0000"],
+    ])("«%s» no pasa por un pago", (texto) => {
+      expect(enGoogle(texto).tipo).toBe("descartado");
+    });
+
+    it("lo que no parece un comercio tampoco pasa", () => {
+      for (const titulo of ["482913", "Tarjeta rechazada", "Tu código 482913", "Reembolso"])
+        expect(enGoogle("₡2,500.00 con Visa •••• 0000", { titulo }).tipo, titulo).toBe(
+          "descartado",
+        );
+    });
+
+    it("solo en una billetera: en la app de un banco, o sin saber cuál es, no alcanza", () => {
+      for (const app of ["", "BAC Credomatic", "Tienda Ejemplo com.ejemplo.tienda"])
+        expect(enGoogle("₡2,500.00 con Visa •••• 0000", { app }).tipo, app).toBe("descartado");
+    });
+
+    it("si el monto ya vino en su renglón, no se separa nada", () => {
+      expect(enGoogle("₡2,500.00", { subtitulo: "₡900 con Visa •••• 0000" })).toMatchObject({
+        amount: 2500,
+      });
+    });
+  });
+
   it("un monto con «+» es plata que vuelve", () => {
     expect(
       leer({ app: "Wallet", titulo: BANCO, subtitulo: COMERCIO, texto: "+₡12.345,00" }),
