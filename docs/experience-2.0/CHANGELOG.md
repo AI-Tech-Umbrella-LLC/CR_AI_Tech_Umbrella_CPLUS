@@ -14,6 +14,11 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Con «Sistema», la app sigue al teléfono desde cualquier pantalla de `/m`: un solo oyente, en el layout. Con la página oculta no cambia; al volver se pone al día.
   - Rama `fix/apariencia-en-perfil`. Evidencia: `tests/a11y/barra-inferior-movil-apariencia.spec.ts` y `tests/unit/apariencia-movil.test.ts`.
   - Sin comprobar en un iPhone: si iOS avisa cambios de apariencia al preparar la imagen del selector de apps.
+- **Pagos por notificación en la app de Android (W-7, EXTEND).** Apagado: `NEXT_PUBLIC_ANDROID_AVISOS`.
+  - La app lee las notificaciones de las apps que la persona elige, filtra en el teléfono y manda solo las que parecen un pago. Pantalla nueva `/m/perfil/avisos-de-pago` y su fila en Cuenta; sin la bandera, fuera de Android o en un binario viejo no se ve nada.
+  - La llave del Android convive con la del atajo de iPhone: encender uno no apaga el otro. Sin migración.
+  - Depende de que `POST /api/ingest/wallet` acepte `app`, `titulo`, `subtitulo`, `texto` y `fecha` (W-8). Requiere un binario nuevo y las declaraciones de las tiendas (`mobile-shell/README.md`).
+  - Rama `feat/android-lee-notificaciones`. Evidencia: pruebas de JVM y de la web, y el recorrido completo en un emulador con Android 11 sin servicios de Google. Sin probar en un teléfono real ni con un pago real.
 
 ## 26-dic-2026 · Fuera de etapa (EXTEND, aprobado por David)
 
