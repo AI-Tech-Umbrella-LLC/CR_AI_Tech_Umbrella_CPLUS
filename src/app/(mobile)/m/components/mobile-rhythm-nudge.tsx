@@ -3,7 +3,7 @@
 /**
  * POP-UP DEL RITMO DEL MES (móvil). Paridad de contenido con la web
  * (components/layout/rhythm-nudge.tsx): mismo estado, mismo copy, misma prioridad de UN
- * aviso a la vez. Lo que cambia es la voz —es-MX de "tú", no voseo— y la forma: acá es
+ * aviso a la vez y misma voz (voseo). Lo que cambia es la forma: acá es
  * una tarjeta anclada abajo, sobre el Fab, en vez de una flotante de escritorio.
  *
  * Consume EXACTAMENTE lo mismo que la web (GET /api/ritmo y dismissRhythmNudgeAction): cero
@@ -43,16 +43,16 @@ function elegir(snap: RhythmSnapshot): NudgeCopy | null {
   return elegirNudge({
     ventana: d.ventana
       ? copyVentana({
-          voz: "tu",
+          voz: "vos",
           mes,
           diasRestantes: s.ventana.diasRestantes,
           sobresConPresupuesto: s.sobresConPresupuesto,
         })
       : null,
     cierre: d.cierre
-      ? copyCierre({ voz: "tu", mes, pendientes: (s.cierre ?? []).map((p) => p.texto) })
+      ? copyCierre({ voz: "vos", mes, pendientes: (s.cierre ?? []).map((p) => p.texto) })
       : null,
-    diario: d.diario ? copyRegistroDiario("tu") : null,
+    diario: d.diario ? copyRegistroDiario("vos") : null,
   });
 }
 
