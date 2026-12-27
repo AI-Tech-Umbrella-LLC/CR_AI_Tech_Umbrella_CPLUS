@@ -149,7 +149,7 @@ describe("la explicación destacada", () => {
   it("nombra todo lo que el teléfono lee y manda", () => {
     const [seLee, seManda] = EXPLICACION.puntos.map((p) => p.texto);
     const java = readFileSync(
-      "mobile-shell/android/app/src/main/java/com/compoundascend/cartera/avisos/PagoEnCola.java",
+      "mobile-shell/android/app/src/avisos/java/com/compoundascend/cartera/avisos/PagoEnCola.java",
       "utf8",
     );
     const campos = [...java.matchAll(/\\"(\w+)\\":" \+ entreComillas/g)].map((m) => m[1]);
@@ -251,7 +251,7 @@ describe("el cableado", () => {
   });
   it("el plugin se llama igual en Java y en la web", () => {
     const java = leer(
-      "mobile-shell/android/app/src/main/java/com/compoundascend/cartera/avisos/AvisosPlugin.java",
+      "mobile-shell/android/app/src/avisos/java/com/compoundascend/cartera/avisos/AvisosPlugin.java",
     );
     expect(java).toContain('@CapacitorPlugin(name = "AvisosDePago")');
     const metodos = [...java.matchAll(/@PluginMethod\s+public void (\w+)/g)].map((m) => m[1]);
@@ -268,8 +268,24 @@ describe("el cableado", () => {
       ].sort(),
     );
   });
+  it("el binario de siempre no lo trae: nada de los avisos vive en src/main", () => {
+    // El manifiesto final de cada release lo revisa «Android shell» (scripts/revisar-avisos.mjs).
+    const app = "mobile-shell/android/app";
+    for (const f of [
+      "AndroidManifest.xml",
+      "java/com/compoundascend/cartera/MainActivity.java",
+      "res/values/strings.xml",
+    ]) {
+      expect(leer(`${app}/src/main/${f}`)).not.toMatch(
+        /avisos\b|NOTIFICATION_LISTENER|<queries>|SMS_DELIVER/i,
+      );
+    }
+    expect(leer(`${app}/build.gradle`)).toContain(
+      "def avisosEnRelease = findProperty('avisos') == 'true'",
+    );
+  });
   it("nada del shell escribe en Logcat", () => {
-    const dir = "mobile-shell/android/app/src/main/java/com/compoundascend/cartera/avisos";
+    const dir = "mobile-shell/android/app/src/avisos/java/com/compoundascend/cartera/avisos";
     for (const f of [
       "AlmacenCifrado",
       "Avisos",

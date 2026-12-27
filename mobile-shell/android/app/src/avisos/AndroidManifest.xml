@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Pagos por notificación (README, «Pagos por notificación»). Este manifiesto se suma al principal en
+  debug, y en release SOLO con -Pavisos=true (app/build.gradle). Sin esa propiedad, el binario de la
+  tienda no lleva nada de lo que hay acá.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Desde el target 34, un envío que espera a que haya red pide este permiso. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Para mostrar la lista de apps y que la persona elija: solo las que se pueden abrir y las de
+         mensajes. Sin QUERY_ALL_PACKAGES, que Google Play restringe. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.provider.Telephony.SMS_DELIVER" />
+        </intent>
+    </queries>
+
+    <application>
+        <!-- Lee las notificaciones de las apps que la persona elige. No recibe nada hasta que ella le
+             da el acceso en los ajustes del sistema, y la app solo la manda ahí después de la
+             explicación. exported=false alcanza: quien se conecta es el sistema. «ongoing» (música,
+             llamadas, navegación) queda fuera desde Android 12. -->
+        <service
+            android:name="com.compoundascend.cartera.avisos.AvisosListener"
+            android:exported="false"
+            android:label="@string/avisos_servicio_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.notification.disabled_filter_types"
+                android:value="ongoing" />
+        </service>
+        <service
+            android:name="com.compoundascend.cartera.avisos.AvisosJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+    </application>
+</manifest>

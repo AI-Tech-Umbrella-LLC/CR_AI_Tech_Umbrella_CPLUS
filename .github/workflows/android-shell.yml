@@ -77,6 +77,21 @@ jobs:
         # gradlew está commiteado con modo 100755: no hace falta chmod.
         run: ./gradlew :app:assembleDebug --no-daemon
 
+      # Leer notificaciones es un permiso que Google Play revisa: el release de siempre no lo trae, y
+      # solo entra con -Pavisos=true (README, «Pagos por notificación»). Se mira el manifiesto final,
+      # que es el que ve la tienda, y también las clases. No firma ni arma el AAB.
+      - name: Release sin pagos por notificación
+        working-directory: mobile-shell/android
+        run: |
+          ./gradlew :app:processReleaseManifest :app:compileReleaseJavaWithJavac --no-daemon
+          node ../scripts/revisar-avisos.mjs sin
+
+      - name: Release con -Pavisos=true
+        working-directory: mobile-shell/android
+        run: |
+          ./gradlew :app:processReleaseManifest :app:compileReleaseJavaWithJavac -Pavisos=true --no-daemon
+          node ../scripts/revisar-avisos.mjs con
+
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug

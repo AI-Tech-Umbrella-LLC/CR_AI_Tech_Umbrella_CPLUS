@@ -25,13 +25,18 @@ if (!hasReleaseSigning) {
     logger.warn("WARNING: release sin firma: ${reason}. El AAB/APK de release no se puede subir a Play.")
 }
 
-// Avisos de pago (avisos/). La dirección es fija: el release siempre manda a producción. Solo el
-// debug acepta otra, con -Pavisos.url=http://10.0.2.2:3000/api/ingest/wallet (ver README).
+// Pagos por notificación (src/avisos, README). Leer notificaciones es un permiso que Google Play
+// revisa, así que el release NO lo trae salvo que se pida con -Pavisos=true: ni el servicio, ni las
+// consultas de apps, ni el plugin. El debug lo trae siempre, para poder probar.
+def avisosEnRelease = findProperty('avisos') == 'true'
+// La dirección es fija: el release siempre manda a producción. Solo el debug acepta otra, con
+// -Pavisos.url=http://10.0.2.2:3000/api/ingest/wallet.
 def avisosUrlProduccion = 'https://carteraplus.aitechumbrella.com/api/ingest/wallet'
 def avisosUrlDebug = findProperty('avisos.url') ?: avisosUrlProduccion
 // Apps de mensajes de texto entre las que se pueden elegir. En el release van fuera salvo que se
 // pidan con -Pavisos.mensajes=true: la política de SMS de Google Play no lo permite (ver README).
 def avisosMensajes = findProperty('avisos.mensajes') == 'true'
+logger.lifecycle("Pagos por notificación en el release: ${avisosEnRelease ? 'SÍ (-Pavisos=true)' : 'no'}")
 
 android {
     namespace = "com.compoundascend.cartera"
@@ -54,6 +59,19 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    sourceSets {
+        def conAvisos = {
+            manifest.srcFile 'src/avisos/AndroidManifest.xml'
+            java.srcDir 'src/avisos/java'
+            res.srcDir 'src/avisos/res'
+        }
+        debug conAvisos
+        if (avisosEnRelease) {
+            release conAvisos
+        } else {
+            release { java.srcDir 'src/sinavisos/java' }
+        }
+    }
     signingConfigs {
         if (hasReleaseSigning) {
             release {
@@ -70,8 +88,10 @@ android {
             buildConfigField 'boolean', 'AVISOS_MENSAJES', 'true'
         }
         release {
-            buildConfigField 'String', 'AVISOS_URL', "\"${avisosUrlProduccion}\""
-            buildConfigField 'boolean', 'AVISOS_MENSAJES', "${avisosMensajes}"
+            if (avisosEnRelease) {
+                buildConfigField 'String', 'AVISOS_URL', "\"${avisosUrlProduccion}\""
+                buildConfigField 'boolean', 'AVISOS_MENSAJES', "${avisosMensajes}"
+            }
             if (hasReleaseSigning) {
                 signingConfig signingConfigs.release
             }
