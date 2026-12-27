@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
 
 import { formatMoney } from "@/lib/format";
 // Ruta directa y no el barrel del módulo: éste es un componente de cliente, y el barrel
@@ -14,6 +14,7 @@ import {
 } from "@/modules/financial-base/api/v2-actions";
 
 import type { SobreAsignable } from "../../lib/flujo-transacciones-datos";
+import type { PagosDeLaPantalla } from "../../lib/pagos-por-revisar-datos";
 import {
   confirmacionDeBorrado,
   diasALaVista,
@@ -29,6 +30,7 @@ import {
   type CambiosDeMovimiento,
 } from "../../lib/edicion-de-movimiento";
 import { HojaV2, useAvisoV2 } from "./hoja-v2";
+import { PagosV2 } from "./pagos-v2";
 import { ContenidoDelMovimiento, RenglonQueSeDesliza } from "./renglon-que-se-desliza-v2";
 
 /**
@@ -43,6 +45,9 @@ export function ListaDeMovimientosV2({
   moneda,
   sobres,
   cuentas = [],
+  porRevisar,
+  hoyISO,
+  trasLosPagos,
 }: {
   dias: DiaDeMovimientos[];
   filtros: FlujoTransaccionesV2["filtros"];
@@ -51,6 +56,12 @@ export function ListaDeMovimientosV2({
   sobres: SobreAsignable[];
   /** Las cuentas, para corregir de dónde salió un movimiento en su hoja. */
   cuentas?: { id: string; nombre: string }[];
+  /** Los pagos que llegaron solos y esperan el sobre o el monto: van de primeros. */
+  porRevisar: PagosDeLaPantalla;
+  /** El día de hoy del usuario, `YYYY-MM-DD`. */
+  hoyISO: string;
+  /** Lo que va entre los pagos por guardar y los movimientos del mes. */
+  trasLosPagos?: ReactNode;
 }) {
   const router = useRouter();
   const [texto, setTexto] = useState("");
@@ -152,6 +163,9 @@ export function ListaDeMovimientosV2({
           </button>
         ))}
       </div>
+
+      <PagosV2 {...porRevisar} lugar="transacciones" hoyISO={hoyISO} criterio={criterio} />
+      {trasLosPagos}
 
       {vacio ? (
         <div className="mk-card" data-sin-movimientos>

@@ -4,8 +4,7 @@
  *  - los movimientos del mes: los de la vista de siempre (`loadBaseView`), con sus nombres de sobre;
  *  - qué le hace cada uno a la liquidez: `describeMoneyFlow`, el mismo que usa la lista anterior;
  *  - los sobres que se pueden asignar: `selectableSobresByFrasco`, el orden único de toda la app;
- *  - lo que espera revisión (lo que llegó por correo): `listMyPendingProposals`, más los pagos de
- *    Apple Wallet a los que les falta el monto: `listMisPagosSinMonto`;
+ *  - los pagos que llegaron solos y esperan a la persona: `leerPagosPorRevisar`, una sola lectura;
  *  - lo que el correo registró sin pasar por ahí, para deshacerlo: `listRegistradosSolos`;
  *  - los bancos cuyo correo se quedó callado: `listBancosCallados`.
  */
@@ -14,14 +13,10 @@ import "server-only";
 import { convertCurrency } from "@/lib/fx";
 import { formatMoney } from "@/lib/format";
 import { userToday } from "@/lib/time/user-time";
-import { selectableSobresByFrasco } from "@/modules/financial-base/engine/classify";
 import { describeMoneyFlow } from "@/modules/financial-base/engine/money-flow";
 import { origenDelGasto } from "@/modules/financial-base/engine/origen-del-gasto";
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
-import {
-  listMisPagosSinMonto,
-  listMyPendingProposals,
-} from "@/modules/financial-base/services/ingest-proposals-view";
+import { leerPagosPorRevisar } from "@/modules/financial-base/services/ingest-proposals-view";
 import {
   listBancosCallados,
   type BancoCallado,
@@ -33,6 +28,11 @@ import {
 
 import { mesPedido, selectorDeMes, type SelectorDeMes } from "./flujo-resumen-v2";
 import { flujoTransaccionesV2, type FlujoTransaccionesV2 } from "./flujo-transacciones-v2";
+import {
+  pagosDeLaPantalla,
+  sobresAsignables,
+  type PagosDeLaPantalla,
+} from "./pagos-por-revisar-datos";
 
 type Vista = NonNullable<Awaited<ReturnType<typeof loadBaseView>>>;
 
@@ -50,8 +50,10 @@ export type FlujoTransaccionesDatos = {
   selector: SelectorDeMes;
   moneda: string;
   sobres: SobreAsignable[];
-  /** Movimientos que llegaron solos y esperan que alguien los confirme o les ponga el monto. */
-  porRevisar: number;
+  /** Los que llegaron solos y esperan el sobre o el monto. En un mes cerrado, los de ese mes. */
+  porRevisar: PagosDeLaPantalla;
+  /** El día de hoy del usuario, `YYYY-MM-DD`. */
+  hoyISO: string;
   /** Compras que entraron solas desde el correo del banco en los últimos días. */
   solos: RegistradoSolo[];
   /** Bancos cuyo correo puede no estar llegando. */
@@ -73,14 +75,14 @@ export async function getFlujoTransaccionesV2(
   const mes = mesPedido(pedido, enCurso);
   const esEnCurso = mes === enCurso;
 
-  const [vista, propuestas, sinMonto, solos, callados] = await Promise.all([
+  const [vista, lectura, solos, callados] = await Promise.all([
     esEnCurso ? vistaActual : loadBaseView(mes).then((v) => v ?? vistaActual),
-    // Si la lectura falla, la pantalla no se rompe: solo no avisa de lo que espera revisión.
-    listMyPendingProposals().catch(() => []),
-    listMisPagosSinMonto(),
+    // Si la lectura falla, la pantalla no se rompe: solo no avisa de lo que espera.
+    leerPagosPorRevisar(),
     listRegistradosSolos(),
     listBancosCallados(),
   ]);
+  const porRevisar = pagosDeLaPantalla(lectura, vista, hoyISO);
   const moneda = vista.currency;
 
   // El ícono de un sobre es el suyo o, si no tiene, el de su frasco.
@@ -93,18 +95,16 @@ export async function getFlujoTransaccionesV2(
 
   return {
     moneda,
+    hoyISO,
     selector: selectorDeMes(mes, enCurso, ruta),
-    porRevisar: propuestas.length + sinMonto.length,
+    porRevisar: esEnCurso
+      ? porRevisar
+      : { ...porRevisar, pagos: porRevisar.pagos.filter((p) => p.fecha.startsWith(mes)) },
     solos,
     callados,
     hrefAdministrar: `${ruta}?administrar=1${esEnCurso ? "" : `&period=${mes}`}`,
     cuentas: vista.accounts.map((a) => ({ id: a.id, nombre: a.name })),
-    sobres: selectableSobresByFrasco(vista.categories).map((s) => ({
-      id: s.id,
-      nombre: s.sobre,
-      frasco: s.frasco,
-      para: s.categoryType === "income" ? "ingreso" : s.categoryType === "both" ? "ambos" : "gasto",
-    })),
+    sobres: sobresAsignables(vista),
     vm: flujoTransaccionesV2(
       {
         enCurso: esEnCurso,
