@@ -21,6 +21,7 @@ import {
   type WalletRegla,
 } from "@/lib/ingestion/wallet/ingest";
 import { buscarCandidato, type Movimiento } from "@/lib/ingestion/reconcile";
+import { PLAN_LABEL } from "@/lib/plan";
 import { proposalToTxnInput } from "@/modules/financial-base/services/ingest-proposals-view";
 
 const UID = "11111111-1111-1111-1111-111111111111";
@@ -266,7 +267,12 @@ describe("procesarPagoWallet", () => {
 
   it("plan sin ingesta → 200 sin-plan", async () => {
     const { deps } = fakeDeps({ puedeIngerir: async () => false });
-    expect((await procesarPagoWallet(AUTH, PAGO, deps)).body.estado).toBe("sin-plan");
+    const r = await procesarPagoWallet(AUTH, PAGO, deps);
+    expect(r).toMatchObject({ status: 200, body: { estado: "sin-plan" } });
+    // Varios planes lo incluyen y cambian con la oferta: el mensaje no nombra ninguno.
+    for (const nombre of Object.values(PLAN_LABEL)) {
+      expect(r.body.mensaje.replaceAll("CARTERA+", "")).not.toContain(nombre);
+    }
   });
 
   it("cuerpo que no es un objeto → 400 invalido", async () => {
@@ -520,6 +526,110 @@ describe("pago que llega sin monto", () => {
     });
     expect((await procesarPagoWallet(AUTH, SIN, deps)).body.estado).toBe("monto-pendiente");
     expect(sinMonto).toHaveLength(1);
+  });
+});
+
+describe("el atajo manda el nombre de la variable en vez del valor", () => {
+  const COMERCIO = "Shortcut Input → Merchant";
+  const MONTO = "Shortcut Input → Amount";
+  const AVISO = {
+    status: 200,
+    body: {
+      estado: "sin-monto",
+      mensaje:
+        "El atajo mandó el nombre del campo en vez del pago y no anotamos nada. En Atajos, elegí el comercio y el monto desde «Entrada del atajo», tipo Transacción.",
+    },
+  };
+
+  it.each([
+    ["comercio y monto", { comercio: COMERCIO, monto: MONTO }],
+    ["en español", { comercio: "Entrada del atajo → Comercio", monto: "entrada del atajo->monto" }],
+    ["la entrada sin flecha", { comercio: "Shortcut Input", monto: "Shortcut Input" }],
+    ["solo el monto, sin comercio", { comercio: "", monto: MONTO }],
+    ["solo el comercio, sin monto", { comercio: COMERCIO, monto: "" }],
+    ["solo el nombre, sin monto ni comercio", { nombre: "Shortcut Input → Name" }],
+  ])("%s: avisa y no anota nada", async (_n, cuerpo) => {
+    const { deps, props, txns, sinMonto } = fakeDeps();
+    expect(await procesarPagoWallet(AUTH, cuerpo, deps)).toEqual(AVISO);
+    expect([props, txns, sinMonto]).toEqual([[], [], []]);
+  });
+
+  it("con monto real y comercio de relleno, el pago queda por revisar sin comercio", async () => {
+    const { deps, props } = fakeDeps();
+    const r = await procesarPagoWallet(AUTH, { comercio: COMERCIO, monto: "₡5 000,00" }, deps);
+    expect(r.body).toMatchObject({
+      estado: "por-revisar",
+      mensaje: "Nuevo gasto ₡5.000: abrí CARTERA+ y asignalo a un sobre.",
+    });
+    expect(props).toEqual([
+      expect.objectContaining({ amount: 5000, currency: "CRC", merchant: null }),
+    ]);
+  });
+
+  it("un monto de nueve dígitos con decimales pasa exacto", async () => {
+    const { deps, props } = fakeDeps();
+    await procesarPagoWallet(AUTH, { comercio: COMERCIO, monto: "₡123.456.789,50" }, deps);
+    expect(props[0]).toMatchObject({ amount: 123456789.5, currency: "CRC", merchant: null });
+  });
+
+  it("con monto real y comercio de relleno, usa el nombre si llegó bien", async () => {
+    const { deps, props } = fakeDeps();
+    const cuerpo = { comercio: COMERCIO, nombre: "Café Prueba", monto: "$12.34" };
+    expect((await procesarPagoWallet(AUTH, cuerpo, deps)).body.estado).toBe("por-revisar");
+    expect(props[0]).toMatchObject({ amount: 12.34, currency: "USD", merchant: "Café Prueba" });
+  });
+
+  it("tarjeta, nombre y fecha de relleno valen como campos que no llegaron", async () => {
+    const { deps, props } = fakeDeps();
+    const cuerpo = {
+      ...PAGO,
+      tarjeta: "Shortcut Input → Card or Pass",
+      nombre: "Shortcut Input → Name",
+      fecha: "Shortcut Input → Date",
+    };
+    expect((await procesarPagoWallet(AUTH, cuerpo, deps)).body.estado).toBe("por-revisar");
+    expect(props[0]).toMatchObject({
+      merchant: "Automercado",
+      walletCard: null,
+      cardLast4: null,
+      occurredOn: "2026-12-15",
+    });
+    expect(props[0]!.rawText).not.toContain("Shortcut Input");
+  });
+
+  it.each([
+    ["comercio", { comercio: "Café Prueba", monto: MONTO }],
+    ["nombre", { comercio: COMERCIO, nombre: "Café Prueba", monto: MONTO }],
+  ])("con un %s real y monto de relleno, el pago queda en «Falta el monto»", async (_n, cuerpo) => {
+    const { deps, props, txns, sinMonto } = fakeDeps();
+    const r = await procesarPagoWallet(AUTH, cuerpo, deps);
+    expect(r).toEqual({
+      status: 200,
+      body: {
+        estado: "monto-pendiente",
+        mensaje: "Anotamos tu pago en Café Prueba. Falta el monto: abrí CARTERA+ y escribilo.",
+        url: "https://app.test/m/transacciones",
+      },
+    });
+    expect(sinMonto).toHaveLength(1);
+    expect(sinMonto[0]).toMatchObject({ merchant: "Café Prueba", currency: "CRC" });
+    expect(sinMonto[0]!.rawText).not.toContain("Shortcut Input");
+    expect([props, txns]).toEqual([[], []]);
+  });
+
+  it("si el monto falta por otra razón y hay un comercio real, se anota como siempre", async () => {
+    const { deps, sinMonto } = fakeDeps();
+    const uno = { comercio: "Café Prueba", nombre: "Shortcut Input → Name", monto: "" };
+    const otro = { comercio: COMERCIO, nombre: "Librería Ejemplo", monto: "₡0,00" };
+    expect((await procesarPagoWallet(AUTH, uno, deps)).body.estado).toBe("monto-pendiente");
+    expect((await procesarPagoWallet(AUTH, otro, deps)).body.estado).toBe("monto-pendiente");
+    expect(sinMonto.map((p) => p.merchant)).toEqual(["Café Prueba", "Librería Ejemplo"]);
+  });
+
+  it("un comercio real de nombre parecido se registra con su nombre", async () => {
+    const { deps, props } = fakeDeps();
+    await procesarPagoWallet(AUTH, { comercio: "Merchant Café", monto: "₡5 000,00" }, deps);
+    expect(props[0]).toMatchObject({ merchant: "Merchant Café" });
   });
 });
 
