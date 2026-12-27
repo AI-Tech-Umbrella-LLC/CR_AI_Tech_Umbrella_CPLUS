@@ -48,6 +48,8 @@ export default async function SuscripcionV2Page({
   const cobro = await getCobroEnPantalla(user.id, e);
   // La misma regla que el checkout: la prueba gratis se da una sola vez.
   const cobraHoy = sinPlan && e.finDePrueba != null;
+  // Ya paga por la web: subir de plan se cobra hoy, así que no se le promete la prueba.
+  const yaPaga = e.origen === "stripe" && !e.enPrueba;
 
   return (
     <PantallaV2
@@ -100,7 +102,7 @@ export default async function SuscripcionV2Page({
         </section>
       )}
 
-      {enTienda ? null : cobraHoy ? (
+      {enTienda || yaPaga ? null : cobraHoy ? (
         <p className="mk-sub">
           Ya usaste la prueba gratis: el plan se cobra al confirmar el pago. Cancelás cuando querás.
         </p>
