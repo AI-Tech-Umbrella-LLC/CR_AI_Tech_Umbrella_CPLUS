@@ -13,8 +13,9 @@
  * teléfono, mediana ≥ 50 y ningún cuadro > 100 ms; en los dos, INP < 200 ms y 0 de CLS.
  *
  * Es una medición, no una prueba del CI: corre contra un build de producción LOCAL (nunca contra
- * producción) y sin sesión. Las pantallas Hoy, Flujo y Patrimonio necesitan el modo demo
- * (`MOBILE_DEMO_PREVIEW=1`), que las arma con datos de ejemplo.
+ * producción) y sin sesión. Hoy necesita el modo demo (`MOBILE_DEMO_PREVIEW=1`), que la arma con
+ * datos de ejemplo; el resto de la app pide sesión y no se mide acá. Para medir con el vidrio de
+ * la dirección C, compilar con `NEXT_PUBLIC_DIRECCION_C=1`.
  *
  *   MOBILE_DEMO_PREVIEW=1 npx next build --webpack && MOBILE_DEMO_PREVIEW=1 npx next start -p 3318
  *   node scripts/qa/medir-movimiento.mjs --base http://localhost:3318 [--repeticiones 10]
@@ -248,9 +249,9 @@ const ESCENARIOS = [
       }
     },
   },
+  // Sin sesión, solo Hoy tiene modo demo: las demás pantallas de la app redirigen al login.
   { nombre: "Hoy (entrada de la pantalla)", ruta: "/m", entrada: true },
-  { nombre: "Flujo (entrada de la pantalla)", ruta: "/m/transacciones", entrada: true },
-  { nombre: "Patrimonio (entrada de la pantalla)", ruta: "/m/patrimonio", entrada: true },
+  { nombre: "Vitrina del sistema (entrada)", ruta: "/m/dev/sistema", entrada: true },
 ];
 
 const mediana = (xs) => {
@@ -284,6 +285,9 @@ async function medirPerfil(perfil) {
         await page.goto(`${BASE}${esc.ruta}`, { waitUntil: "commit", timeout: 120_000 });
         await page.waitForLoadState("load");
         await espera(page, 1500);
+        // Que se mida la pantalla pedida y no una redirección (al login, por ejemplo).
+        const llego = new URL(page.url()).pathname;
+        if (llego !== esc.ruta) throw new Error(`${esc.ruta} redirigió a ${llego}: no se mide.`);
       } else {
         await page.evaluate(() => window.__medirMovimiento.iniciar());
         await esc.accion(page, i);
