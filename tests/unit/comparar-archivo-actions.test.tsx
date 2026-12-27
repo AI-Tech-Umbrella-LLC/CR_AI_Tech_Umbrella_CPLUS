@@ -211,6 +211,9 @@ describe("agregar", () => {
   });
 });
 
+/** El texto entre etiquetas, en orden. */
+const textoDe = (html: string) => [...html.matchAll(/>([^<]+)</g)].map((m) => m[1]).join("");
+
 describe("lo que se dibuja", () => {
   it("la frase, las casillas y los grupos sin marcar", async () => {
     h.tablas.ingest_proposals!.push({
@@ -238,7 +241,7 @@ describe("lo que se dibuja", () => {
         alSalir={() => {}}
       />,
     );
-    expect(html.replace(/<[^>]+>/g, "")).toContain("Tenés 0 de 3 movimientos. Falta 1.");
+    expect(textoDe(html)).toContain("Tenés 0 de 3 movimientos. Falta 1.");
     expect(html.match(/type="checkbox"/g)).toHaveLength(2);
     expect(html.match(/checked=""/g)).toHaveLength(1);
     expect(html).toContain("−₡123.456.789,50");
@@ -267,7 +270,7 @@ describe("lo que se dibuja", () => {
         error={null}
       />,
     );
-    const texto = html.replace(/<[^>]+>/g, " ");
+    const texto = textoDe(html);
     expect(texto).toContain("¿Qué son los montos de este archivo?");
     expect(texto).toContain("Compras y gastos");
     expect(texto).toContain("Dinero que entró");
