@@ -1,5 +1,6 @@
 "use client";
 import { EssentialCheck } from "@/components/shared/essential-check";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 
 import { useState } from "react";
 import { useCaptureCurrency } from "@/components/layout/currency-context";
@@ -156,7 +157,7 @@ function useSubmit(action: (raw: unknown) => Promise<ActionResult>) {
     setPending(true);
     setErrors({});
     setMessage(null);
-    const res = await action(payload);
+    const res = await sinRepetir(action, payload);
     setPending(false);
     if (res.ok) onOk();
     else {

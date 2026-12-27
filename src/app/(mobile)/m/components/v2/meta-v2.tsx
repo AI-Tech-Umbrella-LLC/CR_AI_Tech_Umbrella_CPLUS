@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useEffect, useState, useTransition } from "react";
 
 // Rutas directas y no los barrels: componente de cliente, y los barrels re-exportan servicios.
@@ -95,7 +96,7 @@ export function MetaV2({
     if (modo === "aportar") {
       const r = cargaDelAporte(meta, aporte, fecha, hoyISO);
       if (!r.ok) return avisar(r.error, "mal");
-      return guardar(() => addGoalContributionAction(r.carga), "Aporte registrado");
+      return guardar(() => sinRepetir(addGoalContributionAction, r.carga), "Aporte registrado");
     }
     if (modo === "retirar") {
       const r = cargaDelRetiro(meta, retiro, fecha, nota, hoyISO);

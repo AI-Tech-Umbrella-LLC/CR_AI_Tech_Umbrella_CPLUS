@@ -124,11 +124,15 @@ describe("la bandeja pregunta", () => {
     ["otro monto", { amount: 10 }, {}],
     ["un ingreso", { kind: "ingreso" }, {}],
     ["un gasto que ya recibió su aviso", {}, { bank_code: "BAC" }],
-    ["un gasto que no vino de Apple Pay", {}, { origin: "manual" }],
     ["una persona fuera del hogar", {}, { user_id: "u-9" }],
   ])("%s no pregunta", async (_n, delAviso, delGasto) => {
     montar([aviso(delAviso)], [gasto(delGasto)]);
     expect(await pregunta()).toBeNull();
+  });
+
+  it("lo mismo anotado a mano con otro nombre: pregunta, para no dejarlo dos veces", async () => {
+    montar([aviso()], [gasto({ origin: "manual", merchant_or_source: "Almuerzo" })]);
+    expect(await pregunta()).toMatchObject({ transactionId: PAGO, description: "Almuerzo" });
   });
 
   it("dos candidatos no pregunta", async () => {

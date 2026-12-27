@@ -47,6 +47,7 @@ vi.mock("@/modules/financial-base/services/budget-service", async () => {
     updateIncomeSource: h.updateIncomeSource,
     deleteIncomeSource: h.deleteIncomeSource,
     receivePartialIncome: h.receivePartialIncome,
+    monedaDeLaFuente: async () => "USD",
     removeOutOfPhaseIncomeLine: h.removeOutOfPhaseIncomeLine,
   };
 });

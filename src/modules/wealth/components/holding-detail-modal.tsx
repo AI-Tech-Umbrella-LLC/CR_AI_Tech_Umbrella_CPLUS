@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { useCaptureToday } from "@/components/tz/timezone-context";
@@ -976,7 +977,7 @@ function SaleSection({
     }
     setPending(true);
     setError(null);
-    const res = await sellHoldingAction({
+    const res = await sinRepetir(sellHoldingAction, {
       holdingId: holding.id,
       saleDate,
       amount: amt,
@@ -1142,6 +1143,7 @@ function DividendForm({
   const today = useCaptureToday();
   const [paymentDate, setPaymentDate] = useState(() => today());
   const [divCurrency, setDivCurrency] = useState(holding.currency);
+  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   const paymentsPerYear = PAYMENTS_PER_YEAR[frequency] ?? 1;
@@ -1155,7 +1157,7 @@ function DividendForm({
     if (effectiveAmount <= 0) return;
     setPending(true);
     try {
-      await addDividendAction({
+      const res = await sinRepetir(addDividendAction, {
         holdingId: holding.id,
         paymentDate,
         amount: effectiveAmount,
@@ -1165,6 +1167,11 @@ function DividendForm({
         holdingLabel: holding.label ?? undefined,
         holdingSymbol: holding.symbol,
       });
+      if (!res.ok) {
+        setError(res.message ?? "No pudimos registrar el dividendo.");
+        return;
+      }
+      setError(null);
       setAmount("");
       setYieldPct("");
       onAdded();
@@ -1285,6 +1292,12 @@ function DividendForm({
         </div>
       </div>
 
+      {error ? (
+        <div className="auth-msg warn" role="alert" style={{ marginBottom: 8, fontSize: 12.5 }}>
+          {error}
+        </div>
+      ) : null}
+
       <button
         type="button"
         className="btn btn-primary"
@@ -1335,7 +1348,7 @@ function RentalSection({
     if (value <= 0) return;
     setPending(true);
     try {
-      const res = await addRentalIncomeAction({
+      const res = await sinRepetir(addRentalIncomeAction, {
         holdingId: holding.id,
         receivedOn: date,
         amount: value,

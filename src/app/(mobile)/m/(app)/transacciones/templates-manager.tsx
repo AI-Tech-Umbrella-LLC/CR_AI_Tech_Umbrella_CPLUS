@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useRouter } from "next/navigation";
 
 import { formatMoney } from "@/lib/format";
@@ -139,7 +140,7 @@ export function TemplatesManager({
       return;
     }
     run(
-      () => runTemplateAction(t.id),
+      () => sinRepetir((o) => runTemplateAction(t.id, o), { plantilla: t.id }),
       "Movimiento registrado",
       "No pudimos registrar desde la plantilla",
       () => setOpen(false),
@@ -156,7 +157,7 @@ export function TemplatesManager({
     const t = running;
     const overrides = { amount: runAmount, occurredOn: runDate };
     run(
-      () => runTemplateAction(t.id, overrides),
+      () => sinRepetir((o) => runTemplateAction(t.id, o), { ...overrides, plantilla: t.id }),
       "Movimiento registrado",
       "No pudimos registrar desde la plantilla",
       () => {

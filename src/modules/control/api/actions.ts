@@ -42,6 +42,7 @@ import type { Debt, SavingsGoal } from "@/modules/control/types";
 import { getGoalDetail, type GoalDetailVM } from "@/modules/control/services/goal-detail-service";
 import { isSupabaseConfigured } from "@/lib/auth/session";
 import { logger } from "@/lib/logger";
+import { avisoDeRepetido } from "@/modules/financial-base";
 
 export type ActionResult = { ok: boolean; fieldErrors?: Record<string, string>; message?: string };
 
@@ -253,6 +254,13 @@ export async function reportPaymentAction(raw: unknown): Promise<ActionResult> {
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
+    const aviso = await avisoDeRepetido(raw, {
+      kind: "gasto",
+      amount: parsed.data.amount + parsed.data.extraAmount,
+      currency: parsed.data.currency,
+      occurredOn: parsed.data.paymentDate,
+    });
+    if (aviso) return aviso;
     await addDebtPayment(parsed.data);
     revalidarRuta("/deudas");
     // El pago también se registra DESDE el frasco "Deudas" del tab de Gastos, y cambia el avance
@@ -330,6 +338,13 @@ export async function addGoalContributionAction(raw: unknown): Promise<ActionRes
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
+    const aviso = await avisoDeRepetido(raw, {
+      kind: "gasto",
+      amount: parsed.data.amount,
+      currency: parsed.data.currency,
+      occurredOn: parsed.data.contributionDate,
+    });
+    if (aviso) return aviso;
     await addGoalContribution(parsed.data);
     revalidarRuta("/control-financiero");
     // El aporte también se registra DESDE el frasco de Ahorro del tab de Gastos.

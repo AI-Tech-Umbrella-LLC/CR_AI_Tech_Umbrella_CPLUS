@@ -25,6 +25,7 @@ import type { EstadoDePago } from "@/lib/ingestion/dudas";
 import {
   completarMontoAction,
   confirmIngestProposalAction,
+  confirmIngestProposalsBatchAction,
   sonDosPagosAction,
 } from "@/modules/financial-base/api/v2-actions";
 import { listMyPendingProposals } from "@/modules/financial-base/services/ingest-proposals-view";
@@ -278,5 +279,41 @@ describe("sin la migración 20261226000003", () => {
     sinColumna();
     await confirmIngestProposalAction(PAGO);
     expect(enCola(AVISO).status).toBe("merged");
+  });
+});
+
+describe("registrar varios de un toque", () => {
+  it("el pago de Apple Pay y el aviso del banco de la misma compra: entra uno y el otro pregunta", async () => {
+    montar([pagoEnCola({ merchant: "CAFE PRUEBA" }), aviso({ merchant: "CAFE PRUEBA CR" })]);
+    const r = await confirmIngestProposalsBatchAction([PAGO, AVISO]);
+    expect(base.tablas.transactions).toHaveLength(1);
+    // Se unen solos, o el segundo queda esperando la respuesta: nunca los dos registrados.
+    expect(r.hechas).toBe(1);
+    expect(["merged", "pending"]).toContain(enCola(AVISO).status);
+  });
+
+  it("al revés: primero el banco y después Apple Pay", async () => {
+    montar([pagoEnCola({ merchant: "CAFE PRUEBA" }), aviso({ merchant: "CAFE PRUEBA CR" })]);
+    const r = await confirmIngestProposalsBatchAction([AVISO, PAGO]);
+    expect(base.tablas.transactions).toHaveLength(1);
+    expect(r).toMatchObject({ ok: true, hechas: 1, fallidas: 0, pendientes: [PAGO] });
+    expect(r.message).toContain("Decinos si es el mismo");
+    expect(enCola(PAGO).status).toBe("pending");
+  });
+
+  it("dos avisos del banco iguales son dos compras: entran las dos", async () => {
+    h.crear.mockImplementation(async (i: Record<string, unknown>) => {
+      const t = gasto({
+        id: id(7 + base.tablas.transactions!.length),
+        origin: i.origin,
+        bank_code: "BAC",
+      });
+      base.tablas.transactions!.push(t);
+      return { id: t.id, currency: i.currency, linkedKind: "none", linkedId: null };
+    });
+    montar([aviso(), aviso({ id: OTRO_PAGO, external_ref: "bac:2" })]);
+    expect(await confirmIngestProposalsBatchAction([AVISO, OTRO_PAGO])).toMatchObject({
+      hechas: 2,
+    });
   });
 });

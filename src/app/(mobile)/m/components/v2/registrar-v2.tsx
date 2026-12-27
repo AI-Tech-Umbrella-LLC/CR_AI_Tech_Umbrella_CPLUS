@@ -2,6 +2,7 @@
 
 // La hoja puede abrirse sobre una pantalla que todavía no es del mockup: trae sus estilos con ella.
 import "../../mockup-v2.css";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import "../../mockup-v2-vivo.css";
 import "../../tokens-semanticos-v2.css";
 import "../../direccion-c-v2.css";
@@ -247,9 +248,9 @@ export function RegistrarV2({
     try {
       const res =
         r.tipo === "gasto"
-          ? await addTransactionAction(r.carga)
+          ? await sinRepetir(addTransactionAction, r.carga)
           : r.tipo === "ingreso"
-            ? await receivePartialIncomeAction(r.carga)
+            ? await sinRepetir(receivePartialIncomeAction, r.carga)
             : await addTransferAction(r.carga);
       if (!res.ok) {
         avisar(

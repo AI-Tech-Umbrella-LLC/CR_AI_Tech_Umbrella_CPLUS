@@ -658,7 +658,12 @@ async function guardarPagoConMonto(
       occurredOn,
       merchant: p.merchant,
     };
-    if (!buscarCandidato(esta, existentes)) return "no";
+    if (!buscarCandidato(esta, existentes)) {
+      // Mismo monto y mismo día que algo ya anotado con otro nombre (a mano se escribe «Almuerzo», no
+      // como lo llama el banco): puede ser el mismo. No se registra solo; se pregunta.
+      const deEseDia = existentes.filter((e) => e.occurredOn === occurredOn);
+      return buscarCandidato({ ...esta, merchant: null }, deEseDia) ? "duda" : "no";
+    }
     if (!leido) return "si";
     const parecidos = existentes.filter((e) =>
       comercioParecido(e.merchant ?? "", p.merchant ?? ""),
@@ -727,8 +732,9 @@ async function guardarPagoConMonto(
     // Sin la migración 20261227000001 no hay cómo asegurar que una notificación quede una sola vez:
     // no se guarda. El toque sigue como antes.
     if (leido) return r(503, "error", MSG_ERROR);
-    if ((await entroPorOtraPuerta(pago)) === "si") return yaEstaba;
-    const regla = await reglaParaRegistrar(merchant);
+    const otra = await entroPorOtraPuerta(pago);
+    if (otra === "si") return yaEstaba;
+    const regla = otra === "duda" ? null : await reglaParaRegistrar(merchant);
     if (regla) {
       await deps.crearTransaccion(userId, pago, regla);
       return registrado(regla);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useState, useTransition, type CSSProperties, type ReactNode } from "react";
 
 // Ruta directa y no el barrel: componente de cliente, y el barrel re-exporta servicios.
@@ -47,7 +48,7 @@ export function FichaConPolizasV2({
     const r = cargaDeLaPrima(poliza, monto, fecha, hoyISO);
     if (!r.ok) return avisar(r.error, "mal");
     iniciar(async () => {
-      const res = await payPolicyPremiumAction(r.carga);
+      const res = await sinRepetir(payPolicyPremiumAction, r.carga);
       avisar(
         res.ok ? "Prima registrada" : (res.message ?? "No se pudo guardar. Probá de nuevo."),
         res.ok ? "bien" : "mal",

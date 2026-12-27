@@ -130,6 +130,8 @@ export {
   autoMergePendingProposal,
   mergeProposalIntoTransaction,
   attachDuplicateHints,
+  avisoDeRepetido,
+  buscarRepetido,
   type AutoMerged,
   type DuplicateHint,
 } from "@/modules/financial-base/services/reconcile-service";

@@ -13,6 +13,7 @@
  * No reemplaza la edición existente (QuickAddModal sigue para editar filas).
  */
 import { CURRENCY_SYMBOL, formatMoney } from "@/lib/format";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCaptureCurrency } from "@/components/layout/currency-context";
 import { useCaptureToday } from "@/components/tz/timezone-context";
@@ -290,7 +291,7 @@ export function TransactionComposer({
       return;
     }
     setPending(true);
-    const res = await runTemplateAction(t.id);
+    const res = await sinRepetir((o) => runTemplateAction(t.id, o), { plantilla: t.id });
     setPending(false);
     if (res.ok) {
       toast(`Registrado: ${t.name}`);
@@ -329,7 +330,7 @@ export function TransactionComposer({
         note: note || undefined,
       });
     } else {
-      res = await addTransactionAction({
+      res = await sinRepetir(addTransactionAction, {
         kind,
         amount: amt,
         currency: txnCurrency,

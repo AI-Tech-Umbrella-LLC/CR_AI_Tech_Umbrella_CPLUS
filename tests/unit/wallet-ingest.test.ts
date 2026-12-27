@@ -350,6 +350,39 @@ describe("procesarPagoWallet", () => {
     expect(props[0]!.externalRef).not.toBe(props[1]!.externalRef);
   });
 
+  it("anotado a mano con otro nombre, mismo monto y día: no se registra solo, se pregunta", async () => {
+    const almuerzo = {
+      id: "t-almuerzo",
+      amount: 5000,
+      currency: "CRC",
+      occurred_on: "2026-12-15",
+      merchant_or_source: "Almuerzo",
+      description: null,
+      origin: "manual",
+    };
+    const conRegla = (txn: TxnParaConciliar) =>
+      fakeDeps({
+        otrasTxns: [txn],
+        reglaPara: async () => ({ categoryId: "c", categoryName: "Súper", accountId: null }),
+        ajustes: async () => ({
+          enabled: true,
+          autoConfirm: true,
+          primaryCurrency: "CRC",
+          timezone: "America/Costa_Rica",
+        }),
+      });
+    const mismo = conRegla(almuerzo);
+    const r = await procesarPagoWallet(AUTH, PAGO, mismo.deps);
+    expect(r.body.estado).toBe("por-revisar");
+    expect([mismo.txns.length, mismo.props.length]).toEqual([0, 1]);
+
+    // De otro día u otro monto, es otro gasto: se registra como siempre.
+    for (const otro of [{ occurred_on: "2026-12-14" }, { amount: 4999 }]) {
+      const d = conRegla({ ...almuerzo, ...otro });
+      expect((await procesarPagoWallet(AUTH, PAGO, d.deps)).body.estado).toBe("registrado");
+    }
+  });
+
   it("dos cafés idénticos con auto-confirmación → dos transacciones", async () => {
     const cafe = { comercio: "Café Britt", monto: "₡2 500,00" };
     const { deps, txns, avanzar } = fakeDeps({
