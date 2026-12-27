@@ -313,9 +313,9 @@ export default function PrivacidadPage() {
       </p>
       <p>
         <strong>Si compartís un hogar,</strong> el permiso es de cada persona. Si otra persona de tu
-        hogar lo permite, sus consultas incluyen las finanzas del hogar, también las que registraste
-        vos, aunque vos hayas elegido «Ahora no». Tu perfil, tus conversaciones y tu memoria del
-        asesor no se incluyen.
+        hogar usa el Asesor, sus consultas incluyen las finanzas de todo el hogar, también las que
+        registraste vos, aunque hayas elegido «Ahora no». Tu perfil, tus conversaciones y tu memoria
+        del asesor no se incluyen.
       </p>
       <p>
         <strong>El asistente nunca ejecuta nada por su cuenta.</strong> Cuando propone registrar un
@@ -387,18 +387,18 @@ export default function PrivacidadPage() {
       <p>
         <strong>Qué se guarda.</strong> Lo que nos llega lo tratamos igual que en iPhone: guardamos
         solo los datos del pago, no el texto. En tu teléfono quedan, cifrados, las apps que
-        elegiste, la llave que lo conecta con tu cuenta, la fecha del último envío, las
-        notificaciones que todavía no se pudieron mandar y una marca de los pagos ya leídos, sin su
-        texto, para no repetirlos. Una notificación que no se pudo mandar en 3 días ya no se manda y
-        se borra.
+        elegiste, el identificador de tu cuenta, la llave que lo conecta con ella, la fecha del
+        último envío, las notificaciones que todavía no se pudieron mandar y una marca de los pagos
+        ya leídos, sin su texto, para no repetirlos. Una notificación que no se pudo mandar en 3
+        días ya no se manda y se borra.
       </p>
       <p>
         <strong>Cómo se apaga.</strong> En Cuenta, dentro de «Pagos por notificación». Al apagarlo
         ahí o cerrar sesión se borra lo que quedó guardado en el teléfono; tus gastos siguen en tu
-        cuenta. También podés quitarle el acceso en los ajustes de Android: deja de leer, pero la
-        lista de apps queda en el teléfono hasta que lo apagues en la app. Si lo apagás en
-        Configuración, dejamos de aceptar esos pagos al instante, y el teléfono deja de leer cuando
-        comprueba que su llave ya no sirve.
+        cuenta. También podés quitarle el acceso en los ajustes de Android: deja de leer y borra lo
+        que esperaba salir, pero la lista de apps y la llave quedan en el teléfono hasta que lo
+        apagues en la app. Si lo apagás en Configuración, dejamos de aceptar esos pagos al instante,
+        y el teléfono deja de leer cuando comprueba que su llave ya no sirve.
       </p>
 
       <h3>Todos los pagos que llegan desde tu teléfono</h3>
