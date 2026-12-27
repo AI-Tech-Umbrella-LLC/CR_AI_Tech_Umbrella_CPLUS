@@ -25,6 +25,8 @@ const DEUDAS = [
     name: "Tarjeta",
     bank: "BAC",
     currency: "CRC",
+    balance: 500_000,
+    apr: 0,
     current_payment: 50_000,
     min_payment: 50_000,
     pay_day: 15,
@@ -38,6 +40,8 @@ const DEUDAS = [
     name: "Préstamo",
     bank: null,
     currency: "CRC",
+    balance: 900_000,
+    apr: 0,
     current_payment: 90_000,
     min_payment: 90_000,
     pay_day: 15,
@@ -47,16 +51,18 @@ const DEUDAS = [
   },
 ];
 
+let pagos: unknown[] = [];
+
 function fakeDb() {
   const tabla = (filas: unknown[]) => {
     const q: Record<string, unknown> = {};
-    for (const m of ["select", "neq", "gte", "eq", "maybeSingle"]) q[m] = () => q;
+    for (const m of ["select", "neq", "gte", "eq", "in", "maybeSingle"]) q[m] = () => q;
     q.maybeSingle = () => Promise.resolve({ data: null });
     q.then = (res: (v: unknown) => unknown) => Promise.resolve(res({ data: filas, error: null }));
     return q;
   };
   return {
-    from: (t: string) => tabla(t === "debts" ? DEUDAS : []),
+    from: (t: string) => tabla(t === "debts" ? DEUDAS : t === "debt_payments" ? pagos : []),
     auth: {
       admin: {
         getUserById: async (id: string) => ({ data: { user: { email: `${id}@x.com` } } }),
@@ -68,6 +74,7 @@ function fakeDb() {
 vi.mock("@/lib/supabase/service-role", () => ({ createServiceRoleClient: () => fakeDb() }));
 
 beforeEach(() => {
+  pagos = [];
   prefsPorUsuario.clear();
   prefsPorUsuario.set("u-si", { email: true });
   prefsPorUsuario.set("u-no", { email: false });
@@ -84,5 +91,20 @@ describe("getDueReminders · respeta el canal de correo", () => {
     expect(si?.email).toBe("u-si@x.com");
     // El candidato sigue apareciendo (la deuda vence igual); lo que se apaga es el envío.
     expect(no?.email).toBeNull();
+  });
+
+  it("una deuda ya pagada no manda recordatorio de cuota", async () => {
+    pagos = [
+      {
+        debt_id: "d-si",
+        occurred_on: "2026-08-15",
+        amount: 500_000,
+        extra_amount: 0,
+        kind: "ordinario",
+      },
+    ];
+    const { getDueReminders } = await import("@/modules/control/services/debt-reminders-service");
+    const avisos = await getDueReminders(new Date("2026-09-14T12:00:00Z"));
+    expect(avisos.map((a) => a.debtId)).toEqual(["d-no"]);
   });
 });

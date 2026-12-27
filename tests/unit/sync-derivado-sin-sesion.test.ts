@@ -172,6 +172,33 @@ describe("syncDerivedBudget con ctx (cron)", () => {
     expect(resumen.porOrigen).toEqual({ debt: 1 });
   });
 
+  it("la cuota de una deuda ya pagada no entra al presupuesto, aunque la deuda siga en la lista", async () => {
+    const deuda = {
+      id: "d-1",
+      name: "Tarjeta",
+      currency: "CRC",
+      min_payment: 92_500,
+      current_payment: 92_500,
+      is_current: true,
+      apr: 0,
+      balance: 500_000, // lo guardado al darla de alta: nunca baja
+    };
+    const pago = { debt_id: "d-1", occurred_on: "2026-01-20", extra_amount: 0, kind: "ordinario" };
+    const { syncDerivedBudget } =
+      await import("@/modules/financial-base/services/derived-budget-service");
+    const conPago = (amount: number) =>
+      syncDerivedBudget(
+        PERIODO_CERRADO,
+        {
+          db: stubDb({ debts: [deuda], debt_payments: [{ ...pago, amount }] }, []),
+          userId: "11111111-1111-1111-1111-111111111111",
+        },
+        { simulacro: true },
+      );
+    expect((await conPago(499_000)).toInsert).toBe(1);
+    expect((await conPago(500_000)).toInsert).toBe(0);
+  });
+
   it("SIN congelado, ese mismo mes poblado sí se recorta (el contraste)", async () => {
     // El caso espejo: es lo que hace hoy la carga de pantalla, y es correcto para el mes en
     // curso. Si este dejara de borrar, el de arriba no probaría nada.

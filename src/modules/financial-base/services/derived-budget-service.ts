@@ -205,7 +205,7 @@ export async function syncDerivedBudget(
   const [debts, goals, policies, recurring, divs, catDeudas, catSeguros] = await Promise.all([
     supabase
       .from("debts")
-      .select("id,name,currency,min_payment,current_payment,is_current,balance")
+      .select("id,name,currency,min_payment,current_payment,is_current")
       .eq("user_id", user.id),
     supabase
       .from("savings_goals")
@@ -233,9 +233,14 @@ export async function syncDerivedBudget(
 
   const desired: DesiredLine[] = [];
 
+  // `debts.balance` guarda el saldo de antes de los pagos: mirarlo dejaba en el presupuesto la cuota
+  // de deudas ya pagadas. Import dinámico: control depende de este módulo, no al revés.
+  const { idsDeDeudasSaldadas } = await import("@/modules/control/services/debts-service");
+  const saldadas = debts.data?.length ? await idsDeDeudasSaldadas(ctx) : new Set<string>();
+
   for (const d of debts.data ?? []) {
     const cuota = Number(d.current_payment) > 0 ? Number(d.current_payment) : Number(d.min_payment);
-    if (!d.is_current || cuota <= 0 || Number(d.balance) <= 0) continue;
+    if (!d.is_current || cuota <= 0 || saldadas.has(d.id)) continue;
     desired.push({
       type: "expense",
       name: `Pago — ${d.name}`,

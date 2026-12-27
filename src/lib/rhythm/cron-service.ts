@@ -574,10 +574,9 @@ async function conteosCierreCron(
       .gt("monthly_contribution", 0),
     admin
       .from("debts")
-      .select("id, current_payment, balance")
+      .select("id, current_payment")
       .eq("user_id", userId)
-      .gt("current_payment", 0)
-      .gt("balance", 0),
+      .gt("current_payment", 0),
     admin
       .from("budget_items")
       .select("category_id, amount")
@@ -587,6 +586,10 @@ async function conteosCierreCron(
       .eq("period_month", period.month)
       .gt("amount", 0),
   ]);
+
+  // El saldo guardado es el de antes de los pagos: una deuda ya pagada no «falta».
+  const { idsDeDeudasSaldadas } = await import("@/modules/control/services/debts-service");
+  const saldadas = debts?.length ? await idsDeDeudasSaldadas({ db: admin, userId }) : new Set();
 
   const filas = txns ?? [];
   const conAporte = new Set(
@@ -601,7 +604,7 @@ async function conteosCierreCron(
 
   return {
     metasSinAporte: (goals ?? []).filter((g) => !conAporte.has(g.id)).length,
-    deudasSinPago: (debts ?? []).filter((d) => !conPago.has(d.id)).length,
+    deudasSinPago: (debts ?? []).filter((d) => !conPago.has(d.id) && !saldadas.has(d.id)).length,
     transaccionesSinSobre: filas.filter((t) => t.kind === "gasto" && !t.category_id).length,
     sobresSinMovimiento: (budget ?? []).filter(
       (b) => b.category_id && !categoriasConGasto.has(b.category_id),
