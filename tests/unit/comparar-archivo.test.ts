@@ -331,7 +331,7 @@ describe("del archivo a la comparación", () => {
         "Fecha;Descripción;Monto;Moneda",
         "05/11/2026;Super Norte;-12.500,75;COL",
         "06/11/2026;Librería;-19,99;US$",
-        "sin fecha;Saldo final;1.000,00;₡",
+        "el jueves 5;Soda;-1.000,00;₡",
       ].join("\n"),
       "CRC",
     );
@@ -357,7 +357,7 @@ describe("del archivo a la comparación", () => {
   });
 
   it("una moneda que la app no maneja es una fila que no se entendió", () => {
-    expect(parseCsv("fecha,monto,moneda\n2026-11-05,-10,XYZ", "CRC")).toEqual({
+    expect(parseCsv("fecha,monto,moneda\n2026-11-05,-10,XYZ", "CRC")).toMatchObject({
       rows: [],
       skipped: 1,
     });

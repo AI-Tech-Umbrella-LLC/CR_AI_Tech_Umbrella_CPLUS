@@ -70,6 +70,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+import { PreguntaDeMontos } from "@/modules/financial-base/components/v2/archivo-del-banco/pregunta-de-montos";
 import { ResultadoDelArchivo } from "@/modules/financial-base/components/v2/archivo-del-banco/resultado-del-archivo";
 import {
   agregarDelArchivoAction,
@@ -245,6 +246,37 @@ describe("lo que se dibuja", () => {
     expect(html).toContain('href="/m/transacciones"');
   });
 
+  it.each([
+    [true, "gasto", 1],
+    [false, null, 0],
+  ] as const)("la pregunta de los montos (de tarjeta: %s)", (deTarjeta, respuesta, elegidas) => {
+    const html = renderToStaticMarkup(
+      <PreguntaDeMontos
+        pregunta={{
+          ejemplo: {
+            occurredOn: "2026-11-05",
+            description: "Soda",
+            amount: 2500.5,
+            currency: "CRC",
+          },
+          deTarjeta,
+        }}
+        respuesta={respuesta}
+        contestar={() => {}}
+        quieta={false}
+        error={null}
+      />,
+    );
+    const texto = html.replace(/<[^>]+>/g, " ");
+    expect(texto).toContain("¿Qué son los montos de este archivo?");
+    expect(texto).toContain("Compras y gastos");
+    expect(texto).toContain("Dinero que entró");
+    expect(texto).toContain("₡2.500,50");
+    expect(texto).not.toMatch(/[−+]\s*₡/);
+    expect(html.match(/checked=""/g) ?? []).toHaveLength(elegidas);
+    expect(texto.includes("tarjeta de crédito")).toBe(deTarjeta);
+  });
+
   it("la hoja de /m y la ventana de la web usan la misma lógica", () => {
     for (const archivo of [
       "src/app/(mobile)/m/(app)/transacciones/csv-import-hoja.tsx",
@@ -253,6 +285,7 @@ describe("lo que se dibuja", () => {
       const codigo = readFileSync(archivo, "utf8");
       expect(codigo).toContain("useArchivoDelBanco(");
       expect(codigo).toContain("<ResultadoDelArchivo");
+      expect(codigo).toContain("<PreguntaDeMontos");
     }
   });
 });
