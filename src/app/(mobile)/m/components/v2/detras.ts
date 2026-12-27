@@ -16,6 +16,9 @@
 const QUE_QUEDA_DETRAS = [
   ".m-shell .mk-app > .mk-sc",
   ".m-shell .ms2-barra",
+  // En la computadora van fijos sobre la barra lateral: si se quedan, la barra se ve desarmada.
+  ".m-shell .ms2-buscar",
+  ".m-shell .ms2-cuenta",
   ".m-shell .m-fab",
   ".m-shell .legal-accept-bar",
   ".m-shell .m-rhythm-nudge",

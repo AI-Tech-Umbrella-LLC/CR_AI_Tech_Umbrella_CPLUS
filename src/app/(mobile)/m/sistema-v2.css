@@ -435,8 +435,9 @@ html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell
   font-size: 16px;
 }
 /* El anillo de foco lo lleva el campo entero (`:focus-within`), no el `input` de adentro: dos
-   anillos, uno dentro del otro, se leían como un error. */
-.m-shell .mks-paleta-campo input:is(:focus, :focus-visible) {
+   anillos, uno dentro del otro, se leían como un error. Lleva una clase de más para ganarle a la
+   regla de foco de todo `.m-shell` (estados-v2.css). */
+.m-shell .mks-paleta .mks-paleta-campo input:is(:focus, :focus-visible) {
   outline: none;
   animation: none;
 }
