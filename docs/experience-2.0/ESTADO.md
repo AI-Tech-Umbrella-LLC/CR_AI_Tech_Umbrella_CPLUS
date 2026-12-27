@@ -8,8 +8,8 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 | | |
 |---|---|
-| Etapa | **M5 · cierre del gate (Design System)**: los pasos 14 y 15 cerrados. El paso 15 (movimiento firma, doc 21) con 4 PR mergeados (#1188, #1189, #1192 y #1196). En curso el PR de cierre del gate (aprobado por Memo el 27-dic): vibración de las píldoras y las vistas, medición con la dirección C, región principal (`<main>`) y documentos al día. Gate: 8 de 8 con ese PR, salvo la prueba en teléfonos reales (doc 21, §5.2) que hacen Memo y David. La hoja arrastrable pasa a M6. **Paso 14** cerrado el 26-dic: 5 PR (#1163, #1166, #1168, #1180, #1182) y la vitrina en el diff visual (#1181). **M4** cerrado el 26-dic (E2-04 y E2-05). **M3** cerrado 6/6. **M2** cerrado 7/7. M1 cerrado 5/5 y M0, 8/8 |
-| Rama de trabajo | `feat/m5-cierre-gate`, en `~/ca-elsa/exp2-m5-cierre` |
+| Etapa | **M6 · paso 16 · Arquitectura de información y navegación**: diagnóstico y plan aprobados por Memo el 27-dic (doc 22): 6 PR (paleta «Buscar o ir a…» en escritorio y teléfono, insignias, volver con contexto, atajos y tableta, Cuenta y configuración por secciones, derechos de plan aplicados). Después, los pasos de M6 empiezan por portar «Administrar». **M5** cerrado el 27-dic: pasos 14 y 15 y el PR de cierre (#1211); solo falta la prueba en teléfonos reales (doc 21, §5.2). M4, M3, M2, M1 y M0 cerrados |
+| Rama de trabajo | `docs/m6-navegacion`, en `~/ca-elsa/exp2-m6-nav` |
 | Respaldo | `~/ca-respaldos/2026-12-25-pre-experience-2.0/` (bundles verificados, `LEEME.txt`) |
 
 ## Gate M0 · Fundación del proyecto (cerrado 8/8)
@@ -118,7 +118,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 | Componentes reutilizables | Cumplido | 10 componentes con pruebas y referencia en el doc 20 (#1168); se adoptan al portar (M6) |
 | Materiales translúcidos aprobados | Cumplido | Doc 19 §3 y los 33 artboards C; «Reducir transparencia» con puente iOS (#1182). Falta probarlo en el iPhone |
 | Motion System aprobado | Cumplido | Doc 21; PR 1 a 4 (#1188, #1189, #1192, #1196) |
-| Estados interactivos completos | Cumplido con el PR de cierre | Estados (#1166, #1189), vibración de píldoras y vistas (PR de cierre). La hoja arrastrable pasa a M6 (aprobado por Memo) |
-| Accesibilidad y rendimiento verificados | Cumplido con el PR de cierre, salvo teléfonos reales | axe WCAG 2.2 AA en las dos vitrinas; `<main>`; 60 cuadros por segundo con y sin C en escritorio, CPU ×4 y WebKit; Lighthouse 92 con y sin C (doc 21 §5.1). Falta la lista del doc 21 §5.2 en iPhone y Android |
+| Estados interactivos completos | Cumplido (#1211) | Estados (#1166, #1189), vibración de píldoras y vistas (PR de cierre). La hoja arrastrable pasa a M6 (aprobado por Memo) |
+| Accesibilidad y rendimiento verificados | Cumplido (#1211), salvo teléfonos reales | axe WCAG 2.2 AA en las dos vitrinas; `<main>`; 60 cuadros por segundo con y sin C en escritorio, CPU ×4 y WebKit; Lighthouse 92 con y sin C (doc 21 §5.1). Falta la lista del doc 21 §5.2 en iPhone y Android |
 | Catálogo visual de componentes disponible | Cumplido | `/m/dev/sistema` (#1180, #1181) y `/m/dev/movimiento` (#1196), en el diff visual |
 

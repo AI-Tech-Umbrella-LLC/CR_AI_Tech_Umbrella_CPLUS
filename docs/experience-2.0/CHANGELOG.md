@@ -41,6 +41,11 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Migración `20261226000003_correo_vigilancia.sql` (dos columnas, sin tablas nuevas): la aplica David a mano. Sin ella, la pregunta vuelve como antes y el aviso no aparece.
   - Rama `feat/correo-vigilancia`, encima de W-3.
 
+## 27-dic-2026 · M6 · paso 16
+
+- **Arquitectura de información y navegación (doc 22).** Mapa de navegación completo, inventario de derechos por plan, matriz de descubribilidad, 9 hallazgos (⌘K perdido en el escritorio v2, sin búsqueda global, insignias sin pintar, volver a un padre fijo, contexto de Transacciones, sin atajos, tableta, derechos de plan sin aplicar y Cuenta desordenada) y 6 PR. Aprobado por Memo el 27-dic, con la búsqueda también en el teléfono, H-8 dentro del paso y Cuenta por secciones.
+- **Matriz de paridad (doc 04)** al corte `7af3cf9b`, con la tableta y las brechas del doc 22.
+
 ## 27-dic-2026 · M5 · cierre del gate
 
 - **Gate M5 · PR de cierre** (aprobado por Memo el 27-dic, «los 5 puntos»):
