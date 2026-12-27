@@ -29,7 +29,8 @@ export type { DetalleSuscripcion } from "@/lib/billing/subscription-detail-rules
 export const leerSuscripcionStripe = cache(async (id: string) => {
   const stripe = getStripe();
   if (!stripe) return null;
-  return stripe.subscriptions.retrieve(id);
+  // Con el límite de la librería (80 s y dos reintentos), un Stripe lento dejaría la página sin abrir.
+  return stripe.subscriptions.retrieve(id, {}, { timeout: 5_000, maxNetworkRetries: 0 });
 });
 
 async function detalleStripe(
