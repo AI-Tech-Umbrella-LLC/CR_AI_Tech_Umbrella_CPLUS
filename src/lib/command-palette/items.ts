@@ -37,7 +37,7 @@ export function esRutaWeb(ruta: string): boolean {
 }
 
 /** Sinónimos por pestaña. Solo donde el nombre oficial no es lo que la gente escribe. */
-const SINONIMOS: Record<string, string[]> = {
+export const SINONIMOS: Record<string, string[]> = {
   // Hoy
   panel: ["inicio", "resumen", "hoy"],
   acciones: ["pendientes", "tareas", "que hacer"],

@@ -77,6 +77,7 @@ vi.mock("@/app/(mobile)/m/components/purchases-bootstrap", () => ({
 vi.mock("@/app/(mobile)/m/components/barra-inferior-movil", () => ({
   BarraInferiorMovil: marca("barra"),
 }));
+vi.mock("@/app/(mobile)/m/components/buscar-v2", () => ({ BuscarV2: marca("buscar") }));
 
 import MobileAppLayout from "@/app/(mobile)/m/(app)/layout";
 
@@ -127,6 +128,7 @@ const COMPLETO = [
   "      ritmo",
   "      pantalla",
   "      barra",
+  "      buscar",
 ];
 
 describe("layout de (app) en /m", () => {
@@ -136,7 +138,7 @@ describe("layout de (app) en /m", () => {
 
   it("sin el shell v2 no hay barra; lo demás, igual", async () => {
     vi.stubEnv("NEXT_PUBLIC_M_SHELL_V2", "");
-    expect(await piezas()).toEqual(COMPLETO.slice(0, -1));
+    expect(await piezas()).toEqual(COMPLETO.slice(0, -2));
   });
 
   it("términos pendientes: el aviso va después del ritmo y antes de la pantalla", async () => {
@@ -179,6 +181,7 @@ describe("layout de (app) en /m", () => {
       "      ritmo",
       "      pantalla",
       "      barra",
+      "      buscar",
     ]);
   });
 });

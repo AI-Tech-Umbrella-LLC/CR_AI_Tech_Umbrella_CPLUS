@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 
 import { Fab } from "../form-kit/fab";
+import { EVENTO_REGISTRAR } from "../../lib/eventos-v2";
 
 import type { DatosDeRegistrar } from "./registrar-v2";
 
@@ -39,6 +40,28 @@ export function BotonRegistrarV2({
   useEffect(() => {
     const id = window.setTimeout(() => setTraida(true), ESPERA_PARA_TRAER_MS);
     return () => window.clearTimeout(id);
+  }, []);
+
+  // Pedido desde la paleta «Buscar o ir a…» (doc 22): abre la hoja y avisa que la atendió. Si
+  // la pantalla no tiene «+», la paleta trae aquí con `?registrar=1` y la hoja abre al llegar.
+  useEffect(() => {
+    const abrirHoja = () => {
+      setTraida(true);
+      setVez((v) => v + 1);
+      setAbierta(true);
+    };
+    const alPedir = (e: Event) => {
+      e.preventDefault();
+      abrirHoja();
+    };
+    window.addEventListener(EVENTO_REGISTRAR, alPedir);
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("registrar") === "1") {
+      url.searchParams.delete("registrar");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      abrirHoja();
+    }
+    return () => window.removeEventListener(EVENTO_REGISTRAR, alPedir);
   }, []);
 
   return (

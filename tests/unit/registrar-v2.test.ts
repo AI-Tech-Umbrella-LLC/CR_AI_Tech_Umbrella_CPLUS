@@ -377,7 +377,10 @@ describe("la hoja y su cableado", () => {
       /dynamic\(\(\) => import\("\.\/registrar-v2"\)\.then\(\(m\) => m\.RegistrarV2\), \{\s+ssr: false,/,
     );
     expect(boton).toContain('import type { DatosDeRegistrar } from "./registrar-v2";');
-    expect(boton.match(/^import .* from "(.+)";$/gm)).toHaveLength(4);
+    // React, `next/dynamic`, el botón, el tipo de la hoja y el nombre del evento con que la pide
+    // la paleta «Buscar o ir a…» (un módulo de dos constantes, doc 22).
+    expect(boton.match(/^import .* from "(.+)";$/gm)).toHaveLength(5);
+    expect(boton).toContain('import { EVENTO_REGISTRAR } from "../../lib/eventos-v2";');
     const lanzador = leer("src/app/(mobile)/m/components/home-add-launcher.tsx");
     expect(lanzador).not.toContain('from "./v2/registrar-v2"');
     // Se trae sola con la pantalla ya a la vista, y también al primer toque si llega antes.
