@@ -96,7 +96,8 @@ export function FilaConInterruptor({
     <div className="mk-row">
       <div className="mk-t">
         <b>
-          {nombre} {ayuda}
+          {nombre}
+          {ayuda ? <> {ayuda}</> : null}
         </b>
         {nota ? <span>{nota}</span> : null}
       </div>
