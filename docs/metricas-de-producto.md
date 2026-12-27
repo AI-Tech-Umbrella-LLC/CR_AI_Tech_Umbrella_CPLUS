@@ -42,6 +42,8 @@ hacerlo antes de enviar la app a revisión de Apple.
 
 En `aviso_respondido`, `respuesta` es `cta` (botón principal), `descartar` (botón secundario) o
 `cerrar` (la X). En `registro_diario`, `descartar` es **«Hoy no gasté»**: no es un rechazo del aviso.
+Con `NEXT_PUBLIC_CONSTANCIA` encendida, esa respuesta además suma el día en la constancia de Hoy
+(`src/lib/constancia/`), que la persona lee con su propia sesión.
 
 Las consultas van con el **service-role** (SQL Editor de Supabase). Un usuario autenticado solo ve
 sus propias filas.

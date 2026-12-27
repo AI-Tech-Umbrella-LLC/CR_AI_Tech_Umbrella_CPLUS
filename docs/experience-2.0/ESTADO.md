@@ -89,6 +89,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 ## Fuera de etapa
 
+- **H-04 · Constancia en Hoy (27-dic, pedido por David).** Rama `feat/constancia`, PR en borrador. Apagada con `NEXT_PUBLIC_CONSTANCIA`. Sin migración. Falta decidir si la cuenta es diaria (como está) o semanal, y verla en un teléfono.
 - **Apariencia en `/m` (27-dic, pedido por David).** Rama `fix/apariencia-en-perfil`, PR en borrador, sin mezclar. Falta probar en un iPhone el paso por el selector de apps.
 - **W-1 · Pagos de Apple Wallet sin monto (26-dic, aprobado por David).** Rama `feat/wallet-monto-pendiente`, sin mezclar. David aplica la migración `20261226000001_wallet_sin_monto.sql` **antes** de mezclar (sin ella, el pago sin monto no se guarda y la persona recibe el pedido de registrarlo a mano).
 - **W-2 · Cómo llegó cada gasto y preguntar solo cuando hay duda (26-dic, aprobado por David).** Rama `feat/gastos-origen-y-dudas`, encima de W-1: se mezcla después. Sin migración propia.

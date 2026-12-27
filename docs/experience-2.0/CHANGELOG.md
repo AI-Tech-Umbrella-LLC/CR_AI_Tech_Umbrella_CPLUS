@@ -15,6 +15,15 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Rama `fix/apariencia-en-perfil`. Evidencia: `tests/a11y/barra-inferior-movil-apariencia.spec.ts` y `tests/unit/apariencia-movil.test.ts`.
   - Sin comprobar en un iPhone: si iOS avisa cambios de apariencia al preparar la imagen del selector de apps.
 
+## 27-dic-2026 · Fuera de etapa (EXTEND, pedido por David)
+
+- **Constancia en Hoy (serie Hábito, H-04), apagada.**
+  - Un chip en la cabecera de Hoy con los días seguidos. Al tocarlo, una hoja con el mes en puntos, los comodines que quedan y cómo se cuenta.
+  - Cuenta el día en que la persona registró algo o respondió «Hoy no gasté». Abrir la app no cuenta, ni lo que la app escribe sola (aporte y prima del mes, recurrentes).
+  - Diaria, con dos comodines automáticos por mes (`src/lib/constancia/reglas.ts`). La alternativa semanal sigue sin decidir.
+  - Se calcula con `transactions` y `product_events`: sin migración, sin tabla y sin IA.
+  - Bandera `NEXT_PUBLIC_CONSTANCIA`. Rama `feat/constancia`. Evidencia: `tests/unit/constancia-*.test.ts*`.
+
 ## 26-dic-2026 · Fuera de etapa (EXTEND, aprobado por David)
 
 - **Pagos de Apple Wallet sin monto (W-1).**

@@ -23,6 +23,7 @@ Leyenda: ✔ igual · ◐ igual con otra forma · ✖ no está · L hecho en loc
 | Entraron solos y «Deshacer» (Transacciones) | ✔ | ✔ | ✔ | — |
 | Aviso de que el correo de un banco puede no estar llegando (Transacciones) | ✔ | ✔ | ✔ | — |
 | Último aviso de cada banco (Configuración o Perfil) | ✔ | ✔ | ✔ | — |
+| Constancia: días seguidos y el mes en puntos (Hoy, con `NEXT_PUBLIC_CONSTANCIA`) | ✔ | ✔ | ✔ | Apagada. La web anterior (`/dashboard`) no la muestra |
 | Atajo de Apple Wallet | ◐ (QR para el iPhone) | ✔ | ✖ (no aplica) | — |
 | Completar un pago de Wallet sin monto | ✔ | ✔ | ✔ | El pago nace en el iPhone; el monto se completa desde cualquier plataforma, en Transacciones |
 | Ver cómo llegó un movimiento y decidir si el aviso del banco y el pago de Apple Pay son el mismo | ✔ | ✔ | ✔ | La pregunta está en Transacciones, «Por revisar». En `/m` v2 se llega con «Por revisar · N», que abre la bandeja anterior (E-03) |
