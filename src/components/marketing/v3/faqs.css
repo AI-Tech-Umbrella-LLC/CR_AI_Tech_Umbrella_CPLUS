@@ -398,6 +398,12 @@
     transform: none;
   }
 }
+/* Un enlace dentro de una respuesta se ve como enlace, igual que en las páginas legales. */
+.lp .lp-r a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 /* `p + p` no cubre el párrafo que sigue a una lista: sin esto quedan pegados. */
 .lp .qa .lp-r p + p,
 .lp .qa .lp-r ul + p {
