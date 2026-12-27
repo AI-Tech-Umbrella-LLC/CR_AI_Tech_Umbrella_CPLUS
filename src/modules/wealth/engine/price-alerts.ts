@@ -34,6 +34,19 @@ export function esPrecioEnVivo<T extends { price: number; asOf?: string }>(
   return !!quote && valido(quote.price) && !quote.asOf;
 }
 
+/**
+ * Moneda en la que está escrito el objetivo de una alerta de precio, para no compararlo crudo con el
+ * precio del proveedor (casi siempre en dólares). El formulario lo pide en la moneda de la inversión.
+ * Las del Asesor no nacen de una inversión (`holdingId` null) y su moneda es una suposición del chat:
+ * se leen, como siempre, en la moneda del precio.
+ */
+export function monedaDelObjetivo(
+  alerta: { holdingId?: string | null; currency: string | null },
+  monedaPrecio: string,
+): string {
+  return alerta.holdingId && alerta.currency ? alerta.currency : monedaPrecio;
+}
+
 /** Máximo y mínimo que tocó el precio en una ventana (velas de 1 minuto). */
 export type RangoPrecio = { high: number; low: number };
 

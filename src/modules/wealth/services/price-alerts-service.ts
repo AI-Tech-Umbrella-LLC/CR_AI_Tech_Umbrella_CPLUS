@@ -19,10 +19,12 @@ import {
 } from "@/lib/household/active";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatNumber } from "@/lib/format";
+import { convertCurrency } from "@/lib/fx";
 import {
   SIN_PRECIO_EN_VIVO,
   esPrecioEnVivo,
   inferDirection,
+  monedaDelObjetivo,
   type AlertDirection,
   type AlertKind,
 } from "@/modules/wealth/engine/price-alerts";
@@ -152,9 +154,17 @@ export async function createInvestmentAlert(
     const { getMarketPrice } = await import("@/lib/market-data");
     const quote = await getMarketPrice(symbol, marketType);
     if (!esPrecioEnVivo(quote)) return { ok: false, message: SIN_PRECIO_EN_VIVO };
-    const direction = inferDirection(input.targetPrice, quote.price);
+    // El precio se pasa a la moneda del objetivo: ₡260.000 contra 500 USD quedaba siempre «sube a».
+    const moneda = monedaDelObjetivo(input, quote.currency);
+    let precio = quote.price;
+    if (moneda !== quote.currency) {
+      const { getFxRates } = await import("@/lib/market-data/fx-rates");
+      const convertido = convertCurrency(precio, quote.currency, moneda, await getFxRates());
+      precio = Number(convertido.toPrecision(8));
+    }
+    const direction = inferDirection(input.targetPrice, precio);
     if (direction === null) {
-      const actual = formatNumber(quote.price, { maximumFractionDigits: 8 });
+      const actual = formatNumber(precio, { maximumFractionDigits: 8 });
       return { ok: false, message: `Elegí un precio distinto al actual (${actual}).` };
     }
 
