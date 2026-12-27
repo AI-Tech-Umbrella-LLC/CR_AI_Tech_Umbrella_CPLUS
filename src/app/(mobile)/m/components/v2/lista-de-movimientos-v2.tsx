@@ -14,6 +14,7 @@ import {
 } from "@/modules/financial-base/api/v2-actions";
 
 import type { SobreAsignable } from "../../lib/flujo-transacciones-datos";
+import type { PagosDeLaPantalla } from "../../lib/pagos-por-revisar-datos";
 import {
   confirmacionDeBorrado,
   diasALaVista,
@@ -30,6 +31,7 @@ import {
 } from "../../lib/edicion-de-movimiento";
 import { GlifoV2 } from "./glifo-v2";
 import { HojaV2, useAvisoV2 } from "./hoja-v2";
+import { PagosV2 } from "./pagos-v2";
 
 /** Lo que se corre un renglón para dejar ver «Sobre» y «Borrar»: 72 px cada uno, como el mockup. */
 const CORRIDA = 144;
@@ -46,6 +48,8 @@ export function ListaDeMovimientosV2({
   moneda,
   sobres,
   cuentas = [],
+  porRevisar,
+  hoyISO,
 }: {
   dias: DiaDeMovimientos[];
   filtros: FlujoTransaccionesV2["filtros"];
@@ -54,6 +58,10 @@ export function ListaDeMovimientosV2({
   sobres: SobreAsignable[];
   /** Las cuentas, para corregir de dónde salió un movimiento en su hoja. */
   cuentas?: { id: string; nombre: string }[];
+  /** Los pagos que llegaron solos y esperan el sobre o el monto: van de primeros. */
+  porRevisar: PagosDeLaPantalla;
+  /** El día de hoy del usuario, `YYYY-MM-DD`. */
+  hoyISO: string;
 }) {
   const router = useRouter();
   const [texto, setTexto] = useState("");
@@ -155,6 +163,8 @@ export function ListaDeMovimientosV2({
           </button>
         ))}
       </div>
+
+      <PagosV2 {...porRevisar} lugar="transacciones" hoyISO={hoyISO} criterio={criterio} />
 
       {vacio ? (
         <div className="mk-card" data-sin-movimientos>

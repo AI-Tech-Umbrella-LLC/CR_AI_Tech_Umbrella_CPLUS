@@ -1,6 +1,5 @@
-import Link from "next/link";
-
 import type { FlujoTransaccionesDatos } from "../../lib/flujo-transacciones-datos";
+import { EnlaceConCargaV2 } from "./enlace-con-carga-v2";
 import { ListaDeMovimientosV2 } from "./lista-de-movimientos-v2";
 import { PantallaV2 } from "./pantalla-v2";
 import { SelectorDeMesV2 } from "./selector-de-mes-v2";
@@ -12,7 +11,7 @@ import { vistasDe } from "./vistas-v2";
  * en `ListaDeMovimientosV2`, de cliente.
  */
 export function FlujoTransaccionesV2({ datos }: { datos: FlujoTransaccionesDatos }) {
-  const { vm, selector, moneda, sobres, porRevisar, hrefAdministrar, cuentas } = datos;
+  const { vm, selector, moneda, sobres, porRevisar, hoyISO, hrefAdministrar, cuentas } = datos;
   return (
     <PantallaV2
       ojo={vm.ojo}
@@ -29,20 +28,15 @@ export function FlujoTransaccionesV2({ datos }: { datos: FlujoTransaccionesDatos
         moneda={moneda}
         sobres={sobres}
         cuentas={cuentas}
+        porRevisar={porRevisar}
+        hoyISO={hoyISO}
       />
 
-      {/* Lo que el mockup no dibuja y la app ya hacía: confirmar lo que llegó por correo, dividir un
-          movimiento, las cuentas, las reglas, importar (corregirlo está en su hoja). Queda a un toque, como píldoras
-          del mismo mockup. */}
+      {/* Lo que el mockup no dibuja y la app ya hacía: dividir un movimiento, las cuentas, las
+          reglas, importar (corregirlo está en su hoja, y lo que llegó solo, arriba de la lista).
+          Queda a un toque, como una píldora del mismo mockup. */}
       <div className="mk-r" data-administrar style={{ justifyContent: "center", flexWrap: "wrap" }}>
-        {porRevisar > 0 ? (
-          <Link className="mk-pl" href={hrefAdministrar}>
-            Por revisar · {porRevisar}
-          </Link>
-        ) : null}
-        <Link className="mk-pl" href={hrefAdministrar}>
-          Administrar movimientos
-        </Link>
+        <EnlaceConCargaV2 href={hrefAdministrar}>Administrar movimientos</EnlaceConCargaV2>
       </div>
     </PantallaV2>
   );
