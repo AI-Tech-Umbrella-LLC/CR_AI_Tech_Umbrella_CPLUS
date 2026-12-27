@@ -297,7 +297,7 @@ export function PorRevisarCard({
             {visible.length}
           </span>
           <span style={{ fontWeight: 500 }}>
-            Por revisar: {visible.length} {visible.length === 1 ? "pago" : "pagos"} sin guardar
+            {visible.length === 1 ? "Pago por guardar" : "Pagos por guardar"}
           </span>
           <span
             className="muted"
@@ -311,7 +311,7 @@ export function PorRevisarCard({
             <Icon name="chev" style={{ width: 14, height: 14 }} />
           </span>
         </button>
-        <HelpTip text={AYUDA_POR_REVISAR} label="Qué es «Por revisar»" />
+        <HelpTip text={AYUDA_POR_REVISAR} label="Qué son los pagos por guardar" />
       </div>
 
       {open ? (

@@ -6,7 +6,7 @@ import type { PagoEnDuda } from "@/modules/financial-base/services/reconcile-ser
 export function unidoConApplePay(pago: PagoEnDuda): string {
   return pago.duda.estado === "registrado"
     ? "Listo, quedó un solo gasto"
-    : "Listo, quedó un solo pago. Confirmalo en «Por revisar».";
+    : "Listo, quedó un solo pago. Está en «Pagos por guardar».";
 }
 
 /** Al contestar, el recuadro se va con el botón que tenía el foco: vuelve a su fila. */

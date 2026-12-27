@@ -44,9 +44,9 @@ import {
 import type { WalletSettingsView } from "@/modules/account/services/wallet-service";
 
 const TIP_IMPORTAR =
-  "Un atajo de tu iPhone manda cada pago con Apple Wallet a CARTERA+. Si conocemos el comercio lo registramos; si no, queda en Por revisar.";
+  "Un atajo de tu iPhone manda cada pago con Apple Wallet a CARTERA+. Si conocemos el comercio lo registramos; si no, queda en Pagos por guardar.";
 const TIP_AUTO =
-  "Encendido: si el comercio ya tiene sobre asignado, el pago se registra solo. Apagado: todo pasa por Por revisar.";
+  "Encendido: si el comercio ya tiene sobre asignado, el pago se registra solo. Apagado: todo espera en Pagos por guardar.";
 const TIP_AGREGAR = "Atajos te pide la llave: pegala y tocá Agregar atajo.";
 const TIP_AUTOMATIZACION =
   "En Automatización, encendé «Cartera + Pago» y elegí Ejecutar inmediatamente.";

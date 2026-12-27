@@ -31,7 +31,7 @@ export function PagosPorRevisarAviso({
   return (
     <section
       className="card card-pad"
-      aria-label="Pagos por revisar"
+      aria-label="Pagos por guardar"
       style={{
         display: "flex",
         alignItems: "center",
@@ -42,8 +42,8 @@ export function PagosPorRevisarAviso({
     >
       <div style={{ flex: "1 1 260px", minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
-          {cuantos === 1 ? "Tenés un pago por revisar" : `Tenés ${cuantos} pagos por revisar`}
-          <HelpTip text={AYUDA_POR_REVISAR} label="Qué son los pagos por revisar" />
+          {cuantos === 1 ? "Tenés un pago por guardar" : `Tenés ${cuantos} pagos por guardar`}
+          <HelpTip text={AYUDA_POR_REVISAR} label="Qué son los pagos por guardar" />
         </div>
         <div className="muted" style={{ fontSize: 13, marginTop: 4, overflowWrap: "anywhere" }}>
           {cuantos === 1 ? "" : "El más reciente: "}
@@ -52,7 +52,7 @@ export function PagosPorRevisarAviso({
         </div>
       </div>
       <Link className="btn btn-primary" href={`/transacciones#${ANCLA_POR_REVISAR}`}>
-        {cuantos === 1 ? "Revisar pago" : "Revisar pagos"}
+        {cuantos === 1 ? "Ver el pago" : `Ver los ${cuantos}`}
       </Link>
     </section>
   );

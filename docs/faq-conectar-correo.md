@@ -21,7 +21,7 @@ confirmar con un toque. Sin teclear nada, y sin darle a nadie la clave del banco
 Tu banco te manda un correo por cada compra, transferencia o SINPE. Vos hacés que tu correo reenvíe
 esos avisos a **tu dirección de ingesta** de CARTERA+ (una dirección de correo tuya y solo tuya, que
 copiás desde Configuración), y nosotros leemos el comercio, el monto, la fecha y la tarjeta. El
-movimiento te espera en «Por revisar»: confirmás con un toque, o corregís lo que haga falta ahí mismo.
+movimiento te espera en «Pagos por guardar»: confirmás con un toque, o corregís lo que haga falta ahí mismo.
 
 **¿Tengo que darles la clave del banco?**
 No, y no es una política: no existe el campo. La app nunca entra a tu banco. Solo lee los avisos que el
@@ -71,7 +71,7 @@ tu familia, si compartís una— y a ninguna otra. Un correo que no llegue a una
 ignora.
 
 **¿Se registra algo sin que yo lo apruebe?**
-No, salvo que vos lo enciendas. De entrada, todo espera tu confirmación en «Por revisar». Si querés, en
+No, salvo que vos lo enciendas. De entrada, todo espera tu confirmación en «Pagos por guardar». Si querés, en
 Configuración → Correos del banco podés encender **Registrar solo cuando ya conozco el comercio**: las
 compras con tarjeta en un comercio al que ya le elegiste sobre entran directo, y podés deshacerlas desde
 Transacciones. Viene apagado.
@@ -81,7 +81,7 @@ Lo corregís antes de confirmar, en la misma fila: monto, moneda, fecha, comerci
 
 **Ya lo había registrado a mano (o por recibo, o por chat). ¿Se duplica?**
 No. Si el aviso del banco se parece a un movimiento que ya tenés (mismo monto, moneda, fecha o un
-día de diferencia y comercio parecido), Por revisar te lo dice antes de confirmar y te ofrece
+día de diferencia y comercio parecido), Pagos por guardar te lo dice antes de confirmar y te ofrece
 **«Sí, es el mismo»**: se unen en un solo movimiento, que gana la referencia del banco y la tarjeta.
 Si registrás algo a mano y el aviso ya estaba esperando, se une solo y te lo avisa.
 
@@ -89,7 +89,7 @@ Si registrás algo a mano y el aviso ya estaba esperando, se une solo y te lo av
 El reenvío automático solo aplica a correos nuevos. En Gmail buscá los avisos del banco con una
 fecha (`from:notificacionbac@baccredomatic.cr after:2026/08/01`), seleccioná todos, ⋮ → **Reenviar
 como archivo adjunto**, a tu dirección de ingesta. Es un solo correo con todos los avisos adentro; los
-leemos uno por uno. Después, en Por revisar, filtrá por fecha, marcá «Todos» y **Registrar**. Un lote
+leemos uno por uno. Después, en Pagos por guardar, filtrá por fecha, marcá «Todos» y **Registrar**. Un lote
 admite hasta 200 avisos por correo.
 
 **¿Hay más de una forma de conectar el correo?**
