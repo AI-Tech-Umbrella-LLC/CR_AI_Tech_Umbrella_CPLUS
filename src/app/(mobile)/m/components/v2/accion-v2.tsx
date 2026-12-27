@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import type { Action } from "@/modules/actions/types";
 
 import "../../mockup-v2.css";
@@ -11,7 +9,7 @@ import "../../movimiento-v2.css";
 
 import { detalleDeAccion } from "../../lib/hoy-acciones-v2";
 import { AccionV2Botones } from "./accion-v2-botones";
-import { IconoV2 } from "./pantalla-v2";
+import { VolverV2 } from "./volver-v2";
 
 /**
  * «Hoy · Acción»: la página que el mockup empuja desde la derecha al tocar una acción
@@ -28,9 +26,7 @@ export function AccionV2({ action }: { action: Action }) {
     <div className="mk-ph mk-app" data-pantalla-v2 data-accion-v2>
       <main className="mk-sc" style={{ gap: 16 }}>
         <div className="mk-r">
-          <Link className="mk-ib" href="/m/mis-acciones" aria-label="Volver a Acciones">
-            <IconoV2 d="M15 6l-6 6 6 6" />
-          </Link>
+          <VolverV2 padre="/m/mis-acciones" nombreDelPadre="Acciones" />
           <span className="mk-ey">Hoy · Acción</span>
         </div>
         <h1 className="mk-h3">{vm.titulo}</h1>

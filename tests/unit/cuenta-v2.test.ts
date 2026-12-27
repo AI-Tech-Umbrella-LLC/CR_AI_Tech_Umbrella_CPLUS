@@ -245,7 +245,8 @@ describe("la pantalla y su cableado", () => {
 
   it("es el marcado del mockup: la cabecera, la tarjeta, las tres secciones y la puerta", () => {
     const orden = [
-      'aria-label="Volver a Hoy"',
+      // Volver con contexto (doc 22, PR 3): al padre, Hoy, si no se vino de otra pantalla.
+      '<VolverV2 padre="/m" nombreDelPadre="Hoy" />',
       'className="mk-ib mk-av"',
       "{vm.nombre}",
       "{vm.plan}",
@@ -260,7 +261,7 @@ describe("la pantalla y su cableado", () => {
     expect(orden.every((i) => i > 0)).toBe(true);
     expect([...orden].sort((a, b) => a - b)).toEqual(orden);
     expect(pantalla).toContain("separacion={12}");
-    expect(pantalla).toContain('href="/m"');
+    expect(pantalla).toContain('padre="/m"');
     // El avatar del mockup: 56 px, con la inicial en 20.
     expect(pantalla).toContain("style={{ width: 56, height: 56, fontSize: 20 }}");
     // Ninguna clase del sistema anterior.

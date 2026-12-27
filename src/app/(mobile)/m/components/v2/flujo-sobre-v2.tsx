@@ -12,6 +12,7 @@ import { LIENZO_DEL_SOBRE, type FlujoSobreV2 as FlujoSobreVM } from "../../lib/f
 import { AjustarSobreV2 } from "./ajustar-sobre-v2";
 import { CifraGrandeV2, IconoV2 } from "./pantalla-v2";
 import { GraficoExplorableV2 } from "./grafico-explorable-v2";
+import { VolverV2 } from "./volver-v2";
 
 const CLASE_DE_VEREDICTO = {
   pos: "mk-pos",
@@ -52,9 +53,7 @@ export function FlujoSobreV2({
       <main className="mk-sc">
         <div className="mk-r mk-sp">
           <div className="mk-r" style={{ gap: 12 }}>
-            <Link className="mk-ib" href={hrefVolver} aria-label="Volver a Gastos">
-              <IconoV2 d="M15 6l-6 6 6 6" />
-            </Link>
+            <VolverV2 padre={hrefVolver} nombreDelPadre="Gastos" />
             <span className="mk-ey">Flujo · Gastos</span>
           </div>
           {ajuste ? (
