@@ -7,6 +7,34 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 27-dic-2026 · Serie Hábito, precios y sesión (#1230, pedido por David)
+
+- **Constancia en Hoy (H-04), apagada.**
+  - Un chip en la cabecera de Hoy con los días seguidos. Al tocarlo, una hoja con el mes en puntos, los comodines que quedan y cómo se cuenta.
+  - Cuenta el día en que la persona registró algo o respondió «Hoy no gasté». Abrir la app no cuenta, ni lo que la app escribe sola (aporte y prima del mes, recurrentes).
+  - Diaria, con dos comodines automáticos por mes (`src/lib/constancia/reglas.ts`). La alternativa semanal sigue sin decidir.
+  - Se calcula con `transactions` y `product_events`: sin migración, sin tabla y sin IA.
+  - Bandera `NEXT_PUBLIC_CONSTANCIA`. Evidencia: `tests/unit/constancia-*.test.ts*`.
+
+- **«Tu semana» en Flujo · Resumen (H-06), apagada.**
+  - Una fila abre una hoja con la semana pasada, o la que está en curso: el ritmo del mes, el sobre que mejor se portó, lo inusual y una acción del motor.
+  - Los datos se piden al abrirla, por `GET /api/tu-semana`, con la sesión de la persona. Sin migración y sin IA.
+  - Bandera `NEXT_PUBLIC_TU_SEMANA`. Apagada, la API responde 404 y ninguna ruta cambia de peso.
+  - Evidencia: `tests/unit/tu-semana-*.test.ts*` y `capturas/tu-semana-*.png`.
+
+- **Ritual de cierre de mes (H-07), apagado.**
+  - Fila «Cerrá tu mes» en Hoy · Progreso de `/m` v2, del día 28 al 5. Abre una hoja de cuatro pasos: el veredicto, hasta tres logros reales, un aprendizaje y los pendientes.
+  - Motor puro en `src/lib/cierre-ritual/engine.ts`; los datos se leen al abrir la hoja, con la sesión de la persona. Sin migración y sin IA.
+  - Bandera nueva `NEXT_PUBLIC_RITUAL_CIERRE`. Apagada, el peso de todas las rutas es idéntico al de `main`.
+  - Los pendientes se cuentan sobre el presupuesto de ese mes, no sobre las metas y deudas de hoy (`getConteosCierre`).
+  - Evidencia: `tests/unit/cierre-ritual*.test.ts` y `tests/unit/cierre-del-mes-datos.test.ts`. Capturas en `docs/experience-2.0/evidencia/`.
+
+- **Día de pago (H-08), apagado.** Bandera `NEXT_PUBLIC_DIA_DE_PAGO`.
+  - Después de guardar un ingreso, y desde Flujo · Ingresos, «Repartir este ingreso» propone cuánto va a los sobres, los fondos y las metas. La persona ajusta, revisa y confirma una vez.
+  - Guarda los aportes a fondos y metas con la acción de siempre. Lo de los sobres es un plan y no se guarda. Sin migración.
+  - `/m/ingresos` baja de 342,9 a 334,8 kB: «Administrar fuentes» se carga aparte.
+  - Evidencia: `evidencia/dia-de-pago/` y `tests/unit/dia-de-pago-*.test.ts`.
+
 ## 27-dic-2026 · Fuera de etapa (EXTEND, pedido por David)
 
 - **Pagos desde una notificación del teléfono (W-8).**
@@ -32,6 +60,27 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 27-dic-2026 · Fuera de etapa (REFINE, pedido por David)
 
+- **El precio que se ve en `/suscripcion` es el que se cobra.**
+  - Quien paga por la web ve el precio de su período, y con código si le corresponde. Su propio plan va con lo que Stripe le cobra hoy.
+  - Sin plan, el precio y el aviso de la prueba gratis coinciden con el checkout.
+  - Mensual y sin código, nada cambia. En la tienda tampoco: esa página no muestra precios.
+  - Evidencia: `tests/unit/suscripcion-precio-del-periodo.test.tsx`, que compara cada tarjeta con el precio que se le pide a Stripe.
+  - Sin probar a mano con una suscripción anual de Stripe.
+
+- **Una visita sin sesión ya no pone a trabajar a la app (R-3).**
+  - `loadBaseView` comprueba la sesión antes de leer nada. El modo demo pasa como antes, y con sesión carga lo mismo y en el mismo orden.
+  - Un redirect o un `notFound` dentro de la carga ya no se anota como error: sigue de largo (`unstable_rethrow`).
+  - `/m`, `/m/mis-acciones`, `/m/deudas`, `/m/indicadores`, `/m/asesor`, `/m/configurar` y sus asistentes hacen lo mismo (`exigirSesionMovil`): sin sesión no consultan la base ni salen a proveedores.
+  - Queda anotado en el PR: los demás catch que pueden tragarse un redirect.
+  - «Administrar movimientos» también: sus lecturas van a la par de `loadBaseView` y no esperaban la comprobación.
+  - Evidencia: `tests/unit/base-view-sin-sesion.test.ts` y `tests/unit/paginas-movil-sin-sesion.test.ts`. Sin cambios visuales.
+
+- **Precios al día (R-1, R-4 y R-5).**
+  - Ninguna pantalla espera a un proveedor por el bitcoin. Cripto se refresca cada minuto; acciones y ETF, cada 5 con el mercado abierto y hasta 20 minutos después del cierre.
+  - En acciones y ETF, un precio de los 90 minutos antes del cierre vale como el de esa sesión. El del viernes vale el fin de semana.
+  - Un correo avisa si los precios guardados envejecen, y otro cuando se recuperan (`OPS_ALERT_EMAIL`).
+  - Un precio guardado no crea ni dispara alertas de precio: con los proveedores caídos, una alerta nueva podía quedar al revés.
+  - Guía: `docs/market-data-feed.md`.
 - **La app ya no cambia de claro a oscuro al entrar a Cuenta.**
   - El selector suponía «Sistema» mientras leía la preferencia y dejaba puesto el tema del teléfono. Ahora no escribe ni muestra nada hasta leerla.
   - Con «Sistema», la app sigue al teléfono desde cualquier pantalla de `/m`: un solo oyente, en el layout. Con la página oculta no cambia; al volver se pone al día.
