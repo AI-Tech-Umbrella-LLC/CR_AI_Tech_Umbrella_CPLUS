@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth/session";
 import { getDashboardData, getHomeCardsData } from "@/modules/dashboard";
 import { userHour, userCurrentPeriod, userToday } from "@/lib/time/user-time";
@@ -99,11 +100,14 @@ const M_LABEL: Record<string, string> = {
 export default async function MobileHome() {
   const now = new Date();
   // Con sesión, todo es real. La vista DEMO solo aplica si está la bandera
-  // MOBILE_DEMO_PREVIEW=1 (por defecto off: sin sesión el layout ya redirige a /m/login,
-  // así que aquí siempre hay usuario). getDashboardData({previewDemo}) usa el camino de
+  // MOBILE_DEMO_PREVIEW=1 (por defecto off). getDashboardData({previewDemo}) usa el camino de
   // datos de ejemplo del dashboard; los movimientos (que exigen sesión) se omiten.
   const user = await getUser();
   const preview = !user && process.env.MOBILE_DEMO_PREVIEW === "1";
+  // El redirect del layout no frena a esta página (Next los renderiza a la vez): sin esto, una visita
+  // sin sesión lanzaba igual todos los agregados. Misma regla que `exigirSesionMovil`, con el `user`
+  // que ya se leyó.
+  if (!user && !preview) redirect("/m/login");
 
   // Agregados EN PARALELO, cada uno con su propio `.catch`: si uno falla, los demás siguen.
   // `data` (panel) alimenta el saludo, los accesos y la próxima acción; `homeCards` (Delta 1)

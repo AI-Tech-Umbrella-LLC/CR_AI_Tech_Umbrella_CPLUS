@@ -10,6 +10,7 @@ import { MobileHeader } from "../../components/mobile-header";
 import { AccionV2 } from "../../components/v2/accion-v2";
 import { HoyAccionesV2 } from "../../components/v2/hoy-acciones-v2";
 import { HoyProgresoV2 } from "../../components/v2/hoy-progreso-v2";
+import { exigirSesionMovil } from "../../lib/exigir-sesion";
 import { buscarAccion } from "../../lib/hoy-acciones-v2";
 import { getHoyProgresoV2 } from "../../lib/hoy-progreso-datos";
 import { inicialDeLaCuenta } from "../../lib/inicial-v2";
@@ -30,6 +31,7 @@ export default async function MobileMisAcciones({
   searchParams: Promise<{ accion?: string; tab?: string }>;
 }) {
   const { accion, tab } = await searchParams;
+  await exigirSesionMovil();
 
   // Shell v2 (decisión 20): Hoy · Progreso ES el mockup `Hoy-Progreso.dc.html`.
   if (mShellV2Enabled() && tab === "progreso") {
