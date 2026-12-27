@@ -22,6 +22,7 @@ import {
   type DebtSimResult,
   type CompareDebtResult,
 } from "@/lib/ai/tools";
+import { sinDatosDePersonas } from "@/lib/ai/permiso/candado";
 import { GeminiProvider } from "@/lib/ai/providers/gemini";
 import {
   buildToolExecutor,
@@ -463,7 +464,7 @@ describe("gemini · chatWithTools reenvía el thoughtSignature (round-trip del p
     });
     vi.stubGlobal("fetch", fetchMock);
     try {
-      const provider = new GeminiProvider("test-key", "gemini-3.5-flash");
+      const provider = new GeminiProvider("test-key", sinDatosDePersonas("prueba"), "gemini-3.5-flash");
       const out = await provider.chatWithTools({
         system: "s",
         messages: [{ role: "user", content: "proyectá" }],

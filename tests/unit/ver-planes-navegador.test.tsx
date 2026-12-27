@@ -107,6 +107,12 @@ vi.mock("@/lib/referrals/service", () => ({ getMyReferral: async () => null }));
 vi.mock("@/lib/time/user-time", () => ({ getUserTimezone: async () => null }));
 vi.mock("@/lib/email/send", () => ({ isEmailConfigured: () => false }));
 vi.mock("@/components/referrals/referral-card", () => ({ ReferralCard: nada }));
+vi.mock("@/lib/ai/permiso/servicio", () => ({
+  miPermisoIAParaAjustes: async () => ({ estado: "sin_decidir", nota: "" }),
+}));
+vi.mock("@/app/(mobile)/m/components/permiso-ia-aparte", () => ({
+  InterruptorIA: nada, MemoryPanel: nada,
+}));
 vi.mock("@/components/memory/memory-panel", () => ({ MemoryPanel: nada }));
 vi.mock("@/app/(mobile)/m/(app)/perfil/configuracion-manager", () => ({
   ConfiguracionManager: nada,

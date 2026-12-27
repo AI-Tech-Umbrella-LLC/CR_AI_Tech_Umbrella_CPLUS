@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { sinDatosDePersonas } from "@/lib/ai/permiso/candado";
 import { isRetryableStatus, backoffMs, GeminiProvider } from "@/lib/ai/providers/gemini";
 
 const chatArgs = { system: "s", messages: [{ role: "user" as const, content: "hi" }] };
@@ -43,7 +44,7 @@ describe("call · retry/backoff (integrado vía chat, fake timers)", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => okJson });
     vi.stubGlobal("fetch", fetchMock);
 
-    const promise = new GeminiProvider("k").chat(chatArgs);
+    const promise = new GeminiProvider("k", sinDatosDePersonas("prueba")).chat(chatArgs);
     await vi.advanceTimersByTimeAsync(700); // cubre el backoff del intento 0 (<600ms)
     const res = await promise;
 
@@ -55,7 +56,7 @@ describe("call · retry/backoff (integrado vía chat, fake timers)", () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 400 });
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(new GeminiProvider("k").chat(chatArgs)).rejects.toMatchObject({
+    await expect(new GeminiProvider("k", sinDatosDePersonas("prueba")).chat(chatArgs)).rejects.toMatchObject({
       code: "PROVIDER_ERROR",
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -66,7 +67,7 @@ describe("call · retry/backoff (integrado vía chat, fake timers)", () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 503 });
     vi.stubGlobal("fetch", fetchMock);
 
-    const promise = new GeminiProvider("k").chat(chatArgs);
+    const promise = new GeminiProvider("k", sinDatosDePersonas("prueba")).chat(chatArgs);
     const assertion = expect(promise).rejects.toMatchObject({ code: "PROVIDER_ERROR" });
     await vi.advanceTimersByTimeAsync(3000); // cubre el backoff del único reintento
     await assertion;

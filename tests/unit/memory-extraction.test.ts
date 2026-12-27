@@ -12,6 +12,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/ai/permiso/candado", () => import("../stubs/permiso-concedido"));
 
 /** Lo último que se le mandó al modelo (system + mensajes). */
 let ultimaLlamada: { system: string; messages: { role: string; content: string }[] } | null = null;
@@ -32,7 +33,12 @@ vi.mock("@/lib/ai/providers/gemini", () => ({
       : null,
 }));
 
-import { extractFactsFromDay } from "@/lib/ai/memory-extraction";
+import { extractFactsFromDay as extraer } from "@/lib/ai/memory-extraction";
+import { sinDatosDePersonas } from "@/lib/ai/permiso/candado";
+
+/** El permiso no es lo que se prueba acá: ver `permiso-ia-registro.test.tsx`. */
+const extractFactsFromDay = (msgs: Parameters<typeof extraer>[0]) =>
+  extraer(msgs, sinDatosDePersonas("prueba"));
 
 beforeEach(() => {
   ultimaLlamada = null;

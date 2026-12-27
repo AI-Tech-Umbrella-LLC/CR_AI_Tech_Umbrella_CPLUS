@@ -7,8 +7,10 @@ const e = vi.hoisted(() => ({
 }));
 const assertTokenBudget = vi.hoisted(() => vi.fn(async () => {}));
 const recordUsage = vi.hoisted(() => vi.fn(async () => {}));
+const exigirPermisoIA = vi.hoisted(() => vi.fn(async () => {}));
 
 vi.mock("@/lib/ai/usage", () => ({ assertTokenBudget, recordUsage }));
+vi.mock("@/lib/ai/permiso/candado", () => ({ DE_LA_SESION: { tipo: "sesion" }, exigirPermisoIA }));
 vi.mock("@/lib/auth/session", () => ({ isSupabaseConfigured: () => true }));
 vi.mock("@/lib/auth/effective-plan", () => ({ readEffectivePlan: async () => e.plan }));
 vi.mock("@/lib/supabase/service-role", () => ({
@@ -22,6 +24,7 @@ vi.mock("@/lib/supabase/service-role", () => ({
 
 import { avisoDeEscaneos, mesDeEscaneos, topeDeEscaneos } from "@/lib/ai/cupo-escaneos";
 import { escanearConCupo } from "@/lib/ai/escanear-con-cupo";
+import { AppError } from "@/lib/errors";
 
 const reservado = (usados: number, estado = "ok") => {
   e.reserva = { data: [{ titular: "dueno", usados, estado }], error: null };
@@ -74,6 +77,19 @@ describe("escanearConCupo", () => {
     expect(cierre()).toMatchObject({ p_titular: "dueno", p_resultado: "leido", p_tokens: 1000 });
     expect(assertTokenBudget).not.toHaveBeenCalled();
     expect(recordUsage).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["con cupo", 1, "ok"],
+    ["con el hogar en el tope", 150, "tope"],
+  ])("sin permiso para la IA no aparta cupo y pide el permiso, %s", async (_n, usados, estado) => {
+    reservado(usados, estado);
+    exigirPermisoIA.mockRejectedValueOnce(new AppError("AI_CONSENT"));
+    const l = leer();
+    await expect(escanearConCupo("u", l)).rejects.toMatchObject({ code: "AI_CONSENT" });
+    expect(e.rpc).toEqual([]);
+    expect(l).not.toHaveBeenCalled();
+    expect(assertTokenBudget).not.toHaveBeenCalled();
   });
 
   it("un recibo que no se pudo leer no cuenta, ni avisa", async () => {

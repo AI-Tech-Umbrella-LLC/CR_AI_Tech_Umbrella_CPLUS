@@ -1,4 +1,5 @@
 import { createGeminiProvider } from "@/lib/ai/providers/gemini";
+import { sinDatosDePersonas } from "@/lib/ai/permiso/candado";
 import type { AIProvider } from "@/lib/ai/provider";
 
 /**
@@ -10,6 +11,9 @@ import type { AIProvider } from "@/lib/ai/provider";
  *
  * Todo detrás de RUN_LIVE_EVALS: sin esa env los evals se saltan y nada de esto se instancia.
  */
+/** Los casos son inventados: no hay permiso de nadie que comprobar. */
+const CASOS_SINTETICOS = sinDatosDePersonas("evals con casos sintéticos");
+
 export const RUN_LIVE = !!process.env.RUN_LIVE_EVALS;
 export const USE_JUDGE = !!process.env.EVAL_JUDGE;
 export const EVAL_MODEL = process.env.EVAL_MODEL; // undefined → modelo por defecto del provider
@@ -24,12 +28,12 @@ export const JUDGE_RUNS = Number(process.env.EVAL_JUDGE_RUNS ?? 3);
 
 /** Provider del modelo bajo prueba (solo en modo vivo). */
 export function makeModelProvider(): AIProvider | undefined {
-  return RUN_LIVE ? (createGeminiProvider(EVAL_MODEL) ?? undefined) : undefined;
+  return RUN_LIVE ? (createGeminiProvider(CASOS_SINTETICOS, EVAL_MODEL) ?? undefined) : undefined;
 }
 
 /** Provider del JUEZ fijo (solo si además EVAL_JUDGE=1). Independiente del modelo bajo prueba. */
 export function makeJudgeProvider(): AIProvider | undefined {
-  return RUN_LIVE && USE_JUDGE ? (createGeminiProvider(JUDGE_MODEL) ?? undefined) : undefined;
+  return RUN_LIVE && USE_JUDGE ? (createGeminiProvider(CASOS_SINTETICOS, JUDGE_MODEL) ?? undefined) : undefined;
 }
 
 const JUDGE_SYSTEM =

@@ -16,10 +16,16 @@ const h = vi.hoisted(() => ({
   realByKey: {} as Record<string, { value: number }>,
   // Presupuesto de IA: false = sin plan activo o cupo agotado (assertTokenBudget lanza).
   conPresupuesto: true,
+  // Permiso para mandar datos a la IA de Google.
+  conPermiso: true,
   usoSpy: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/ai/permiso/candado", async () => ({
+  ...(await import("../stubs/permiso-concedido")),
+  tienePermisoIA: async () => h.conPermiso,
+}));
 // listSobresForKind("gasto") une los configurados con los presupuestados/usados del mes.
 vi.mock("@/modules/financial-base/services/budget-service", () => ({
   getBudgetTotals: async () => ({ expenseByKey: h.budgetByKey }),
@@ -111,6 +117,7 @@ beforeEach(() => {
   h.realByKey = {};
   h.upsertSpy.mockClear();
   h.conPresupuesto = true;
+  h.conPermiso = true;
   h.usoSpy.mockClear();
   h.cats = [
     cat({ id: "c-comida", name: "Comida", categoryType: "expense" }),
@@ -183,6 +190,17 @@ describe("getSuggestionsFor", () => {
     expect(payload.user_id).toBe("u1");
     expect(payload.merchant_norm).toBe("starbucks");
     expect(payload.category_id).toBe("c-comida");
+  });
+
+  it("sin permiso para la IA no llama ni guarda un «ninguno»: al permitirla, sugiere", async () => {
+    h.aiText = '{"categoryId":"c-comida","confidence":0.8}';
+    h.conPermiso = false;
+    const item = { id: "t1", merchant: "Starbucks", kind: "gasto" as const };
+    expect((await getSuggestionsFor([item])).size).toBe(0);
+    expect(h.provider!.chat).not.toHaveBeenCalled();
+    expect(h.upsertSpy).not.toHaveBeenCalled();
+    h.conPermiso = true;
+    expect((await getSuggestionsFor([item])).get("t1")?.categoryId).toBe("c-comida");
   });
 
   it("omite items sin comercio", async () => {

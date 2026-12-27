@@ -1975,6 +1975,32 @@ ok("profiles.marta")(
     .eq("id", MARTA)
     .select("id"),
 );
+// El permiso de la IA va con los legales: dado en una cuenta sintética (si no, el Asesor de las
+// capturas es la pantalla que lo pide) y SIN dar en la demo real, donde decide una persona. La fecha
+// sale de `AHORA`: Configuración la muestra, y con el reloj real cada captura diría otro día.
+if (TERMINOS === "aceptados") {
+  const permisoSrc = readFileSync(
+    new URL("../../src/lib/ai/permiso/version.ts", import.meta.url),
+    "utf8",
+  );
+  const PERMISO_IA_VERSION = /PERMISO_IA_VERSION = "([^"]+)"/.exec(permisoSrc)?.[1];
+  if (!PERMISO_IA_VERSION) {
+    console.error("No se pudo leer PERMISO_IA_VERSION de src/lib/ai/permiso/version.ts");
+    process.exit(2);
+  }
+  const { error } = await db.from("ai_consents").insert(
+    UIDS.map((user_id) => ({
+      user_id,
+      decision: "permitido",
+      version: PERMISO_IA_VERSION,
+      created_at: AHORA.toISOString(),
+    })),
+  );
+  if (error) {
+    console.error("No se pudo sembrar el permiso de la IA:", error.message);
+    process.exit(1);
+  }
+}
 for (const uid of UIDS)
   ok("user_settings")(
     await db
