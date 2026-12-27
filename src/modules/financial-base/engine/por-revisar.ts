@@ -20,9 +20,10 @@ export function ofreceLote(cuantos: number): boolean {
   return cuantos >= MINIMO_PARA_LOTE;
 }
 
-/** La ayuda de la bandeja: cierta para lo que llega por Apple Pay y por el correo del banco. */
+/** La ayuda de la bandeja: cierta para lo que llega desde el teléfono (Apple Pay, una
+ *  notificación) y por el correo del banco. */
 export const AYUDA_POR_REVISAR =
-  "Son pagos que llegaron solos, por Apple Pay o por los correos de tu banco. Todavía no suman en tus gastos: elegí el sobre y confirmalos.";
+  "Son pagos que llegaron solos, desde tu teléfono o por los correos de tu banco. Todavía no suman en tus gastos: elegí el sobre y confirmalos.";
 
 /** Lo que se agrega al aviso de un lote cuando algo falló. */
 export function losQueSiguen(fallidas: number): string {

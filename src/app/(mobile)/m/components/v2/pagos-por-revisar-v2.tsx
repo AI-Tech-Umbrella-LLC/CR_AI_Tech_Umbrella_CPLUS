@@ -15,7 +15,7 @@ import { HojaV2, useAvisoV2 } from "./hoja-v2";
 import type { PropsDePagosV2 } from "./pagos-v2";
 
 /**
- * Los pagos que llegaron solos (por Apple Pay o por el correo del banco) y esperan el sobre o el
+ * Los pagos que llegaron solos (desde el teléfono o por el correo del banco) y esperan el sobre o el
  * monto: una tarjeta en Hoy y un grupo arriba de todo en Transacciones. Los dos abren la misma hoja,
  * sin salir de la pantalla.
  */
@@ -102,7 +102,7 @@ export function PagosPorRevisarV2({
   const primero = aLaVista[0];
   const ayuda = (
     <AyudaV2 titulo="Por qué aparecen acá">
-      Llegaron solos, por Apple Pay o por el correo de tu banco. Todavía no suman en tus gastos:
+      Llegaron solos, desde tu teléfono o por el correo de tu banco. Todavía no suman en tus gastos:
       elegí el sobre y guardalos para que cuenten en tu mes.
     </AyudaV2>
   );
