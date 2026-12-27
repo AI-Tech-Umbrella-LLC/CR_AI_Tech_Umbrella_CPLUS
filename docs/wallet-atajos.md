@@ -210,6 +210,9 @@ Contesta lo mismo que el atajo de siempre, con dos cosas más:
 
 - **Wallet** manda tres partes: el banco, «COMERCIO. CIUDAD, PROVINCIA» y el monto. No está confirmado
   en qué campo viene cada una, así que se reconocen por su forma. El comercio se guarda sin el lugar.
+- **Una billetera con el monto y la tarjeta juntos** («₡2,500.00 con Visa •••• 0000», como podría avisar
+  Google Wallet) también se lee. Ese formato no está visto en un teléfono, así que espera siempre en
+  Pagos por guardar, aunque haya regla.
 - **App del banco o SMS:** los mismos lectores que el correo. Lo que no sale de una plantilla exacta
   espera siempre en **Pagos por guardar**, aunque el comercio ya se conozca.
 - **Se descarta:** claves y códigos, pedidos de aprobar una compra, rechazos, devoluciones y anulaciones,
