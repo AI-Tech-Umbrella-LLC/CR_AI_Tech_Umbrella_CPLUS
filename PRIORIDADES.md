@@ -140,3 +140,7 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
 - 26-dic-2026 · Precios finales de los cuatro planes nuevos y Max (`wealth`) en venta, en la rama
   `feat/precios-atajo-y-sobre`; con la bandera apagada, producción no cambia. Sigue: aprobación de David, y los montos
   nuevos en Stripe, App Store, Play y RevenueCat antes de encender `NEXT_PUBLIC_TIERS_V2`.
+- 27-dic-2026 · W-6: aviso en el teléfono cuando llega un gasto por el correo del banco, en la rama
+  `feat/push-gasto-detectado` (PR en borrador). Detrás de `NEXT_PUBLIC_PUSH`, apagada; sin migración. Sigue: revisión de
+  David, corregir el texto de privacidad de `docs/privacidad-push` (con el detalle encendido el aviso sí lleva monto) y
+  probar en teléfonos reales antes de prender la bandera.
