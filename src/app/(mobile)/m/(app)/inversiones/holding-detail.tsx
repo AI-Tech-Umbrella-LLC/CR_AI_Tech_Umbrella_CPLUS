@@ -59,6 +59,7 @@ import {
   useToast,
 } from "../../components/form-kit";
 import { HelpTip } from "@/components/shared/help-tip";
+import { AYUDA_PRECIO_CON_HORA } from "@/modules/wealth/constants";
 import { MScrubChart, type MPoint } from "../../components/m-scrub-chart";
 import { DividendForm } from "./inversiones-forms";
 
@@ -714,6 +715,12 @@ export function HoldingDetailSheet({
                     {nativeProfitLoss >= 0 ? "+" : "−"}
                     {formatMoney(Math.abs(nativeProfitLoss), cur)}
                   </div>
+                  {holding.precioConHora ? (
+                    <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
+                      <span style={{ fontStyle: "italic" }}>{holding.precioConHora}</span>{" "}
+                      <HelpTip text={AYUDA_PRECIO_CON_HORA} label="Por qué el precio tiene hora" />
+                    </div>
+                  ) : null}
                 </>
               )}
               {/* En un activo de FLUJO lo que importa es cuánto genera; el valor
