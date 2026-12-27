@@ -37,7 +37,7 @@
   La plantilla «Reset password» de Supabase en producción ya usa ese enlace. Falta la prueba con un correo real.
 - **Altas y pagos cerrados desde el 21-dic** hasta el lanzamiento de los tiers: precios viejos archivados en Stripe, altas
   nuevas apagadas en Supabase y una regla del firewall de Vercel que redirige `/empezar` y `/signup` a `/`.
-- **PR abiertos:** #1095 (vista previa del sobre al registrar un gasto), sin decidir; queda para después del lanzamiento.
+- **PR abiertos:** #1095 (vista previa del sobre al registrar un gasto): va en el #1202.
 - **Interfaz nueva de `/m` en producción:** la app de la tienda abre `/m` de producción, así que la interfaz que ve quien
   la descarga la decide el build de Vercel. Desde el 15-dic el build de producción enciende `NEXT_PUBLIC_M_SHELL_V2`
   solo, salvo que Vercel la fije (un `0` la apaga). La web de escritorio (`NEXT_PUBLIC_WEB_V2`) sigue apagada; David
@@ -137,3 +137,6 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   tapa «Cerrar sesión» en escritorio. Aviso de Dependabot #192 (`es-toolkit`, alta) abierto, sin PR automático todavía.
 - 26-dic-2026 · Las muestras de prueba pasan a datos sintéticos y la guarda de higiene revisa también los IBAN, en todo
   lo versionado. Sin cambios en la lógica de los lectores. Sigue: revisión y mezcla por David o Memo.
+- 26-dic-2026 · Precios finales de los cuatro planes nuevos y Max (`wealth`) en venta, en la rama
+  `feat/precios-atajo-y-sobre`; con la bandera apagada, producción no cambia. Sigue: aprobación de David, y los montos
+  nuevos en Stripe, App Store, Play y RevenueCat antes de encender `NEXT_PUBLIC_TIERS_V2`.

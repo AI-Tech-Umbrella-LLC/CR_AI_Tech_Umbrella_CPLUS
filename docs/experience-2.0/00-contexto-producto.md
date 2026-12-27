@@ -6,7 +6,7 @@
 - La promesa es no registrar el pasado sino ayudarte a decidir mejor lo que sigue, con criterio, claridad y estrategia.
 - **Stack:** Next.js 16.5, React 19, TypeScript, Tailwind v4, Supabase y Vercel.
 - **Apps:** iOS y Android son un shell Capacitor que abre `/m` de producción.
-- **Planes:** Essential, Essential+, Pro y Wealth (este último todavía no se vende). Crecimiento (inversiones, protección, patrimonio) va desde Pro.
+- **Planes:** Essential, Essential+, Pro y Max (por dentro, `wealth`). Los cuatro se venden desde la apertura. «Max+» es el plan anterior. Crecimiento (inversiones, protección, patrimonio) va desde Pro.
 
 ## Historia (git, desde el 2-jun-2026, 1.552 commits)
 
