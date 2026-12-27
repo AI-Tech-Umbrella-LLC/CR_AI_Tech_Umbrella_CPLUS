@@ -3,6 +3,7 @@
  * almacén, las preferencias y el candado son los reales, sobre una base en memoria. Solo se simulan
  * el buzón, las llaves, el envío, la regla del comercio y el alta del gasto.
  */
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { baseEnMemoria, type BaseEnMemoria, type FilaMem } from "../stubs/cola-en-memoria";
 
@@ -64,14 +65,14 @@ vi.mock("@/lib/ingestion/email/imap-client", () => ({
 
 import { runEmailIngestPoll } from "@/lib/ingestion/email/run-poll";
 import { avisarGastos } from "@/lib/push/avisar-gastos";
+import { MAX_SUELTOS, type GastoPorAvisar } from "@/lib/push/gasto-detectado";
+import type { MensajePush } from "@/lib/push/mensaje";
 import {
-  CUERPO_MAX,
-  MAX_SUELTOS,
-  TITULO_MAX,
-  textoDelGasto,
-  textoDelResumen,
-  type GastoPorAvisar,
-} from "@/lib/push/gasto-detectado";
+  HORA_UTC_DEL_RITMO,
+  horaDelRecordatorio,
+  recordarGastosDeLaNoche,
+} from "@/lib/push/recordar-gastos";
+import { textoDeLaManana, textoDeUno, textoDeVarios } from "@/lib/push/texto-de-gasto";
 
 const AHORA = new Date("2026-12-10T19:00:00Z"); // 13:00 en Costa Rica
 const haceMin = (n: number) => new Date(AHORA.getTime() - n * 60_000).toISOString();
@@ -140,12 +141,15 @@ function montar(over: { ajustes?: FilaMem; notifications?: FilaMem; tablas?: obj
         user_id: "u-correo",
         email_auto_confirm: true,
         timezone: "America/Costa_Rica",
-        notifications: over.notifications ?? { gastoConDetalle: true },
+        notifications: over.notifications ?? {},
         ...over.ajustes,
       },
       { user_id: "u-otra", wallet_import_enabled: true, wallet_auto_confirm: true },
     ],
-    push_devices: [{ user_id: "u-correo" }, { user_id: "u-otra" }],
+    push_devices: ["u-correo", "u-otra"].map((user_id) => ({
+      user_id,
+      last_seen_at: "2026-12-09T15:00:00.000Z",
+    })),
     expense_categories: [{ id: "cat-1", name: "Comidas" }],
     ...over.tablas,
   });
@@ -160,6 +164,18 @@ async function leer(...correos: unknown[]) {
   for (const t of tareas) await t();
   return r;
 }
+/** Todo lo que un aviso de gastos puede decir. */
+const FRASES = [
+  "Tenés un gasto nuevo",
+  "Tenés N gastos nuevos",
+  "Tu pago ya tiene su monto",
+  "Quedó en su sobre",
+  "¿A qué sobre va?",
+  "Cada uno quedó en su sobre",
+  "Falta elegir el sobre de cada uno",
+  "A N le falta el sobre",
+  "A N les falta el sobre",
+];
 const enviados = () => h.enviar.mock.calls.map(([userId, m]) => ({ userId, ...m }));
 const conocido = { suggestedCategoryId: "cat-1", suggestedAccountId: null };
 
@@ -189,8 +205,8 @@ describe("qué dice en cada caso", () => {
       {
         userId: "u-correo",
         tipo: "gasto_detectado",
-        titulo: "₡5.600 en CAFE PRUEBA",
-        cuerpo: "Quedó en Comidas",
+        titulo: "Tenés un gasto nuevo",
+        cuerpo: "Quedó en su sobre",
         ruta: "/m/transacciones",
         venceEnSegundos: (180 - 4) * 60,
         reemplaza: expect.stringMatching(/^[0-9a-f]{64}$/),
@@ -201,43 +217,21 @@ describe("qué dice en cada caso", () => {
   it("espera a la persona", async () => {
     await leer(correo(compra(101)));
     expect(enviados()).toMatchObject([
-      { titulo: "₡5.600 en CAFE PRUEBA", cuerpo: "¿A qué sobre va?" },
-    ]);
-  });
-
-  it("completó el monto de un pago de Apple Pay y quedó guardado", async () => {
-    montar({
-      tablas: { ingest_proposals: [applePay({ status: "sin_monto", amount: null })] },
-    });
-    h.regla.mockResolvedValue(conocido);
-    expect(await leer(correo(compra(101)))).toMatchObject({ completadosWallet: 1 });
-    expect(enviados()).toMatchObject([
-      { titulo: "₡5.600 en Café Prueba", cuerpo: "Ya tiene su monto. Quedó en Comidas" },
-    ]);
-  });
-
-  it("completó el monto y falta el sobre", async () => {
-    montar({
-      tablas: { ingest_proposals: [applePay({ status: "sin_monto", amount: null })] },
-    });
-    await leer(correo(compra(101)));
-    expect(enviados()).toMatchObject([
-      {
-        // Pagó otra persona del hogar: el aviso es de la dueña del correo.
-        userId: "u-correo",
-        titulo: "₡5.600 en Café Prueba",
-        cuerpo: "Ya tiene su monto. ¿A qué sobre va?",
-      },
+      { titulo: "Tenés un gasto nuevo", cuerpo: "¿A qué sobre va?" },
     ]);
   });
 
   it.each([
-    ["USD 12.50", "$12,50 en CAFE PRUEBA"],
-    ["USD 40.00", "$40 en CAFE PRUEBA"],
-    ["CRC 123,456,789.55", "₡123.456.789,55 en CAFE PRUEBA"],
-  ])("%s", async (monto, titulo) => {
-    await leer(correo(compra(101, { monto })));
-    expect(enviados()).toMatchObject([{ titulo }]);
+    ["quedó guardado", conocido, "Quedó en su sobre"],
+    ["falta el sobre", null, "¿A qué sobre va?"],
+  ])("completó el monto de un pago de Apple Pay y %s", async (_, regla, cuerpo) => {
+    montar({ tablas: { ingest_proposals: [applePay({ status: "sin_monto", amount: null })] } });
+    h.regla.mockResolvedValue(regla);
+    expect(await leer(correo(compra(101)))).toMatchObject({ completadosWallet: 1 });
+    // Pagó otra persona del hogar: el aviso es de la dueña del correo.
+    expect(enviados()).toMatchObject([
+      { userId: "u-correo", titulo: "Tu pago ya tiene su monto", cuerpo },
+    ]);
   });
 });
 
@@ -277,7 +271,7 @@ describe("lo que no avisa", () => {
   });
 
   it.each([
-    ["los avisos de gastos apagados", { gastoNuevo: false, gastoConDetalle: true }],
+    ["los avisos de gastos apagados", { gastoNuevo: false }],
     ["todo el push apagado", { push: false }],
   ])("con %s", async (_, notifications) => {
     montar({ notifications });
@@ -292,12 +286,6 @@ describe("lo que no avisa", () => {
     h.llaves = false;
     montar();
     await leer(correo(compra(102)));
-    expect(h.enviar).not.toHaveBeenCalled();
-  });
-
-  it("de noche en la zona de la persona", async () => {
-    vi.setSystemTime(new Date("2026-12-11T03:30:00Z")); // 21:30 en Costa Rica
-    await leer(correo(compra(101), { receivedAt: "2026-12-11T03:28:00Z" }));
     expect(h.enviar).not.toHaveBeenCalled();
   });
 });
@@ -316,12 +304,6 @@ describe("solo lo reciente", () => {
     await leer(correo(compra(101), { receivedAt: haceMin(170) }));
     expect(enviados()).toMatchObject([{ venceEnSegundos: 600 }]);
   });
-
-  it("no se entrega después de las 21:00", async () => {
-    vi.setSystemTime(new Date("2026-12-11T02:05:00Z")); // 20:05 en Costa Rica
-    await leer(correo(compra(101), { receivedAt: "2026-12-11T02:04:00Z" }));
-    expect(enviados()).toMatchObject([{ venceEnSegundos: 3600 }]);
-  });
 });
 
 describe("una sola vez por gasto", () => {
@@ -331,10 +313,8 @@ describe("una sola vez por gasto", () => {
     clave: `clave-${n}`,
     recibidoMs: AHORA.getTime() - 60_000 + n,
     ocurrioEl: "2026-12-10",
-    monto: 5600,
-    moneda: "CRC",
-    comercio: "Comercio",
-    guardado: null,
+    avisoId: `aviso-${n}`,
+    guardado: false,
     completoPago: false,
     ...over,
   });
@@ -403,14 +383,13 @@ describe("muchos juntos", () => {
 
   it("hasta tres, uno por uno y en orden", async () => {
     await leer(...varios(MAX_SUELTOS));
-    expect(enviados().map((m) => m.titulo)).toEqual([
-      "₡1.000 en CAFE PRUEBA",
-      "₡2.000 en CAFE PRUEBA",
-      "₡3.000 en CAFE PRUEBA",
-    ]);
+    expect(enviados().map((m) => m.titulo)).toEqual(Array(3).fill("Tenés un gasto nuevo"));
+    // El que llegó antes sale antes: es el que vence primero.
+    const vence = enviados().map((m) => m.venceEnSegundos);
+    expect(vence).toEqual([...vence].sort((a, b) => a - b));
   });
 
-  it("con cuatro o más, uno solo sin montos", async () => {
+  it("con cuatro o más, uno solo", async () => {
     await leer(...varios(MAX_SUELTOS + 1), correo(compra(200, { fecha: "Dec 01, 2026" })));
     expect(enviados()).toMatchObject([
       {
@@ -422,44 +401,53 @@ describe("muchos juntos", () => {
   });
 
   it("el resumen cuenta los que esperan", () => {
-    const g = (guardado: boolean) =>
-      ({ guardado: guardado ? { sobre: "Comidas" } : null }) as GastoPorAvisar;
-    expect(textoDelResumen([g(true), g(true), g(true), g(true)]).cuerpo).toBe(
-      "Cada uno quedó en su sobre",
-    );
-    expect(textoDelResumen([g(true), g(true), g(true), g(false)]).cuerpo).toBe(
-      "A 1 le falta el sobre",
-    );
-    expect(textoDelResumen([g(true), g(false), g(false), g(false)]).cuerpo).toBe(
-      "A 3 les falta el sobre",
-    );
+    expect(textoDeVarios(4, 0).cuerpo).toBe("Cada uno quedó en su sobre");
+    expect(textoDeVarios(4, 1).cuerpo).toBe("A 1 le falta el sobre");
+    expect(textoDeVarios(4, 3).cuerpo).toBe("A 3 les falta el sobre");
+    expect(textoDeVarios(4, 4).cuerpo).toBe("Falta elegir el sobre de cada uno");
   });
 });
 
-describe("privacidad", () => {
-  it.each([
-    ["sin haber elegido nada", {}],
-    ["con el detalle apagado", { gastoConDetalle: false }],
-    ["con un valor que no se entiende", { gastoConDetalle: "sí" }],
-  ])("%s, no sale monto, comercio ni sobre", async (_, notifications) => {
-    montar({ notifications });
-    h.regla.mockResolvedValue(conocido);
-    await leer(correo(compra(101)));
-    expect(enviados()).toMatchObject([
-      { titulo: "Tenés un gasto nuevo", cuerpo: "Quedó en su sobre" },
-    ]);
-    expect(JSON.stringify(enviados())).not.toMatch(/5\.600|CAFE|Comidas/i);
+describe("privacidad: ningún aviso lleva monto, comercio ni sobre", () => {
+  it("con ningún camino, ni aunque quede guardada una preferencia vieja", async () => {
+    const correos = [
+      () => correo(compra(101)),
+      () => correo(compra(102, { monto: "USD 12.50" })),
+      () => correo(compra(103, { monto: "CRC 123,456,789.55" })),
+    ];
+    for (const regla of [null, conocido]) {
+      for (const uno of correos) {
+        montar({ notifications: { gastoConDetalle: true } });
+        h.regla.mockResolvedValue(regla);
+        await leer(uno());
+      }
+      montar({ tablas: { ingest_proposals: [applePay({ status: "sin_monto", amount: null })] } });
+      await leer(correo(compra(104)));
+      montar();
+      await leer(...[1, 2, 3, 4].map((n) => correo(compra(200 + n))));
+    }
+    expect(h.enviar.mock.calls.length).toBeGreaterThanOrEqual(10);
+    for (const { reemplaza, userId, venceEnSegundos, ...visible } of enviados()) {
+      void [reemplaza, userId, venceEnSegundos];
+      expect(Object.keys(visible).sort()).toEqual(["cuerpo", "ruta", "tipo", "titulo"]);
+      expect(JSON.stringify(visible)).not.toMatch(/₡|\$|5\.?600|12[.,]50|123|caf[eé]|comidas/i);
+      expect(FRASES).toContain(visible.titulo.replace(/\d+/, "N"));
+      expect(FRASES).toContain(visible.cuerpo.replace(/\d+/, "N"));
+    }
   });
 
-  it("un pago de Apple Pay que recibió su monto lo dice sin mostrarlo", async () => {
-    montar({
-      notifications: {},
-      tablas: { ingest_proposals: [applePay({ status: "sin_monto", amount: null })] },
-    });
-    await leer(correo(compra(101)));
-    expect(enviados()).toMatchObject([
-      { titulo: "Tu pago ya tiene su monto", cuerpo: "¿A qué sobre va?" },
-    ]);
+  it("el tipo del mensaje no los admite", () => {
+    const comun = { tipo: "gasto_detectado", ruta: "/m", venceEnSegundos: 1 } as const;
+    const bien: MensajePush = { ...comun, ...textoDeUno({ guardado: true, completoPago: false }) };
+    // @ts-expect-error un monto y un comercio en el título no compilan
+    const conMonto: MensajePush = { ...bien, titulo: "₡5.600 en Comercio" };
+    // @ts-expect-error el nombre del sobre en el cuerpo no compila
+    const conSobre: MensajePush = { ...bien, cuerpo: "Quedó en Comidas" };
+    // @ts-expect-error un texto armado con datos tampoco
+    const armado: MensajePush = { ...bien, titulo: `Gasto en ${String(conMonto.ruta)}` };
+    // @ts-expect-error el gasto que se avisa no tiene dónde llevar el monto
+    const gasto: Partial<GastoPorAvisar> = { monto: 5600 };
+    expect([conSobre, armado, gasto]).toHaveLength(3);
   });
 
   it("en un hogar, solo a la persona dueña del correo", async () => {
@@ -491,29 +479,297 @@ describe("nunca demora", () => {
   });
 });
 
-describe("el largo", () => {
-  const g = {
-    monto: 123456789.55,
-    moneda: "CRC",
-    comercio: "SUPERMERCADO DE NOMBRE LARGUÍSIMO SUCURSAL CENTRO",
-    guardado: { sobre: "Alimentación y cosas del hogar de todos los días" },
-    completoPago: true,
-  } as GastoPorAvisar;
+/** Un instante en hora de Costa Rica. */
+const cr = (dia: number, hora: string) => new Date(`2026-12-${dia}T${hora}:00-06:00`);
 
-  it("entra en un renglón, con el monto siempre entero", () => {
-    const t = textoDelGasto(g, true);
-    expect(t.titulo).toMatch(/^₡123\.456\.789,55 en .+…$/);
-    expect([...t.titulo].length).toBeLessThanOrEqual(TITULO_MAX);
-    expect([...t.cuerpo].length).toBeLessThanOrEqual(CUERPO_MAX);
-    for (const guardado of [null, { sobre: null }]) {
-      const oculto = textoDelGasto({ ...g, guardado }, false);
-      expect([...oculto.cuerpo].length).toBeLessThanOrEqual(CUERPO_MAX);
+/** Llega un correo del banco a esa hora, con la compra de esa fecha. */
+async function llega(cuando: Date, ref = 101, fecha = "Dec 10, 2026") {
+  vi.setSystemTime(cuando);
+  await leer(
+    correo(compra(ref, { fecha }), {
+      receivedAt: new Date(cuando.getTime() - 60_000).toISOString(),
+    }),
+  );
+}
+async function manana(cuando = cr(11, "08:00")) {
+  h.enviar.mockClear();
+  vi.setSystemTime(cuando);
+  await recordarGastosDeLaNoche();
+}
+
+describe("de noche", () => {
+  it.each([
+    ["20:59", 10, undefined],
+    ["21:15", 10, true],
+    ["02:00", 11, true],
+    ["06:59", 11, true],
+    ["07:00", 11, undefined],
+  ])("a las %s avisa; sin sonido solo entre las 21:00 y las 7:00", async (hora, dia, mudo) => {
+    await llega(cr(dia, hora), 101, `Dec ${dia}, 2026`);
+    expect(enviados()).toHaveLength(1);
+    expect(enviados()[0]!.sinSonido).toBe(mudo);
+  });
+
+  it("la noche es la de la persona, no la del banco", async () => {
+    montar({ ajustes: { timezone: "Europe/Madrid" } });
+    await llega(cr(10, "15:00")); // 22:00 en Madrid
+    expect(enviados()).toMatchObject([{ sinSonido: true }]);
+  });
+});
+
+describe("el recordatorio de la mañana", () => {
+  it("un gasto de las 21:15 es de ayer", async () => {
+    await llega(cr(10, "21:15"));
+    await manana();
+    expect(enviados()).toEqual([
+      {
+        userId: "u-correo",
+        tipo: "gasto_detectado",
+        titulo: "Tenés un gasto nuevo de ayer",
+        cuerpo: "¿A qué sobre va?",
+        ruta: "/m/transacciones",
+        venceEnSegundos: 3 * 60 * 60,
+        reemplaza: expect.stringMatching(/^[0-9a-f]{64}$/),
+      },
+    ]);
+  });
+
+  it("uno de las 2:00 es de hoy; uno de cada uno, de ayer y hoy", async () => {
+    await llega(cr(11, "02:00"), 102, "Dec 11, 2026");
+    await manana();
+    expect(enviados()).toMatchObject([{ titulo: "Tenés un gasto nuevo de hoy" }]);
+
+    montar();
+    await llega(cr(10, "21:15"), 101);
+    await llega(cr(11, "02:00"), 102, "Dec 11, 2026");
+    await manana();
+    expect(enviados()).toMatchObject([
+      {
+        titulo: "Tenés 2 gastos nuevos de ayer y hoy",
+        cuerpo: "Falta elegir el sobre de cada uno",
+      },
+    ]);
+  });
+
+  it("varios de la noche, también los que salieron resumidos: uno solo", async () => {
+    vi.setSystemTime(cr(10, "22:00"));
+    await leer(
+      ...[1, 2, 3, 4].map((n) => correo(compra(n + 100), { receivedAt: cr(10, "21:58") })),
+    );
+    await llega(cr(10, "23:00"), 110);
+    await manana();
+    expect(enviados()).toMatchObject([{ titulo: "Tenés 5 gastos nuevos de ayer" }]);
+  });
+
+  it("los del día no se recuerdan", async () => {
+    await llega(cr(10, "20:30"));
+    await manana();
+    expect(h.enviar).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "un evento de producto",
+      () => {
+        base.tablas.product_events = [
+          { user_id: "u-correo", name: "dia_activo", created_at: cr(11, "07:10").toISOString() },
+        ];
+      },
+    ],
+    [
+      "el teléfono que se registró al abrir",
+      () => {
+        base.tablas.push_devices![0]!.last_seen_at = cr(10, "21:30").toISOString();
+      },
+    ],
+  ])("abrió la app después, según %s: no sale", async (_, abrir) => {
+    await llega(cr(10, "21:15"));
+    abrir();
+    await manana();
+    expect(h.enviar).not.toHaveBeenCalled();
+  });
+
+  it("abrirla antes de ese aviso no cuenta, y lo que escribe un cron tampoco", async () => {
+    await llega(cr(11, "02:00"), 101, "Dec 11, 2026");
+    base.tablas.product_events = [
+      { user_id: "u-correo", name: "dia_activo", created_at: cr(11, "00:10").toISOString() },
+      { user_id: "u-correo", name: "push_enviado", created_at: cr(11, "07:30").toISOString() },
+    ];
+    await manana();
+    expect(enviados()).toHaveLength(1);
+  });
+
+  it("solo cuenta los que llegaron después de la última vez que abrió", async () => {
+    await llega(cr(10, "21:15"), 101);
+    await llega(cr(10, "23:15"), 102);
+    base.tablas.push_devices![0]!.last_seen_at = cr(10, "22:00").toISOString();
+    await manana();
+    expect(enviados()).toMatchObject([{ titulo: "Tenés un gasto nuevo de ayer" }]);
+  });
+
+  it.each(["confirmed", "discarded"])("si alguien ya lo resolvió (%s), no sale", async (status) => {
+    await llega(cr(10, "21:15"));
+    base.tablas.ingest_proposals![0]!.status = status;
+    await manana();
+    expect(h.enviar).not.toHaveBeenCalled();
+  });
+
+  it("si el gasto se borró, no sale", async () => {
+    await llega(cr(10, "21:15"));
+    base.tablas.ingest_proposals = [];
+    await manana();
+    expect(h.enviar).not.toHaveBeenCalled();
+  });
+
+  it("el que entró solo a su sobre no espera nada: no se recuerda", async () => {
+    h.regla.mockResolvedValue(conocido);
+    await llega(cr(10, "21:15"));
+    expect(enviados()).toHaveLength(1);
+    await manana();
+    expect(h.enviar).not.toHaveBeenCalled();
+  });
+
+  it("un pago de Apple Pay que recibió su monto: mientras espere su sobre, sí", async () => {
+    const montarPago = () =>
+      montar({ tablas: { ingest_proposals: [applePay({ status: "sin_monto", amount: null })] } });
+    montarPago();
+    await llega(cr(10, "21:15"));
+    await manana();
+    expect(enviados()).toMatchObject([
+      { userId: "u-correo", titulo: "Tenés un gasto nuevo de ayer" },
+    ]);
+    montarPago();
+    await llega(cr(10, "21:15"));
+    base.tablas.ingest_proposals!.find((p) => p.id === "p-1")!.status = "confirmed";
+    await manana();
+    expect(h.enviar).not.toHaveBeenCalled();
+  });
+
+  it("a las 8:00 de la persona, en su zona", async () => {
+    montar({ ajustes: { timezone: "Europe/Madrid" } });
+    await llega(cr(10, "15:00")); // 22:00 en Madrid
+    await manana(); // 15:00 en Madrid
+    expect(h.enviar).not.toHaveBeenCalled();
+    await manana(new Date("2026-12-11T08:00:00+01:00"));
+    expect(enviados()).toMatchObject([{ titulo: "Tenés un gasto nuevo de ayer" }]);
+  });
+
+  it("dos corridas a la vez, y otra después: uno solo", async () => {
+    await llega(cr(10, "21:15"));
+    h.enviar.mockClear();
+    vi.setSystemTime(cr(11, "08:00"));
+    await Promise.all([recordarGastosDeLaNoche(), recordarGastosDeLaNoche()]);
+    vi.setSystemTime(cr(11, "08:40"));
+    await recordarGastosDeLaNoche();
+    expect(h.enviar).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["el aviso apagado", { gastoNuevo: false }],
+    ["el push apagado", { push: false }],
+  ])("con %s desde anoche, no sale", async (_, notifications) => {
+    await llega(cr(10, "21:15"));
+    base.tablas.user_settings![0]!.notifications = notifications;
+    await manana();
+    expect(h.enviar).not.toHaveBeenCalled();
+  });
+
+  it("con la bandera apagada no hay ni una consulta", async () => {
+    await llega(cr(10, "21:15"));
+    vi.stubEnv("NEXT_PUBLIC_PUSH", "");
+    h.consultas.length = 0;
+    await manana();
+    expect(h.consultas).toEqual([]);
+    expect(h.enviar).not.toHaveBeenCalled();
+  });
+
+  it("si anoche no le llegó a ningún teléfono, no hay nada que recordar", async () => {
+    h.enviar.mockResolvedValue({ dispositivos: 1, entregados: 0, muertos: 0 });
+    await llega(cr(10, "21:15"));
+    await manana();
+    expect(h.enviar).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "processed_events",
+    "ingest_proposals",
+    "user_settings",
+    "push_devices",
+    "product_events",
+  ])("si no se puede leer %s, no sale", async (tabla) => {
+    await llega(cr(10, "21:15"));
+    base.fallarLectura = (t) => (t === tabla ? { code: "57014", message: "caída" } : null);
+    await manana();
+    expect(h.enviar).not.toHaveBeenCalled();
+  });
+
+  it("si no se puede tomar el candado, no sale", async () => {
+    await llega(cr(10, "21:15"));
+    base.fallar = (_t, op) => (op === "upsert" ? { code: "57014", message: "caída" } : null);
+    await manana();
+    expect(h.enviar).not.toHaveBeenCalled();
+  });
+
+  it("no lee ni escribe el candado del ritmo", async () => {
+    await llega(cr(10, "21:15"));
+    await manana();
+    expect(h.enviar).toHaveBeenCalledTimes(1);
+    expect(h.consultas).not.toContain("notification_log");
+  });
+});
+
+describe("a qué hora sale, sin juntarse con un aviso del ritmo", () => {
+  const TZ = "America/Costa_Rica";
+
+  it("la hora del ritmo es la de vercel.json", () => {
+    const { crons } = JSON.parse(readFileSync("vercel.json", "utf8")) as {
+      crons: { path: string; schedule: string }[];
+    };
+    for (const job of ["ventana", "cierre"]) {
+      expect(crons.find((c) => c.path === `/api/rhythm/${job}`)?.schedule).toBe(
+        `0 ${HORA_UTC_DEL_RITMO} * * *`,
+      );
     }
   });
 
-  it("sin comercio", () => {
-    expect(textoDelGasto({ ...g, comercio: null, monto: 5600 }, true).titulo).toBe(
-      "Gasto de ₡5.600",
-    );
+  it.each([
+    [cr(11, "08:00"), TZ, 8],
+    [cr(27, "08:00"), TZ, 8],
+    [cr(28, "08:00"), TZ, 9], // cierre de mes, a las 14:00 UTC
+    [new Date("2027-01-05T14:00:00Z"), TZ, 9], // ventana de los sobres
+    [new Date("2027-01-06T14:00:00Z"), TZ, 8],
+    [cr(28, "08:00"), "Europe/Madrid", 8], // allá el del ritmo cae a las 15:00
+  ])("%s en %s: a las %i", (ahora, tz, hora) => {
+    expect(horaDelRecordatorio(tz, ahora)).toBe(hora);
+  });
+
+  it("la noche del 27 se recuerda el 28 a las 9:00 y no a las 8:00", async () => {
+    await llega(cr(27, "21:15"), 101, "Dec 27, 2026");
+    await manana(cr(28, "08:00"));
+    expect(h.enviar).not.toHaveBeenCalled();
+    await manana(cr(28, "09:00"));
+    expect(enviados()).toMatchObject([{ titulo: "Tenés un gasto nuevo de ayer" }]);
+  });
+});
+
+describe("los textos", () => {
+  it("si la fecha no es ni de ayer ni de hoy, no se dice cuándo", () => {
+    const dias = { ayer: "2026-12-10", hoy: "2026-12-11" };
+    expect(textoDeLaManana(["2026-12-09"], dias).titulo).toBe("Tenés un gasto nuevo");
+    expect(textoDeLaManana(["2026-12-09", dias.hoy], dias).titulo).toBe("Tenés 2 gastos nuevos");
+    expect(textoDeLaManana([dias.hoy, dias.hoy], dias).titulo).toBe("Tenés 2 gastos nuevos de hoy");
+  });
+
+  it("entran en un renglón de la pantalla bloqueada", () => {
+    const dias = { ayer: "a", hoy: "h" };
+    for (const t of [
+      textoDeUno({ guardado: false, completoPago: true }),
+      textoDeVarios(99, 98),
+      textoDeVarios(99, 99),
+      textoDeLaManana([...Array(98).fill("a"), "h"], dias),
+    ]) {
+      expect(t.titulo.length).toBeLessThanOrEqual(40);
+      expect(t.cuerpo.length).toBeLessThanOrEqual(40);
+    }
   });
 });

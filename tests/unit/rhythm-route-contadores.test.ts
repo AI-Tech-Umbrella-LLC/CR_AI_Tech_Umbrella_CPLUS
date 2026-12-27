@@ -11,6 +11,9 @@ const cron = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/rhythm/cron-service", () => cron);
 
+const recordar = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/push/recordar-gastos", () => ({ recordarGastosDeLaNoche: recordar }));
+
 import { GET } from "@/app/api/rhythm/[job]/route";
 
 const NUMEROS = { candidates: 40, sent: 3, porPush: 1, skipped: 37, frenados: 15 };
@@ -67,5 +70,29 @@ describe("contadores de una corrida", () => {
     expect((await llamar("diario")).status).toBeGreaterThanOrEqual(500);
     err.mockRestore();
     expect(corridas()).toEqual([]);
+  });
+});
+
+describe("el recordatorio de los gastos de la noche", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("lo dispara solo la corrida de cada hora, y solo con la bandera de push", async () => {
+    await llamar("diario");
+    vi.stubEnv("NEXT_PUBLIC_PUSH", "1");
+    await llamar("ventana");
+    await llamar("cierre");
+    await llamar("diario", "otro");
+    expect(recordar).not.toHaveBeenCalled();
+    await llamar("diario");
+    await vi.waitFor(() => expect(recordar).toHaveBeenCalledTimes(1));
+  });
+
+  it("si falla, la corrida del ritmo contesta igual; y si el ritmo falla, sale igual", async () => {
+    vi.stubEnv("NEXT_PUBLIC_PUSH", "1");
+    recordar.mockRejectedValueOnce(new Error("falló"));
+    expect((await llamar("diario")).status).toBe(200);
+    cron.runRecordatorioDiarioCron.mockRejectedValue(new Error("falló"));
+    expect((await llamar("diario")).status).toBe(500);
+    await vi.waitFor(() => expect(recordar).toHaveBeenCalledTimes(2));
   });
 });
