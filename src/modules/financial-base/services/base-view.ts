@@ -4,9 +4,9 @@ import "server-only";
  * Carga y arma el `V2View` que consumen las páginas de Base Financiera
  * (Mi Base, Ingresos, Gastos, Transacciones). Centraliza el fetch + el armado
  * de la lectura determinista para que cada página (ruta propia) lo reutilice.
- * Devuelve `null` si Supabase no está configurado.
+ * Devuelve `null` si Supabase no está configurado; sin sesión, redirige antes de leer nada.
  */
-import { isSupabaseConfigured } from "@/lib/auth/session";
+import { isSupabaseConfigured, requireUser } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/format";
 import { getBaseSummary } from "@/modules/financial-base/services/base-service";
 import { getLiquidityBalance } from "@/modules/financial-base/services/liquidity-service";
@@ -53,6 +53,12 @@ import type { V2View } from "@/modules/financial-base/components/v2/sections";
 
 export async function loadBaseView(periodRaw?: string, rangeRaw?: string): Promise<V2View | null> {
   if (!isSupabaseConfigured()) return null;
+  // La sesión, ANTES que nada: Next renderiza el layout y la página a la vez, así que el redirect
+  // del layout de `/m` no frena esta carga. Sin esto, una visita sin sesión lanzaba igual todas las
+  // consultas y las tasas de cambio, con la respuesta ya enviada. El modo demo de `/m` (sin sesión
+  // a propósito) pasa como siempre: la misma bandera que mira su layout.
+  if (process.env.MOBILE_DEMO_PREVIEW !== "1") await requireUser();
+
   const actual = await userCurrentPeriod();
   const period = parseMonthParam(periodRaw, actual);
 
