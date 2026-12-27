@@ -34,7 +34,14 @@
   position: absolute;
   inset: -11px;
 }
-.resumen p:focus {
+.resumen .pregunta {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.resumen :is(p, h3):focus {
   outline: none;
 }
 .linea {
@@ -60,7 +67,8 @@
   padding: 0;
   list-style: none;
 }
-.lista li + li {
+.lista li + li,
+.lista label + label {
   border-top: 1px solid var(--line);
 }
 .fila {

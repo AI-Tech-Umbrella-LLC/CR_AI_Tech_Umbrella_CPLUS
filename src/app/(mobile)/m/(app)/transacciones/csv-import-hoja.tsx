@@ -3,9 +3,13 @@
 import { useRef } from "react";
 
 import { Ayuda } from "@/modules/financial-base/components/v2/archivo-del-banco/ayuda";
+import { PreguntaDeMontos } from "@/modules/financial-base/components/v2/archivo-del-banco/pregunta-de-montos";
 import { ResultadoDelArchivo } from "@/modules/financial-base/components/v2/archivo-del-banco/resultado-del-archivo";
 import * as textos from "@/modules/financial-base/components/v2/archivo-del-banco/textos-del-archivo";
-import { useArchivoDelBanco } from "@/modules/financial-base/components/v2/archivo-del-banco/use-archivo-del-banco";
+import {
+  ARCHIVOS,
+  useArchivoDelBanco,
+} from "@/modules/financial-base/components/v2/archivo-del-banco/use-archivo-del-banco";
 
 import { CUR_OPTS, SheetSelect } from "../../components/form-kit";
 
@@ -48,6 +52,29 @@ export function CsvImportHoja({ currency, onClose }: { currency: string; onClose
       </div>
     );
 
+  if (a.pregunta)
+    return (
+      <div style={{ display: "grid", gap: 14 }}>
+        <PreguntaDeMontos
+          pregunta={a.pregunta}
+          respuesta={a.respuesta}
+          contestar={a.setRespuesta}
+          quieta={a.ocupado !== null}
+          error={a.error}
+        />
+        <button
+          type="button"
+          className="m-btn m-btn-block m-btn-primary"
+          disabled={a.respuesta === null}
+          aria-disabled={a.ocupado !== null}
+          aria-busy={a.ocupado === "comparando"}
+          onClick={() => void a.contestar()}
+        >
+          {a.ocupado === "comparando" ? "Comparando…" : "Comparar el archivo"}
+        </button>
+      </div>
+    );
+
   return (
     <div style={{ display: "grid", gap: 14 }}>
       <SheetSelect
@@ -75,7 +102,7 @@ export function CsvImportHoja({ currency, onClose }: { currency: string; onClose
       <input
         ref={fileRef}
         type="file"
-        accept=".csv,text/csv"
+        accept={ARCHIVOS}
         hidden
         aria-hidden
         tabIndex={-1}

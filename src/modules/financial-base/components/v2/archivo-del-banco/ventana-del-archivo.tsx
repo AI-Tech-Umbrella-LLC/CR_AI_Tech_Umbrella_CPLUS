@@ -9,9 +9,10 @@ import { CURRENCY_OPTIONS } from "@/lib/format";
 import type { Account } from "@/modules/financial-base/types";
 
 import { Ayuda } from "./ayuda";
+import { PreguntaDeMontos } from "./pregunta-de-montos";
 import { ResultadoDelArchivo } from "./resultado-del-archivo";
 import * as textos from "./textos-del-archivo";
-import { useArchivoDelBanco } from "./use-archivo-del-banco";
+import { ARCHIVOS, useArchivoDelBanco } from "./use-archivo-del-banco";
 
 const ETIQUETA = { display: "inline-flex", alignItems: "center", gap: 8 } as const;
 
@@ -88,6 +89,33 @@ export function VentanaDelArchivo({
       </Modal>
     );
 
+  if (a.pregunta)
+    return (
+      <Modal title="Importar CSV" onClose={onClose}>
+        <div className="modal-body">
+          <PreguntaDeMontos
+            pregunta={a.pregunta}
+            respuesta={a.respuesta}
+            contestar={a.setRespuesta}
+            quieta={a.ocupado !== null}
+            error={a.error}
+          />
+        </div>
+        <div className="modal-foot">
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={a.respuesta === null}
+            aria-disabled={a.ocupado !== null}
+            aria-busy={a.ocupado === "comparando"}
+            onClick={() => void a.contestar()}
+          >
+            {a.ocupado === "comparando" ? "Comparando…" : "Comparar el archivo"}
+          </button>
+        </div>
+      </Modal>
+    );
+
   return (
     <Modal title="Importar CSV" onClose={onClose}>
       <div className="modal-body">
@@ -126,7 +154,7 @@ export function VentanaDelArchivo({
         <input
           ref={fileRef}
           type="file"
-          accept=".csv,text/csv"
+          accept={ARCHIVOS}
           hidden
           onChange={(e) => {
             const file = e.target.files?.[0];
