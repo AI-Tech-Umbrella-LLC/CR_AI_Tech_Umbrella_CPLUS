@@ -93,6 +93,7 @@ export function ConfiguracionManager({
   ingestNotices,
   wallet,
   walletShortcutUrl,
+  walletShortcut27Url,
   household,
   emailConfigured,
 }: {
@@ -107,6 +108,7 @@ export function ConfiguracionManager({
   ingestNotices: IngestNoticesView;
   wallet: WalletSettingsView | null;
   walletShortcutUrl: string | null;
+  walletShortcut27Url: string | null;
   household: HouseholdMembersView | null;
   emailConfigured: boolean;
 }) {
@@ -242,7 +244,11 @@ export function ConfiguracionManager({
         <>
           <MSectionHeader title="Pagos con Apple Wallet" />
           <MContentCard style={{ marginBottom: 14 }}>
-            <WalletShortcutCard initial={wallet} shortcutUrl={walletShortcutUrl} />
+            <WalletShortcutCard
+              initial={wallet}
+              shortcutUrl={walletShortcutUrl}
+              shortcut27Url={walletShortcut27Url}
+            />
           </MContentCard>
         </>
       ) : null}

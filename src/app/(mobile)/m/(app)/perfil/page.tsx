@@ -314,6 +314,7 @@ export default async function MobilePerfil({
           ingestNotices={ingestNotices}
           wallet={wallet}
           walletShortcutUrl={process.env.NEXT_PUBLIC_WALLET_SHORTCUT_URL || null}
+          walletShortcut27Url={process.env.NEXT_PUBLIC_WALLET_SHORTCUT_27_URL || null}
           household={household}
           emailConfigured={emailConfigured}
         />

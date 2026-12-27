@@ -6,6 +6,8 @@ import { capacitorBrowser } from "@/lib/capacitor/native";
 
 /** Abre Atajos y corre el atajo por su nombre. */
 export const URL_PROBAR = "shortcuts://run-shortcut?name=Cartera%20%2B%20Pago";
+/** Lo mismo con el atajo de notificaciones (iOS 27). */
+export const URL_PROBAR_AVISOS = "shortcuts://run-shortcut?name=Cartera%20%2B%20Avisos";
 export const URL_ATAJOS = "shortcuts://";
 /** Soporte, al pie de «Si no llega nada». */
 export const CORREO_SOPORTE = "support@aitechumbrella.com";
@@ -88,4 +90,54 @@ export function esDispositivoIOS(
   const ua = nav.userAgent;
   if (ua.includes("iPhone") || ua.includes("iPad") || ua.includes("iPod")) return true;
   return ua.includes("Macintosh") && (nav.maxTouchPoints ?? 0) > 1;
+}
+
+/** Desde esta versión, Atajos puede correr al recibir una notificación. */
+const IOS_CON_NOTIFICACIONES = 27;
+
+/**
+ * ¿Este iPhone tiene iOS 27 o más? null = no se puede saber y hay que preguntarlo.
+ *
+ * Desde iOS 26 el user agent dice siempre «iPhone OS 18_…», sea cual sea la versión:
+ *  · Safari: la de verdad está en «Version/27.0» (en iOS, Safari y el sistema llevan el mismo número).
+ *  · Chrome: escribe la del sistema en «iPhone OS 27_0».
+ *  · La app y los demás navegadores: no dicen «Version/», así que del 18 en adelante no se sabe. El
+ *    plugin que lo diría (`@capacitor/device`) no está en la app y pide un build nuevo.
+ */
+export function tieneIOS27(
+  userAgent: string,
+  shell: "ios" | "android" | "web" = "web",
+): boolean | null {
+  const sistema = Number(userAgent.match(/ OS (\d+)[_ ]/)?.[1] ?? NaN);
+  if (userAgent.includes("CriOS/")) {
+    return Number.isNaN(sistema) ? null : sistema >= IOS_CON_NOTIFICACIONES;
+  }
+  const safari = Number(
+    userAgent.match(/ Version\/(\d+)[\d.]* (?:Mobile\/\S+ )?Safari\//)?.[1] ?? NaN,
+  );
+  if (shell === "web" && !Number.isNaN(safari) && !/(?:FxiOS|EdgiOS|OPT|OPiOS)\//.test(userAgent)) {
+    return safari >= IOS_CON_NOTIFICACIONES;
+  }
+  // El 18 es el número congelado; uno menor es el de verdad.
+  return sistema < 18 ? false : null;
+}
+
+/** Lo que contestó la persona, guardado en este teléfono: si cambia de teléfono, se le pregunta ahí. */
+const CLAVE_IOS_27 = "cartera:ios-27";
+
+export function leerIOS27(): boolean | null {
+  try {
+    const v = window.localStorage.getItem(CLAVE_IOS_27);
+    return v === null ? null : v === "si";
+  } catch {
+    return null;
+  }
+}
+
+export function guardarIOS27(si: boolean): void {
+  try {
+    window.localStorage.setItem(CLAVE_IOS_27, si ? "si" : "no");
+  } catch {
+    // Sin almacenamiento: vale por esta visita.
+  }
 }
