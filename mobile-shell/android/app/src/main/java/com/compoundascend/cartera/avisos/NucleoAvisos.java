@@ -170,6 +170,7 @@ public final class NucleoAvisos {
             estado.ultimoEnvio = 0;
             estado.ultimoResultado = "";
             estado.ultimaPerdida = 0;
+            estado.rechazos = 0;
             generacion++;
             if (persistir()) return true;
             // Sin poder cifrarla no se guarda: queda apagado en vez de a medias.
@@ -282,13 +283,14 @@ public final class NucleoAvisos {
                         continue;
                     }
                     estado.rechazos = 0;
-                    quitar(pago.id);
                     String resultado = traducir(r);
-                    // Si CARTERA+ no los va a anotar, no se siguen mandando.
+                    // Si CARTERA+ no los va a anotar, no se siguen mandando. Va antes de quitar este de la
+                    // cola: tampoco se anotó, y se tiene que saber.
                     if (resultado.equals(RESULTADO_SIN_PLAN) || resultado.equals(RESULTADO_APAGADO)) {
                         desconectar(resultado, reloj.ahora());
                         return Corrida.TERMINADA;
                     }
+                    quitar(pago.id);
                     estado.ultimoResultado = resultado;
                     if (resultado.equals(RESULTADO_RECIBIDO)) estado.ultimoEnvio = reloj.ahora();
                     persistir();

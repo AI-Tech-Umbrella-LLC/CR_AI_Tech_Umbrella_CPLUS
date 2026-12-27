@@ -306,12 +306,12 @@ public class NucleoAvisosTest {
         for (String motivo : new String[] { NucleoAvisos.RESULTADO_SIN_PLAN, NucleoAvisos.RESULTADO_APAGADO }) {
             preparar();
             llega(TEXTO, T0, T0);
-            llega(TEXTO + " B", T0, T0);
             assertEquals(Corrida.TERMINADA, mandar(ok(motivo), T0));
             assertEquals(1, mandados.size());
             assertEquals(0, nucleo.resumen().pendientes);
             assertFalse(nucleo.resumen().encendido);
             assertEquals(motivo, nucleo.resumen().ultimoResultado);
+            assertEquals(T0, nucleo.resumen().ultimaPerdida);
             // El id queda, para que al reconectar se revoque la llave vieja.
             assertEquals("id-llave", nucleo.resumen().llaveId);
             assertEquals(Recibo.IGNORADO, llega(TEXTO + " C", T0, T0));
