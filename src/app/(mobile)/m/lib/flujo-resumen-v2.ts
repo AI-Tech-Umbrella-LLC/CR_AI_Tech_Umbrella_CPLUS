@@ -21,7 +21,7 @@ export const COMPROMISOS_A_LA_VISTA = 2;
 /** Hasta dónde se puede retroceder con el selector de mes. */
 export const MESES_HACIA_ATRAS = 12;
 
-const MES_LARGO = [
+export const MES_LARGO = [
   "enero",
   "febrero",
   "marzo",
