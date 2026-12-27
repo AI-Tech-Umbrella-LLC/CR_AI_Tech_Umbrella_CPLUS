@@ -20,6 +20,20 @@ export function kindsFromParam(param: string | null | undefined): AlertKind[] | 
   return undefined;
 }
 
+/** Lo que dicen el servidor y los formularios cuando no hay un precio en vivo contra el cual decidir. */
+export const SIN_PRECIO_EN_VIVO = "No pudimos leer el precio ahora. Probá de nuevo en un momento.";
+
+/**
+ * ¿Es un precio en vivo? Con los proveedores caídos llega el último guardado, marcado con `asOf`: no
+ * sirve para una alerta, porque si el real ya cruzó el objetivo quedaría al revés y se dispararía
+ * sola al volver.
+ */
+export function esPrecioEnVivo<T extends { price: number; asOf?: string }>(
+  quote: T | null | undefined,
+): quote is T {
+  return !!quote && valido(quote.price) && !quote.asOf;
+}
+
 /** Máximo y mínimo que tocó el precio en una ventana (velas de 1 minuto). */
 export type RangoPrecio = { high: number; low: number };
 
