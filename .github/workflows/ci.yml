@@ -44,13 +44,36 @@ jobs:
     name: Lint, Typecheck, Test & Build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      # Vacías salvo que se reutilice una corrida. Las leen los jobs que esperan a este.
+      reutiliza: ${{ steps.reuso.outputs.si }}
+      corrida: ${{ steps.reuso.outputs.corrida }}
     steps:
       - uses: actions/checkout@v7
         with:
           # 2 commits: en un PR, HEAD es el merge y HEAD^1 la punta de main, la base del diff de calidad.
           fetch-depth: 2
 
+      # ¿Este commit solo aprueba capturas de una corrida que ya probó este mismo código? Entonces
+      # los pasos se saltan y el job termina en verde CON SU NOMBRE. Saltar el job entero no
+      # sirve: una matriz saltada pierde el nombre del shard («E2E a11y (1/2)»), que el ruleset pide.
+      #
+      # Se ejecuta la copia del script que está en `main` (HEAD^1), no la del PR: nadie puede
+      # aflojarlo para su propio PR. Ante cualquier duda no hay salida, y sin salida corre todo.
+      - name: ¿Solo cambió la aprobación visual?
+        id: reuso
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git show HEAD^1:scripts/ci/reutilizar-corrida.mjs > "$RUNNER_TEMP/reutilizar-corrida.mjs"; then
+            node "$RUNNER_TEMP/reutilizar-corrida.mjs" || echo "::notice::Corrida completa: el script falló."
+          else
+            echo "::notice::Corrida completa: main todavía no tiene scripts/ci/reutilizar-corrida.mjs."
+          fi
+
       - uses: actions/setup-node@v6
+        if: steps.reuso.outputs.si != 'true'
         with:
           node-version: "20"
           cache: "npm"
@@ -67,31 +90,47 @@ jobs:
       # cuando acierta, `actions/cache` no reescribe, así que deja de crecer sola. La caché
       # de Next es incremental por dentro, así que una un poco vieja sigue sirviendo.
       - name: Cache de build Next
+        if: steps.reuso.outputs.si != 'true'
         uses: actions/cache@v5
         with:
           path: .next/cache
           key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - run: npm ci
+        if: steps.reuso.outputs.si != 'true'
       # Va PRIMERO porque es el paso más barato (~5s) y el que más fácil se olvida.
       # Existe para que `src/` no vuelva a divergir: cuando divergió, correr el propio
       # `npm run format` del repo reformateaba 298 archivos y sepultaba el cambio real
       # del PR bajo el ruido (ver #633). El arreglo se sostiene solo si algo lo vigila.
       # Si falla: `npm run format` y commiteá lo que toque.
       - run: npm run format:check
+        if: steps.reuso.outputs.si != 'true'
       - run: npm run lint
+        if: steps.reuso.outputs.si != 'true'
       - name: Calidad del diff (texto visible, tokens, información sensible)
-        if: github.event_name == 'pull_request'
+        if: steps.reuso.outputs.si != 'true' && github.event_name == 'pull_request'
         run: node scripts/calidad/calidad.mjs --base HEAD^1
       - run: npm run typecheck
+        if: steps.reuso.outputs.si != 'true'
       - run: npm run test
+        if: steps.reuso.outputs.si != 'true'
       - run: npm run build
+        if: steps.reuso.outputs.si != 'true'
       # Presupuesto de peso (F5 del rediseño): el JS de arranque de cada ruta, medido sobre el
       # build que se acaba de hacer, contra `qa/presupuesto-peso.json`. Es un trinquete: una ruta
       # que engorda falla acá y quien la engordó sube su tope en el mismo PR, a la vista. Imprime
       # la tabla siempre, también cuando pasa: es de donde salen los números para ajustarlo.
       - name: Presupuesto de peso
+        if: steps.reuso.outputs.si != 'true'
         run: node scripts/ci/presupuesto-peso.mjs
+
+      # La marca de que este job no repitió el trabajo. `reutilizar-corrida.mjs` la busca por su
+      # nombre para no aceptar como origen una corrida que a su vez reutilizó.
+      - name: Resultado reutilizado
+        if: steps.reuso.outputs.si == 'true'
+        env:
+          CORRIDA: ${{ steps.reuso.outputs.corrida }}
+        run: echo "Mismo código que la corrida [$CORRIDA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$CORRIDA), que pasó este job. Solo cambió qa/visual-aprobado.json." >> "$GITHUB_STEP_SUMMARY"
 
   # Guard BLOQUEANTE: toda la cadena de migraciones debe aplicar sobre una BD
   # LIMPIA. Corto (~30-60s: solo Supabase CLI + Docker; sin Node/build/Playwright).
@@ -146,8 +185,25 @@ jobs:
       EXCLUIR_SERVICIOS: realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
     steps:
       - uses: actions/checkout@v7
+        with:
+          # 2 commits: HEAD es el merge y sus padres son `main` y la rama.
+          fetch-depth: 2
+
+      # Lo mismo que en el job de arriba, por su cuenta: este job no espera a ninguno.
+      - name: ¿Solo cambió la aprobación visual?
+        id: reuso
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git show HEAD^1:scripts/ci/reutilizar-corrida.mjs > "$RUNNER_TEMP/reutilizar-corrida.mjs"; then
+            node "$RUNNER_TEMP/reutilizar-corrida.mjs" || echo "::notice::Corrida completa: el script falló."
+          else
+            echo "::notice::Corrida completa: main todavía no tiene scripts/ci/reutilizar-corrida.mjs."
+          fi
 
       - name: Supabase CLI
+        if: steps.reuso.outputs.si != 'true'
         uses: supabase/setup-cli@v2
         with:
           # Versión FIJA, nunca "latest". Con "latest" la acción resuelve la release por red
@@ -169,6 +225,7 @@ jobs:
       # Deshace lo que `setup-cli` acaba de exportar. Sin esto el CLI se queda con un único
       # registro y perdemos el fallback — que es exactamente lo que tenía a `main` en rojo.
       - name: Recuperar el fallback de registros del CLI
+        if: steps.reuso.outputs.si != 'true'
         run: |
           echo "SUPABASE_INTERNAL_IMAGE_REGISTRY=" >> "$GITHUB_ENV"
           echo "::notice::registro sin fijar: el CLI probará public.ecr.aws, luego ghcr.io y luego docker.io"
@@ -188,6 +245,7 @@ jobs:
       # este repo y no se arregla esperando —tres reintentos repartidos en 2,5 h dieron lo
       # mismo—. Autenticado, la cuota pasa a contarse por usuario.
       - name: Login en ghcr.io (cuota por usuario en vez de por IP del runner)
+        if: steps.reuso.outputs.si != 'true'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -205,14 +263,14 @@ jobs:
       # que verse.
       - name: Login en Docker Hub (preventivo — hoy no se descarga nada de ahí)
         # `env` y no `secrets`: el contexto `secrets` no existe en el `if` de un paso.
-        if: env.DOCKERHUB_USERNAME != ''
+        if: steps.reuso.outputs.si != 'true' && env.DOCKERHUB_USERNAME != ''
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Aviso si Docker Hub no está autenticado
-        if: env.DOCKERHUB_USERNAME == ''
+        if: steps.reuso.outputs.si != 'true' && env.DOCKERHUB_USERNAME == ''
         run: |
           echo "::notice::DOCKERHUB_USERNAME no está configurado; sin login en Docker Hub. Hoy no afecta: las imágenes del stack salen de public.ecr.aws, con ghcr.io de respaldo."
 
@@ -230,6 +288,7 @@ jobs:
       # `public.ecr.aws/supabase/*` en vez de `ghcr.io/supabase/*`, y un tarball con los
       # nombres viejos no le sirve al CLI. Súbelo cada vez que cambie CÓMO se nombran.
       - name: Clave de la caché de imágenes
+        if: steps.reuso.outputs.si != 'true'
         id: clave_imagenes
         run: |
           # CLI + config.toml + exclusiones: los tres deciden QUÉ imágenes y con qué tags se
@@ -240,6 +299,7 @@ jobs:
           echo "valor=imagenes-v2-${{ env.SUPABASE_CLI_VERSION }}-migrations-$CFG-$EXC" >> "$GITHUB_OUTPUT"
 
       - name: Caché de imágenes del stack
+        if: steps.reuso.outputs.si != 'true'
         id: cache_imagenes
         uses: actions/cache@v5
         with:
@@ -247,17 +307,20 @@ jobs:
           key: ${{ steps.clave_imagenes.outputs.valor }}
 
       - name: Cargar imágenes de la caché
+        if: steps.reuso.outputs.si != 'true'
         run: scripts/ci/imagenes-supabase.sh cargar ~/.cache/supabase-imagenes/stack.tar
 
       - name: Levantar el stack
+        if: steps.reuso.outputs.si != 'true'
         run: scripts/ci/supabase-start.sh -x "${{ env.EXCLUIR_SERVICIOS }}"
 
       # Solo cuando la caché no acertó: si acertó, el tarball ya es el que está en disco.
       - name: Guardar imágenes para la próxima corrida
-        if: steps.cache_imagenes.outputs.cache-hit != 'true'
+        if: steps.reuso.outputs.si != 'true' && steps.cache_imagenes.outputs.cache-hit != 'true'
         run: scripts/ci/imagenes-supabase.sh guardar ~/.cache/supabase-imagenes/stack.tar
 
       - name: Apply fresco de toda la cadena de migraciones
+        if: steps.reuso.outputs.si != 'true'
         run: supabase db reset
 
       # Hasta acá el job demostraba que la cadena APLICA. `tests/rls` demuestra que lo
@@ -266,6 +329,7 @@ jobs:
       # cadena entera aplicada, así que las funciones nuevas existen sin montar nada más.
       # Este job no traía Node ni dependencias; de ahí los dos pasos que siguen.
       - uses: actions/setup-node@v6
+        if: steps.reuso.outputs.si != 'true'
         with:
           # 22 y no 20 a propósito. Cinco de los siete ficheros de `tests/rls` usan
           # `@supabase/supabase-js`, que construye un `RealtimeClient` dentro de
@@ -276,8 +340,10 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+        if: steps.reuso.outputs.si != 'true'
 
       - name: Evidencia RLS — el esquema se comporta (tests/rls)
+        if: steps.reuso.outputs.si != 'true'
         run: |
           # `supabase status -o env` entrecomilla los valores; se les quitan las comillas
           # (idéntico al paso «Migraciones y variables del stack efímero» de los E2E).
@@ -308,6 +374,7 @@ jobs:
       # Un `exit 0` de vitest no dice que la suite corriera: con las credenciales sin
       # exportar sale 0 con todo omitido. Esta guarda convierte ese silencio en rojo.
       - name: La suite de RLS corrió entera
+        if: steps.reuso.outputs.si != 'true'
         run: |
           RESUMEN=$(sed -E 's/\x1b\[[0-9;]*m//g' /tmp/rls.log | grep -E '^ *Tests +[0-9]' | tail -1)
           echo "$RESUMEN"
@@ -322,6 +389,7 @@ jobs:
           fi
 
       - name: Simulador financiero (sim) sobre la BD fresca
+        if: steps.reuso.outputs.si != 'true'
         run: |
           while IFS='=' read -r key val; do
             val="${val%\"}"; val="${val#\"}"
@@ -336,6 +404,7 @@ jobs:
           NO_COLOR=1 npm run sim 2>&1 | tee /tmp/sim.log
 
       - name: El simulador corrió entero
+        if: steps.reuso.outputs.si != 'true'
         run: |
           RESUMEN=$(sed -E 's/\x1b\[[0-9;]*m//g' /tmp/sim.log | grep -E '^ *Tests +[0-9]' | tail -1)
           echo "$RESUMEN"
@@ -343,6 +412,14 @@ jobs:
             echo "::error::el simulador omitió pruebas o no corrió: $RESUMEN"
             exit 1
           fi
+
+      # La marca de que este job no repitió el trabajo. `reutilizar-corrida.mjs` la busca por su
+      # nombre para no aceptar como origen una corrida que a su vez reutilizó.
+      - name: Resultado reutilizado
+        if: steps.reuso.outputs.si == 'true'
+        env:
+          CORRIDA: ${{ steps.reuso.outputs.corrida }}
+        run: echo "Mismo código que la corrida [$CORRIDA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$CORRIDA), que pasó este job. Solo cambió qa/visual-aprobado.json." >> "$GITHUB_STEP_SUMMARY"
 
   # Guard BLOQUEANTE: levanta la app contra un Supabase real, crea un usuario y
   # navega. Es el ÚNICO job que EJERCITA el esquema en vez de solo aplicarlo, y
@@ -414,17 +491,21 @@ jobs:
       EXCLUIR_SERVICIOS: imgproxy,mailpit,studio,logflare,vector
     steps:
       - uses: actions/checkout@v7
+        if: needs.ci.outputs.reutiliza != 'true'
 
       # Node 22: supabase-js >=2.1xx inicializa Realtime en `createClient` y
       # requiere WebSocket nativo (ausente en Node 20). Ver issue #94.
       - uses: actions/setup-node@v6
+        if: needs.ci.outputs.reutiliza != 'true'
         with:
           node-version: "22"
           cache: "npm"
 
       - run: npm ci
+        if: needs.ci.outputs.reutiliza != 'true'
 
       - name: Supabase CLI
+        if: needs.ci.outputs.reutiliza != 'true'
         uses: supabase/setup-cli@v2
         with:
           # Misma versión que el job de migraciones, y del mismo sitio: el `env` del workflow.
@@ -436,6 +517,7 @@ jobs:
       # Deshace lo que `setup-cli` acaba de exportar. Sin esto el CLI se queda con un único
       # registro y perdemos el fallback — que es exactamente lo que tenía a `main` en rojo.
       - name: Recuperar el fallback de registros del CLI
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           echo "SUPABASE_INTERNAL_IMAGE_REGISTRY=" >> "$GITHUB_ENV"
           echo "::notice::registro sin fijar: el CLI probará public.ecr.aws, luego ghcr.io y luego docker.io"
@@ -451,6 +533,7 @@ jobs:
       # este repo y no se arregla esperando —tres reintentos repartidos en 2,5 h dieron lo
       # mismo—. Autenticado, la cuota pasa a contarse por usuario.
       - name: Login en ghcr.io (cuota por usuario en vez de por IP del runner)
+        if: needs.ci.outputs.reutiliza != 'true'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -468,14 +551,14 @@ jobs:
       # que verse.
       - name: Login en Docker Hub (preventivo — hoy no se descarga nada de ahí)
         # `env` y no `secrets`: el contexto `secrets` no existe en el `if` de un paso.
-        if: env.DOCKERHUB_USERNAME != ''
+        if: needs.ci.outputs.reutiliza != 'true' && env.DOCKERHUB_USERNAME != ''
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Aviso si Docker Hub no está autenticado
-        if: env.DOCKERHUB_USERNAME == ''
+        if: needs.ci.outputs.reutiliza != 'true' && env.DOCKERHUB_USERNAME == ''
         run: |
           echo "::notice::DOCKERHUB_USERNAME no está configurado; sin login en Docker Hub. Hoy no afecta: las imágenes del stack salen de public.ecr.aws, con ghcr.io de respaldo."
 
@@ -502,6 +585,7 @@ jobs:
       # deja de poder morir porque un registro público esté de malas. Medio minuto por
       # corrida a cambio de quitar un modo de fallo entero.
       - name: Clave de la caché de imágenes
+        if: needs.ci.outputs.reutiliza != 'true'
         id: clave_imagenes
         run: |
           CFG=$(sha256sum supabase/config.toml | cut -c1-12)
@@ -509,6 +593,7 @@ jobs:
           echo "valor=imagenes-v2-${{ env.SUPABASE_CLI_VERSION }}-smoke-$CFG-$EXC" >> "$GITHUB_OUTPUT"
 
       - name: Caché de imágenes del stack
+        if: needs.ci.outputs.reutiliza != 'true'
         id: cache_imagenes
         uses: actions/cache@v5
         with:
@@ -516,17 +601,20 @@ jobs:
           key: ${{ steps.clave_imagenes.outputs.valor }}
 
       - name: Cargar imágenes de la caché
+        if: needs.ci.outputs.reutiliza != 'true'
         run: scripts/ci/imagenes-supabase.sh cargar ~/.cache/supabase-imagenes/stack.tar
 
       - name: Levantar el stack
+        if: needs.ci.outputs.reutiliza != 'true'
         run: scripts/ci/supabase-start.sh -x "${{ env.EXCLUIR_SERVICIOS }}"
 
       # Solo cuando la caché no acertó: si acertó, el tarball ya es el que está en disco.
       - name: Guardar imágenes para la próxima corrida
-        if: steps.cache_imagenes.outputs.cache-hit != 'true'
+        if: needs.ci.outputs.reutiliza != 'true' && steps.cache_imagenes.outputs.cache-hit != 'true'
         run: scripts/ci/imagenes-supabase.sh guardar ~/.cache/supabase-imagenes/stack.tar
 
       - name: Migraciones y variables del stack efímero
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           supabase migration up --local
           # Exporta URL + claves del stack efímero al entorno del job.
@@ -564,12 +652,14 @@ jobs:
       # escribiría el mes real mientras la app mira otro, y el panel saldría vacío en cada
       # cruce de mes) y `qa:start`, que lo toma de `QA_FREEZE`.
       - name: Instante congelado, uno solo
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           INSTANTE=$(node -e "import('./scripts/qa/snap.mjs').then(m => console.log(m.instanteCongelado().toISOString()))")
           echo "QA_FREEZE=$INSTANTE" >> "$GITHUB_ENV"
           echo "::notice::instante congelado (siembra y app): $INSTANTE"
 
       - name: Seed usuario E2E
+        if: needs.ci.outputs.reutiliza != 'true'
         run: node scripts/seed-e2e-user.mjs
         env:
           E2E_EMAIL: ${{ vars.E2E_EMAIL || 'e2e@ci.local' }}
@@ -596,6 +686,7 @@ jobs:
       # Vía psql como superusuario: ni service_role ni authenticated tienen
       # grant de INSERT en el stack local. Idempotente.
       - name: Seed datos E2E (presupuesto + holding vía SQL superuser)
+        if: needs.ci.outputs.reutiliza != 'true'
         env:
           E2E_EMAIL: ${{ vars.E2E_EMAIL || 'e2e@ci.local' }}
         run: >
@@ -630,6 +721,7 @@ jobs:
       # montada — que es el estado de cualquier cuenta anterior al registro de términos. Su
       # último paso comprueba exactamente eso con la bandera APAGADA.
       - name: Dejar los términos PENDIENTES (para que la barra legal se monte)
+        if: needs.ci.outputs.reutiliza != 'true'
         env:
           E2E_EMAIL: ${{ vars.E2E_EMAIL || 'e2e@ci.local' }}
         run: >
@@ -638,9 +730,11 @@ jobs:
           from auth.users u where u.id = p.id and u.email = '$E2E_EMAIL';"
 
       - name: Navegador Playwright
+        if: needs.ci.outputs.reutiliza != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: E2E
+        if: needs.ci.outputs.reutiliza != 'true'
         run: npx playwright test
         env:
           E2E_EMAIL: ${{ vars.E2E_EMAIL || 'e2e@ci.local' }}
@@ -657,6 +751,14 @@ jobs:
           path: /tmp/compound-e2e-results
           retention-days: 7
           if-no-files-found: ignore
+
+      # La marca de que este job no repitió el trabajo. `reutilizar-corrida.mjs` la busca por su
+      # nombre para no aceptar como origen una corrida que a su vez reutilizó.
+      - name: Resultado reutilizado
+        if: needs.ci.outputs.reutiliza == 'true'
+        env:
+          CORRIDA: ${{ needs.ci.outputs.corrida }}
+        run: echo "Mismo código que la corrida [$CORRIDA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$CORRIDA), que pasó este job. Solo cambió qa/visual-aprobado.json." >> "$GITHUB_STEP_SUMMARY"
 
   e2e_nav_v2:
     name: E2E nav-v2
@@ -708,17 +810,21 @@ jobs:
       EXCLUIR_SERVICIOS: imgproxy,mailpit,studio,logflare,vector
     steps:
       - uses: actions/checkout@v7
+        if: needs.ci.outputs.reutiliza != 'true'
 
       # Node 22: supabase-js >=2.1xx inicializa Realtime en `createClient` y
       # requiere WebSocket nativo (ausente en Node 20). Ver issue #94.
       - uses: actions/setup-node@v6
+        if: needs.ci.outputs.reutiliza != 'true'
         with:
           node-version: "22"
           cache: "npm"
 
       - run: npm ci
+        if: needs.ci.outputs.reutiliza != 'true'
 
       - name: Supabase CLI
+        if: needs.ci.outputs.reutiliza != 'true'
         uses: supabase/setup-cli@v2
         with:
           # Misma versión que el job de migraciones, y del mismo sitio: el `env` del workflow.
@@ -730,6 +836,7 @@ jobs:
       # Deshace lo que `setup-cli` acaba de exportar. Sin esto el CLI se queda con un único
       # registro y perdemos el fallback — que es exactamente lo que tenía a `main` en rojo.
       - name: Recuperar el fallback de registros del CLI
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           echo "SUPABASE_INTERNAL_IMAGE_REGISTRY=" >> "$GITHUB_ENV"
           echo "::notice::registro sin fijar: el CLI probará public.ecr.aws, luego ghcr.io y luego docker.io"
@@ -745,6 +852,7 @@ jobs:
       # este repo y no se arregla esperando —tres reintentos repartidos en 2,5 h dieron lo
       # mismo—. Autenticado, la cuota pasa a contarse por usuario.
       - name: Login en ghcr.io (cuota por usuario en vez de por IP del runner)
+        if: needs.ci.outputs.reutiliza != 'true'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -762,14 +870,14 @@ jobs:
       # que verse.
       - name: Login en Docker Hub (preventivo — hoy no se descarga nada de ahí)
         # `env` y no `secrets`: el contexto `secrets` no existe en el `if` de un paso.
-        if: env.DOCKERHUB_USERNAME != ''
+        if: needs.ci.outputs.reutiliza != 'true' && env.DOCKERHUB_USERNAME != ''
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Aviso si Docker Hub no está autenticado
-        if: env.DOCKERHUB_USERNAME == ''
+        if: needs.ci.outputs.reutiliza != 'true' && env.DOCKERHUB_USERNAME == ''
         run: |
           echo "::notice::DOCKERHUB_USERNAME no está configurado; sin login en Docker Hub. Hoy no afecta: las imágenes del stack salen de public.ecr.aws, con ghcr.io de respaldo."
 
@@ -796,6 +904,7 @@ jobs:
       # deja de poder morir porque un registro público esté de malas. Medio minuto por
       # corrida a cambio de quitar un modo de fallo entero.
       - name: Clave de la caché de imágenes
+        if: needs.ci.outputs.reutiliza != 'true'
         id: clave_imagenes
         run: |
           CFG=$(sha256sum supabase/config.toml | cut -c1-12)
@@ -803,6 +912,7 @@ jobs:
           echo "valor=imagenes-v2-${{ env.SUPABASE_CLI_VERSION }}-navv2-$CFG-$EXC" >> "$GITHUB_OUTPUT"
 
       - name: Caché de imágenes del stack
+        if: needs.ci.outputs.reutiliza != 'true'
         id: cache_imagenes
         uses: actions/cache@v5
         with:
@@ -810,17 +920,20 @@ jobs:
           key: ${{ steps.clave_imagenes.outputs.valor }}
 
       - name: Cargar imágenes de la caché
+        if: needs.ci.outputs.reutiliza != 'true'
         run: scripts/ci/imagenes-supabase.sh cargar ~/.cache/supabase-imagenes/stack.tar
 
       - name: Levantar el stack
+        if: needs.ci.outputs.reutiliza != 'true'
         run: scripts/ci/supabase-start.sh -x "${{ env.EXCLUIR_SERVICIOS }}"
 
       # Solo cuando la caché no acertó: si acertó, el tarball ya es el que está en disco.
       - name: Guardar imágenes para la próxima corrida
-        if: steps.cache_imagenes.outputs.cache-hit != 'true'
+        if: needs.ci.outputs.reutiliza != 'true' && steps.cache_imagenes.outputs.cache-hit != 'true'
         run: scripts/ci/imagenes-supabase.sh guardar ~/.cache/supabase-imagenes/stack.tar
 
       - name: Migraciones y variables del stack efímero
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           supabase migration up --local
           # Exporta URL + claves del stack efímero al entorno del job.
@@ -858,12 +971,14 @@ jobs:
       # escribiría el mes real mientras la app mira otro, y el panel saldría vacío en cada
       # cruce de mes) y `qa:start`, que lo toma de `QA_FREEZE`.
       - name: Instante congelado, uno solo
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           INSTANTE=$(node -e "import('./scripts/qa/snap.mjs').then(m => console.log(m.instanteCongelado().toISOString()))")
           echo "QA_FREEZE=$INSTANTE" >> "$GITHUB_ENV"
           echo "::notice::instante congelado (siembra y app): $INSTANTE"
 
       - name: Seed usuario E2E
+        if: needs.ci.outputs.reutiliza != 'true'
         run: node scripts/seed-e2e-user.mjs
         env:
           E2E_EMAIL: ${{ vars.E2E_EMAIL || 'e2e@ci.local' }}
@@ -890,6 +1005,7 @@ jobs:
       # Vía psql como superusuario: ni service_role ni authenticated tienen
       # grant de INSERT en el stack local. Idempotente.
       - name: Seed datos E2E (presupuesto + holding vía SQL superuser)
+        if: needs.ci.outputs.reutiliza != 'true'
         env:
           E2E_EMAIL: ${{ vars.E2E_EMAIL || 'e2e@ci.local' }}
         run: >
@@ -926,6 +1042,7 @@ jobs:
       # que ve quien tiene una cuenta anterior al registro. El smoke, que sí necesita la
       # pantalla despejada, corre en otro job con su propio seed y no se toca.
       - name: Dejar los términos PENDIENTES (para que la barra legal se monte)
+        if: needs.ci.outputs.reutiliza != 'true'
         env:
           E2E_EMAIL: ${{ vars.E2E_EMAIL || 'e2e@ci.local' }}
         run: >
@@ -934,6 +1051,7 @@ jobs:
           from auth.users u where u.id = p.id and u.email = '$E2E_EMAIL';"
 
       - name: Navegador Playwright
+        if: needs.ci.outputs.reutiliza != 'true'
         run: npx playwright install --with-deps chromium
 
       # ── Lo propio de este job ───────────────────────────────────────────────────────
@@ -942,6 +1060,7 @@ jobs:
       # ponerla al arrancar: hay que compilar con ella. Por eso este job hace su propio
       # build en vez de reutilizar el del job `ci`.
       - name: Compilar con la bandera encendida
+        if: needs.ci.outputs.reutiliza != 'true'
         run: npm run build
         env:
           NEXT_PUBLIC_NAV_V2: "1"
@@ -952,6 +1071,7 @@ jobs:
       # Se comprueba el ARTEFACTO, no el código de salida: un build que no arranca deja el
       # `.next` anterior y todo lo que viene después mide la versión equivocada.
       - name: Servidor congelado
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           npm run qa:start -- --port 3001 &
           # Espera activa con curl en vez de `npx wait-on`: esa descarga un paquete que no
@@ -971,6 +1091,7 @@ jobs:
           NEXT_PUBLIC_M_SHELL_V2: "1"
 
       - name: Specs de las banderas de navegación
+        if: needs.ci.outputs.reutiliza != 'true'
         env:
           E2E_EMAIL: ${{ vars.E2E_EMAIL || 'e2e@ci.local' }}
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
@@ -983,7 +1104,7 @@ jobs:
       # Y la bandera se verifica por el RESULTADO, no por un grep al bundle: si llegó, ningún
       # caso se saltó por su causa. Ver el porqué en el propio script.
       - name: Verificar que la bandera llegó (ningún caso saltado por ella)
-        if: always()
+        if: always() && needs.ci.outputs.reutiliza != 'true'
         run: node scripts/ci/verificar-bandera-nav.mjs /tmp/nav-v2.json
 
       # Evidencia del fallo: Playwright ya guarda screenshot + trace en
@@ -998,6 +1119,14 @@ jobs:
           path: /tmp/compound-a11y-results
           retention-days: 7
           if-no-files-found: ignore
+
+      # La marca de que este job no repitió el trabajo. `reutilizar-corrida.mjs` la busca por su
+      # nombre para no aceptar como origen una corrida que a su vez reutilizó.
+      - name: Resultado reutilizado
+        if: needs.ci.outputs.reutiliza == 'true'
+        env:
+          CORRIDA: ${{ needs.ci.outputs.corrida }}
+        run: echo "Mismo código que la corrida [$CORRIDA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$CORRIDA), que pasó este job. Solo cambió qa/visual-aprobado.json." >> "$GITHUB_STEP_SUMMARY"
 
   e2e_a11y:
     name: E2E a11y (${{ matrix.shard }}/2)
@@ -1041,15 +1170,19 @@ jobs:
       E2E_EMAIL: demo@ci.local
     steps:
       - uses: actions/checkout@v7
+        if: needs.ci.outputs.reutiliza != 'true'
 
       - uses: actions/setup-node@v6
+        if: needs.ci.outputs.reutiliza != 'true'
         with:
           node-version: "22"
           cache: "npm"
 
       - run: npm ci
+        if: needs.ci.outputs.reutiliza != 'true'
 
       - name: Supabase CLI
+        if: needs.ci.outputs.reutiliza != 'true'
         uses: supabase/setup-cli@v2
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
@@ -1058,11 +1191,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Recuperar el fallback de registros del CLI
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           echo "SUPABASE_INTERNAL_IMAGE_REGISTRY=" >> "$GITHUB_ENV"
           echo "::notice::registro sin fijar: el CLI probará public.ecr.aws, luego ghcr.io y luego docker.io"
 
       - name: Login en ghcr.io (cuota por usuario en vez de por IP del runner)
+        if: needs.ci.outputs.reutiliza != 'true'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -1070,14 +1205,14 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Login en Docker Hub (preventivo — hoy no se descarga nada de ahí)
-        if: env.DOCKERHUB_USERNAME != ''
+        if: needs.ci.outputs.reutiliza != 'true' && env.DOCKERHUB_USERNAME != ''
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Aviso si Docker Hub no está autenticado
-        if: env.DOCKERHUB_USERNAME == ''
+        if: needs.ci.outputs.reutiliza != 'true' && env.DOCKERHUB_USERNAME == ''
         run: |
           echo "::notice::DOCKERHUB_USERNAME no está configurado; sin login en Docker Hub. Hoy no afecta: las imágenes del stack salen de public.ecr.aws, con ghcr.io de respaldo."
 
@@ -1085,6 +1220,7 @@ jobs:
       # de qué servicios se excluyen, y este job excluye los mismos que nav-v2 pero no comparte
       # entrada para que una corrida no le pise el tar a la otra.
       - name: Clave de la caché de imágenes
+        if: needs.ci.outputs.reutiliza != 'true'
         id: clave_imagenes
         run: |
           CFG=$(sha256sum supabase/config.toml | cut -c1-12)
@@ -1092,6 +1228,7 @@ jobs:
           echo "valor=imagenes-v2-${{ env.SUPABASE_CLI_VERSION }}-a11y${{ matrix.shard }}-$CFG-$EXC" >> "$GITHUB_OUTPUT"
 
       - name: Caché de imágenes del stack
+        if: needs.ci.outputs.reutiliza != 'true'
         id: cache_imagenes
         uses: actions/cache@v5
         with:
@@ -1099,16 +1236,19 @@ jobs:
           key: ${{ steps.clave_imagenes.outputs.valor }}
 
       - name: Cargar imágenes de la caché
+        if: needs.ci.outputs.reutiliza != 'true'
         run: scripts/ci/imagenes-supabase.sh cargar ~/.cache/supabase-imagenes/stack.tar
 
       - name: Levantar el stack
+        if: needs.ci.outputs.reutiliza != 'true'
         run: scripts/ci/supabase-start.sh -x "${{ env.EXCLUIR_SERVICIOS }}"
 
       - name: Guardar imágenes para la próxima corrida
-        if: steps.cache_imagenes.outputs.cache-hit != 'true'
+        if: needs.ci.outputs.reutiliza != 'true' && steps.cache_imagenes.outputs.cache-hit != 'true'
         run: scripts/ci/imagenes-supabase.sh guardar ~/.cache/supabase-imagenes/stack.tar
 
       - name: Migraciones y variables del stack efímero
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           supabase migration up --local
           supabase status -o env | while IFS='=' read -r key val; do
@@ -1135,6 +1275,7 @@ jobs:
       # job: una base que nace y muere acá. No hay forma de que apunte a producción — la URL
       # sale de `supabase status` del contenedor local, no de un secreto.
       - name: Entorno del stack efímero en .env.local
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL"
@@ -1149,6 +1290,7 @@ jobs:
       # La auditoría mide pantallas CON datos: sin ellas, media suite se pasea por estados
       # vacíos y el inventario no dice nada de lo que ve una persona.
       - name: Sembrar la cuenta demo
+        if: needs.ci.outputs.reutiliza != 'true'
         # `DEMO_EMAIL_OVERRIDE` reapunta las DOS identidades de la demo (el titular y Marta,
         # que cuelga del mismo buzón por plus-addressing) a la cuenta sintética. Sin él, el
         # seeder cae a su default, que es el buzón real de producción — y el seeder BORRA y
@@ -1159,6 +1301,7 @@ jobs:
       # una pieza global, y sus specs son parte de esta suite. Con el seed marcándolos, la
       # barra no se monta y esos casos medirían una pantalla que nadie tiene.
       - name: Dejar los términos PENDIENTES (para que la barra legal se monte)
+        if: needs.ci.outputs.reutiliza != 'true'
         run: >
           psql "$DB_URL" -v ON_ERROR_STOP=1
           -c "update public.profiles p set terms_version = null, terms_accepted_at = null
@@ -1168,14 +1311,17 @@ jobs:
       # él: un build con `NEXT_PUBLIC_*` vacíos no falla, arranca — y falla después, por
       # dentro, en las pantallas que necesitan las claves.
       - name: Compilar
+        if: needs.ci.outputs.reutiliza != 'true'
         run: node scripts/dev/con-env.mjs npm run build
 
       - name: Navegador Playwright
+        if: needs.ci.outputs.reutiliza != 'true'
         run: npx playwright install --with-deps chromium
 
       # El mismo servidor congelado que toma las capturas visuales: `start-frozen.mjs` pone
       # QA_FREEZE, QA_BLOCK_EXTERNAL=1 y TZ=UTC él mismo.
       - name: Servidor congelado
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           node scripts/dev/con-env.mjs npm run qa:start -- --port 3001 --freeze "$QA_INSTANTE" &
           for i in $(seq 1 60); do
@@ -1189,6 +1335,7 @@ jobs:
           exit 1
 
       - name: Suite de accesibilidad (shard ${{ matrix.shard }} de 2)
+        if: needs.ci.outputs.reutiliza != 'true'
         env:
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
           A11Y_BASE_URL: http://localhost:3001
@@ -1202,6 +1349,14 @@ jobs:
           path: /tmp/compound-a11y-results
           retention-days: 7
           if-no-files-found: ignore
+
+      # La marca de que este job no repitió el trabajo. `reutilizar-corrida.mjs` la busca por su
+      # nombre para no aceptar como origen una corrida que a su vez reutilizó.
+      - name: Resultado reutilizado
+        if: needs.ci.outputs.reutiliza == 'true'
+        env:
+          CORRIDA: ${{ needs.ci.outputs.corrida }}
+        run: echo "Mismo código que la corrida [$CORRIDA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$CORRIDA), que pasó este job. Solo cambió qa/visual-aprobado.json." >> "$GITHUB_STEP_SUMMARY"
 
   # ── El acelerador visual ──────────────────────────────────────────────────────────────
   #
@@ -1471,15 +1626,19 @@ jobs:
       EXCLUIR_SERVICIOS: imgproxy,mailpit,studio,logflare,vector
     steps:
       - uses: actions/checkout@v7
+        if: needs.ci.outputs.reutiliza != 'true'
 
       - uses: actions/setup-node@v6
+        if: needs.ci.outputs.reutiliza != 'true'
         with:
           node-version: "22"
           cache: "npm"
 
       - run: npm ci
+        if: needs.ci.outputs.reutiliza != 'true'
 
       - name: Supabase CLI
+        if: needs.ci.outputs.reutiliza != 'true'
         uses: supabase/setup-cli@v2
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
@@ -1488,9 +1647,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Recuperar el fallback de registros del CLI
+        if: needs.ci.outputs.reutiliza != 'true'
         run: echo "SUPABASE_INTERNAL_IMAGE_REGISTRY=" >> "$GITHUB_ENV"
 
       - name: Login en ghcr.io (cuota por usuario en vez de por IP del runner)
+        if: needs.ci.outputs.reutiliza != 'true'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -1498,6 +1659,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Clave de la caché de imágenes
+        if: needs.ci.outputs.reutiliza != 'true'
         id: clave_imagenes
         run: |
           CFG=$(sha256sum supabase/config.toml | cut -c1-12)
@@ -1505,6 +1667,7 @@ jobs:
           echo "valor=imagenes-v2-${{ env.SUPABASE_CLI_VERSION }}-visual${{ matrix.shard }}-$CFG-$EXC" >> "$GITHUB_OUTPUT"
 
       - name: Caché de imágenes del stack
+        if: needs.ci.outputs.reutiliza != 'true'
         id: cache_imagenes
         uses: actions/cache@v5
         with:
@@ -1512,16 +1675,19 @@ jobs:
           key: ${{ steps.clave_imagenes.outputs.valor }}
 
       - name: Cargar imágenes de la caché
+        if: needs.ci.outputs.reutiliza != 'true'
         run: scripts/ci/imagenes-supabase.sh cargar ~/.cache/supabase-imagenes/stack.tar
 
       - name: Levantar el stack
+        if: needs.ci.outputs.reutiliza != 'true'
         run: scripts/ci/supabase-start.sh -x "${{ env.EXCLUIR_SERVICIOS }}"
 
       - name: Guardar imágenes para la próxima corrida
-        if: steps.cache_imagenes.outputs.cache-hit != 'true'
+        if: needs.ci.outputs.reutiliza != 'true' && steps.cache_imagenes.outputs.cache-hit != 'true'
         run: scripts/ci/imagenes-supabase.sh guardar ~/.cache/supabase-imagenes/stack.tar
 
       - name: Migraciones y variables del stack efímero
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           supabase migration up --local
           supabase status -o env | while IFS='=' read -r key val; do
@@ -1544,11 +1710,13 @@ jobs:
       # ahora se NIEGA a comparar dos corridas con instantes distintos, así que esto no puede
       # volver a pasar en silencio; fijarlo acá es lo que hace que no pase nunca.
       - name: Instante congelado, uno solo
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           echo "QA_FREEZE=${{ env.QA_INSTANTE }}" >> "$GITHUB_ENV"
           echo "::notice::instante congelado (siembra y app): ${{ env.QA_INSTANTE }}"
 
       - name: Entorno del stack efímero en .env.local
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL"
@@ -1561,6 +1729,7 @@ jobs:
 
       # La captura mide pantallas CON datos: sin ellas media evidencia serían estados vacíos.
       - name: Sembrar la cuenta demo
+        if: needs.ci.outputs.reutiliza != 'true'
         # `DEMO_EMAIL_OVERRIDE` reapunta las DOS identidades de la demo (el titular y Marta,
         # que cuelga del mismo buzón por plus-addressing) a la cuenta sintética. Sin él, el
         # seeder cae a su default, que es el buzón real de producción — y el seeder BORRA y
@@ -1573,12 +1742,15 @@ jobs:
       # capturas se enteren. Va en `BANDERAS_UI`, así que viaja en el manifiesto y el diff se
       # niega a comparar una base y una rama compiladas con distinto valor.
       - name: Compilar con las banderas de producción
+        if: needs.ci.outputs.reutiliza != 'true'
         run: NEXT_PUBLIC_QA_SIN_ANIMACION=1 node scripts/dev/con-env.mjs npm run build
 
       - name: Navegador Playwright
+        if: needs.ci.outputs.reutiliza != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Servidor congelado
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           node scripts/dev/con-env.mjs npm run qa:start -- --port 3001 &
           for i in $(seq 1 60); do
@@ -1589,6 +1761,7 @@ jobs:
           exit 1
 
       - name: Capturar (shard ${{ matrix.shard }} de 4)
+        if: needs.ci.outputs.reutiliza != 'true'
         env:
           E2E_EMAIL: demo@ci.local
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
@@ -1611,6 +1784,7 @@ jobs:
       # Lo que se detecta y lo que se compara son ahora el mismo conjunto. Y cuesta POCO: ~50
       # capturas por shard contra las ~40 de la lista vieja, +11 %.
       - name: Segunda pasada (las mismas rutas y combinaciones)
+        if: needs.ci.outputs.reutiliza != 'true'
         env:
           E2E_EMAIL: demo@ci.local
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
@@ -1620,6 +1794,7 @@ jobs:
             --shard ${{ matrix.shard }}/4 --out capturas-b
 
       - name: Sonda de determinismo (las dos pasadas, por imagen)
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           # mi-base-financiera: inestable entre pasadas de la misma compilación (72–109 px, delta 21
           # en claro); sacar de aquí al cerrar CI-2.
@@ -1631,6 +1806,7 @@ jobs:
       # se mueven solas y volvería a culpar al PR de una pantalla que cambia sin que nadie la
       # toque — que es el error que la sonda existe para no cometer.
       - name: Marcar las rutas inestables en el manifiesto
+        if: needs.ci.outputs.reutiliza != 'true'
         run: |
           node scripts/qa/marcar-inestables.mjs --capturas capturas \
             --inestables diff-determinismo/inestables.json --tanda-a capturas --tanda-b capturas-b
@@ -1679,17 +1855,28 @@ jobs:
           if-no-files-found: ignore
 
       - name: Subir las capturas de la rama
+        if: needs.ci.outputs.reutiliza != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: capturas-pr${{ github.event.number }}-${{ matrix.shard }}
           path: capturas
           retention-days: 14
 
+      # La marca de que este job no repitió el trabajo. `reutilizar-corrida.mjs` la busca por su
+      # nombre para no aceptar como origen una corrida que a su vez reutilizó.
+      - name: Resultado reutilizado
+        if: needs.ci.outputs.reutiliza == 'true'
+        env:
+          CORRIDA: ${{ needs.ci.outputs.corrida }}
+        run: echo "Mismo código que la corrida [$CORRIDA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$CORRIDA), que pasó este job. Solo cambió qa/visual-aprobado.json." >> "$GITHUB_STEP_SUMMARY"
+
   diff_visual:
     name: Diff visual
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    needs: [capturas_rama, toca_interfaz]
+    # `ci` va acá solo por sus salidas. El `if` no mira si se reutiliza: este job corre SIEMPRE que
+    # el PR toca interfaz, porque un «Diff visual» saltado cuenta como cumplido en el ruleset.
+    needs: [ci, capturas_rama, toca_interfaz]
     if: github.event_name == 'pull_request' && needs.toca_interfaz.outputs.si == 'true'
     # Informativo en su primera vida, pero SIN `continue-on-error` — esa directiva está
     # prohibida en este archivo (`tests/unit/ci-guards.test.ts`) porque un job que se salta su
@@ -1716,11 +1903,28 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Bajar las capturas de la rama
+        if: needs.ci.outputs.reutiliza != 'true'
         uses: actions/download-artifact@v4
         with:
           pattern: capturas-pr${{ github.event.number }}-*
           merge-multiple: true
           path: rama
+
+      # Cuando el commit solo aprueba capturas no se capturó de nuevo: valen las de la corrida
+      # anotada, que ya se comprobó que son de este mismo código. Si no bajan las cuatro tandas, rojo.
+      - name: Bajar las capturas de la corrida reutilizada
+        if: needs.ci.outputs.reutiliza == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CORRIDA: ${{ needs.ci.outputs.corrida }}
+          PR: ${{ github.event.number }}
+        run: |
+          mkdir -p rama
+          for n in 1 2 3 4; do
+            gh run download "$CORRIDA" --name "capturas-pr$PR-$n" --dir "/tmp/rama-art/$n"
+            cp -a "/tmp/rama-art/$n/." rama/
+          done
+          echo "::notice::capturas reutilizadas de la corrida $CORRIDA: $(find rama -name '*.png' | wc -l) PNG"
 
       # La base es el MERGE-BASE, no la punta de `main`: comparar contra una punta que ya
       # avanzó mete en el diff cambios de otros PR y el veredicto deja de ser sobre este.
@@ -1819,6 +2023,10 @@ jobs:
           echo "::notice::capturas de la corrida aprobada $RID: $(find aprobadas -name '*.png' | wc -l) PNG"
 
       - name: Comparar
+        env:
+          # La corrida de la que salieron las capturas de la rama. `diff.mjs` la imprime junto a los
+          # hashes por aprobar: si esta reutilizó, hay que anotar la original, no esta.
+          CORRIDA_CAPTURAS: ${{ needs.ci.outputs.corrida || github.run_id }}
         run: |
           set -o pipefail
           # `--pr` es lo que habilita leer `qa/visual-aprobado.json`. El job solo corre en
@@ -1832,7 +2040,7 @@ jobs:
           # mi-base-financiera: inestable entre pasadas de la misma compilación (72–109 px, delta 21
           # en claro); sacar de aquí al cerrar CI-2. `--exclude` va por slug (sin tema ni ancho),
           # así que sale la ruta completa.
-          node scripts/qa/diff.mjs --a base --b rama --out-diff diffs \
+          GITHUB_RUN_ID="$CORRIDA_CAPTURAS" node scripts/qa/diff.mjs --a base --b rama --out-diff diffs \
             --pr ${{ github.event.number }} --aprobadas aprobadas \
             --exclude home,dev_ui,mi-base-financiera --max-diff-pixels 60 --max-delta 2 --ignore-delta-below 5 \
             | tee diff.log || echo "DIFF_FALLA=1" >> "$GITHUB_ENV"
