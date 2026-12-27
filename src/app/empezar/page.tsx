@@ -47,7 +47,7 @@ export default async function EmpezarPage({
 }: {
   searchParams: Promise<{ plan?: string; periodo?: string; error?: string; reanudar?: string }>;
 }) {
-  const { plan, periodo, error } = await searchParams;
+  const { plan, periodo, error, reanudar: volver } = await searchParams;
   const elegido: PaidPlan = esPlanDePago(plan) ? plan : planDestacado(tiersV2Enabled());
   const cada: Periodo = esPeriodo(periodo) ? periodo : "mensual";
   const errorPago = error === "pago";
@@ -61,6 +61,13 @@ export default async function EmpezarPage({
     // Quien ya tuvo prueba (canceló, o se le venció) no vuelve a tener 14 días:
     // /empezar/pagar abre el checkout sin trial y el texto tiene que decirlo.
     reanudar = { email: user.email ?? "tu cuenta", yaUsoPrueba: estado.finDePrueba != null };
+  } else if (volver) {
+    // Quien reanuda ya tiene cuenta (llega del correo, quizá en otro navegador): que entre, en vez
+    // de ver el formulario para crear otra.
+    const q = new URLSearchParams({ reanudar: "1" });
+    if (esPlanDePago(plan)) q.set("plan", plan);
+    if (esPeriodo(periodo)) q.set("periodo", periodo);
+    redirect(`/login?next=${encodeURIComponent(`/empezar?${q}`)}`);
   }
 
   // Con la bandera apagada no hay código: /empezar queda igual que antes.
