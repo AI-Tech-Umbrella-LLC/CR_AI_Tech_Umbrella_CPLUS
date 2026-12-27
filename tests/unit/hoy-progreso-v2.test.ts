@@ -286,6 +286,7 @@ describe("el fondo", () => {
   const plan = {
     emergency: { current: 650_000, target: 1_000_000 },
     peace: { current: 2_340_000, target: 3_600_000, months: 6 },
+    currency: "CRC",
   };
 
   it("el de emergencia, en importes", () => {
@@ -299,6 +300,17 @@ describe("el fondo", () => {
       anillo: 65,
       href: "/m/fondos",
     });
+  });
+
+  it("va en la moneda del fondo, aunque la pantalla se vea en otra", () => {
+    const fondo = fondoDeProgreso({ ...plan, activeFund: "emergency" });
+    const deudas = { ahora: 900, antes: 1_000, desde: "2025-12" };
+    const vm = pantalla({ moneda: "USD", fondo, deudas });
+    expect(vm.filas.map((f) => [f.id, f.detalle, f.dato])).toEqual([
+      ["fondo", "₡650.000 de ₡1 M", "65 %"],
+      // Lo que no es un fondo sigue en la de visualización.
+      ["deudas", "Bajaron este año", "−$100"],
+    ]);
   });
 
   it("el de paz, en meses cubiertos: el renglón del mockup", () => {
