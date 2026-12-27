@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { GoogleButton } from "@/components/auth/google-button";
 import { SignupForm } from "@/components/auth/signup-form";
 import { esPlanEnVenta, PLAN_LABEL, PLAN_PRICE_USD, TRIAL_DAYS, type PaidPlan } from "@/lib/plan";
 import { tiersV2Enabled } from "@/lib/flags";
+import { isValidReferralCode } from "@/lib/referrals/code";
 import { PieLegal } from "@/components/legal/pie-legal";
 
 export const metadata = { title: "Crear cuenta — CARTERA+" };
@@ -21,14 +23,22 @@ function esPlanDePago(v: string | undefined): v is PaidPlan {
  * ni siquiera ahorra un paso: Stripe recoge el correo pero no puede crear una
  * contraseña, así que la segunda pantalla existe igual, solo que después del
  * dinero, que es donde más gente se cae.
+ *
+ * El enlace de quien refiere (`?ref=CODE`) sigue de largo a /empezar, donde están los planes y el
+ * precio con código. El middleware ya dejó el código en la cookie `ca_ref` en esta misma respuesta.
+ * El enlace compartido no cambia: los que ya circulan y los QR impresos siguen sirviendo, y la app
+ * no muestra una dirección de compra (Apple 3.1.1). Con `next` manda la invitación al hogar.
  */
 export default async function SignupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ email?: string; next?: string; plan?: string }>;
+  searchParams: Promise<{ email?: string; next?: string; plan?: string; ref?: string }>;
 }) {
-  const { email, next, plan } = await searchParams;
+  const { email, next, plan, ref } = await searchParams;
   const elegido = esPlanDePago(plan) ? plan : null;
+
+  if (!next && isValidReferralCode(ref))
+    redirect(elegido ? `/empezar?plan=${elegido}` : "/empezar");
 
   // Adónde va la persona al confirmar el correo. Con plan elegido, directo a
   // pagar ese plan; sin plan, al selector, que es lo que ya hacía el muro.
