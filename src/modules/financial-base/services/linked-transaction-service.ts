@@ -184,7 +184,7 @@ export async function linkExistingTransaction(args: {
 
   const { data: txn, error: tErr } = await supabase
     .from("transactions")
-    .select("id,kind,amount,occurred_on,linked_kind")
+    .select("id,kind,amount,currency,occurred_on,linked_kind")
     .eq("id", args.transactionId)
     .in("user_id", scope)
     .maybeSingle();
@@ -197,12 +197,18 @@ export async function linkExistingTransaction(args: {
     await import("@/modules/financial-base/services/linkable-entities-service");
   await assertLinkableEntity(args.linkedKind, args.linkedId);
 
-  const { error: upErr } = await supabase
+  // El update exige que SIGA sin vínculo: con un doble toque los dos pasaban la revisión de arriba y
+  // el mismo gasto quedaba como dos pagos de la deuda.
+  const { data: vinculada, error: upErr } = await supabase
     .from("transactions")
     .update({ last_edited_by: user.id, linked_kind: args.linkedKind, linked_id: args.linkedId })
     .eq("id", args.transactionId)
-    .in("user_id", scope);
+    .in("user_id", scope)
+    .or("linked_kind.is.null,linked_kind.eq.none")
+    .select("id")
+    .maybeSingle();
   if (upErr) throw new Error(upErr.message);
+  if (!vinculada) throw new Error("La transacción ya está vinculada.");
 
   try {
     await propagateLinkedTransaction({
@@ -211,6 +217,7 @@ export async function linkExistingTransaction(args: {
       linkedKind: args.linkedKind,
       linkedId: args.linkedId,
       amount: Number(txn.amount),
+      currency: txn.currency,
       occurredOn: txn.occurred_on,
     });
   } catch (err) {

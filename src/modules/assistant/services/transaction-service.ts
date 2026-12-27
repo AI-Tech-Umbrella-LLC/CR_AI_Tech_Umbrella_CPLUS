@@ -58,6 +58,7 @@ export async function createTransaction(input: TransactionInput): Promise<void> 
         linkedKind: created.linkedKind,
         linkedId: created.linkedId,
         amount: input.amount,
+        currency: created.currency,
         occurredOn: input.occurredOn,
       });
     } catch (err) {
