@@ -8,7 +8,7 @@
  * aviso dijera cosas distintas según el dispositivo.
  *
  * ── VOZ ─────────────────────────────────────────────────────────────────────
- * Web es VOSEO ("ajustá", "tenés"); móvil es es-MX de "tú" ("ajusta", "tienes"). `vos()`
+ * Web y móvil hablan de VOS ("ajustá", "tenés"); la variante de "tú" queda sin uso. `vos()`
  * marca SOLO las frases donde la conjugación cambia — la mayoría del copy es idéntica en
  * las dos voces, y duplicarla entera haría que se desincronizara al primer retoque.
  *
