@@ -7,6 +7,23 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 27-dic-2026 · Privacidad, salir de un hogar y Google Wallet (#1229, Tren 5, pedido por David)
+
+- **La política de privacidad, en una sola publicación.** Texto aprobado por David el 27-dic. Reemplaza al #1149.
+  - Pagos desde el teléfono (iPhone y Android), avisos en el teléfono, entrada con Apple, Resend, qué recibe Gemini y el permiso de la IA, también en un hogar compartido.
+  - Corrige lo que la contradecía: la ayuda de Apple Wallet, `/eliminar-cuenta` y dos preguntas frecuentes. Los pagos por guardar llegan «desde tu teléfono o por el correo de tu banco».
+  - La versión legal sube una vez: al desplegar, la app le pide a cada persona que acepte la nueva.
+  - Evidencia: cada frase contrastada con el código que la respalda, y `tests/unit/legal-paginas.test.ts`.
+
+- **Salir de un hogar.**
+  - La llave del teléfono sigue siendo de su dueña y la dirección de correo se revoca: ninguna pasa a la persona titular.
+  - Quitar a alguien es un solo paso: sale con sus filas reasignadas, o se avisa y no cambia nada. Borrar la cuenta ya no choca con datos repetidos de la titular.
+  - Migraciones `20261227000030_llaves_no_cambian_de_duena.sql` y `20261227000031_salir_del_hogar_completo.sql`, aplicadas en producción.
+  - Evidencia: `tests/rls/llaves-al-salir-del-hogar.rls.test.ts`, `tests/rls/salir-del-hogar.rls.test.ts` y `tests/unit/household-remove-member.test.ts`.
+  - Pendiente: una línea de presupuesto derivada que pasó como «(2)» no se actualiza si después cambia su cuota.
+
+- **Una billetera con el monto y la tarjeta en un renglón** se lee como pago y espera siempre a la persona. El formato no está visto en un teléfono. Evidencia: `tests/unit/leer-notificacion.test.ts`.
+
 ## 27-dic-2026 · Esqueleto sin campana, ingresos claros, cápsulas y ruta (Tren 6, pedido por David)
 
 - **Al cambiar de pantalla ya no aparece la campana.**

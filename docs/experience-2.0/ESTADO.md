@@ -89,6 +89,9 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 ## Fuera de etapa
 
+- **Textos de privacidad juntos (27-dic, aprobados por David).** En el Tren 5 (#1229). El día de la mezcla se pone la fecha en `src/lib/legal/version.ts`. Tiene que estar publicado antes de encender `NEXT_PUBLIC_PUSH` o el atajo de iOS 27, y antes de mandar a Play el binario de Android que lee notificaciones.
+- **Salir de un hogar (27-dic, pedido por David).** En el Tren 5 (#1229). Migraciones `20261227000030` y `20261227000031` aplicadas en producción. Falta el arreglo de las líneas de presupuesto derivadas con nombre repetido.
+- **Google Wallet con monto y tarjeta en un renglón (27-dic, pedido por David).** En el Tren 5 (#1229). Falta ver un aviso real en un teléfono.
 - **W-10 · Cierre de mes con el estado de cuenta (27-dic, pedido por David).** Rama `feat/cierre-con-estado-de-cuenta`, PR #1208, publicación aprobada por David. Sin migración. Falta probarlo con archivos de cada banco en un teléfono real.
 - **H-04 · Constancia en Hoy (27-dic, pedido por David).** En el paquete #1230. Apagada con `NEXT_PUBLIC_CONSTANCIA`. Sin migración. Falta decidir si la cuenta es diaria (como está) o semanal, y verla en un teléfono.
 - **H-06 · «Tu semana» en Flujo · Resumen (27-dic, pedido por David).** En el paquete #1230. Apagada con `NEXT_PUBLIC_TU_SEMANA`. Sin migración. Falta decidir si lleva trivias, la revisión de diseño de la hoja y verla en un teléfono.
@@ -110,7 +113,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 - **W-3 · Los avisos del banco entran solos si ya conocés el comercio (26-dic, aprobado por David).** Rama `feat/correo-registra-solo`, PR #1184 en borrador, encima de W-2: se mezcla después. David aplica la migración `20261226000002_correo_registra_solo.sql` **antes** de mezclar. La sección 6 de la política de privacidad ya lo dice (texto aprobado por David); la versión legal sube al 2026-12-26, así que al desplegar vuelve a salir la barra de aceptación a todas las personas.
 - **W-4 · Recordar «No, son dos» y avisar si el correo del banco se queda callado (26-dic, pedido por David).** Rama `feat/correo-vigilancia`, en borrador, encima de W-3: se mezcla después. David aplica la migración `20261226000003_correo_vigilancia.sql` **antes** de mezclar.
 - **W-9 · Los pagos que esperan, a la vista en Hoy y en Transacciones (27-dic, aprobado por David).** Rama `feat/pagos-a-la-vista-sobre-main`, PR en borrador; W-2, W-3 y W-4 ya están en `main` (#1193). Sin migración propia. Falta probarlo en un iPhone real (fechas «Del» y «Al» incluidas) y aprobar las capturas si el diff visual marca alguna.
-- **W-8 · Pagos desde una notificación del teléfono (27-dic, pedido por David).** Rama `feat/pagos-por-notificacion` (#1206). La migración `20261227000001_pagos_por_notificacion.sql` ya está aplicada en producción. Falta poner `NEXT_PUBLIC_WALLET_SHORTCUT_27_URL`, recién después de probar el atajo en un iPhone con iOS 27. La política de privacidad no menciona los avisos del teléfono: hay que agregarlos antes de ofrecer el atajo.
+- **W-8 · Pagos desde una notificación del teléfono (27-dic, pedido por David).** Rama `feat/pagos-por-notificacion` (#1206). La migración `20261227000001_pagos_por_notificacion.sql` ya está aplicada en producción. Falta poner `NEXT_PUBLIC_WALLET_SHORTCUT_27_URL`, recién después de probar el atajo en un iPhone con iOS 27. El texto de privacidad va en el Tren 5 (#1229).
 
 ## Esperando a Memo
 
