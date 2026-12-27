@@ -219,6 +219,8 @@ export type JarEntity = {
   categoryId?: string | null;
   /** goal_type del ahorro (p.ej. 'defensa:fondo_paz'); para deduplicar fondos fijos. */
   goalType?: string | null;
+  /** Deuda ya pagada (sin cuota). */
+  saldada?: boolean;
   /** Moneda nativa de la entidad. Necesaria para capturar un gasto vinculado en su moneda,
    *  no en la de visualización. Se propaga a JarItem. */
   currency?: string;
@@ -406,11 +408,15 @@ export function buildExpenseJars(args: {
     const linked = LINKED_GROUPS[key];
 
     if (linked) {
-      const entityList =
+      const lb = linkedBudget?.[linked.linkedKind];
+      const todas =
         linked.linkedKind === "holding"
           ? [...entities.holding, ...entities.rental]
           : entities[linked.linkedKind];
-      const lb = linkedBudget?.[linked.linkedKind];
+      // Una deuda ya pagada sale del frasco, salvo en el mes en que tuvo un pago o una cuota.
+      const entityList = todas.filter(
+        (e) => !e.saldada || (lb?.spentById[e.id] ?? 0) > 0 || (lb?.bySource[e.id] ?? 0) > 0,
+      );
       // Las líneas derivadas se pintan por entidad, no por categoría (las de
       // metas nacen con categoryId NULL a propósito) → se marcan por source.
       for (const e of entityList) renderedSources.add(`${linked.linkedKind}:${e.id}`);
