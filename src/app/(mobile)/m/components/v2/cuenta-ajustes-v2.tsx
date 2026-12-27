@@ -109,7 +109,8 @@ function Opciones({
   alElegir,
 }: {
   opciones: { id: string; nombre: string }[];
-  elegida: string;
+  /** `null` mientras no se sabe cuál es: ninguna va marcada. */
+  elegida: string | null;
   quieto?: boolean;
   alElegir: (id: string) => void;
 }) {

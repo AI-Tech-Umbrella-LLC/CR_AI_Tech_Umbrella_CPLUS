@@ -171,7 +171,10 @@ export function ConfiguracionManager({
             </svg>
           }
           title="Apariencia"
-          subtitle={TEMA_LABEL[themeMode]}
+          subtitle={
+            // Mientras se lee la preferencia, un espacio: la fila guarda su alto y no nombra otra.
+            themeMode ? TEMA_LABEL[themeMode] : "\u00a0"
+          }
           chevron
           onClick={() => setSheet("theme")}
           ariaLabel="Cambiar apariencia"
