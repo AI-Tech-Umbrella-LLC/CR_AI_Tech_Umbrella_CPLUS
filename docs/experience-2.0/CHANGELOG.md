@@ -23,6 +23,11 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Detrás de `NEXT_PUBLIC_PUSH`, apagada: ninguna pantalla cambia. Sin migración.
   - Rama `feat/push-gasto-detectado`. Evidencia: `tests/unit/push-gasto-detectado.test.ts` y `tests/unit/avisos-de-gasto-preferencias.test.tsx`.
   - Sin probar en un teléfono real.
+- **Cierre de mes con el estado de cuenta (W-10).**
+  - Al subir el archivo CSV del banco, la app lo compara antes de guardar nada: «Tenés 138 de 142 movimientos. Faltan 4.», con los que faltan ya marcados y un solo botón. Al terminar, la misma cuenta al día.
+  - Antes se importaban todas las filas, también las ya registradas, y repetir el archivo lo duplicaba entero.
+  - La hoja de `/m` y la ventana de la web comparten la lógica y el resultado. Reglas y límites: `docs/ingesta-correo.md`, «Comparar el archivo del banco».
+  - Sin migración. Rama `feat/cierre-con-estado-de-cuenta`.
 
 ## 27-dic-2026 · Fuera de etapa (REFINE, pedido por David)
 

@@ -688,3 +688,25 @@ Prometeo o Belvo anuncien CR o el BCCR publique una hoja de ruta.
 5. **Leer el cambio de SINPE de junio de 2026 al revés.** El BCCR empuja de SMS a canales autenticados
    (₡100.000 vs ₡500.000 diarios): el SINPE va a llegar cada vez más como **push de la app del banco** y
    menos como SMS. Eso favorece la escucha de notificaciones y el correo, y erosiona el SMS.
+
+## Comparar el archivo del banco (W-10)
+
+Al subir el CSV en Transacciones se compara con lo registrado **antes de guardar**. El resultado no se guarda en ningún lado.
+
+- **Qué es el mismo movimiento:** lo decide `conciliar` (`src/lib/ai/statement-reconcile.ts`), la misma comparación del chat: mismo tipo, moneda y monto, hasta 3 días, y cada registro se usa una sola vez. `engine/comparar-archivo.ts` solo elige el orden: primero el comercio parecido y la fecha más cercana.
+- **Dónde se busca:** en los movimientos del hogar, con 3 días de margen antes y después de las fechas del archivo. Se lee por páginas, y una lectura que falla es un error, no «falta todo».
+- **Grupos:**
+  - registrados;
+  - los que esperan en «Pagos por guardar» (el que no tiene monto calza por comercio y fecha, y se dice «puede ser este»);
+  - los que faltan, ya marcados;
+  - los que parecen un pago de tarjeta, un traslado o una devolución, sin marcar y con su razón. El cargo que se devolvió va con ellos.
+- **Al revés:** los registrados en esas fechas que no están en el archivo solo se cuentan.
+- **No duplicar:** al agregar, el servidor vuelve a validar y a comparar. Cada fila se guarda con un id que sale de su contenido (`services/id-de-fila.ts`), así que dos pedidos a la vez tampoco la repiten.
+- **Lo agregado** entra como siempre en una importación: por revisar y sin sobre.
+
+**Límites conocidos**
+
+- El archivo tiene que decir si cada fila es gasto o ingreso: con el signo o con una columna de tipo («gasto», «ingreso», «D» o «C»). Con las compras en positivo y sin tipo, todo se lee como ingreso y no calza. Con el débito y el crédito en dos columnas, no se encuentran montos.
+- El comercio no es condición, como en el chat: dos movimientos distintos del mismo monto a 3 días o menos pueden calzar, también entre cuentas distintas o en los bordes del mes.
+- Un movimiento dividido en la app se reconoce por la suma de sus partes, si conservan el comercio y el día. Si se cambian, la fila puede volver a salir como faltante.
+- PDF y texto pegado no pasan por acá.
