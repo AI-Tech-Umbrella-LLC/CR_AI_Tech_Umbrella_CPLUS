@@ -7,6 +7,28 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 27-dic-2026 · Serie Hábito (EXTEND, pedido por David)
+
+- **Constancia en Hoy (H-04), apagada.**
+  - Un chip en la cabecera de Hoy con los días seguidos. Al tocarlo, una hoja con el mes en puntos, los comodines que quedan y cómo se cuenta.
+  - Cuenta el día en que la persona registró algo o respondió «Hoy no gasté». Abrir la app no cuenta, ni lo que la app escribe sola (aporte y prima del mes, recurrentes).
+  - Diaria, con dos comodines automáticos por mes (`src/lib/constancia/reglas.ts`). La alternativa semanal sigue sin decidir.
+  - Se calcula con `transactions` y `product_events`: sin migración, sin tabla y sin IA.
+  - Bandera `NEXT_PUBLIC_CONSTANCIA`. Rama `feat/constancia`. Evidencia: `tests/unit/constancia-*.test.ts*`.
+
+- **«Tu semana» en Flujo · Resumen (H-06), apagada.**
+  - Una fila abre una hoja con la semana pasada, o la que está en curso: el ritmo del mes, el sobre que mejor se portó, lo inusual y una acción del motor.
+  - Los datos se piden al abrirla, por `GET /api/tu-semana`, con la sesión de la persona. Sin migración y sin IA.
+  - Bandera `NEXT_PUBLIC_TU_SEMANA`. Apagada, la API responde 404 y ninguna ruta cambia de peso.
+  - Rama `feat/tu-semana`. Evidencia: `tests/unit/tu-semana-*.test.ts*` y `capturas/tu-semana-*.png`.
+
+- **Ritual de cierre de mes (H-07), apagado.**
+  - Fila «Cerrá tu mes» en Hoy · Progreso de `/m` v2, del día 28 al 5. Abre una hoja de cuatro pasos: el veredicto, hasta tres logros reales, un aprendizaje y los pendientes.
+  - Motor puro en `src/lib/cierre-ritual/engine.ts`; los datos se leen al abrir la hoja, con la sesión de la persona. Sin migración y sin IA.
+  - Bandera nueva `NEXT_PUBLIC_RITUAL_CIERRE`. Apagada, el peso de todas las rutas es idéntico al de `main`.
+  - Los pendientes se cuentan sobre el presupuesto de ese mes, no sobre las metas y deudas de hoy (`getConteosCierre`).
+  - Rama `feat/ritual-cierre-de-mes`. Evidencia: `tests/unit/cierre-ritual*.test.ts` y `tests/unit/cierre-del-mes-datos.test.ts`. Capturas en `docs/experience-2.0/evidencia/`.
+
 ## 27-dic-2026 · Fuera de etapa (EXTEND, pedido por David)
 
 - **Pagos desde una notificación del teléfono (W-8).**
@@ -30,15 +52,6 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - La hoja de `/m` y la ventana de la web comparten la lógica y el resultado. Reglas y límites: `docs/ingesta-correo.md`, «Comparar el archivo del banco».
   - Sin migración. Rama `feat/cierre-con-estado-de-cuenta`.
 
-## 27-dic-2026 · Fuera de etapa (EXTEND, serie Hábito H-07, pedido por David)
-
-- **Ritual de cierre de mes, apagado.**
-  - Fila «Cerrá tu mes» en Hoy · Progreso de `/m` v2, del día 28 al 5. Abre una hoja de cuatro pasos: el veredicto, hasta tres logros reales, un aprendizaje y los pendientes.
-  - Motor puro en `src/lib/cierre-ritual/engine.ts`; los datos se leen al abrir la hoja, con la sesión de la persona. Sin migración y sin IA.
-  - Bandera nueva `NEXT_PUBLIC_RITUAL_CIERRE`. Apagada, el peso de todas las rutas es idéntico al de `main`.
-  - Los pendientes se cuentan sobre el presupuesto de ese mes, no sobre las metas y deudas de hoy (`getConteosCierre`).
-  - Rama `feat/ritual-cierre-de-mes`. Evidencia: `tests/unit/cierre-ritual*.test.ts` y `tests/unit/cierre-del-mes-datos.test.ts`. Capturas en `docs/experience-2.0/evidencia/`.
-
 ## 27-dic-2026 · Fuera de etapa (REFINE, pedido por David)
 
 - **La app ya no cambia de claro a oscuro al entrar a Cuenta.**
@@ -58,15 +71,6 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Peso: `/m` 601,7 → 601,2 kB y `/m/transacciones` 366,5 → 338,6 kB, sin subir topes. La tarjeta y la hoja se cargan aparte, solo si hay pagos.
   - Evidencia: flujos completos contra un Supabase local con datos sintéticos (cero, uno y varios pagos, sin monto, dudas, corte de red, triple toque, ₡ en una cuenta en dólares); capturas a 320, 390 y 1280 px en claro y oscuro; axe sin faltas en lo nuevo. **Sin verificar en WebKit:** no está instalado en el entorno; falta un iPhone real.
   - Sin migración. Rama `feat/pagos-a-la-vista-sobre-main`.
-
-## 27-dic-2026 · Fuera de etapa (EXTEND, pedido por David)
-
-- **Constancia en Hoy (serie Hábito, H-04), apagada.**
-  - Un chip en la cabecera de Hoy con los días seguidos. Al tocarlo, una hoja con el mes en puntos, los comodines que quedan y cómo se cuenta.
-  - Cuenta el día en que la persona registró algo o respondió «Hoy no gasté». Abrir la app no cuenta, ni lo que la app escribe sola (aporte y prima del mes, recurrentes).
-  - Diaria, con dos comodines automáticos por mes (`src/lib/constancia/reglas.ts`). La alternativa semanal sigue sin decidir.
-  - Se calcula con `transactions` y `product_events`: sin migración, sin tabla y sin IA.
-  - Bandera `NEXT_PUBLIC_CONSTANCIA`. Rama `feat/constancia`. Evidencia: `tests/unit/constancia-*.test.ts*`.
 
 ## 26-dic-2026 · Fuera de etapa (EXTEND, aprobado por David)
 
