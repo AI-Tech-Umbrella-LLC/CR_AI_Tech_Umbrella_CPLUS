@@ -71,3 +71,12 @@ export function altasAbiertas(): boolean {
 export function pushEnabled(): boolean {
   return process.env.NEXT_PUBLIC_PUSH === "1";
 }
+
+/**
+ * Constancia («día al día», serie Hábito, H-04): el chip de Hoy con los días seguidos y su hoja del
+ * mes. Apagada, Hoy es la de siempre: ni el chip, ni sus consultas, ni su JS. Las reglas (diaria,
+ * dos comodines por mes) viven en `@/lib/constancia/reglas`. Estricta a `"1"`.
+ */
+export function constanciaEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_CONSTANCIA === "1";
+}
