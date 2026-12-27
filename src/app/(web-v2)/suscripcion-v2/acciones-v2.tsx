@@ -15,15 +15,22 @@ import {
   AGENT_LEVEL,
   PLAN_BENEFITS,
   PLAN_LABEL,
-  PLAN_PRICE_USD,
   PLAN_PROMISE,
   PLAN_RANK,
   planesEnVenta,
+  precioPara,
   TRIAL_DAYS,
   type PaidPlan,
   type Plan,
 } from "@/lib/plan";
-import { notaSinCrecimiento, planDestacado } from "@/lib/planes/vitrina";
+import {
+  COBRO_DE_LISTA,
+  notaDeMaxPlus,
+  notaSinCrecimiento,
+  planDestacado,
+  precioDeTarjeta,
+  type CobroEnPantalla,
+} from "@/lib/planes/vitrina";
 import {
   abrirFacturacionAction,
   cancelarBajadaAction,
@@ -41,9 +48,12 @@ function Aviso({ error, children }: { error?: boolean; children: string | null }
 export function TarjetasDePlanV2({
   actual,
   programado = false,
+  cobro = COBRO_DE_LISTA,
 }: {
   actual: Plan;
   programado?: boolean;
+  /** El período y el precio con que se le cobra a esta cuenta. */
+  cobro?: CobroEnPantalla;
 }) {
   const router = useRouter();
   const v2 = tiersV2Enabled();
@@ -85,6 +95,8 @@ export function TarjetasDePlanV2({
           const esDestacado = plan === destacado;
           const agente = AGENT_LEVEL[plan];
           const sinCrecimiento = notaSinCrecimiento(plan);
+          const { precio, cada } = precioDeTarjeta(plan, actual, cobro);
+          const deMaxPlus = notaDeMaxPlus(plan, actual, cobro);
           return (
             <div
               key={plan}
@@ -106,14 +118,10 @@ export function TarjetasDePlanV2({
               </div>
               <p className="mk-sub">{PLAN_PROMISE[plan]}</p>
               <p>
-                <span className="sus2-precio">${PLAN_PRICE_USD[plan].mensual}</span>
-                <span className="mk-sub"> / mes</span>
+                <span className="sus2-precio">${precio}</span>
+                <span className="mk-sub">{` ${cada}`}</span>
               </p>
-              {plan === "max" ? (
-                <p className="mk-sub">
-                  {`Solo $${PLAN_PRICE_USD.max.mensual - PLAN_PRICE_USD.pro.mensual} más que ${PLAN_LABEL.pro}`}
-                </p>
-              ) : null}
+              {deMaxPlus ? <p className="mk-sub">{deMaxPlus}</p> : null}
 
               <div className="sus2-agente">
                 <span className="mk-ey">My Agent C+</span>
@@ -157,16 +165,35 @@ export function TarjetasDePlanV2({
       />
       <Aviso>{aviso}</Aviso>
       <Aviso error>{error}</Aviso>
-      <p className="mk-sub">
-        Al subir de plan, el cambio entra de una y se cobra la diferencia. Al bajar, seguís con tu
-        plan actual hasta que venza el mes que ya pagaste — y ahí entra el nuevo.
-      </p>
+      {cobro.periodo === "anual" ? (
+        <p className="mk-sub">
+          Al subir de plan, el cambio entra de una y se cobra la diferencia. Al bajar, seguís con tu
+          plan actual hasta que venza el año que ya pagaste, y ahí entra el nuevo.
+        </p>
+      ) : (
+        <p className="mk-sub">
+          Al subir de plan, el cambio entra de una y se cobra la diferencia. Al bajar, seguís con tu
+          plan actual hasta que venza el mes que ya pagaste — y ahí entra el nuevo.
+        </p>
+      )}
     </section>
   );
 }
 
 /** «Continuar al pago»: quien ya eligió plan afuera llega con él puesto y un solo botón. */
-export function ContinuarPagoV2({ plan }: { plan: PaidPlan }) {
+export function ContinuarPagoV2({
+  plan,
+  conCodigo = false,
+  yaUsoPrueba = false,
+}: {
+  plan: PaidPlan;
+  /** Va con el precio con código de referido. */
+  conCodigo?: boolean;
+  /** Ya tuvo la prueba gratis: el checkout le cobra hoy. */
+  yaUsoPrueba?: boolean;
+}) {
+  // Desde acá el checkout es siempre mensual.
+  const precio = precioPara(plan, "mensual", conCodigo);
   const [pendiente, empezar] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -176,10 +203,13 @@ export function ContinuarPagoV2({ plan }: { plan: PaidPlan }) {
         <div className="mk-col mk-gr1">
           <span className="mk-ey">Tu elección</span>
           <h2 className="mk-h3">{PLAN_LABEL[plan]}</h2>
-          <p className="mk-sub">
-            ${PLAN_PRICE_USD[plan].mensual} al mes · {TRIAL_DAYS} días sin cobro · Cancelás cuando
-            querás
-          </p>
+          {yaUsoPrueba ? (
+            <p className="mk-sub">${precio} al mes. Se cobra hoy, al confirmar el pago.</p>
+          ) : (
+            <p className="mk-sub">
+              ${precio} al mes · {TRIAL_DAYS} días sin cobro · Cancelás cuando querás
+            </p>
+          )}
           <Aviso error>{error}</Aviso>
         </div>
         <button
