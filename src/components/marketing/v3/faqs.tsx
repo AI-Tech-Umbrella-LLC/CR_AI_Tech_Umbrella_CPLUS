@@ -1288,9 +1288,10 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                   <summary>¿Qué pasa con los correos que reenvío?</summary>
                   <div className="lp-r">
                     <p>
-                      Se procesan para extraer el movimiento y quedan asociados solo a tu cuenta. La
-                      dirección de ingesta es tuya y no se le reasigna a nadie. Si querés que deje
-                      de funcionar, escribinos a{" "}
+                      Se procesan para extraer el movimiento y quedan asociados a tu cuenta; si
+                      compartís un hogar, sus integrantes también ven los gastos propuestos. La
+                      dirección de ingesta es única, tuya o de tu hogar, y no se le da a nadie más.
+                      Si querés que deje de funcionar, escribinos a{" "}
                       <a href={`mailto:${CORREO_PRIVACIDAD}`}>{CORREO_PRIVACIDAD}</a> y la damos de
                       baja.
                     </p>
