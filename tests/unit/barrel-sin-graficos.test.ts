@@ -78,6 +78,36 @@ function caminoAGraficos(entrada: string): string[] | null {
   return null;
 }
 
+const esDeCliente = (fuente: string) =>
+  /^\s*(\/\*[\s\S]*?\*\/\s*|\/\/.*\s*)*["']use client["']/.test(fuente);
+
+/**
+ * Los componentes de cliente que una página trae desde el servidor: los que Next pone en el JS de
+ * arranque de la ruta aunque la página no los pinte. No sigue adentro de cada uno, porque ahí una
+ * acción de servidor es solo una referencia y no trae lo que importa.
+ */
+function componentesDeCliente(pagina: string): string[] {
+  const visto = new Set([normalize(pagina)]);
+  const cola = [...visto];
+  const salida: string[] = [];
+  while (cola.length > 0) {
+    const actual = cola.shift()!;
+    const fuente = readFileSync(actual, "utf8");
+    if (esDeCliente(fuente)) {
+      salida.push(actual);
+      continue;
+    }
+    for (const spec of dependencias(fuente)) {
+      const destino = resolver(actual, spec);
+      if (destino && !visto.has(destino)) {
+        visto.add(destino);
+        cola.push(destino);
+      }
+    }
+  }
+  return salida;
+}
+
 const BARRELS = readdirSync(join(RAIZ, "modules"), { withFileTypes: true })
   .filter((d) => d.isDirectory())
   .map((d) => join(RAIZ, "modules", d.name, "index.ts"))
@@ -132,5 +162,28 @@ describe("los barrels de módulo no arrastran el núcleo de gráficos", () => {
     expect(dependencias('export type { A } from "./x";\nexport { b } from "./y";')).toEqual([
       "./y",
     ]);
+  });
+});
+
+describe("/m/perfil no arrastra otros módulos", () => {
+  const PAGINA = "src/app/(mobile)/m/(app)/perfil/page.tsx";
+  const deModulos = (pagina: string) =>
+    componentesDeCliente(pagina).filter((c) => c.startsWith(normalize("src/modules/")));
+
+  it("del servidor solo le llegan componentes de la cuenta", () => {
+    // Una lectura importada del barrel `assistant` sumaba unos 240 kB: sus acciones importan los
+    // barrels de Control y Patrimonio. Los servicios se importan de su archivo.
+    const ajenos = deModulos(PAGINA).filter(
+      (c) => !c.startsWith(normalize("src/modules/account/")),
+    );
+    expect(ajenos).toEqual([]);
+  });
+
+  it("el recorrido ve los componentes de la página (no pasa en vacío)", () => {
+    expect(componentesDeCliente(PAGINA)).toContain(
+      normalize("src/app/(mobile)/m/(app)/perfil/configuracion-manager.tsx"),
+    );
+    // Una página de Patrimonio, que sí los trae.
+    expect(deModulos("src/app/(mobile)/m/(app)/inversiones/page.tsx")).not.toEqual([]);
   });
 });

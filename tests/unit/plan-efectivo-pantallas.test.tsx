@@ -95,6 +95,9 @@ vi.mock("@/app/(mobile)/m/components/permiso-ia-aparte", () => ({ InterruptorIA:
 vi.mock("@/components/ai/permiso-ia/ajuste-permiso-ia", () => ({ AjustePermisoIA: nada }));
 vi.mock("@/components/memory/memory-panel", () => ({ MemoryPanel: nada }));
 vi.mock("@/modules/assistant", () => ({ listMyMemoryAction: async () => [] }));
+vi.mock("@/modules/assistant/services/memory-service", () => ({
+  listMyMemory: async () => [],
+}));
 // El servicio REAL salvo la tarjeta: así `getMyReferralsList` corre contra la RPC falsa que falla.
 vi.mock("@/lib/referrals/service", async (importActual) => ({
   ...(await importActual<typeof import("@/lib/referrals/service")>()),
@@ -103,6 +106,9 @@ vi.mock("@/lib/referrals/service", async (importActual) => ({
 vi.mock("@/components/auth/sign-out-button", () => ({ SignOutButton: nada }));
 vi.mock("@/modules/personal-profile", () => ({
   HouseholdMembers: nada,
+  listHouseholdMembers: async () => null,
+}));
+vi.mock("@/modules/personal-profile/services/household-members-service", () => ({
   listHouseholdMembers: async () => null,
 }));
 vi.mock("@/lib/email/send", () => ({ isEmailConfigured: () => false }));
