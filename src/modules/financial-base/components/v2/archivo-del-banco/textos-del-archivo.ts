@@ -58,11 +58,20 @@ export const AYUDA_COMPARACION =
   "Buscamos cada fila entre tus movimientos por moneda, monto y fecha, con hasta 3 días de diferencia. Comparar no guarda nada. Lo que agregás queda sin sobre y por revisar, en Transacciones.";
 
 export const AYUDA_COLUMNAS =
-  "La primera fila del archivo tiene que traer los nombres de las columnas. Leemos fecha y monto y, si están, descripción, tipo (ingreso o gasto) y moneda. Sin tipo, un monto negativo se toma como gasto.";
+  "Los nombres de las columnas, con la fecha y el monto. El monto puede venir en una sola columna o en dos, como débito y crédito. Si están, también leemos la descripción, el tipo y la moneda. No importa si arriba trae tu nombre o el número de cuenta.";
+
+export const PREGUNTA = "¿Qué son los montos de este archivo?";
+export const OPCIONES = [
+  { valor: "gasto", texto: "Compras y gastos" },
+  { valor: "ingreso", texto: "Dinero que entró" },
+] as const;
+export const POR_QUE_PREGUNTAMOS =
+  "El archivo trae todos los montos en positivo y no dice si el dinero salió o entró.";
+export const PARECE_DE_TARJETA = "El archivo dice que es de una tarjeta de crédito.";
 
 export const AYUDA_MONEDA = "La moneda que elegís se usa solo en las filas que no traen la suya.";
 
 export const SIN_MOVIMIENTOS =
-  "No encontramos movimientos en el archivo. Revisá que la primera fila tenga los nombres de las columnas, con fecha y monto.";
+  "No encontramos movimientos en el archivo. Revisá que traiga los nombres de las columnas, con la fecha y el monto.";
 export const NO_ES_CSV = "No pudimos leer el archivo. Descargalo del banco en formato CSV.";
 export const SIN_CONEXION = "No pudimos conectarnos. Revisá la conexión y probá de nuevo.";

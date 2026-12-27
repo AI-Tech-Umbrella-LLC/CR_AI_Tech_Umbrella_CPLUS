@@ -9,7 +9,7 @@ import {
   type ArchivoLeido,
 } from "@/modules/financial-base/api/comparar-archivo-actions";
 import type { Comparacion } from "@/modules/financial-base/engine/comparar-archivo";
-import { parseCsv } from "@/modules/financial-base/engine/csv-parse";
+import { parseCsv, type PreguntaDeMontos } from "@/modules/financial-base/engine/csv-parse";
 
 import * as textos from "./textos-del-archivo";
 
@@ -17,12 +17,21 @@ import * as textos from "./textos-del-archivo";
  *  ellas la columna «Descripción». */
 async function leerTexto(file: File): Promise<string> {
   const bytes = await file.arrayBuffer();
+  const [a, b] = new Uint8Array(bytes);
+  // «Texto Unicode» de Excel, que además separa con tabuladores.
+  if (a === 0xff && b === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
     return new TextDecoder("windows-1252").decode(bytes);
   }
 }
+
+/** Lo que deja elegir el explorador de archivos: también lo separado por tabuladores. */
+export const ARCHIVOS = ".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain";
+
+/** Qué son los montos en positivo de un archivo que no lo dice. */
+export type QueSonLosMontos = "gasto" | "ingreso";
 
 /**
  * Subir el archivo del banco: leerlo, compararlo y agregar lo que falta. La misma lógica para la
@@ -34,6 +43,9 @@ export function useArchivoDelBanco(monedaInicial: string) {
   const [archivo, setArchivo] = useState<ArchivoLeido | null>(null);
   const [comparacion, setComparacion] = useState<Comparacion | null>(null);
   const [marcadas, setMarcadas] = useState<ReadonlySet<number>>(new Set());
+  // El archivo no dice si los montos salieron o entraron: se pregunta antes de comparar.
+  const [pregunta, setPregunta] = useState<(PreguntaDeMontos & { texto: string }) | null>(null);
+  const [respuesta, setRespuesta] = useState<QueSonLosMontos | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<"comparando" | "agregando" | null>(null);
   // `ocupado` llega recién con el siguiente dibujo; dos toques seguidos se frenan con esto.
@@ -44,15 +56,23 @@ export function useArchivoDelBanco(monedaInicial: string) {
     setMarcadas(new Set(c.faltantes.map((f) => f.indice)));
   };
 
-  const elegir = async (file: File) => {
+  const leerYComparar = async (
+    leerlo: () => Promise<string | null>,
+    positivos?: QueSonLosMontos,
+  ) => {
     if (enCurso.current) return;
     enCurso.current = true;
     setOcupado("comparando");
     setError(null);
     try {
-      const texto = await leerTexto(file).catch(() => null);
+      const texto = await leerlo();
       if (texto === null) return setError(textos.NO_ES_CSV);
-      const { rows, skipped } = parseCsv(texto, moneda);
+      const { rows, skipped, pregunta } = parseCsv(texto, moneda, positivos);
+      if (pregunta) {
+        setPregunta({ ...pregunta, texto });
+        // De una tarjeta de crédito lo normal son compras: queda sugerido, pero se confirma.
+        return setRespuesta(pregunta.deTarjeta ? "gasto" : null);
+      }
       if (rows.length === 0) return setError(textos.SIN_MOVIMIENTOS);
       const leido = { filas: rows, sinEntender: skipped };
       const r = await compararArchivoAction(leido);
@@ -65,6 +85,11 @@ export function useArchivoDelBanco(monedaInicial: string) {
       enCurso.current = false;
       setOcupado(null);
     }
+  };
+
+  const elegir = (file: File) => leerYComparar(() => leerTexto(file).catch(() => null));
+  const contestar = async () => {
+    if (pregunta && respuesta) await leerYComparar(async () => pregunta.texto, respuesta);
   };
 
   /** Agrega lo marcado y deja en pantalla la cuenta al día. */
@@ -97,6 +122,10 @@ export function useArchivoDelBanco(monedaInicial: string) {
   return {
     moneda,
     setMoneda,
+    pregunta,
+    respuesta,
+    setRespuesta,
+    contestar,
     comparacion,
     marcadas,
     alternar,

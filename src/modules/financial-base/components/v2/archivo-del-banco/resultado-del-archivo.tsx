@@ -3,34 +3,15 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { formatDayMonthTiny, formatMoney } from "@/lib/format";
 import type { Comparacion, FilaDelArchivo } from "@/modules/financial-base/engine/comparar-archivo";
 
 import { Ayuda } from "./ayuda";
+import { DatosDeLaFila } from "./datos-de-la-fila";
 import css from "./resultado-del-archivo.module.css";
 import * as textos from "./textos-del-archivo";
 
 /** Cuántas filas se ven antes de «Ver los N». */
 const A_LA_VISTA = 5;
-
-const nombre = (f: FilaDelArchivo) => f.description || (f.kind === "ingreso" ? "Ingreso" : "Gasto");
-
-/** El comercio, el día y el importe exacto, con su signo. */
-function Datos({ fila, nota }: { fila: FilaDelArchivo; nota?: string }) {
-  return (
-    <>
-      <span className={css.quien}>
-        <span className={css.comercio}>{nombre(fila)}</span>
-        <span className={css.nota}>{formatDayMonthTiny(fila.occurredOn)}</span>
-        {nota ? <span className={css.nota}>{nota}</span> : null}
-      </span>
-      <span className={css.monto}>
-        {fila.kind === "ingreso" ? "+" : "−"}
-        {formatMoney(fila.amount, fila.currency, Number.isInteger(fila.amount) ? 0 : 2)}
-      </span>
-    </>
-  );
-}
 
 type FilaDeLista = { indice: number; fila: FilaDelArchivo; nota?: string };
 
@@ -70,7 +51,7 @@ function Lista({
                 disabled={quieta}
                 onChange={() => alternar(f.indice)}
               />
-              <Datos fila={f.fila} nota={f.nota} />
+              <DatosDeLaFila fila={f.fila} nota={f.nota} />
             </label>
           </li>
         ))}
@@ -153,7 +134,7 @@ export function ResultadoDelArchivo({
             <ul className={css.lista}>
               {c.puedeSer.map((p, i) => (
                 <li key={i} className={css.fila}>
-                  <Datos fila={p.fila} nota={textos.puedeSer(p.comercio)} />
+                  <DatosDeLaFila fila={p.fila} nota={textos.puedeSer(p.comercio)} />
                 </li>
               ))}
             </ul>
