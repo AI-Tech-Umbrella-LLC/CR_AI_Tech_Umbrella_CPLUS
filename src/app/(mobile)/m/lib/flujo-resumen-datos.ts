@@ -106,7 +106,9 @@ export async function getFlujoResumenV2(
         mes,
         enCurso: true,
         ingresoReal: ingresos.real,
-        ingresoEsperado: libre.ingresoEsperado,
+        // El de Ingresos, no el de «Libre para gastar»: ese sube solo cuando entra de más, y las
+        // dos pantallas decían un «esperado» distinto del mismo mes.
+        ingresoEsperado: ingresos.esperado,
         gasto: libre.gastoAHoy,
         presupuestoGasto: libre.ritmo[libre.ritmo.length - 1]?.ideal ?? 0,
         hoy: libre.hoy,

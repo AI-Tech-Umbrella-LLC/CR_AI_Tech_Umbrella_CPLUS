@@ -159,7 +159,9 @@ export function flujoIngresosV2(
   const faltan = e.fuentes
     .filter((f) => (f.estado === "pendiente" || f.estado === "parcial") && f.esperado > f.real)
     .map((f) => ({ ...f, falta: f.esperado - f.real }));
-  const totalQueFalta = faltan.reduce((s, f) => s + f.falta, 0);
+  // Lo que entró sin fuente puede ser justo lo que falta: no se cuenta dos veces.
+  const sinFuente = Math.max(0, e.sinFuente);
+  const totalQueFalta = Math.max(0, faltan.reduce((s, f) => s + f.falta, 0) - sinFuente);
   const una = faltan[0];
   let veredicto: FlujoIngresosV2["veredicto"];
   if (!(e.real > 0) && !(e.esperado > 0)) {
@@ -171,6 +173,13 @@ export function flujoIngresosV2(
     };
   } else if (faltan.length === 0) {
     veredicto = { texto: "Entró todo lo esperado", tono: "pos" };
+  } else if (!(totalQueFalta > 0)) {
+    veredicto = { texto: `Asigná la fuente de ${fmt(sinFuente)}`, tono: "info" };
+  } else if (sinFuente > 0) {
+    veredicto = {
+      texto: `${e.enCurso ? "Faltan" : "Faltaron"} ${fmt(totalQueFalta)}`,
+      tono: e.enCurso ? "info" : "aviso",
+    };
   } else if (!e.enCurso) {
     veredicto = {
       texto:
