@@ -1,6 +1,7 @@
 import type { Liquidez } from "../../lib/ajuste-de-liquidez";
 import { AjustarLiquidezV2 } from "./ajustar-liquidez-v2";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { FlujoResumenV2 as FlujoResumenVM, SelectorDeMes } from "../../lib/flujo-resumen-v2";
 import { CifraGrandeV2, IconoV2, PantallaV2 } from "./pantalla-v2";
@@ -22,6 +23,7 @@ export function FlujoResumenV2({
   hrefRecurrentes,
   hrefAdministrar,
   liquidez,
+  semana,
 }: {
   vm: FlujoResumenVM;
   selector: SelectorDeMes;
@@ -33,6 +35,8 @@ export function FlujoResumenV2({
   hrefAdministrar: string;
   /** El saldo de la liquidez, para fijarlo o ajustarlo desde su hoja. */
   liquidez?: Liquidez;
+  /** La fila «Tu semana», cuando su bandera está encendida. */
+  semana?: ReactNode;
 }) {
   return (
     <PantallaV2
@@ -52,6 +56,8 @@ export function FlujoResumenV2({
           {vm.veredicto.texto}
         </div>
       </div>
+
+      {semana}
 
       <div className="mk-card" data-avances>
         <div className="mk-col">
