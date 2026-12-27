@@ -7,6 +7,30 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 27-dic-2026 · Permiso de la IA, hora del precio, alertas y renovación (#1209, Tren 3, pedido por David)
+
+- **Permiso antes de usar la IA (IA-1, App Store 5.1.2(i)).**
+  - La primera vez que alguien abre el Asesor o elige una foto, la app dice qué se le manda a Gemini y para qué, con «Permitir» y «Ahora no» iguales. Se da o se retira en Configuración, en la web y en `/m`.
+  - Sin permiso no sale nada: el candado está pegado al único envío a Google y se comprueba en cada intento. Los procesos sin sesión miran el permiso del dueño de los datos.
+  - El permiso es de cada persona. El Asesor trabaja con las finanzas completas del hogar, y la pantalla lo avisa (decisión de David del 27-dic).
+  - Al escanear, el permiso se comprueba antes de apartar el escaneo: sin permiso no se gasta cupo del hogar.
+  - Las cuentas que ya existen también deciden. Migración `20261227000003_permiso_ia.sql`, aplicada en producción por David.
+  - Evidencia: `tests/unit/permiso-ia-*.test.ts*`, `tests/unit/tope-de-escaneos.test.ts` y `tests/rls/ai-consents.rls.test.ts`.
+
+- **El precio dice su hora cuando no es reciente (R-2, antes en #1228).**
+  - «Precio del 26 dic, 14:05», en la zona de la persona: en cripto después de 90 minutos; en acciones y ETF, si es anterior a la última sesión que cerró. Con precio reciente no cambia nada.
+  - En `/patrimonio`, `/m/inversiones` y Patrimonio · Inversiones v2. El valor y el rendimiento no cambian.
+  - Evidencia: `tests/unit/precio-con-hora.test.ts` y `tests/unit/patrimonio-inversiones-v2.test.ts`.
+
+- **Alertas de precio.**
+  - Sin precio en vivo, el formulario ofrece «Reintentar» en vez de crear una alerta que el servidor iba a rechazar.
+  - El objetivo y el precio se comparan en la misma moneda. Una inversión en colones quedaba siempre en «sube a» y no avisaba nunca.
+  - Evidencia: `tests/unit/alertas-formulario-sin-proveedor.test.tsx` y `tests/unit/alertas-moneda.test.ts`.
+
+- **Se anuncia la renovación del canal que cobra.** Con la tienda y Stripe a la vez, Cuenta y `/suscripcion` ya no le ponen la fecha de una al plan de la otra. Evidencia: `tests/unit/renovacion-del-canal-que-cobra.test.tsx`.
+
+- **Peso.** `/m/perfil` deja de cargar Patrimonio y Control al arrancar: 357,2 kB, con tope de 592. Sin subir topes.
+
 ## 27-dic-2026 · Serie Hábito, precios y sesión (#1230, pedido por David)
 
 - **Constancia en Hoy (H-04), apagada.**

@@ -144,3 +144,6 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   `feat/push-gasto-detectado` (PR en borrador). Detrás de `NEXT_PUBLIC_PUSH`, apagada; sin migración. David decidió que
   ningún aviso lleve monto ni comercio, que de noche sí avise y que en la mañana salga un solo recordatorio. Sigue: entra
   después de #1199, y probar en teléfonos reales antes de prender la bandera.
+- 27-dic-2026 · Tren 3 (#1209): permiso antes de usar la IA (Apple 5.1.2(i)), la hora del precio (reemplaza al #1228),
+  alertas de precio y la renovación del canal que cobra. La migración `20261227000003` ya está aplicada en producción y se
+  registra al mezclar. Sigue: capturas aprobadas por David, mezcla, texto de `/privacidad` y prueba en teléfonos reales.
