@@ -80,3 +80,11 @@ export function pushEnabled(): boolean {
 export function constanciaEnabled(): boolean {
   return process.env.NEXT_PUBLIC_CONSTANCIA === "1";
 }
+
+/**
+ * «Tu semana» (serie Hábito, H-06): la fila en Flujo · Resumen de `/m` v2 y su hoja con el resumen de
+ * la semana. Apagada no hay fila ni consultas, y su API responde 404. Estricta a `"1"`.
+ */
+export function tuSemanaEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_TU_SEMANA === "1";
+}
