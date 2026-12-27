@@ -50,11 +50,16 @@ const TOPE_BUSQUEDA_LOTE_MS = 1500;
 export type Limite = { hasta: number; corte: AbortSignal };
 
 /**
+ * `timeout` = el proveedor no contestó dentro del tope. `suspendida` = el reloj venció, pero mucho
+ * después del tope: la función estuvo congelada en el medio y eso no dice nada del proveedor.
  * `cancelada` = otro proveedor contestó antes; `omitida` = no se llamó, porque ya no quedaba tiempo
  * o porque ya había ganador (no se registra: no hubo llamada).
  */
-type EstadoPedido = number | "timeout" | "network" | "cancelada" | "omitida";
-type Pedido = { status: EstadoPedido; body: unknown | null };
+type EstadoPedido = number | "timeout" | "suspendida" | "network" | "cancelada" | "omitida";
+type Pedido = { status: EstadoPedido; ms: number; body: unknown | null };
+
+/** Atraso del reloj, por encima del tope, a partir del cual la función estuvo congelada. */
+const ATRASO_SUSPENDIDA_MS = 1500;
 
 /**
  * Fetch con tope propio que SIEMPRE termina: al vencer el tope o cortarse el límite, devuelve sin
@@ -67,19 +72,24 @@ async function pedir(
   limite?: Limite,
 ): Promise<Pedido> {
   const tope = limite ? Math.min(topeMs, limite.hasta - Date.now()) : topeMs;
-  if (limite?.corte.aborted || tope <= 0) return { status: "omitida", body: null };
+  if (limite?.corte.aborted || tope <= 0) return { status: "omitida", ms: 0, body: null };
+  const inicio = Date.now();
   const controller = new AbortController();
   const cancelar = () => controller.abort("cancelada");
   const timer = setTimeout(() => controller.abort("timeout"), tope);
   limite?.corte.addEventListener("abort", cancelar, { once: true });
-  const cortado = new Promise<Pedido>((resolve) => {
+  const cortado = new Promise<Omit<Pedido, "ms">>((resolve) => {
     controller.signal.addEventListener(
       "abort",
-      () => resolve({ status: controller.signal.reason as "timeout" | "cancelada", body: null }),
+      () => {
+        const motivo = controller.signal.reason as "timeout" | "cancelada";
+        const congelada = motivo === "timeout" && Date.now() - inicio > tope + ATRASO_SUSPENDIDA_MS;
+        resolve({ status: congelada ? "suspendida" : motivo, body: null });
+      },
       { once: true },
     );
   });
-  const respuesta = (async (): Promise<Pedido> => {
+  const respuesta = (async (): Promise<Omit<Pedido, "ms">> => {
     try {
       const res = await fetch(url, { ...init, signal: controller.signal });
       if (!res.ok) return { status: res.status, body: null };
@@ -89,7 +99,8 @@ async function pedir(
     }
   })();
   try {
-    return await Promise.race([cortado, respuesta]);
+    const r = await Promise.race([cortado, respuesta]);
+    return { ...r, ms: Date.now() - inicio };
   } finally {
     clearTimeout(timer);
     limite?.corte.removeEventListener("abort", cancelar);
@@ -141,13 +152,12 @@ async function coingeckoFetch(path: string, limite?: Limite): Promise<unknown | 
   // `auth` es un string NO sensible ("pro"/"demo"/"public") → inequívoco en logs y no lo redacta
   // el scrubber de secretos (a diferencia de un boolean que a veces se tapaba).
   const auth = key ? plan : "public";
-  const { status, body } = await pedir(url, { headers }, COINGECKO_TIMEOUT_MS, limite);
-  // Instrumentación: status por llamada. 429 = rate limit; "timeout" = lento; "network" = error de
-  // red o bloqueo; "cancelada" = otro proveedor contestó antes (no es una falla).
-  if (status === "timeout" || status === "network") {
-    logger.warn("coingecko.call", { endpoint, status, auth });
+  const { status, ms, body } = await pedir(url, { headers }, COINGECKO_TIMEOUT_MS, limite);
+  // Instrumentación: status por llamada. 429 = rate limit; el resto, en EstadoPedido.
+  if (status === "timeout" || status === "suspendida" || status === "network") {
+    logger.warn("coingecko.call", { endpoint, status, ms, auth });
   } else if (status !== "omitida") {
-    logger.info("coingecko.call", { endpoint, status, auth });
+    logger.info("coingecko.call", { endpoint, status, ms, auth });
   }
   return body;
 }
@@ -234,12 +244,12 @@ export async function binance(ticker: string, limite?: Limite): Promise<Quote | 
   const t = ticker.toUpperCase();
   for (const quote of ["USDT", "USDC", "BUSD"]) {
     // 24hr expone último precio + variación % del día en una sola llamada.
-    const { status, body } = await fetchConStatus(
+    const { status, ms, body } = await fetchConStatus(
       `${BINANCE_API}/api/v3/ticker/24hr?symbol=${t}${quote}`,
       limite,
     );
     if (status === "omitida") return null;
-    logger.info("binance.call", { pair: `${t}${quote}`, status });
+    logger.info("binance.call", { pair: `${t}${quote}`, status, ms });
     const data = body as {
       lastPrice?: string;
       priceChangePercent?: string;
@@ -267,12 +277,12 @@ export async function binance(ticker: string, limite?: Limite): Promise<Quote | 
  */
 export async function coinbase(ticker: string, limite?: Limite): Promise<Quote | null> {
   const t = ticker.toUpperCase();
-  const { status, body } = await fetchConStatus(
+  const { status, ms, body } = await fetchConStatus(
     `https://api.coinbase.com/v2/prices/${encodeURIComponent(t)}-USD/spot`,
     limite,
   );
   if (status === "omitida") return null;
-  logger.info("coinbase.call", { pair: `${t}-USD`, status });
+  logger.info("coinbase.call", { pair: `${t}-USD`, status, ms });
   const price = num((body as { data?: { amount?: string } } | null)?.data?.amount);
   return price ? { price, currency: "USD", provider: "coinbase" } : null;
 }
@@ -489,10 +499,10 @@ export async function coingeckoHistory(ticker: string): Promise<number[]> {
 export async function binanceHistory(ticker: string): Promise<number[]> {
   const t = ticker.toUpperCase();
   for (const quote of ["USDT", "USDC", "BUSD"]) {
-    const { status, body } = await fetchConStatus(
+    const { status, ms, body } = await fetchConStatus(
       `${BINANCE_API}/api/v3/klines?symbol=${t}${quote}&interval=1d&limit=${SPARK_POINTS}`,
     );
-    logger.info("binance.call", { endpoint: "klines", pair: `${t}${quote}`, status });
+    logger.info("binance.call", { endpoint: "klines", pair: `${t}${quote}`, status, ms });
     if (Array.isArray(body)) {
       const series = (body as unknown[])
         .map((k) => num(Array.isArray(k) ? k[4] : null))
@@ -518,10 +528,10 @@ export async function binanceVelas1m(ticker: string, startMs: number): Promise<V
   const t = ticker.toUpperCase();
   for (const quote of ["USDT", "USDC", "BUSD"]) {
     const pair = `${t}${quote}`;
-    const { status, body } = await fetchConStatus(
+    const { status, ms, body } = await fetchConStatus(
       `${BINANCE_API}/api/v3/klines?symbol=${pair}&interval=1m&startTime=${Math.floor(startMs)}&limit=60`,
     );
-    logger.info("binance.call", { endpoint: "klines1m", pair, status });
+    logger.info("binance.call", { endpoint: "klines1m", pair, status, ms });
     if (Array.isArray(body)) {
       const velas: Vela[] = [];
       for (const k of body as unknown[]) {
@@ -550,10 +560,10 @@ export const COINBASE_EXCHANGE_API = "https://api.exchange.coinbase.com";
  */
 export async function coinbaseHistory(ticker: string): Promise<number[]> {
   const t = ticker.toUpperCase();
-  const { status, body } = await fetchConStatus(
+  const { status, ms, body } = await fetchConStatus(
     `${COINBASE_EXCHANGE_API}/products/${encodeURIComponent(t)}-USD/candles?granularity=86400`,
   );
-  logger.info("coinbase.call", { endpoint: "candles", pair: `${t}-USD`, status });
+  logger.info("coinbase.call", { endpoint: "candles", pair: `${t}-USD`, status, ms });
   if (!Array.isArray(body)) return [];
   const series = (body as unknown[])
     .filter((v): v is unknown[] => Array.isArray(v) && typeof v[0] === "number")
