@@ -248,7 +248,8 @@ java -jar bundletool.jar dump manifest --bundle=app/build/outputs/bundle/release
 # 0 = el de siempre; 1 o más = trae los pagos por notificación
 ```
 
-El job «Android shell» revisa los dos en cada PR que toca el shell (`scripts/revisar-avisos.mjs`): falla si
+El job «Android shell» corre las pruebas de JVM y revisa los dos release en cada PR que toca el shell
+(`scripts/revisar-avisos.mjs`): falla si
 el release de siempre trae algo, o si con la propiedad falta algo.
 
 ## iOS
