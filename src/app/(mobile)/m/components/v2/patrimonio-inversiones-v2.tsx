@@ -1,7 +1,6 @@
 import Link from "next/link";
 
-import { HelpTip } from "@/components/shared/help-tip";
-import { AYUDA_PRECIO_CON_HORA } from "@/modules/wealth/constants";
+import { AyudaDePrecio } from "@/modules/wealth/components/nota-de-precio";
 
 import type { PatrimonioInversionesDatos } from "../../lib/patrimonio-inversiones-datos";
 import { POSICIONES_A_LA_VISTA } from "../../lib/patrimonio-inversiones-v2";
@@ -102,7 +101,7 @@ export function PatrimonioInversionesV2({
             <div className="mk-r" style={{ gap: 6 }}>
               <h2 className="mk-h2">En qué está</h2>
               {q.posiciones.slice(0, POSICIONES_A_LA_VISTA).some((p) => p.precioConHora) ? (
-                <HelpTip text={AYUDA_PRECIO_CON_HORA} label="Por qué hay precios con hora" />
+                <AyudaDePrecio label="Por qué hay precios con hora" />
               ) : null}
             </div>
             {q.verTodas ? (

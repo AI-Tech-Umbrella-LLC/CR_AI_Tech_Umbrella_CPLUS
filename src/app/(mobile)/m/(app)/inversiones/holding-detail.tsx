@@ -59,7 +59,7 @@ import {
   useToast,
 } from "../../components/form-kit";
 import { HelpTip } from "@/components/shared/help-tip";
-import { AYUDA_PRECIO_CON_HORA } from "@/modules/wealth/constants";
+import { NotaDePrecio } from "@/modules/wealth/components/nota-de-precio";
 import { MScrubChart, type MPoint } from "../../components/m-scrub-chart";
 import { DividendForm } from "./inversiones-forms";
 
@@ -717,8 +717,7 @@ export function HoldingDetailSheet({
                   </div>
                   {holding.precioConHora ? (
                     <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
-                      <span style={{ fontStyle: "italic" }}>{holding.precioConHora}</span>{" "}
-                      <HelpTip text={AYUDA_PRECIO_CON_HORA} label="Por qué el precio tiene hora" />
+                      <NotaDePrecio texto={holding.precioConHora} />
                     </div>
                   ) : null}
                 </>
