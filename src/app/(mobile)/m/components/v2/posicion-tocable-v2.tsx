@@ -14,6 +14,7 @@ import {
 } from "../../lib/aporte-a-posicion";
 import type { PosicionV2 } from "../../lib/patrimonio-inversiones-v2";
 import { HojaV2, useAvisoV2 } from "./hoja-v2";
+import { PrecioConHoraV2 } from "./posicion-v2";
 
 const CLASE_DE_RENDIMIENTO = { pos: "mk-tp", neg: "mk-tn", neutro: undefined } as const;
 
@@ -76,6 +77,7 @@ export function PosicionTocableV2({
           {p.rendimiento ? (
             <span className={CLASE_DE_RENDIMIENTO[p.rendimiento.tono]}>{p.rendimiento.texto}</span>
           ) : null}
+          <PrecioConHoraV2 texto={p.precioConHora} />
         </span>
       </button>
 

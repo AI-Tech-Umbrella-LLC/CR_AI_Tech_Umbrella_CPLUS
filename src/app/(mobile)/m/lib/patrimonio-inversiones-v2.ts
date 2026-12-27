@@ -55,6 +55,8 @@ export type PosicionV2 = {
   monto: string;
   /** «+18,2 %»; `null` si no hay costo contra qué medirlo. */
   rendimiento: { texto: string; tono: Tono } | null;
+  /** «Precio del 26 dic, 14:05», solo si el precio no es reciente. */
+  precioConHora?: string;
 };
 
 export type PatrimonioInversionesV2 = {
@@ -105,6 +107,7 @@ export type EntradaDeInversiones = {
     aportado: number;
     /** Cotiza, pero hoy no hay precio: su valor es el costo, de relleno. */
     sinPrecio: boolean;
+    precioConHora?: string;
   }[];
 };
 
@@ -261,6 +264,7 @@ export function patrimonioInversionesV2(
         color: colorDe(p.clase),
         monto: fmt(p.valor),
         rendimiento,
+        ...(p.precioConHora ? { precioConHora: p.precioConHora } : {}),
       };
     });
 

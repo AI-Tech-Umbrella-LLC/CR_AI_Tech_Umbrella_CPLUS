@@ -432,3 +432,20 @@ describe("la pantalla y su cableado", () => {
     expect(datos).not.toMatch(/from "@\/modules\/[a-z-]+"/);
   });
 });
+
+describe("patrimonioInversionesV2 · la hora del precio", () => {
+  it("la posición con precio viejo lleva su hora y conserva el rendimiento; las demás, nada", () => {
+    const vm = armar({
+      posiciones: [
+        { ...pos("a", "ETF sintético", "Renta variable", 1_100, 1_000), precioConHora: "Precio del 26 dic, 14:05" },
+        pos("b", "Otra", "Renta variable", 500, 500),
+      ],
+    });
+    const [a, b] = vm.enQueEsta!.posiciones;
+    expect(a).toMatchObject({
+      rendimiento: { texto: "+10,0 %", tono: "pos" },
+      precioConHora: "Precio del 26 dic, 14:05",
+    });
+    expect(b).not.toHaveProperty("precioConHora");
+  });
+});
