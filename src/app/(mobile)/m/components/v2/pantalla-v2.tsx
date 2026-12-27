@@ -52,7 +52,7 @@ export function PantallaV2({
 }) {
   return (
     <div className="mk-ph mk-app" data-pantalla-v2>
-      <div className="mk-sc" style={separacion ? { gap: separacion } : undefined}>
+      <main className="mk-sc" style={separacion ? { gap: separacion } : undefined}>
         <div className="mk-hd" style={cabecera ? { alignItems: "center" } : undefined}>
           {cabecera ?? (
             <div>
@@ -66,7 +66,7 @@ export function PantallaV2({
           <VistasNavV2 vistas={vistas} etiqueta={etiquetaVistas} />
         ) : null}
         {children}
-      </div>
+      </main>
       <div className="mk-fd" />
     </div>
   );

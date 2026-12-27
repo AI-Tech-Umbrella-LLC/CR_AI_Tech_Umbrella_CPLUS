@@ -45,7 +45,7 @@ const LO_QUE_VIENE = [
 export function PrimeraVezV2({ nombre, yaPedido }: { nombre: string | null; yaPedido: boolean }) {
   return (
     <div className="mk-ph mk-app" data-primera-vez data-sin-plan>
-      <div className="mk-sc" style={{ gap: 16 }}>
+      <main className="mk-sc" style={{ gap: 16 }}>
         <div className="mk-r mk-sp">
           <span className="mk-cp mk-l" aria-hidden="true">
             C<i>+</i>
@@ -94,7 +94,7 @@ export function PrimeraVezV2({ nombre, yaPedido }: { nombre: string | null; yaPe
             </CerrarSesionForm>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
