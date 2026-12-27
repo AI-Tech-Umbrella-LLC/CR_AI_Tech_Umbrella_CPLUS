@@ -175,5 +175,10 @@
     "path": "/m/dev/sistema",
     "auth": false,
     "superficie": "m"
+  },
+  {
+    "path": "/m/dev/movimiento",
+    "auth": false,
+    "superficie": "m"
   }
 ]
