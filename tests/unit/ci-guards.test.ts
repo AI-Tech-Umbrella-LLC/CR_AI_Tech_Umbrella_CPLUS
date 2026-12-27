@@ -471,3 +471,22 @@ describe("los jobs E2E pueblan la caché de la rama por defecto", () => {
     });
   }
 });
+
+describe("un borrador corre solo lo rápido", () => {
+  const yml = readFileSync(".github/workflows/ci.yml", "utf8");
+  const trabajo = (id: string) =>
+    yml.split(new RegExp(`^  ${id}:$`, "m"))[1]!.split(/^  \w+:$/m)[0]!;
+
+  it("las pruebas largas esperan a que esté listo, y al marcarlo listo corren", () => {
+    expect(yml).toMatch(/types: \[opened, synchronize, reopened, ready_for_review\]/);
+    for (const id of ["e2e", "e2e_nav_v2", "e2e_a11y", "toca_interfaz"])
+      expect(trabajo(id), id).toMatch(/^    if: .*!github\.event\.pull_request\.draft/m);
+    // Las capturas y el diff dependen de `toca_interfaz`: si ese se salta, ellos también.
+    for (const id of ["capturas_rama", "diff_visual"])
+      expect(trabajo(id), id).toMatch(/needs: \[.*toca_interfaz\]/);
+  });
+
+  it("lo rápido y las migraciones corren siempre", () => {
+    for (const id of ["ci", "migrations"]) expect(trabajo(id), id).not.toMatch(/^    if:/m);
+  });
+});

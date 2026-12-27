@@ -3,6 +3,9 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    # `ready_for_review`: un borrador corre solo lo rápido (tipos, pruebas, build y migraciones).
+    # Al marcarlo listo corre todo. Así los PR en fila no le quitan máquinas al que se va a mezclar.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -378,7 +381,7 @@ jobs:
     # El precio es una corrida de E2E por merge. Es menos de lo que costaban los relanzamientos
     # que provocaba el problema, y de paso da verificación post-merge sobre el código ya
     # fusionado, que hasta ahora nadie hacía.
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
     env:
       # Solo para poder preguntar por su existencia en el `if` de los pasos de login.
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -672,7 +675,7 @@ jobs:
     # El precio es una corrida de E2E por merge. Es menos de lo que costaban los relanzamientos
     # que provocaba el problema, y de paso da verificación post-merge sobre el código ya
     # fusionado, que hasta ahora nadie hacía.
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
     env:
       # Solo para poder preguntar por su existencia en el `if` de los pasos de login.
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -1020,7 +1023,7 @@ jobs:
     # PR **y** push a main, por lo mismo que los otros dos E2E: `actions/cache` restaura desde
     # la rama actual y desde la por defecto, así que sin la corrida en push su tarball nunca
     # llegaría a `refs/heads/main` y ninguna rama podría acertarle.
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       # Ver el porqué largo en el job `E2E nav-v2`: vacía recupera el fallback de registros
@@ -1216,7 +1219,7 @@ jobs:
     name: ¿El PR toca interfaz?
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     outputs:
       si: ${{ steps.mirar.outputs.si }}
     steps:
