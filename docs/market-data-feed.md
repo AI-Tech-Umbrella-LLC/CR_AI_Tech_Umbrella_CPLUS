@@ -51,6 +51,24 @@ queda de respaldo.
 En Vercel → Logs, buscar `market-data.refresco-rapido`: una línea por corrida con pedidos, escritos,
 fuentes, llamadas y milisegundos.
 
+## Aviso cuando los precios envejecen
+
+`/api/market-data/salud` corre cada 5 minutos y mira la edad de lo guardado:
+
+| frente | se considera viejo |
+|---|---|
+| Cripto | BTC con más de 10 minutos, o más de la mitad de las demás monedas con más de 30 |
+| Acciones y ETF | más de la mitad con más de 30 minutos, con el mercado abierto hace al menos media hora |
+
+Con precios viejos registra `PRECIOS_VIEJOS` en cada corrida, responde 503 (se ve en rojo en Vercel →
+Cron Jobs) y manda **un** correo por incidente a `OPS_ALERT_EMAIL`, con el remitente de los demás
+correos. Cuando los precios llevan 15 minutos seguidos al día (35 en acciones), registra
+`PRECIOS_RECUPERADOS` y manda otro. Ese margen evita un correo por hora si el refresco rápido está
+caído y solo queda el colector.
+
+`OPS_ALERT_EMAIL` va en Vercel. Sin ella no hay correo, solo el registro. El incidente abierto se
+guarda en Upstash (`vigilancia:precios`).
+
 ## Las llaves viven en DOS lugares
 
 **Esto ya costó una vuelta.** El `FINNHUB_TOKEN` del Action devolvió 401 desde el 2026-08-23, y
