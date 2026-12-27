@@ -1,3 +1,5 @@
+import type { Limite, Pedido } from "./http.ts";
+
 /**
  * Contrato ÚNICO de un proveedor de mercado. Lo implementan massive, twelvedata, finnhub y
  * coingecko; el colector (GitHub Actions) y el camino en vivo (Vercel) hablan solo con esto.
@@ -59,6 +61,10 @@ export type VendorDeps = {
   coingeckoPlan: CoingeckoPlan;
   /** Registra el costo de cada llamada (créditos del plan, no requests). Ver budget.ts. */
   charge?: (vendor: VendorId, credits: number) => void;
+  /** Tope que comparte toda la cadena; sin él, cada llamada usa solo su propio timeout. */
+  limite?: Limite;
+  /** Resultado de cada llamada que salió (status y ms). El camino en vivo lo loguea. */
+  onCall?: (vendor: VendorId, r: Pick<Pedido, "status" | "ms">) => void;
   /** Aviso no fatal (el colector lo imprime; el camino en vivo lo manda al logger). */
   warn?: (msg: string) => void;
 };
