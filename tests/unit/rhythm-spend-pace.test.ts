@@ -180,6 +180,21 @@ describe("salidas · estrategia, no culpa", () => {
     expect(mover!.monto).toBeGreaterThan(0);
   });
 
+  it("nunca propone sacar plata de lo que ya está comprometido en deudas, metas o pólizas", () => {
+    // El pago de la deuda se registra en otra categoría: su sobre parece intacto y no lo está.
+    const out = detectarRitmo({
+      sobres: [
+        sobre({ categoryId: "formacion", budget: 85_000, spent: 85_000 }),
+        { ...sobre({ categoryId: "deudas", budget: 528_180, spent: 0 }), derivada: true },
+      ],
+      dia: 18,
+      diasDelMes: 30,
+      currency: "CRC",
+    });
+    expect(out.map((s) => s.categoryId)).toEqual(["formacion"]);
+    expect(out[0]!.salidas.some((s) => s.tipo === "mover")).toBe(false);
+  });
+
   it("un sobre que TAMBIÉN va rápido no puede ser donante", () => {
     const out = detectarRitmo({
       sobres: [

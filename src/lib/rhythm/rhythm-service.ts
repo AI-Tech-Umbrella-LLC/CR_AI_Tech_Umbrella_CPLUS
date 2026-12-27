@@ -348,6 +348,7 @@ export type FotoDelMes = {
     spent: number;
     currency: string;
     pesoBudget: number;
+    derivada: boolean;
   }[];
   /** Presupuesto mensual + gasto ACUMULADO de la ventana de ociosos, por sobre. */
   historico: SobreHistorico[];
@@ -415,6 +416,7 @@ async function _getFotoDelMes(period: Period, ctx?: AuthContext): Promise<FotoDe
           currency: m.currency,
           // El peso relativo SÍ cruza monedas: va con el valor ya convertido.
           pesoBudget: b.value,
+          derivada: derivadas.has(categoryId),
         };
       }),
       historico: entradas.map(([categoryId, b]) => ({

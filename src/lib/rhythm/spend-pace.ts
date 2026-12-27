@@ -64,6 +64,11 @@ export type SobrePace = {
   currency?: string;
   /** `budget` en moneda de visualización, SOLO para el peso relativo. Ausente = `budget`. */
   pesoBudget?: number;
+  /**
+   * Su presupuesto sale de una deuda, una meta o una póliza. El pago se registra en otra categoría,
+   * así que acá siempre parece que sobra: ni avisa ni dona. Cuenta solo para el peso de los demás.
+   */
+  derivada?: boolean;
 };
 
 /** Una salida accionable concreta. `tipo` decide qué botón se pinta. */
@@ -143,7 +148,7 @@ export function detectarRitmo(input: {
   const diasRestantes = Math.max(0, input.diasDelMes - input.dia);
 
   const relevante = (s: SobrePace): boolean => {
-    if (s.budget <= 0) return false;
+    if (s.derivada || s.budget <= 0) return false;
     // Sin presupuesto total (cuenta recién armada) no se puede pesar: se acepta cualquier
     // sobre con monto en vez de quedarse mudo.
     if (totalBudget <= 0) return true;
