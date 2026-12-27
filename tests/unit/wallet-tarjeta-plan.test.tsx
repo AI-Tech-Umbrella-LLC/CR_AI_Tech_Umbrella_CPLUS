@@ -49,6 +49,7 @@ const tarjeta = (planIncluye: boolean) => {
         planIncluye,
       }}
       shortcutUrl={null}
+      shortcut27Url={null}
     />,
   );
 };
