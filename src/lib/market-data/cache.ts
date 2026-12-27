@@ -20,6 +20,10 @@ export const priceCache = {
   getOrFetch<T>(key: string, ttlSeconds: number, fetcher: () => Promise<T>): Promise<T> {
     return cache.getOrFetch(key, ttlSeconds, fetcher);
   },
+  /** Espera las escrituras a Redis en curso: para no cerrar un `after()` con una a medias. */
+  whenIdle(): Promise<void> {
+    return cache.whenIdle();
+  },
 };
 
 /** TTL por tipo de activo (segundos), según el documento técnico. */

@@ -28,9 +28,9 @@ export function currencyDecimals(code: string): number {
 
 /**
  * Unidades de cada moneda por 1 USD (aproximado, ~2026). Respaldo estático.
- * ⚠️ BTC es SOLO un último recurso si el feed cripto cae: se desactualiza rápido (BTC se
- * mueve mucho). El valor VIVO manda — getFxRates inyecta 1/precioBTCUSD del feed cripto
- * (misma fuente que el portafolio) y marca `stale` cuando cae al estático (ver btcPerUsd).
+ * ⚠️ BTC es SOLO un último recurso para cuando nunca se guardó un precio: se desactualiza rápido
+ * (BTC se mueve mucho). Manda el último precio conocido del feed cripto, el mismo que valora el
+ * portafolio: getFxRates inyecta 1/precioBTCUSD (ver btcPerUsd).
  */
 export const FX_PER_USD: Record<string, number> = {
   USD: 1,
@@ -43,16 +43,19 @@ export const FX_PER_USD: Record<string, number> = {
 };
 
 /**
- * BTC/USD → unidades BTC por 1 USD, con flag de frescura. `liveUsdPrice` es el precio vivo
- * del feed cripto (getMarketPrice("BTC","crypto")); si es null (feed caído), cae al estático
- * PERO marcado `stale: true` — el estático NO se presenta como vivo. Puro y testeable.
+ * BTC/USD → unidades BTC por 1 USD, con flag de frescura. `usdPrice` es el último precio conocido
+ * del feed cripto y `vigente` dice si es reciente: uno viejo se usa igual, marcado `stale: true`
+ * (se acerca más que el estático). Sin precio cae al estático, siempre `stale`. Puro y testeable.
  */
-export function btcPerUsd(liveUsdPrice: number | null | undefined): {
+export function btcPerUsd(
+  usdPrice: number | null | undefined,
+  vigente = true,
+): {
   rate: number;
   stale: boolean;
 } {
-  if (typeof liveUsdPrice === "number" && Number.isFinite(liveUsdPrice) && liveUsdPrice > 0) {
-    return { rate: 1 / liveUsdPrice, stale: false };
+  if (typeof usdPrice === "number" && Number.isFinite(usdPrice) && usdPrice > 0) {
+    return { rate: 1 / usdPrice, stale: !vigente };
   }
   return { rate: FX_PER_USD.BTC!, stale: true };
 }
