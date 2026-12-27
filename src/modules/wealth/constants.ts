@@ -233,3 +233,7 @@ export function etiquetaPayout(assetType: AssetType | null | undefined): {
 } {
   return (assetType ? PAYOUT_LABEL[assetType] : undefined) ?? { singular: "pago", plural: "pagos" };
 }
+
+/** El «?» de «Precio del 26 dic, 14:05» (`HoldingPerformance.precioConHora`). */
+export const AYUDA_PRECIO_CON_HORA =
+  "No pudimos actualizar este precio. Te mostramos el último que tenemos.";

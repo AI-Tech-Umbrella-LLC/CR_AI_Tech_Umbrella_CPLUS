@@ -204,12 +204,28 @@ export function InversionesManager({
                           {dir > 0 ? "+" : dir < 0 ? "−" : ""}
                           {formatPercent(Math.abs(h.returnPct), 1)}
                         </span>
+                        {h.precioConHora ? (
+                          <span
+                            className="muted"
+                            style={{
+                              fontSize: 11,
+                              fontStyle: "italic",
+                              textAlign: "right",
+                              lineHeight: 1.25,
+                              // «Precio del» arriba; la fecha y la hora, abajo.
+                              maxWidth: "13ch",
+                              whiteSpace: "normal",
+                            }}
+                          >
+                            {h.precioConHora}
+                          </span>
+                        ) : null}
                       </span>
                     )
                   }
                   chevron
                   onClick={() => setMovH(h)}
-                  ariaLabel={`Movimientos de ${name}`}
+                  ariaLabel={`Movimientos de ${name}${h.precioConHora ? `. ${h.precioConHora}` : ""}`}
                 />
               </SwipeRow>
             );
