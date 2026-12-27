@@ -31,6 +31,7 @@ import {
 import { isValidPrice } from "@/lib/market-data/validity";
 import { getServerEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
 type Tipo = "crypto" | "stock" | "etf";
 type Objetivo = { symbol: string; marketType: Tipo };
@@ -121,7 +122,6 @@ async function conTope<T>(p: Promise<T>, ms: number, respaldo: T, etapa: string)
 }
 
 async function leerGuardados(symbols: string[]): Promise<Map<string, FilaGuardada>> {
-  const { createServiceRoleClient } = await import("@/lib/supabase/service-role");
   const { data, error } = await createServiceRoleClient()
     .from("market_price_cache")
     .select("symbol, asset_type, price, provider, fetched_at")
@@ -153,7 +153,6 @@ type Escritura = { fila: StoreRow; quote: Quote };
  */
 async function escribir(escrituras: Escritura[], deps: Deps): Promise<number> {
   if (escrituras.length === 0) return 0;
-  const { createServiceRoleClient } = await import("@/lib/supabase/service-role");
   const { error } = await createServiceRoleClient()
     .from("market_price_cache")
     .upsert(
