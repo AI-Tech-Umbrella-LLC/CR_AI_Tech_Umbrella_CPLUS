@@ -67,6 +67,7 @@ export async function recordarQueSonDos(
   pagoId: string,
   estado: EstadoDePago,
 ): Promise<{ ok: boolean }> {
+  if (avisoId === pagoId) return { ok: false };
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
 
@@ -89,8 +90,8 @@ export async function recordarQueSonDos(
       .from("ingest_proposals")
       .select("user_id, household_id, pagos_distintos")
       .eq("id", avisoId)
+      // Del correo o del teléfono: también se pregunta entre el toque y una notificación.
       .eq("status", "pending")
-      .neq("source_kind", WALLET_SOURCE_KIND)
       .maybeSingle(),
     estado === "registrado" ? yaRegistrado() : enLaCola,
   ]);

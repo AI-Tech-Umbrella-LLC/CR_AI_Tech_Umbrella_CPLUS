@@ -527,7 +527,7 @@ function TxnDetail({
         : "No toca tu liquidez";
   const fullDate = formatDateLong(t.occurredOn);
   const after = liquidityAfterDisplay({ effect: flow.effect, balanceAfter });
-  const llego = origenDelGasto(t.origin, t.bankCode);
+  const llego = origenDelGasto(t.origin, t.bankCode, t.llegoPor);
   return (
     <div
       style={{

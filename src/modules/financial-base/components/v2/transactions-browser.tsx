@@ -533,7 +533,7 @@ function MoneyFlowDetail({
         ? `+ ${money} · entra a tu liquidez`
         : "No toca tu liquidez";
   const after = liquidityAfterDisplay({ effect: flow.effect, balanceAfter });
-  const llego = origenDelGasto(t.origin, t.bankCode);
+  const llego = origenDelGasto(t.origin, t.bankCode, t.llegoPor);
   return (
     <div
       style={{
