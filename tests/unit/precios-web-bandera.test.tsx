@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { DomUtils, parseDocument } from "htmlparser2";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -163,7 +164,7 @@ describe("landing y FAQ", () => {
 
   it("con la bandera, las respuestas nombran los cuatro planes con sus números", () => {
     bandera(true);
-    const texto = (el: React.ReactElement) => html(el).replace(/<[^>]+>/g, "");
+    const texto = (el: React.ReactElement) => DomUtils.textContent(parseDocument(html(el)));
     expect(texto(<ConsultasPorPlan />)).toContain(
       "Alrededor de 90 consultas al mes en Essential, unas 120 en Essential+, unas 300 en Pro y unas 600 en Max. Son",
     );
