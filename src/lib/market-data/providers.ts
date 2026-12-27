@@ -21,8 +21,10 @@ import {
   sanearLlaveCoingecko,
   type MarketKind,
 } from "@/lib/market-data/vendors";
+import { pedir, type Limite, type Pedido } from "@/lib/market-data/vendors/http";
 
 export { COINGECKO_IDS, pickCoingeckoMatch };
+export type { Limite };
 
 export type Quote = {
   price: number;
@@ -32,8 +34,8 @@ export type Quote = {
   changePct?: number;
 };
 
-// 3 s por proveedor; los hits reales responden muy por debajo. En cripto manda además el tope total
-// de la consulta en paralelo (cadena-cripto.ts).
+// 3 s por proveedor; los hits reales responden muy por debajo. En los precios manda además el tope
+// total de cada cadena (cadena-cripto.ts, cadena-acciones.ts).
 const TIMEOUT_MS = 3000;
 // CoinGecko desde serverless (cold start + red + endpoints más pesados como /coins/markets) supera
 // los 3 s legítimamente → daba "timeout/error". Su propio timeout, más holgado: es una sola llamada
@@ -44,81 +46,18 @@ const COINGECKO_TIMEOUT_MS = 8000;
 const TOPE_BUSQUEDA_LOTE_MS = 1500;
 
 /**
- * Límite que comparten los proveedores de UNA consulta en paralelo (`cadena-cripto.ts`): la hora
- * tope (ms epoch) y la señal que corta a los que sobran cuando otro ya contestó.
+ * GET de un proveedor de acciones: json o null, con timeout. Loguea `<proveedor>.call` con status y
+ * ms, nunca la URL: la de AlphaVantage lleva la llave.
  */
-export type Limite = { hasta: number; corte: AbortSignal };
-
-/**
- * `timeout` = el proveedor no contestó dentro del tope. `suspendida` = el reloj venció, pero mucho
- * después del tope: la función estuvo congelada en el medio y eso no dice nada del proveedor.
- * `cancelada` = otro proveedor contestó antes; `omitida` = no se llamó, porque ya no quedaba tiempo
- * o porque ya había ganador (no se registra: no hubo llamada).
- */
-type EstadoPedido = number | "timeout" | "suspendida" | "network" | "cancelada" | "omitida";
-type Pedido = { status: EstadoPedido; ms: number; body: unknown | null };
-
-/** Atraso del reloj, por encima del tope, a partir del cual la función estuvo congelada. */
-const ATRASO_SUSPENDIDA_MS = 1500;
-
-/**
- * Fetch con tope propio que SIEMPRE termina: al vencer el tope o cortarse el límite, devuelve sin
- * esperar a que el fetch o la lectura del cuerpo atiendan la señal. Nunca lanza.
- */
-async function pedir(
+async function fetchJson(
+  proveedor: "alphavantage" | "yahoo",
   url: string,
-  init: RequestInit | undefined,
-  topeMs: number,
+  init?: RequestInit,
   limite?: Limite,
-): Promise<Pedido> {
-  const tope = limite ? Math.min(topeMs, limite.hasta - Date.now()) : topeMs;
-  if (limite?.corte.aborted || tope <= 0) return { status: "omitida", ms: 0, body: null };
-  const inicio = Date.now();
-  const controller = new AbortController();
-  const cancelar = () => controller.abort("cancelada");
-  const timer = setTimeout(() => controller.abort("timeout"), tope);
-  limite?.corte.addEventListener("abort", cancelar, { once: true });
-  const cortado = new Promise<Omit<Pedido, "ms">>((resolve) => {
-    controller.signal.addEventListener(
-      "abort",
-      () => {
-        const motivo = controller.signal.reason as "timeout" | "cancelada";
-        const congelada = motivo === "timeout" && Date.now() - inicio > tope + ATRASO_SUSPENDIDA_MS;
-        resolve({ status: congelada ? "suspendida" : motivo, body: null });
-      },
-      { once: true },
-    );
-  });
-  const respuesta = (async (): Promise<Omit<Pedido, "ms">> => {
-    try {
-      const res = await fetch(url, { ...init, signal: controller.signal });
-      if (!res.ok) return { status: res.status, body: null };
-      return { status: res.status, body: await res.json() };
-    } catch {
-      return { status: "network", body: null };
-    }
-  })();
-  try {
-    const r = await Promise.race([cortado, respuesta]);
-    return { ...r, ms: Date.now() - inicio };
-  } finally {
-    clearTimeout(timer);
-    limite?.corte.removeEventListener("abort", cancelar);
-  }
-}
-
-async function fetchJson(url: string, init?: RequestInit): Promise<unknown | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { ...init, signal: controller.signal });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
+): Promise<unknown | null> {
+  const { status, ms, body } = await pedir(fetch, url, init, TIMEOUT_MS, limite);
+  if (status !== "omitida") logger.info(`${proveedor}.call`, { status, ms });
+  return body;
 }
 
 function num(v: unknown): number | null {
@@ -152,8 +91,8 @@ async function coingeckoFetch(path: string, limite?: Limite): Promise<unknown | 
   // `auth` es un string NO sensible ("pro"/"demo"/"public") → inequívoco en logs y no lo redacta
   // el scrubber de secretos (a diferencia de un boolean que a veces se tapaba).
   const auth = key ? plan : "public";
-  const { status, ms, body } = await pedir(url, { headers }, COINGECKO_TIMEOUT_MS, limite);
-  // Instrumentación: status por llamada. 429 = rate limit; el resto, en EstadoPedido.
+  const { status, ms, body } = await pedir(fetch, url, { headers }, COINGECKO_TIMEOUT_MS, limite);
+  // Instrumentación: status por llamada. 429 = rate limit; el resto, en EstadoPedido (vendors/http.ts).
   if (status === "timeout" || status === "suspendida" || status === "network") {
     logger.warn("coingecko.call", { endpoint, status, ms, auth });
   } else if (status !== "omitida") {
@@ -170,11 +109,14 @@ function signedNum(v: unknown): number | undefined {
 }
 
 // ---------- Stocks / ETF ----------
-export async function alphaVantage(symbol: string): Promise<Quote | null> {
+export async function alphaVantage(symbol: string, limite?: Limite): Promise<Quote | null> {
   const key = getServerEnv().ALPHA_VANTAGE_KEY;
   if (!key) return null;
   const data = (await fetchJson(
+    "alphavantage",
     `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(symbol)}&apikey=${key}`,
+    undefined,
+    limite,
   )) as { "Global Quote"?: Record<string, string> } | null;
   const gq = data?.["Global Quote"];
   const price = gq ? num(gq["05. price"]) : null;
@@ -188,12 +130,14 @@ export async function alphaVantage(symbol: string): Promise<Quote | null> {
     : null;
 }
 
-export async function yahoo(symbol: string): Promise<Quote | null> {
+export async function yahoo(symbol: string, limite?: Limite): Promise<Quote | null> {
   const headers = { "User-Agent": "Mozilla/5.0 (compatible; CompoundAscend/1.0)" };
   for (const host of ["query2", "query1"]) {
     const data = (await fetchJson(
+      "yahoo",
       `https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}`,
       { headers },
+      limite,
     )) as {
       chart?: {
         result?: {
@@ -223,7 +167,7 @@ export async function yahoo(symbol: string): Promise<Quote | null> {
  * Un proveedor que falla en silencio no se puede diagnosticar: así se vio el 451 de Binance.
  */
 function fetchConStatus(url: string, limite?: Limite): Promise<Pedido> {
-  return pedir(url, undefined, TIMEOUT_MS, limite);
+  return pedir(fetch, url, undefined, TIMEOUT_MS, limite);
 }
 
 /**
@@ -400,8 +344,11 @@ export type Highlights = {
  * La misma capa que usa el colector, con la env de VERCEL. `fetch` se resuelve en cada llamada (no
  * se captura al importar) para que los tests puedan reemplazarlo con vi.stubGlobal.
  */
-function vendorDeps() {
+function vendorDeps(limite?: Limite) {
   return {
+    limite,
+    onCall: (vendor: string, r: { status: unknown; ms: number }) =>
+      logger.info(`${vendor}.call`, { status: r.status, ms: r.ms }),
     fetch: ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init)) as typeof fetch,
     warn: (msg: string) => logger.warn("market-data.vendor", { msg }),
   };
@@ -413,11 +360,11 @@ function vendorConfig() {
 
 /**
  * Precio de una acción/ETF por la cadena de MARKET_PROVIDER_STOCKS. Sin configurar, esa cadena es
- * Finnhub, así que el comportamiento es el de antes. Es el primer eslabón de STOCK_CHAIN.
+ * Finnhub, así que el comportamiento es el de antes. Es el primer eslabón de cadena-acciones.ts.
  */
-export async function configuredStockQuote(symbol: string): Promise<Quote | null> {
+export async function configuredStockQuote(symbol: string, limite?: Limite): Promise<Quote | null> {
   const r = await fetchWithFallback(
-    buildChain("stock", vendorConfig(), vendorDeps()),
+    buildChain("stock", vendorConfig(), vendorDeps(limite)),
     [symbol],
     "quotes",
   );
@@ -464,6 +411,7 @@ export async function yahooHistory(symbol: string): Promise<number[]> {
   const headers = { "User-Agent": "Mozilla/5.0 (compatible; CompoundAscend/1.0)" };
   for (const host of ["query2", "query1"]) {
     const data = (await fetchJson(
+      "yahoo",
       `https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1mo&interval=1d`,
       { headers },
     )) as {
