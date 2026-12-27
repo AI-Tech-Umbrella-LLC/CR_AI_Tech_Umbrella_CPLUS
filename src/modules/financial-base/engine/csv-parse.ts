@@ -155,13 +155,19 @@ function tipoDeCelda(raw: string): "ingreso" | "gasto" | null {
 /** Lo que admite `csvTxnSchema`: una descripción más larga hacía que la fila se perdiera. */
 const LARGO_DE_DESCRIPCION = 200;
 
+type ColumnaDeImporte = {
+  i: number;
+  tipo: "gasto" | "ingreso" | null;
+  /** La que nombra el encabezado («Monto dólares»). */
+  moneda: string | null;
+};
+
 /** Dónde está cada cosa. -1 si el archivo no la trae. */
 type Columnas = {
   fecha: number;
   descripcion: number;
-  monto: number;
-  debito: number;
-  credito: number;
+  /** Las de dinero: una sola, débito y crédito, o una por moneda. Cada fila usa la que trae monto. */
+  importes: ColumnaDeImporte[];
   tipo: number;
   moneda: number;
 };
@@ -174,6 +180,22 @@ const ES_FECHA = /fecha|date/;
  *  columna del importe. Y un saldo nunca es un monto. */
 const NO_ES_IMPORTE =
   /saldo|balance|fecha|date|tipo|tarjeta|limite|numero|codigo|cuenta|referencia|descripcion|detalle|concepto/;
+
+function monedaDelEncabezado(celda: string): string | null {
+  const c = norm(celda);
+  if (/₡|\bcrc\b|\bcolones\b|\bcol\b/.test(c)) return "CRC";
+  if (/\$|\busd\b|\bdolar(es)?\b/.test(c)) return "USD";
+  if (/€|\beur(os?)?\b/.test(c)) return "EUR";
+  return null;
+}
+
+/** De varias columnas del mismo dato, una por moneda. Si no nombran la moneda, solo la primera. */
+function unaPorMoneda(columnas: ColumnaDeImporte[]): ColumnaDeImporte[] {
+  if (!columnas[0]?.moneda) return columnas.slice(0, 1);
+  return columnas.filter(
+    (c, k) => c.moneda && columnas.findIndex((x) => x.moneda === c.moneda) === k,
+  );
+}
 
 /** Las columnas, si la línea es un encabezado; null si no lo es. */
 function leerEncabezado(celdas: string[]): Columnas | null {
@@ -190,24 +212,30 @@ function leerEncabezado(celdas: string[]): Columnas | null {
 
   const deOperacion = donde((c) => ES_FECHA.test(c) && !/valor|corte|pago|vencimiento/.test(c));
   const fecha = deOperacion >= 0 ? deOperacion : donde((c) => ES_FECHA.test(c));
-  let debito = donde((c) => importe(c) && ES_DEBITO.test(c) && !conLasDos(c));
-  let credito = donde((c) => importe(c) && ES_CREDITO.test(c) && !conLasDos(c));
-  const monto = donde(
-    (c) => importe(c) && ES_MONTO.test(c) && !ES_DEBITO.test(c) && !ES_CREDITO.test(c),
+  const columnas = (tipo: ColumnaDeImporte["tipo"], vale: (c: string) => boolean) =>
+    unaPorMoneda(
+      h.flatMap((c, i) =>
+        importe(c) && vale(c) ? [{ i, tipo, moneda: monedaDelEncabezado(celdas[i]!) }] : [],
+      ),
+    );
+  const debitos = columnas("gasto", (c) => ES_DEBITO.test(c) && !conLasDos(c));
+  const creditos = columnas("ingreso", (c) => ES_CREDITO.test(c) && !conLasDos(c));
+  const montos = columnas(
+    null,
+    (c) => ES_MONTO.test(c) && !ES_DEBITO.test(c) && !ES_CREDITO.test(c),
   );
   // Una sola de las dos junto a un «Monto»: manda el monto.
-  if (monto >= 0 && (debito < 0 || credito < 0)) debito = credito = -1;
-  if (fecha < 0 || Math.max(monto, debito, credito) < 0) return null;
+  const usarMontos = montos.length > 0 && (debitos.length === 0 || creditos.length === 0);
+  const importes = usarMontos ? montos : [...debitos, ...creditos];
+  if (fecha < 0 || importes.length === 0) return null;
   // «Fecha de corte: 30/11/2026; Monto: 50.000» es un dato de arriba, no un encabezado.
-  if ([fecha, monto, debito, credito].some((i) => /\d/.test(h[i] ?? ""))) return null;
+  if ([fecha, ...importes.map((c) => c.i)].some((i) => /\d/.test(h[i] ?? ""))) return null;
 
   const conTipo = donde((c) => /tipo|kind/.test(c) && !c.includes("cambio"));
   return {
     fecha,
     descripcion: donde((c) => /descripcion|comercio|concepto|detalle|description|merchant/.test(c)),
-    monto: debito >= 0 || credito >= 0 ? -1 : monto,
-    debito,
-    credito,
+    importes,
     tipo: conTipo >= 0 ? conTipo : donde((c) => conLasDos(c) || c === "d c"),
     moneda: donde((c) => /moneda|currency/.test(c)),
   };
@@ -220,29 +248,31 @@ const RESUMEN_SIN_FECHA = /^(sub ?)?total(es)?\b|^saldos?\b|^balance\b/;
 const RESUMEN_CON_FECHA =
   /^(saldo|balance)( (anterior|inicial|final|actual|disponible|al|a la|en)\b|$)|^(sub ?)?total (de )?(debitos|creditos|cargos|abonos|retiros|depositos|compras|movimientos|general)\b/;
 
-type Importe = { valor: number; tipo: "gasto" | "ingreso" | null; escrito: string };
+type Importe = ColumnaDeImporte & { valor: number; escrito: string };
 
-/** Lo que dice la fila en sus columnas de dinero. null: vacío; "ilegible": hay algo que no se
- *  entiende, o débito y crédito a la vez. */
+/** El dinero de la fila. null: no trae; "ilegible": hay algo que no se entiende, o monto en más de
+ *  una columna (débito y crédito, colones y dólares). Vacía, 0 o 0,00 no cuenta. */
 function importeDe(celdas: string[], c: Columnas): Importe | "ilegible" | null {
-  const leer = (i: number) => {
-    const escrito = (i >= 0 && celdas[i]) || "";
-    return /\d/.test(escrito) ? { escrito, valor: montoDeCelda(escrito) } : null;
-  };
-  if (c.monto >= 0) {
-    const m = leer(c.monto);
-    if (!m || m.valor === 0) return null;
-    return Number.isFinite(m.valor) ? { ...m, tipo: null } : "ilegible";
-  }
-  const [debito, credito] = [leer(c.debito), leer(c.credito)];
-  // Vacía, 0 o 0,00 no cuenta.
-  const [d, h] = [debito?.valor ? debito : null, credito?.valor ? credito : null];
-  if (d && h) return "ilegible";
-  const m = d ?? h;
+  const conMonto = c.importes.flatMap((columna) => {
+    const escrito = celdas[columna.i] ?? "";
+    const valor = /\d/.test(escrito) ? montoDeCelda(escrito) : 0;
+    return valor === 0 ? [] : [{ ...columna, escrito, valor }];
+  });
+  const [m] = conMonto;
   if (!m) return null;
-  if (!Number.isFinite(m.valor)) return "ilegible";
+  if (conMonto.length > 1 || !Number.isFinite(m.valor)) return "ilegible";
   // La columna ya dice el sentido: hay bancos que además le ponen el menos al débito.
-  return { escrito: m.escrito, valor: Math.abs(m.valor), tipo: d ? "gasto" : "ingreso" };
+  return m.tipo ? { ...m, valor: Math.abs(m.valor) } : m;
+}
+
+/** Una línea de puros números, sin fecha ni texto: los valores de un resumen. */
+function soloNumeros(celdas: string[]): boolean {
+  return celdas.every(
+    (c) =>
+      /^[\d.,\s()+-]*$/.test(c.replace(/US\$|USD|CRC|[₡$€]/gi, "")) &&
+      !FECHA_CON_BARRAS.test(c) &&
+      !/^\d{4}-\d{2}-\d{2}|^(19|20)\d{6}$/.test(c),
+  );
 }
 
 type FilaLeida = Omit<ParsedCsvRow, "kind"> & { kind: ParsedCsvRow["kind"] | null; menos: boolean };
@@ -268,6 +298,8 @@ function leerDesde(
 
   const filas: FilaLeida[] = [];
   let sinEntender = 0;
+  // Al final son un resumen; si después viene otro movimiento, eran filas que no se entendieron.
+  let numerosSueltos = 0;
   for (const { celdas, c } of tabla) {
     const conAlgo = celdas.filter(Boolean);
     // Un título, un pie de página: una sola celda no es un movimiento, salvo que adentro tenga la
@@ -281,23 +313,34 @@ function leerDesde(
       ? RESUMEN_CON_FECHA.test(norm(descripcion).trim())
       : importe === null || conAlgo.some((x) => RESUMEN_SIN_FECHA.test(norm(x)));
     if (resumen) continue;
+    if (soloNumeros(celdas)) {
+      numerosSueltos++;
+      continue;
+    }
 
     const fecha = normalizeDate(escrita, orden);
     if (!fecha || importe === null || importe === "ilegible") {
       sinEntender++;
       continue;
     }
-    // Sin columna de moneda, el símbolo del monto también la dice («US$12,99»).
-    const moneda = monedaDeCelda(
-      (c.moneda >= 0 && celdas[c.moneda]) ||
-        (/US\$|USD|CRC|₡|€|EUR/i.exec(importe.escrito)?.[0] ?? ""),
-    );
+    // Con una columna por moneda, manda la columna. Si no, la celda de moneda, el símbolo del monto
+    // («US$12,99») o el encabezado («Monto USD»).
+    const porColumna =
+      c.importes.every((x) => x.moneda) && new Set(c.importes.map((x) => x.moneda)).size > 1;
+    const moneda = porColumna
+      ? importe.moneda
+      : monedaDeCelda(
+          (c.moneda >= 0 && celdas[c.moneda]) ||
+            (/US\$|USD|CRC|₡|€|EUR/i.exec(importe.escrito)?.[0] ?? importe.moneda ?? ""),
+        );
     if (moneda === null) {
       sinEntender++;
       continue;
     }
     const tipo = importe.tipo ?? tipoDeCelda((c.tipo >= 0 && celdas[c.tipo]) || "");
     const menos = importe.valor < 0;
+    sinEntender += numerosSueltos;
+    numerosSueltos = 0;
     filas.push({
       kind: tipo ?? (menos ? "gasto" : null),
       menos: tipo === null && menos,

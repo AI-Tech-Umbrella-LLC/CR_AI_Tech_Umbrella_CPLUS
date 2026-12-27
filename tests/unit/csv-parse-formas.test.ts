@@ -150,6 +150,80 @@ describe("el encabezado no es la primera línea", () => {
   });
 });
 
+describe("una columna por moneda", () => {
+  const monedas = (r: ReturnType<typeof parseCsv>) =>
+    r.rows.map((f) => [f.kind, f.amount, f.currency]);
+
+  it.each([
+    ["Monto colones", "Monto dólares"],
+    ["Monto CRC", "Monto USD"],
+    ["Monto (₡)", "Monto ($)"],
+  ])("%s y %s: cada fila usa la que trae monto", (colones, dolares) => {
+    const r = leer([
+      `Fecha;Descripción;${colones};${dolares}`,
+      "05/11/2026;Soda;-2.500,00;",
+      "06/11/2026;Librería;0,00;-19,99",
+      "07/11/2026;Rara;-100;-5",
+    ]);
+    expect(monedas(r)).toEqual([
+      ["gasto", 2500, "CRC"],
+      ["gasto", 19.99, "USD"],
+    ]);
+    expect(r.skipped).toBe(1);
+  });
+
+  it("también con débito y crédito", () => {
+    const r = leer([
+      "Fecha;Descripción;Débito colones;Débito dólares;Crédito colones;Crédito dólares",
+      "05/11/2026;Soda;2.500,00;;;",
+      "06/11/2026;Librería;;19,99;;",
+      "07/11/2026;Venta;;;;50,00",
+      "08/11/2026;Rara;;10,00;;50,00",
+    ]);
+    expect(monedas(r)).toEqual([
+      ["gasto", 2500, "CRC"],
+      ["gasto", 19.99, "USD"],
+      ["ingreso", 50, "USD"],
+    ]);
+    expect(r).toMatchObject({ skipped: 1, pregunta: null });
+  });
+
+  it("todo en positivo también se pregunta, con su moneda", () => {
+    const r = leer(["Fecha;Monto colones;Monto dólares", "05/11/2026;;19,99"]);
+    expect(r.pregunta?.ejemplo).toMatchObject({ amount: 19.99, currency: "USD" });
+  });
+
+  it("una sola columna que nombra la moneda la usa; dos sin nombrarla, la primera", () => {
+    expect(monedas(leer(["Fecha;Monto USD", "05/11/2026;-19,99"]))).toEqual([
+      ["gasto", 19.99, "USD"],
+    ]);
+    expect(monedas(leer(["Fecha;Débito colones;Crédito", "05/11/2026;;900"]))).toEqual([
+      ["ingreso", 900, "CRC"],
+    ]);
+    expect(monedas(leer(["Fecha;Monto;Monto original", "05/11/2026;-500;-1"]))).toEqual([
+      ["gasto", 500, "CRC"],
+    ]);
+  });
+});
+
+describe("un resumen al final con su propio encabezado", () => {
+  const MOVIMIENTOS = ["Fecha,Descripción,Débito,Crédito", "05/11/2026,Soda,2500,"];
+
+  it("la línea de puros números no es una fila sin entender", () => {
+    for (const numeros of ["10,20", "10,20,30,40", '"1.500,00","₡2.000,50"', "-5,US$20"]) {
+      const r = leer([...MOVIMIENTOS, "", "Resumen", "Saldo Inicial,Saldo en Libros", numeros]);
+      expect(r.rows).toHaveLength(1);
+      expect(r.skipped).toBe(0);
+    }
+  });
+
+  it("en el medio, o con una fecha, sí se cuenta", () => {
+    expect(leer([...MOVIMIENTOS, "10,20,30,40", "06/11/2026,Feria,900,"]).skipped).toBe(1);
+    expect(leer([...MOVIMIENTOS, "31/02/2026,,900,"]).skipped).toBe(1);
+    expect(leer([...MOVIMIENTOS, "20261106,,900,"]).skipped).toBe(1);
+  });
+});
+
 describe("todo en positivo y sin tipo", () => {
   const ARCHIVO = ["Fecha;Descripción;Monto", "05/11/2026;Soda;2.500", "06/11/2026;Feria;6.000"];
 
