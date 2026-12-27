@@ -25,11 +25,17 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth/session";
 import { householdMemberIds } from "@/lib/household/active";
 import { logger } from "@/lib/logger";
+import { formatMoney } from "@/lib/format";
+import { fechaLegible } from "@/lib/ai/fecha-natural";
+import { getPrimaryCurrency } from "@/modules/financial-base/services/base-service";
 import {
   buscarCandidato,
+  pareceRepetido,
+  separarYaRegistrados,
   parecenElMismo,
   ventanaDeFechas,
   type Movimiento,
+  type MovimientoYaRegistrado,
 } from "@/lib/ingestion/reconcile";
 import {
   dudasDeApplePay,
@@ -82,37 +88,131 @@ type TxnLite = {
   merchant_or_source: string | null;
   description: string | null;
   external_ref: string | null;
+  linked_kind: string | null;
+  income_source_id: string | null;
+  category_id: string | null;
+  origin: string | null;
+  source: string | null;
 };
 
 const TXN_COLS =
-  "id, kind, amount, currency, occurred_on, merchant_or_source, description, external_ref";
+  "id, kind, amount, currency, occurred_on, merchant_or_source, description, external_ref, linked_kind, income_source_id, category_id, origin, source";
 
-function toMovimiento(t: TxnLite): Movimiento & { label: string; ref: string | null } {
+function toMovimiento(
+  t: TxnLite,
+): MovimientoYaRegistrado & { label: string; ref: string | null; aMano: boolean } {
+  // «Pago — Préstamo del carro» y «Salario» son nombres que pone la app, no el comercio: compararlos
+  // con el texto del banco daba distinto, y el aviso del mismo pago se registraba otra vez.
+  const nombrePropio = (t.linked_kind ?? "none") !== "none" || t.income_source_id != null;
   return {
     id: t.id,
     kind: t.kind as "gasto" | "ingreso",
     amount: Number(t.amount),
     currency: t.currency,
     occurredOn: t.occurred_on,
-    merchant: t.merchant_or_source ?? t.description ?? null,
+    merchant: nombrePropio ? null : (t.merchant_or_source ?? t.description ?? null),
+    categoryId: t.category_id,
+    aMano: t.origin === "manual" && (t.source ?? "manual") === "manual",
+    delBanco: t.source === "email" || t.origin === WALLET_SOURCE_KIND,
     label: t.merchant_or_source ?? t.description ?? "Movimiento",
     ref: t.external_ref,
   };
 }
+
+const POR_CONSULTA = 1000;
 
 /** Movimientos del hogar dentro de una ventana de fechas (para comparar). */
 async function movimientosEnVentana(desde: string, hasta: string) {
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
   const memberIds = await householdMemberIds(supabase, user.id);
-  const { data } = await supabase
-    .from("transactions")
-    .select(TXN_COLS)
-    .in("user_id", memberIds)
-    .in("kind", ["gasto", "ingreso"])
-    .gte("occurred_on", desde)
-    .lte("occurred_on", hasta);
-  return ((data ?? []) as TxnLite[]).map(toMovimiento);
+  // De a mil: es lo más que devuelve la base por consulta. Un estado de cuenta de varios meses pasa de
+  // ahí, y lo que quedara afuera se importaría otra vez.
+  const filas: TxnLite[] = [];
+  for (let inicio = 0; ; inicio += POR_CONSULTA) {
+    const { data, error } = await supabase
+      .from("transactions")
+      .select(TXN_COLS)
+      .in("user_id", memberIds)
+      .in("kind", ["gasto", "ingreso"])
+      .gte("occurred_on", desde)
+      .lte("occurred_on", hasta)
+      .order("id")
+      .range(inicio, inicio + POR_CONSULTA - 1);
+    if (error) throw new Error(error.message);
+    filas.push(...((data ?? []) as TxnLite[]));
+    if ((data ?? []).length < POR_CONSULTA) return filas.map(toMovimiento);
+  }
+}
+
+/** Lo que se está por registrar. Sin comercio, mandan monto, moneda y fecha. */
+export interface PorRegistrar {
+  kind: "gasto" | "ingreso";
+  amount: number;
+  currency: string;
+  occurredOn: string;
+  merchant?: string | null;
+  categoryId?: string | null;
+}
+
+/** El movimiento del hogar que esto parece repetir, o null. Si no se puede leer, null: no poder
+ *  comparar no puede impedir registrar. */
+export async function buscarRepetido(nuevo: PorRegistrar): Promise<MovimientoParecido | null> {
+  const ventana = ventanaDeFechas([nuevo]);
+  if (!ventana) return null;
+  try {
+    const existentes = await movimientosEnVentana(ventana.desde, ventana.hasta);
+    const cand = { ...nuevo, id: "", merchant: nuevo.merchant ?? null };
+    const m = existentes.find((e) => pareceRepetido(cand, e));
+    return m
+      ? {
+          transactionId: m.id,
+          description: m.label,
+          amount: m.amount,
+          currency: m.currency,
+          occurredOn: m.occurredOn,
+        }
+      : null;
+  } catch (err) {
+    logger.warn("conciliador: no se pudo revisar si ya estaba", {
+      message: err instanceof Error ? err.message : "?",
+    });
+    return null;
+  }
+}
+
+export type AvisoDeRepetido = { ok: false; repetido: true; message: string };
+
+/**
+ * La guarda de todos los formularios que registran plata: si ya parece estar, devuelve la pregunta y
+ * no se escribe nada. La persona responde guardando otra vez, que llega con `allowDuplicate` (lo pone
+ * `sinRepetir` en el cliente). `carga` es lo que mandó el formulario, sin validar.
+ */
+export async function avisoDeRepetido(
+  carga: unknown,
+  nuevo: Omit<PorRegistrar, "currency"> & { currency?: string },
+): Promise<AvisoDeRepetido | null> {
+  if ((carga as { allowDuplicate?: unknown } | null)?.allowDuplicate === true) return null;
+  const currency = nuevo.currency ?? (await getPrimaryCurrency());
+  const ya = await buscarRepetido({ ...nuevo, currency });
+  if (!ya) return null;
+  return {
+    ok: false,
+    repetido: true,
+    message:
+      `Ya tenés un ${nuevo.kind} de ${formatMoney(ya.amount, ya.currency)} el ` +
+      `${fechaLegible(ya.occurredOn)}: «${ya.description}». Si es otro, guardá de nuevo.`,
+  };
+}
+
+/** Las filas de un archivo que todavía no están registradas. A diferencia de los formularios, si no
+ *  se puede comparar no se importa: repetir un estado de cuenta entero es peor que reintentar. */
+export async function soloLasNuevas<T extends Movimiento>(
+  filas: T[],
+): Promise<{ nuevas: T[]; repetidas: T[] }> {
+  const ventana = ventanaDeFechas(filas);
+  if (!ventana) return { nuevas: filas, repetidas: [] };
+  return separarYaRegistrados(filas, await movimientosEnVentana(ventana.desde, ventana.hasta));
 }
 
 /** Pista de duplicado por propuesta (id → hint). Best-effort: si falla, vacío. `respondidos` es lo que
@@ -129,6 +229,8 @@ export async function attachDuplicateHints(
       movimientosEnVentana(ventana.desde, ventana.hasta),
       respondidos ?? createSupabaseServerClient().then(leerParesDistintos),
     ]);
+    // Lo anotado a mano no se llama como lo llama el banco: ahí el nombre distinto no dice nada.
+    const comparables = existentes.map((e) => (e.aMano ? { ...e, merchant: null } : e));
     for (const p of proposals) {
       const cand: Movimiento = {
         id: p.id,
@@ -141,8 +243,8 @@ export async function attachDuplicateHints(
       const m = buscarCandidato(
         cand,
         sonDos
-          ? existentes.filter((e) => !sonDos({ id: p.id, ref: p.externalRef }, e))
-          : existentes,
+          ? comparables.filter((e) => !sonDos({ id: p.id, ref: p.externalRef }, e))
+          : comparables,
       );
       if (m) {
         out.set(p.id, {

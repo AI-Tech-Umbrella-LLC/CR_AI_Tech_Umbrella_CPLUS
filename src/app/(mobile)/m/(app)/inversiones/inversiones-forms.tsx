@@ -10,6 +10,7 @@
  *    la web (wealth/api/actions.ts). Form Kit + es-MX, tema claro.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useRouter } from "next/navigation";
 
 import { currencySymbol, formatDecimal, formatMoney } from "@/lib/format";
@@ -1433,7 +1434,7 @@ export function SellHoldingForm({
     quantitySold: number | undefined;
     saleDate: string;
   }): Promise<ActionResult> =>
-    sellHoldingAction({
+    sinRepetir(sellHoldingAction, {
       holdingId: holding.id,
       saleDate: v.saleDate,
       amount: v.amount,
@@ -1494,7 +1495,7 @@ export function DividendForm({
     paymentDate: string;
     frequency: string;
   }): Promise<ActionResult> =>
-    addDividendAction({
+    sinRepetir(addDividendAction, {
       holdingId: holding.id,
       paymentDate: v.paymentDate,
       amount: v.amount,
@@ -1621,7 +1622,7 @@ export function ContributeHoldingForm({
     unitPrice: number | undefined;
     occurredOn: string;
   }): Promise<ActionResult> =>
-    contributeToHoldingAction({
+    sinRepetir(contributeToHoldingAction, {
       holdingId: holding.id,
       amount: v.amount,
       unitPrice: quoted ? v.unitPrice : undefined,

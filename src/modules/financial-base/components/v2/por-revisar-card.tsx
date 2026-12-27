@@ -31,6 +31,7 @@ import {
   sonDosPagosAction,
   unirAvisoConPagoAction,
   confirmIngestProposalsBatchAction,
+  type BatchResult,
   discardIngestProposalsBatchAction,
   type ProposalOverrides,
 } from "@/modules/financial-base/api/v2-actions";
@@ -142,10 +143,7 @@ export function PorRevisarCard({
   const seleccionables = visible.filter((p) => !p.possibleDuplicate || respondida(p));
   const todosMarcados = seleccionables.length > 0 && seleccionables.every((p) => sel.has(p.id));
 
-  const lote = (
-    action: (ids: string[]) => Promise<{ ok: boolean; hechas: number; fallidas: number }>,
-    verbo: string,
-  ) => {
+  const lote = (action: (ids: string[]) => Promise<BatchResult>, verbo: string) => {
     const ids = seleccionadas.map((p) => p.id);
     if (ids.length === 0) return;
     setBusy("__lote__");
@@ -155,13 +153,14 @@ export function PorRevisarCard({
       if (r.hechas > 0) {
         setHidden((prev) => {
           const next = new Set(prev);
-          ids.forEach((id) => next.add(id));
+          ids.filter((id) => !r.pendientes?.includes(id)).forEach((id) => next.add(id));
           return next;
         });
         setSel(new Set());
         toast(
           `${r.hechas} ${r.hechas === 1 ? "movimiento" : "movimientos"} ${verbo}${r.fallidas ? ` · ${r.fallidas} no se pudieron` : ""}`,
         );
+        if (r.message) toast(r.message, "info");
         router.refresh();
       } else {
         toast("No se pudo procesar la selección", "error");

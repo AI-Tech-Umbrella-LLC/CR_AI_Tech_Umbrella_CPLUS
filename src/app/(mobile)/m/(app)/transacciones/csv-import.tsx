@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { formatMoney } from "@/lib/format";
+import { yaEstaban } from "@/modules/financial-base/engine/csv-parse";
 import { importTransactionsAction } from "@/modules/financial-base/api/v2-actions";
 import { parseCsv, type ParsedCsvRow } from "@/modules/financial-base/engine/csv-parse";
 
@@ -91,7 +92,7 @@ export function CsvImport({ currency }: { currency: string }) {
       const res = await importTransactionsAction(rows);
       if (res.ok) {
         const extra = res.skipped > 0 ? ` · ${res.skipped} omitidos` : "";
-        toast.show(`Importados ${res.count}${extra}`, "success");
+        toast.show(`Importados ${res.count}${extra}${yaEstaban(res.repetidas)}`, "success");
         close();
         router.refresh();
       } else {

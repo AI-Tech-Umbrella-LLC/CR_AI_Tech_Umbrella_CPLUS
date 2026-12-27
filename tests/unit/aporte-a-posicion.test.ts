@@ -68,7 +68,7 @@ describe("la hoja y su cableado", () => {
   const datos = leer("src/app/(mobile)/m/lib/patrimonio-inversiones-datos.ts");
 
   it("aporta con la acción de siempre; las monedas salen de las filas guardadas", () => {
-    expect(hoja).toContain("contributeToHoldingAction(r.carga)");
+    expect(hoja).toContain("sinRepetir(contributeToHoldingAction, r.carga)");
     expect(datos).toContain("reporte.holdings.map(");
     expect(datos).toContain("moneda: h.currency");
     expect(datos).toContain("cotizada: isQuotedType(h.assetType)");

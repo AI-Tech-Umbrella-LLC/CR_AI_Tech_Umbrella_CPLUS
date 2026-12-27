@@ -425,7 +425,10 @@ export async function procesarPagoWallet(
 
     // 6) Asociación: regla del comercio + auto-confirmación → transacción.
     const regla = merchant ? await deps.reglaPara(userId, merchant) : null;
-    if (regla && ajustes.autoConfirm) {
+    // Mismo monto y fecha que algo ya anotado con otro nombre (a mano se escribe «Almuerzo», no como
+    // lo llama el banco): puede ser el mismo. No se registra solo; se pregunta en «Por revisar».
+    const enDuda = buscarCandidato({ ...cand, merchant: null }, existentes) !== null;
+    if (regla && ajustes.autoConfirm && !enDuda) {
       await deps.crearTransaccion(userId, pago, regla);
       const sobre = regla.categoryName ? ` → ${regla.categoryName}` : "";
       return r(200, "registrado", `${montoTxt}${enComercio}${sobre}`);

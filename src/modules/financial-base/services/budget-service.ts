@@ -584,6 +584,18 @@ export async function deleteIncomeSourcesByHolding(holdingId: string): Promise<v
   }
 }
 
+/** Moneda de una fuente de ingreso, o undefined si no existe o no es propia. */
+export async function monedaDeLaFuente(budgetItemId: string): Promise<string | undefined> {
+  const { db, userId } = await resolveAuth();
+  const { data } = await db
+    .from("budget_items")
+    .select("currency")
+    .eq("id", budgetItemId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  return data?.currency;
+}
+
 /**
  * Recibido parcial (Fase 2): registra un ingreso confirmado atribuido a la
  * fuente (income_source_id). Cada llamada acumula en la barra buffer; se permite

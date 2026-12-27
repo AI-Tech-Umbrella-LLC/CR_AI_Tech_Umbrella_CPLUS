@@ -62,6 +62,7 @@ import {
   updateIncomeSource,
   deleteIncomeSource,
   receivePartialIncome,
+  monedaDeLaFuente,
   ensureRecurringIncome,
   removeOutOfPhaseIncomeLine,
   registerPassiveIncomeWithStub,
@@ -106,6 +107,7 @@ import { ESTADOS_DE_PAGO, type EstadoDePago } from "@/lib/ingestion/dudas";
 import { almacenDescarte, descartarPropuesta } from "@/lib/ingestion/email/une-wallet";
 import {
   attachDuplicateHints,
+  avisoDeRepetido,
   autoMergePendingProposal,
   mergeProposalIntoTransaction,
   unirAvisoConPago,
@@ -408,6 +410,13 @@ export async function receivePartialIncomeAction(raw: unknown): Promise<ActionRe
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
+    const aviso = await avisoDeRepetido(raw, {
+      kind: "ingreso",
+      amount: parsed.data.amount,
+      currency: await monedaDeLaFuente(parsed.data.budgetItemId),
+      occurredOn: parsed.data.date,
+    });
+    if (aviso) return aviso;
     await receivePartialIncome(parsed.data);
     revalidarIngresos();
     return { ok: true };
@@ -483,11 +492,24 @@ export async function registerPassiveIncomeWithStubAction(raw: unknown): Promise
  */
 export async function addTransactionAction(
   raw: unknown,
-): Promise<ActionResult & { id?: string; sobre?: SobreRemaining; unido?: AutoMerged }> {
+): Promise<
+  ActionResult & { id?: string; sobre?: SobreRemaining; unido?: AutoMerged; repetido?: true }
+> {
   const parsed = txnInputSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
+    if (parsed.data.kind !== "ajuste") {
+      const vinculado = (parsed.data.linkedKind ?? "none") !== "none";
+      const aviso = await avisoDeRepetido(raw, {
+        ...parsed.data,
+        kind: parsed.data.kind,
+        merchant: vinculado
+          ? null
+          : (parsed.data.merchantOrSource ?? parsed.data.description ?? null),
+      });
+      if (aviso) return aviso;
+    }
     const created = await createTransaction(parsed.data);
     // Fase 2: si quedó vinculada (a mano o por regla), escribe también el
     // registro especializado (pago de deuda / aporte a meta). Compensa si falla.
@@ -595,6 +617,15 @@ export async function confirmIngestProposalAction(
   id: string,
   overrides?: ProposalOverrides,
 ): Promise<ActionResult> {
+  const res = await confirmarPropuesta(id, overrides);
+  return res.ok ? { ok: true } : res;
+}
+
+/** La confirmación, con el movimiento que creó: al confirmar varias hace falta para compararlas. */
+async function confirmarPropuesta(
+  id: string,
+  overrides?: ProposalOverrides,
+): Promise<ActionResult & { id?: string }> {
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
     await requireUser();
@@ -637,6 +668,8 @@ export async function confirmIngestProposalAction(
       ...(ov.note ? { description: ov.note } : {}),
       ...(ov.categoryId !== undefined ? { categoryId: ov.categoryId } : {}),
       ...(ov.accountId !== undefined ? { accountId: ov.accountId } : {}),
+      // La bandeja ya preguntó «¿es el mismo?» y la persona eligió registrarlo.
+      allowDuplicate: true,
     });
     if (!res.ok) {
       // Revierte el claim: la transacción no se creó, la propuesta vuelve a pending.
@@ -663,7 +696,7 @@ export async function confirmIngestProposalAction(
     }
     revalidarRuta("/transacciones");
     revalidarRuta("/dashboard");
-    return { ok: true };
+    return { ok: true, id: res.id };
   } catch (err) {
     logger.error("confirmIngestProposal fallido", {
       message: err instanceof Error ? err.message : "?",
@@ -757,9 +790,38 @@ export async function sonDosPagosAction(
   }
 }
 
-export type BatchResult = { ok: boolean; hechas: number; fallidas: number; message?: string };
+/** `pendientes`: las que siguen en la bandeja, porque fallaron o porque hay que preguntar. */
+export type BatchResult = {
+  ok: boolean;
+  hechas: number;
+  fallidas: number;
+  pendientes?: string[];
+  message?: string;
+};
 
 const idsSchema = z.array(z.string().uuid()).min(1).max(200);
+
+/** ¿Esta propuesta parece uno de los movimientos registrados recién, pero llegado por otra puerta?
+ *  Dos avisos de la misma puerta son dos compras: el banco no avisa dos veces. */
+async function repiteAlgoRecien(id: string, recien: Set<string>): Promise<boolean> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("ingest_proposals")
+    .select(PROPOSAL_COLS)
+    .eq("id", id)
+    .eq("status", "pending")
+    .maybeSingle();
+  if (!data || data.amount === null) return false;
+  const pago = mapProposalRow({ ...data, amount: data.amount }, []);
+  const parecido = (await attachDuplicateHints([pago])).get(id);
+  if (!parecido || !recien.has(parecido.transactionId)) return false;
+  const { data: txn } = await supabase
+    .from("transactions")
+    .select("origin")
+    .eq("id", parecido.transactionId)
+    .maybeSingle();
+  return (txn?.origin === "apple_wallet") !== (pago.sourceKind === "apple_wallet");
+}
 
 /**
  * Lote: confirma varias propuestas de una (cargar el historial de un mes de un
@@ -771,12 +833,39 @@ export async function confirmIngestProposalsBatchAction(ids: string[]): Promise<
   if (!parsed.success) return { ok: false, hechas: 0, fallidas: 0, message: "Selección inválida." };
   let hechas = 0;
   let fallidas = 0;
+  // El mismo pago puede estar dos veces en la bandeja: el de Apple Pay y el aviso del banco. Al
+  // registrar el primero, el segundo ya no entra solo: queda para que la persona diga si es el mismo.
+  const recien = new Set<string>();
+  let enDuda = 0;
+  const pendientes: string[] = [];
   for (const id of parsed.data) {
-    const r = await confirmIngestProposalAction(id);
-    if (r.ok) hechas += 1;
-    else fallidas += 1;
+    if (recien.size > 0 && (await repiteAlgoRecien(id, recien))) {
+      enDuda += 1;
+      pendientes.push(id);
+      continue;
+    }
+    const r = await confirmarPropuesta(id);
+    if (r.ok) {
+      hechas += 1;
+      if (r.id) recien.add(r.id);
+    } else {
+      fallidas += 1;
+      pendientes.push(id);
+    }
   }
-  return { ok: hechas > 0 || fallidas === 0, hechas, fallidas };
+  return {
+    ok: hechas > 0 || fallidas === 0,
+    hechas,
+    fallidas,
+    pendientes,
+    ...(enDuda > 0
+      ? {
+          message:
+            `${enDuda === 1 ? "Uno quedó" : `${enDuda} quedaron`} sin registrar: ` +
+            "se parece a otro que acabás de registrar. Decinos si es el mismo.",
+        }
+      : {}),
+  };
 }
 
 /** Lote: descarta varias propuestas de una. */
@@ -973,8 +1062,8 @@ export async function duplicateTransactionAction(id: string): Promise<ActionResu
     await duplicateTransaction(id);
     revalidate();
     return { ok: true };
-  } catch {
-    return { ok: false };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : undefined };
   }
 }
 
@@ -998,8 +1087,8 @@ export async function splitTransactionAction(
     await splitTransaction(id, parts);
     revalidate();
     return { ok: true };
-  } catch {
-    return { ok: false };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : undefined };
   }
 }
 
@@ -1139,7 +1228,14 @@ export async function addTransferAction(raw: unknown): Promise<ActionResult> {
 }
 
 // ---------- Importación CSV ----------
-export type ImportResult = { ok: boolean; count: number; skipped: number; message?: string };
+/** `repetidas`: filas que ya estaban registradas y no se volvieron a importar. */
+export type ImportResult = {
+  ok: boolean;
+  count: number;
+  skipped: number;
+  repetidas?: number;
+  message?: string;
+};
 
 export async function importTransactionsAction(
   rows: unknown[],
@@ -1160,9 +1256,18 @@ export async function importTransactionsAction(
     // accountId es la cuenta elegida en el modal (nivel-modal). Sin cuenta → null (comportamiento
     // anterior). RLS + el FK validan la propiedad; un id no-string se descarta.
     const account = typeof accountId === "string" && accountId ? accountId : null;
-    const count = await importTransactions(valid, account);
-    revalidate();
-    return { ok: count > 0, count, skipped };
+    const { count, repetidas } = await importTransactions(valid, account);
+    if (count > 0) revalidate();
+    if (count === 0 && repetidas > 0) {
+      return {
+        ok: false,
+        count,
+        skipped,
+        repetidas,
+        message: "Todo lo de este archivo ya estaba registrado: no se importó nada.",
+      };
+    }
+    return { ok: count > 0, count, skipped, repetidas };
   } catch {
     return { ok: false, count: 0, skipped, message: "No pudimos importar." };
   }
@@ -1356,7 +1461,13 @@ export async function removeTemplateAction(id: string): Promise<ActionResult> {
 /** Registra una transacción a partir de una plantilla (1 clic). */
 export async function runTemplateAction(
   id: string,
-  overrides?: { amount?: number; occurredOn?: string },
+  overrides?: {
+    amount?: number;
+    occurredOn?: string;
+    allowDuplicate?: boolean;
+    /** No cambia nada acá: distingue una plantilla de otra en `sinRepetir`. */
+    plantilla?: string;
+  },
 ): Promise<ActionResult> {
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
@@ -1368,6 +1479,18 @@ export async function runTemplateAction(
     const amount = overrides?.amount ?? tpl.amount ?? 0;
     if (!(amount > 0)) return { ok: false, message: "La plantilla necesita un monto." };
     const iso = await userToday();
+    const aviso =
+      kind === "ajuste"
+        ? null
+        : await avisoDeRepetido(overrides, {
+            kind,
+            amount,
+            currency: tpl.currency,
+            occurredOn: overrides?.occurredOn ?? iso,
+            merchant: tpl.merchantOrSource ?? tpl.note ?? null,
+            categoryId: tpl.categoryId ?? null,
+          });
+    if (aviso) return aviso;
     await createTransaction({
       kind,
       amount,

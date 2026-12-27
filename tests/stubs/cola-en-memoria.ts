@@ -33,6 +33,7 @@ export function baseEnMemoria(tablas: Record<string, FilaMem[]> = {}): BaseEnMem
       let columnas = "";
       let orden: { col: string; asc: boolean } | null = null;
       let tope = Infinity;
+      let salto = 0;
 
       const montoValido = (f: FilaMem) =>
         tabla !== "ingest_proposals" ||
@@ -78,7 +79,7 @@ export function baseEnMemoria(tablas: Record<string, FilaMem[]> = {}): BaseEnMem
             (a, b) => (String(a[col]) < String(b[col]) ? -1 : 1) * (asc ? 1 : -1),
           );
         }
-        return { data: out.slice(0, tope).map((f) => ({ ...f })), error: null };
+        return { data: out.slice(salto, salto + tope).map((f) => ({ ...f })), error: null };
       };
       const una = async () => {
         const { data, error } = correr();
@@ -102,6 +103,7 @@ export function baseEnMemoria(tablas: Record<string, FilaMem[]> = {}): BaseEnMem
           q
         ),
         limit: (t: number) => ((tope = t), q),
+        range: (a: number, b: number) => ((salto = a), (tope = b - a + 1), q),
         single: una,
         maybeSingle: una,
         then: (ok: (v: unknown) => unknown, ko?: (e: unknown) => unknown) =>

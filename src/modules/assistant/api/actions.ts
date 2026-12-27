@@ -19,6 +19,7 @@ import {
 } from "@/modules/assistant/schemas";
 import { createTransaction } from "@/modules/assistant/services/transaction-service";
 import {
+  buscarRepetido,
   listSobresForKind,
   getSobreRemaining,
   listTransactionsOnDate,
@@ -129,7 +130,11 @@ export async function confirmTransactionAction(raw: unknown): Promise<ConfirmRes
   // confirmación explícita, que vuelve con `allowDuplicate`. Cubre las dos formas de duplicar —
   // confirmar dos veces la MISMA propuesta y registrar por chat algo que ya entró por el recibo.
   if (!parsed.data.allowDuplicate) {
-    const dup = await duplicadoDe(parsed.data);
+    // Primero lo del mismo sobre y día; después, lo que ya trajo el banco o Apple Pay, que puede estar
+    // en otro sobre o con un día de diferencia. El recibo que se escanea casi siempre es de ésos.
+    const dup =
+      (await duplicadoDe(parsed.data)) ??
+      (await buscarRepetido({ ...parsed.data, merchant: parsed.data.description }));
     if (dup) {
       return {
         ok: false,

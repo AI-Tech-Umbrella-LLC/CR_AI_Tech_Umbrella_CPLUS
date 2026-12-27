@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useRouter } from "next/navigation";
 
 import { useToast } from "./toast";
@@ -80,7 +81,7 @@ export function FormShell<T>({
   successDetailRef.current = successDetail;
 
   const [state, dispatch, pending] = useActionState<ActionResult, T>(
-    async (_prev, payload) => action(payload),
+    async (_prev, payload) => sinRepetir(action, payload),
     { ok: false },
   );
 

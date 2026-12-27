@@ -302,12 +302,9 @@ describe("la hoja y su cableado", () => {
 
   it("guarda con las acciones de siempre y no escribe por su cuenta", () => {
     expect(hoja).toContain('from "@/modules/financial-base/api/v2-actions"');
-    for (const accion of [
-      "addTransactionAction",
-      "receivePartialIncomeAction",
-      "addTransferAction",
-    ])
-      expect(hoja).toContain(`await ${accion}(r.carga)`);
+    for (const accion of ["addTransactionAction", "receivePartialIncomeAction"])
+      expect(hoja).toContain(`await sinRepetir(${accion}, r.carga)`);
+    expect(hoja).toContain("await addTransferAction(r.carga)");
     expect(hoja).toContain("cargaDeRegistro(e,");
     expect(hoja).not.toMatch(/supabase|createClient|\.insert\(/);
     // Tras guardar: el aviso, la hoja cerrada y la pantalla de atrás al día.

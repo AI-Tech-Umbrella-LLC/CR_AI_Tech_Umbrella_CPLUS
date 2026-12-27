@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useState, useTransition } from "react";
 
 // Ruta directa y no el barrel: componente de cliente, y el barrel re-exporta servicios.
@@ -44,7 +45,7 @@ export function PosicionTocableV2({
     const r = cargaDelAporteAPosicion(aportable, datos, hoyISO);
     if (!r.ok) return avisar(r.error, "mal");
     iniciar(async () => {
-      const res = await contributeToHoldingAction(r.carga);
+      const res = await sinRepetir(contributeToHoldingAction, r.carga);
       avisar(
         res.ok ? "Aporte registrado" : (res.message ?? "No se pudo guardar. Probá de nuevo."),
         res.ok ? "bien" : "mal",

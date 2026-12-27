@@ -137,3 +137,11 @@ export function parseCsv(
   }
   return { rows, skipped };
 }
+
+/** « · 12 ya estaban y no se repitieron», para el aviso al terminar de importar. */
+export function yaEstaban(repetidas: number | undefined): string {
+  if (!repetidas) return "";
+  return repetidas === 1
+    ? " · 1 ya estaba y no se repitió"
+    : ` · ${repetidas} ya estaban y no se repitieron`;
+}

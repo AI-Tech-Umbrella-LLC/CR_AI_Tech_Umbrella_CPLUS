@@ -686,27 +686,44 @@ export async function createTransfer(input: TransferInput): Promise<void> {
   });
 }
 
-/** Importación masiva (CSV): entran como pendientes de revisar. */
+/**
+ * Importación masiva (CSV): entran como pendientes de revisar. Lo que ya está registrado no se
+ * importa otra vez, así que subir dos veces el mismo archivo, o el estado de cuenta de un mes que ya
+ * entró por los correos del banco, no repite nada.
+ */
 export async function importTransactions(
   rows: CsvTxnInput[],
   accountId: string | null = null,
-): Promise<number> {
-  if (rows.length === 0) return 0;
+): Promise<{ count: number; repetidas: number }> {
+  if (rows.length === 0) return { count: 0, repetidas: 0 };
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
   const household_id = await getActiveHouseholdId(supabase, user.id);
   // CSV: cada fila puede traer su moneda; si no, cae a la PRINCIPAL del usuario (no CRC).
   const primary = await getPrimaryCurrency();
-  const payload = rows.map((r) => ({
+  // Import dinámico: reconcile-service depende de servicios que dependen de este.
+  const { soloLasNuevas } = await import("@/modules/financial-base/services/reconcile-service");
+  const { nuevas, repetidas } = await soloLasNuevas(
+    rows.map((r, i) => ({
+      id: `fila-${i}`,
+      kind: r.kind,
+      amount: r.amount,
+      currency: r.currency ?? primary,
+      occurredOn: r.occurredOn,
+      merchant: r.description ?? null,
+    })),
+  );
+  if (nuevas.length === 0) return { count: 0, repetidas: repetidas.length };
+  const payload = nuevas.map((r) => ({
     user_id: user.id,
     household_id,
     created_by: user.id,
     last_edited_by: user.id,
     kind: r.kind,
-    description: r.description ?? null,
-    merchant_or_source: r.description ?? null,
+    description: r.merchant,
+    merchant_or_source: r.merchant,
     amount: r.amount,
-    currency: r.currency ?? primary,
+    currency: r.currency,
     occurred_on: r.occurredOn,
     category_id: null,
     account_id: accountId,
@@ -717,7 +734,8 @@ export async function importTransactions(
     confirmed_by_user: false,
   }));
   const { error } = await supabase.from("transactions").insert(payload);
-  return error ? 0 : payload.length;
+  if (error) throw new Error(error.message);
+  return { count: payload.length, repetidas: repetidas.length };
 }
 
 /** Genera una URL firmada temporal para ver el recibo (bucket privado). */

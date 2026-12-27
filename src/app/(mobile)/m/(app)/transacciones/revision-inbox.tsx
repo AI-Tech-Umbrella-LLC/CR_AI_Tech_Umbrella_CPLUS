@@ -11,6 +11,7 @@ import {
   confirmIngestProposalAction,
   discardIngestProposalAction,
   confirmIngestProposalsBatchAction,
+  type BatchResult,
   discardIngestProposalsBatchAction,
   assignCategoryAction,
   linkTransactionAction,
@@ -233,10 +234,7 @@ export function RevisionInbox({
   const seleccionadas = visibleProposals.filter((p) => sel.has(p.id));
   const seleccionables = visibleProposals.filter((p) => !p.possibleDuplicate || respondida(p));
   const todosMarcados = seleccionables.length > 0 && seleccionables.every((p) => sel.has(p.id));
-  function lote(
-    fn: (ids: string[]) => Promise<{ ok: boolean; hechas: number; fallidas: number }>,
-    verbo: string,
-  ) {
+  function lote(fn: (ids: string[]) => Promise<BatchResult>, verbo: string) {
     const ids = seleccionadas.map((p) => p.id);
     if (ids.length === 0) return;
     startTransition(async () => {
@@ -244,7 +242,7 @@ export function RevisionInbox({
       if (r.hechas > 0) {
         setDone((prev) => {
           const next = new Set(prev);
-          ids.forEach((id) => next.add(id));
+          ids.filter((id) => !r.pendientes?.includes(id)).forEach((id) => next.add(id));
           return next;
         });
         setSel(new Set());
@@ -252,6 +250,7 @@ export function RevisionInbox({
           `${r.hechas} ${verbo}${r.fallidas ? ` · ${r.fallidas} no se pudieron` : ""}`,
           "success",
         );
+        if (r.message) toast.show(r.message, "info");
         router.refresh();
       } else {
         toast.show("No pudimos procesar la selección.", "error");

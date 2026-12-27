@@ -25,6 +25,7 @@
  *     desincroniza del primero.
  */
 import { useCallback, useState } from "react";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
@@ -149,13 +150,13 @@ export function PagoVinculadoButton({
     setError(null);
     const res =
       kind === "meta"
-        ? await addGoalContributionAction({
+        ? await sinRepetir(addGoalContributionAction, {
             goalId: id,
             amount: monto,
             contributionDate: date,
             currency,
           })
-        : await reportPaymentAction({
+        : await sinRepetir(reportPaymentAction, {
             debtId: id,
             paymentDate: date,
             // El split va RESUELTO, igual que desde el tab de Deudas: `amount` es la cuota y

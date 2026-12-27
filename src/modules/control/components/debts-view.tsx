@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
@@ -770,7 +771,7 @@ function RegisterPaymentModal({
       return;
     }
     setPending(true);
-    const res = await reportPaymentAction({
+    const res = await sinRepetir(reportPaymentAction, {
       debtId,
       paymentDate: date,
       amount: amt,

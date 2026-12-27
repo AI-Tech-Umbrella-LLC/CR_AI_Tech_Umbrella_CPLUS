@@ -14,6 +14,7 @@ import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { formatMoney, CURRENCY_OPTIONS } from "@/lib/format";
 import { useCaptureCurrency } from "@/components/layout/currency-context";
+import { yaEstaban } from "@/modules/financial-base/engine/csv-parse";
 import { importTransactionsAction } from "@/modules/financial-base/api/v2-actions";
 // Parser puro compartido con la pantalla m\u00f3vil (/m/transacciones): mismas columnas, mismas reglas.
 import { parseCsv, type ParsedCsvRow } from "@/modules/financial-base/engine/csv-parse";
@@ -83,7 +84,7 @@ function CsvImportModal({ onClose, accounts }: { onClose: () => void; accounts: 
     startTransition(async () => {
       const res = await importTransactionsAction(rows, accountId || undefined);
       if (res.ok) {
-        toast(`Importadas ${res.count} (entran como 'Pendiente')`);
+        toast(`Importadas ${res.count} (entran como 'Pendiente')${yaEstaban(res.repetidas)}`);
         onClose();
         router.refresh();
       } else toast(res.message ?? "No se pudo importar", "error");

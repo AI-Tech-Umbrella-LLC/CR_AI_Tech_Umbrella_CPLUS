@@ -11,6 +11,7 @@ import {
   captureCurrencyDefault,
   formatMoney,
 } from "@/lib/format";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import {
   sobreRemainingText,
   type SobreRemaining,
@@ -152,7 +153,7 @@ export function QuickAddModal({
     };
     const res = editing
       ? await editTransactionAction(item!.id, payload)
-      : await addTransactionAction(payload);
+      : await sinRepetir(addTransactionAction, payload);
     setPending(false);
     if (res.ok) {
       // Si el movimiento NO cae en el mes en curso se dice explícito: con un "✓ registrado" a
