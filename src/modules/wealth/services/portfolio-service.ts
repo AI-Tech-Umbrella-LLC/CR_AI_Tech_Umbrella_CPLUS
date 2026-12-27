@@ -20,6 +20,7 @@ import { after } from "next/server";
 import { resolveAuth, type AuthContext } from "@/lib/auth/auth-context";
 import { listDividends } from "@/modules/wealth/services/dividend-service";
 import {
+  computeHoldingPerformance,
   computePortfolioAnalytics,
   computeGrowthScore,
   computeDividendAnalytics,
@@ -457,7 +458,9 @@ export async function getPortfolioMarketValues(
 
   for (const h of normalizedHoldings) {
     const price = prices[h.symbol.toUpperCase()];
-    const value = price !== undefined ? h.quantity * price : h.quantity * h.averageCost;
+    // La misma cuenta que la pestaña Inversiones. Calcularlo aparte dejaba afuera el valor escrito a
+    // mano (certificados, inmuebles, negocios) y Patrimonio los contaba por lo invertido.
+    const value = computeHoldingPerformance(h, price).currentValue;
     const key = h.investmentId ?? "_standalone";
     byInvestmentId[key] = (byInvestmentId[key] ?? 0) + value;
     total += value;
