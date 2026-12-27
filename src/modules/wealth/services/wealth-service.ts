@@ -322,7 +322,9 @@ export async function getWealthSummary(ctx?: AuthContext): Promise<WealthSummary
     getFxRates(),
   ]);
 
-  const [{ data: profile }, { data: risk }, { data: goals }, { data: debts }] = await Promise.all([
+  // Dinámico: el barrel de control arrastra sus gráficos al JS de la pantalla.
+  const { getCurrentDebtBalances } = await import("@/modules/control/services/debts-service");
+  const [{ data: profile }, { data: risk }, { data: goals }, debts] = await Promise.all([
     supabase
       .from("personal_profiles")
       .select("dependents_count")
@@ -332,16 +334,16 @@ export async function getWealthSummary(ctx?: AuthContext): Promise<WealthSummary
     // Metas y deudas: datos del HOGAR (display). Los perfiles de arriba siguen
     // por user_id — son 1 fila por persona y .maybeSingle() reventaría con dos.
     supabase.from("savings_goals").select("name,current_amount,goal_type").in("user_id", memberIds),
-    supabase.from("debts").select("apr,delinquency,balance").in("user_id", memberIds),
+    getCurrentDebtBalances(ctx),
   ]);
 
   // Canónico: solo el fondo FORMAL (goal_type), consistente con deriveFundAmounts y
   // getDefenseFundsReport. Un goal genérico llamado "emergencia" ya no cuenta.
   const hasEmergencyFund = tieneFondoDeDefensa(goals ?? [], "defensa:fondo_emergencia");
   const hasPeaceFund = tieneFondoDeDefensa(goals ?? [], "defensa:fondo_paz");
-  const hasCriticalDebt = (debts ?? []).some(
+  const hasCriticalDebt = debts.some(
     (d) =>
-      Number(d.balance) > 0 &&
+      d.currentBalance > 0 &&
       (Number(d.apr ?? 0) >= 30 || (d.delinquency && d.delinquency !== "no")),
   );
 

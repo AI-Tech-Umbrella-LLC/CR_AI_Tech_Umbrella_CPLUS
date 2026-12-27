@@ -64,7 +64,7 @@ export async function getEssentialMonthlyExpense(opts?: {
     // Deudas esenciales: cuota = current_payment (o min_payment) mensual.
     supabase
       .from("debts")
-      .select("current_payment,min_payment,currency")
+      .select("id,current_payment,min_payment,currency")
       .in("user_id", members)
       .eq("is_essential", true)
       .eq("is_current", true),
@@ -89,10 +89,17 @@ export async function getEssentialMonthlyExpense(opts?: {
     sourceKind: b.source_kind ?? "manual",
   }));
 
-  const debts = (debtRows.data ?? []).map((d) => ({
-    monthly: Number(d.current_payment) > 0 ? Number(d.current_payment) : Number(d.min_payment ?? 0),
-    currency: d.currency,
-  }));
+  // Una deuda ya pagada no compromete nada, aunque siga en la lista.
+  // Dinámico: el barrel de control arrastra sus gráficos al JS de la pantalla.
+  const { idsDeDeudasSaldadas } = await import("@/modules/control/services/debts-service");
+  const saldadas = await idsDeDeudasSaldadas(opts?.ctx);
+  const debts = (debtRows.data ?? [])
+    .filter((d) => !saldadas.has(d.id))
+    .map((d) => ({
+      monthly:
+        Number(d.current_payment) > 0 ? Number(d.current_payment) : Number(d.min_payment ?? 0),
+      currency: d.currency,
+    }));
 
   const goals = (goalRows.data ?? [])
     .filter((g) => !(opts?.excludeDefenseFunds && isDefenseFundGoalType(g.goal_type)))

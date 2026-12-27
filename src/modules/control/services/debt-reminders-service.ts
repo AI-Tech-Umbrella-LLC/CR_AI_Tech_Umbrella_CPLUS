@@ -21,6 +21,7 @@ import { now as simNow } from "@/lib/time/clock";
  * resolver la zona por usuario igual que en goal-reset-service.
  */
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { saldoDeHoy } from "@/modules/control/engine/saldo-deuda";
 import { computeDueStatus } from "@/modules/control/engine/due-dates";
 
 export interface DueReminder {
@@ -43,7 +44,7 @@ export async function getDueReminders(today: Date = simNow()): Promise<DueRemind
   const { data: debts, error } = await supabase
     .from("debts")
     .select(
-      "id,user_id,name,bank,currency,current_payment,min_payment,pay_day,start_date,is_current,last_reminded_on",
+      "id,user_id,name,bank,currency,current_payment,min_payment,pay_day,start_date,is_current,last_reminded_on,balance,apr",
     )
     .neq("is_current", false);
   if (error) throw new Error(error.message);
@@ -61,13 +62,35 @@ export async function getDueReminders(today: Date = simNow()): Promise<DueRemind
     paidDates.set(p.debt_id, arr);
   }
 
-  const candidates = debts.filter((d) => {
+  const vencen = debts.filter((d) => {
     if (d.last_reminded_on === todayIso) return false; // ya recordado hoy
     const status = computeDueStatus(
       { payDay: d.pay_day, startDate: d.start_date, paymentDates: paidDates.get(d.id) ?? [] },
       today,
     );
     return status.dueSoon && status.nextDue !== null;
+  });
+  if (vencen.length === 0) return [];
+
+  // Una deuda ya pagada no tiene cuota que recordar. Se mira solo en las que iban a avisar.
+  const { data: todos, error: errorDePagos } = await supabase
+    .from("debt_payments")
+    .select("debt_id,occurred_on,amount,extra_amount,kind")
+    .in(
+      "debt_id",
+      vencen.map((d) => d.id),
+    );
+  if (errorDePagos) throw new Error(errorDePagos.message);
+  const candidates = vencen.filter((d) => {
+    const pagos = (todos ?? [])
+      .filter((p) => p.debt_id === d.id)
+      .map((p) => ({
+        paymentDate: p.occurred_on,
+        amount: Number(p.amount),
+        extraAmount: Number(p.extra_amount ?? 0),
+        kind: p.kind === "extraordinario" ? ("extraordinario" as const) : ("ordinario" as const),
+      }));
+    return saldoDeHoy({ balance: Number(d.balance), apr: Number(d.apr ?? 0) }, pagos) > 0;
   });
   if (candidates.length === 0) return [];
 
