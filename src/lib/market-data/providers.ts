@@ -3,7 +3,8 @@
  * { price, currency } o null. Con timeout, sin filtrar secretos en logs.
  *
  * Stocks/ETF: la cadena configurada (MARKET_PROVIDER_STOCKS) → AlphaVantage → Yahoo Finance.
- * Cripto: CoinGecko (plan según COINGECKO_API_PLAN) → Binance (data-api.binance.vision) → Coinbase.
+ * Cripto: CoinGecko (plan según COINGECKO_API_PLAN), Binance (data-api.binance.vision) y Coinbase,
+ * consultados en paralelo por `cadena-cripto.ts`.
  *
  * Los proveedores pagos viven en `vendors/`, que comparte con el colector de GitHub Actions: acá
  * solo se los llama con la env de Vercel.
@@ -31,13 +32,69 @@ export type Quote = {
   changePct?: number;
 };
 
-// 3 s por proveedor: con 3 proveedores en cadena el peor caso por simbolo baja
-// de 18 s a 9 s; los hits reales responden muy por debajo de 3 s.
+// 3 s por proveedor; los hits reales responden muy por debajo. En cripto manda además el tope total
+// de la consulta en paralelo (cadena-cripto.ts).
 const TIMEOUT_MS = 3000;
 // CoinGecko desde serverless (cold start + red + endpoints más pesados como /coins/markets) supera
 // los 3 s legítimamente → daba "timeout/error". Su propio timeout, más holgado: es una sola llamada
 // (no cadena) y cabe de sobra en maxDuration=60. Con la Demo key además responde más rápido/estable.
+// Las consultas de precio (cadena-cripto.ts) no lo usan entero: van con el tope total de la cadena.
 const COINGECKO_TIMEOUT_MS = 8000;
+/** En un lote con límite, lo que pueden tardar los /search antes de pedir los precios. */
+const TOPE_BUSQUEDA_LOTE_MS = 1500;
+
+/**
+ * Límite que comparten los proveedores de UNA consulta en paralelo (`cadena-cripto.ts`): la hora
+ * tope (ms epoch) y la señal que corta a los que sobran cuando otro ya contestó.
+ */
+export type Limite = { hasta: number; corte: AbortSignal };
+
+/**
+ * `cancelada` = otro proveedor contestó antes; `omitida` = no se llamó, porque ya no quedaba tiempo
+ * o porque ya había ganador (no se registra: no hubo llamada).
+ */
+type EstadoPedido = number | "timeout" | "network" | "cancelada" | "omitida";
+type Pedido = { status: EstadoPedido; body: unknown | null };
+
+/**
+ * Fetch con tope propio que SIEMPRE termina: al vencer el tope o cortarse el límite, devuelve sin
+ * esperar a que el fetch o la lectura del cuerpo atiendan la señal. Nunca lanza.
+ */
+async function pedir(
+  url: string,
+  init: RequestInit | undefined,
+  topeMs: number,
+  limite?: Limite,
+): Promise<Pedido> {
+  const tope = limite ? Math.min(topeMs, limite.hasta - Date.now()) : topeMs;
+  if (limite?.corte.aborted || tope <= 0) return { status: "omitida", body: null };
+  const controller = new AbortController();
+  const cancelar = () => controller.abort("cancelada");
+  const timer = setTimeout(() => controller.abort("timeout"), tope);
+  limite?.corte.addEventListener("abort", cancelar, { once: true });
+  const cortado = new Promise<Pedido>((resolve) => {
+    controller.signal.addEventListener(
+      "abort",
+      () => resolve({ status: controller.signal.reason as "timeout" | "cancelada", body: null }),
+      { once: true },
+    );
+  });
+  const respuesta = (async (): Promise<Pedido> => {
+    try {
+      const res = await fetch(url, { ...init, signal: controller.signal });
+      if (!res.ok) return { status: res.status, body: null };
+      return { status: res.status, body: await res.json() };
+    } catch {
+      return { status: "network", body: null };
+    }
+  })();
+  try {
+    return await Promise.race([cortado, respuesta]);
+  } finally {
+    clearTimeout(timer);
+    limite?.corte.removeEventListener("abort", cancelar);
+  }
+}
 
 async function fetchJson(url: string, init?: RequestInit): Promise<unknown | null> {
   const controller = new AbortController();
@@ -66,8 +123,9 @@ let avisoLlaveInvalida = false;
  * el plan: Demo → api.coingecko.com + x-cg-demo-api-key; Pro (cualquier plan pago) →
  * pro-api.coingecko.com + x-cg-pro-api-key. Sin llave, host público sin header (dev/local).
  * LOGUEA el status HTTP de cada llamada. Mismo contrato que fetchJson: json o null (con timeout).
+ * Con `limite`, el tope es lo que quede de la consulta en paralelo.
  */
-async function coingeckoFetch(path: string): Promise<unknown | null> {
+async function coingeckoFetch(path: string, limite?: Limite): Promise<unknown | null> {
   const env = getServerEnv();
   // Saneada: una llave con un carácter que fetch rechaza en un header lo tiraría con TypeError
   // antes de salir. Si no tiene arreglo, se usa la API pública y se avisa UNA vez, sin el valor.
@@ -79,29 +137,19 @@ async function coingeckoFetch(path: string): Promise<unknown | null> {
   const plan = env.COINGECKO_API_PLAN?.trim().toLowerCase() === "pro" ? "pro" : "demo";
   const { base, headers } = coingeckoApi(plan, key);
   const url = `${base}${path}`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), COINGECKO_TIMEOUT_MS);
   const endpoint = path.split("?")[0] ?? path; // sin query (no filtra ids ni la key)
   // `auth` es un string NO sensible ("pro"/"demo"/"public") → inequívoco en logs y no lo redacta
   // el scrubber de secretos (a diferencia de un boolean que a veces se tapaba).
   const auth = key ? plan : "public";
-  try {
-    const res = await fetch(url, { headers, signal: controller.signal });
-    // Instrumentación: status por llamada. 429 = rate limit; ver `cause` en el catch para red/timeout.
-    logger.info("coingecko.call", { endpoint, status: res.status, auth });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch (err) {
-    // Separa la causa REAL: AbortError = timeout (lento); el resto = error de red/bloqueo (hard).
-    const cause =
-      err instanceof Error && err.name === "AbortError"
-        ? `timeout(${COINGECKO_TIMEOUT_MS}ms)`
-        : "network";
-    logger.warn("coingecko.call", { endpoint, status: cause, auth });
-    return null;
-  } finally {
-    clearTimeout(timer);
+  const { status, body } = await pedir(url, { headers }, COINGECKO_TIMEOUT_MS, limite);
+  // Instrumentación: status por llamada. 429 = rate limit; "timeout" = lento; "network" = error de
+  // red o bloqueo; "cancelada" = otro proveedor contestó antes (no es una falla).
+  if (status === "timeout" || status === "network") {
+    logger.warn("coingecko.call", { endpoint, status, auth });
+  } else if (status !== "omitida") {
+    logger.info("coingecko.call", { endpoint, status, auth });
   }
+  return body;
 }
 
 /** Como num pero admite 0 y negativos (variación %, que puede caer). */
@@ -161,25 +209,11 @@ export async function yahoo(symbol: string): Promise<Quote | null> {
 
 // ---------- Cripto ----------
 /**
- * Como fetchJson, pero devuelve también el status (HTTP, o "timeout"/"network") para loguearlo.
+ * Como fetchJson, pero devuelve también el status (HTTP, "timeout", "network"…) para loguearlo.
  * Un proveedor que falla en silencio no se puede diagnosticar: así se vio el 451 de Binance.
  */
-async function fetchConStatus(
-  url: string,
-  init?: RequestInit,
-): Promise<{ status: number | "timeout" | "network"; body: unknown | null }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { ...init, signal: controller.signal });
-    if (!res.ok) return { status: res.status, body: null };
-    return { status: res.status, body: await res.json() };
-  } catch (err) {
-    const status = err instanceof Error && err.name === "AbortError" ? "timeout" : "network";
-    return { status, body: null };
-  } finally {
-    clearTimeout(timer);
-  }
+function fetchConStatus(url: string, limite?: Limite): Promise<Pedido> {
+  return pedir(url, undefined, TIMEOUT_MS, limite);
 }
 
 /**
@@ -189,16 +223,31 @@ async function fetchConStatus(
  */
 export const BINANCE_API = "https://data-api.binance.vision";
 
-export async function binance(ticker: string): Promise<Quote | null> {
+/**
+ * Binance sigue contestando 200 por los pares que ya no opera, con el último precio que tuvieron
+ * (BTCBUSD, retirado, da un BTC de hace años). `closeTime` delata esas respuestas: en un par vivo
+ * es la hora actual. Pasado esto, el precio se descarta.
+ */
+const BINANCE_CONGELADO_MS = 60 * 60 * 1000;
+
+export async function binance(ticker: string, limite?: Limite): Promise<Quote | null> {
   const t = ticker.toUpperCase();
   for (const quote of ["USDT", "USDC", "BUSD"]) {
     // 24hr expone último precio + variación % del día en una sola llamada.
     const { status, body } = await fetchConStatus(
       `${BINANCE_API}/api/v3/ticker/24hr?symbol=${t}${quote}`,
+      limite,
     );
+    if (status === "omitida") return null;
     logger.info("binance.call", { pair: `${t}${quote}`, status });
-    const data = body as { lastPrice?: string; priceChangePercent?: string } | null;
-    const price = data ? num(data.lastPrice) : null;
+    const data = body as {
+      lastPrice?: string;
+      priceChangePercent?: string;
+      closeTime?: number;
+    } | null;
+    const congelado =
+      typeof data?.closeTime === "number" && Date.now() - data.closeTime > BINANCE_CONGELADO_MS;
+    const price = data && !congelado ? num(data.lastPrice) : null;
     if (price)
       return {
         price,
@@ -216,11 +265,13 @@ export async function binance(ticker: string): Promise<Quote | null> {
  * Coinbase spot: público, sin llave, y responde desde EE. UU. (donde corre Vercel). Tercer
  * eslabón: no da la variación del día, así que va después de CoinGecko y Binance.
  */
-export async function coinbase(ticker: string): Promise<Quote | null> {
+export async function coinbase(ticker: string, limite?: Limite): Promise<Quote | null> {
   const t = ticker.toUpperCase();
   const { status, body } = await fetchConStatus(
     `https://api.coinbase.com/v2/prices/${encodeURIComponent(t)}-USD/spot`,
+    limite,
   );
+  if (status === "omitida") return null;
   logger.info("coinbase.call", { pair: `${t}-USD`, status });
   const price = num((body as { data?: { amount?: string } } | null)?.data?.amount);
   return price ? { price, currency: "USD", provider: "coinbase" } : null;
@@ -241,12 +292,12 @@ const RESOLVE_TTL_MS = 6 * 60 * 60 * 1000; // 6 h: los ids de CoinGecko no cambi
  * cachea como miss permanente (se reintenta en la próxima), para no quedar sin precio por un
  * rate-limit puntual. Los tickers curados (COINGECKO_IDS) no pasan por acá.
  */
-async function resolveCoingeckoId(ticker: string): Promise<string | null> {
+async function resolveCoingeckoId(ticker: string, limite?: Limite): Promise<string | null> {
   const key = ticker.toUpperCase();
   if (COINGECKO_IDS[key]) return COINGECKO_IDS[key]!;
   const cached = resolvedIds.get(key);
   if (cached && Date.now() - cached.at < RESOLVE_TTL_MS) return cached.id;
-  const data = (await coingeckoFetch(`/search?query=${encodeURIComponent(ticker)}`)) as {
+  const data = (await coingeckoFetch(`/search?query=${encodeURIComponent(ticker)}`, limite)) as {
     coins?: { id: string; symbol: string; market_cap_rank: number | null }[];
   } | null;
   // fetchJson devuelve null ante error de red / 429 / timeout: NO lo cacheamos como miss (reintenta).
@@ -256,11 +307,12 @@ async function resolveCoingeckoId(ticker: string): Promise<string | null> {
   return id;
 }
 
-export async function coingecko(ticker: string): Promise<Quote | null> {
-  const id = await resolveCoingeckoId(ticker);
+export async function coingecko(ticker: string, limite?: Limite): Promise<Quote | null> {
+  const id = await resolveCoingeckoId(ticker, limite);
   if (!id) return null;
   const data = (await coingeckoFetch(
     `/simple/price?ids=${encodeURIComponent(id)}&vs_currencies=usd&include_24hr_change=true`,
+    limite,
   )) as Record<string, { usd?: number; usd_24h_change?: number }> | null;
   const row = data?.[id];
   const price = row ? num(row.usd) : null;
@@ -274,14 +326,28 @@ export async function coingecko(ticker: string): Promise<Quote | null> {
  * cada símbolo a su id (mapa curado; /search solo para no listados, cacheado) y mapea la respuesta
  * de vuelta por SÍMBOLO. Colapsa la ráfaga de N-por-render a 1-2 requests → la Demo key (100/min)
  * sobra. Devuelve solo los que respondieron con precio válido (best-effort).
+ *
+ * Con `limite`, los /search van a la vez y con un tope menor: un ticker sin listar que cuelga no
+ * puede comerse el tiempo de los demás.
  */
-export async function coingeckoBatch(symbols: string[]): Promise<Record<string, Quote>> {
+export async function coingeckoBatch(
+  symbols: string[],
+  limite?: Limite,
+): Promise<Record<string, Quote>> {
   const out: Record<string, Quote> = {};
   const idToSymbol = new Map<string, string>();
   const ids: string[] = [];
-  for (const raw of symbols) {
-    const s = raw.trim().toUpperCase();
-    const id = await resolveCoingeckoId(s);
+  const limiteBusqueda = limite && {
+    ...limite,
+    hasta: Math.min(limite.hasta, Date.now() + TOPE_BUSQUEDA_LOTE_MS),
+  };
+  const resueltos = await Promise.all(
+    symbols.map(async (raw) => {
+      const s = raw.trim().toUpperCase();
+      return [s, await resolveCoingeckoId(s, limiteBusqueda)] as const;
+    }),
+  );
+  for (const [s, id] of resueltos) {
     if (id && !idToSymbol.has(id)) {
       idToSymbol.set(id, s);
       ids.push(id);
@@ -290,6 +356,7 @@ export async function coingeckoBatch(symbols: string[]): Promise<Record<string, 
   if (ids.length === 0) return out;
   const data = (await coingeckoFetch(
     `/simple/price?ids=${ids.map(encodeURIComponent).join(",")}&vs_currencies=usd&include_24hr_change=true`,
+    limite,
   )) as Record<string, { usd?: number; usd_24h_change?: number }> | null;
   if (!data) return out;
   for (const [id, row] of Object.entries(data)) {
