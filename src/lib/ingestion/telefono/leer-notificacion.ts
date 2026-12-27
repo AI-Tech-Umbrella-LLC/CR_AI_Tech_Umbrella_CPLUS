@@ -1,0 +1,288 @@
+/**
+ * Un pago a partir del TEXTO de una notificación del teléfono. Hoy lo manda el atajo de iOS 27; el
+ * cuerpo es el mismo para cualquier teléfono.
+ *
+ * Las mismas apps que avisan un pago también mandan claves, códigos de un solo uso, saldos y
+ * promociones. Por eso es estricto: primero se descarta lo que no es un pago y recién después se lee.
+ * De lo descartado sale solo el motivo, y de un pago solo sus datos: el texto nunca sale de acá, así que
+ * no se puede guardar ni escribir en un registro.
+ *
+ * PURO, sin IO.
+ */
+import { z } from "zod";
+import { esCompraConTarjeta, SE_CAYO } from "@/lib/ingestion/email/registra-solo";
+import { parseNotification } from "@/lib/ingestion/sources";
+import {
+  deburr,
+  detectBank,
+  findCardLast4,
+  isDeclinedNotification,
+} from "@/lib/ingestion/sources/common";
+import { classify, parseCrGeneric } from "@/lib/ingestion/sources/cr-generic-notification";
+import type { Canal } from "@/lib/ingestion/telefono/un-solo-gasto";
+import { parsearMonto } from "@/lib/ingestion/wallet/amount";
+
+/** Lo que manda el atajo. Un campo que no llegó, o que no es texto, vale "". */
+export interface AvisoDelTelefono {
+  app: string;
+  titulo: string;
+  subtitulo: string;
+  texto: string;
+  fecha: string;
+}
+
+/** Topes de largo. Una notificación de pago es corta: lo que se pasa no es un pago. */
+export const TOPES: Record<keyof AvisoDelTelefono, number> = {
+  app: 120,
+  titulo: 200,
+  subtitulo: 200,
+  texto: 1000,
+  fecha: 64,
+};
+
+export type Motivo =
+  | "largo"
+  | "propia"
+  | "codigo"
+  | "por-aprobar"
+  | "rechazo"
+  | "no-es-gasto"
+  | "promocion"
+  | "sin-pago";
+
+export interface PagoLeido {
+  tipo: "pago";
+  canal: Exclude<Canal, "toque">;
+  amount: number;
+  currency: string;
+  merchant: string | null;
+  /** Tarjeta o banco, como lo dice el aviso. */
+  tarjeta: string | null;
+  cardLast4: string | null;
+  /** La fecha que dice el texto, si dice una. */
+  occurredOn: string | null;
+  confidence: number;
+  /** Salió de un formato conocido. Lo demás espera siempre a la persona. */
+  exacta: boolean;
+}
+
+export type Lectura = PagoLeido | { tipo: "descartado"; motivo: Motivo } | { tipo: "prueba" };
+
+const cuerpo = z.record(z.string(), z.unknown());
+const CLAVES = ["app", "titulo", "subtitulo", "texto"] as const;
+/** Con cualquiera de estos campos lleno, es el atajo de Apple Pay de siempre. */
+const DE_SIEMPRE = ["comercio", "monto", "nombre"] as const;
+
+/** Marcas invisibles de dirección que iOS mete alrededor de los montos. */
+const INVISIBLES = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+const comoTexto = (v: unknown): string =>
+  typeof v === "string" || typeof v === "number" ? String(v).replace(INVISIBLES, "").trim() : "";
+
+/** El aviso, o null si el cuerpo es el del atajo de siempre (o cualquier otra cosa). */
+export function avisoDelTelefono(raw: unknown): AvisoDelTelefono | null {
+  const parsed = cuerpo.safeParse(raw);
+  if (!parsed.success) return null;
+  const b = parsed.data;
+  if (!CLAVES.some((k) => k in b) || DE_SIEMPRE.some((k) => comoTexto(b[k]))) return null;
+  return {
+    app: comoTexto(b.app),
+    titulo: comoTexto(b.titulo),
+    subtitulo: comoTexto(b.subtitulo),
+    texto: comoTexto(b.texto),
+    fecha: comoTexto(b.fecha),
+  };
+}
+
+const plano = (s: string) => deburr(s).toLowerCase().replace(/\s+/g, " ").trim();
+
+// ── Lo que no es un pago ────────────────────────────────────────────────────────────────────────
+
+const MONEDA = "(?:us\\$|usd|crc|eur|₡|¢|\\$|€)";
+/** Un solo tipo de separador de miles por número: así «₡25.000 482913» no se traga el código. */
+const NUMERO =
+  "(?:\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d{1,3}(?:\\s\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)(?!\\d)";
+/** Un monto con su moneda, en cualquier orden. */
+const MONTO = `(?:${MONEDA}\\s*${NUMERO}|${NUMERO}\\s*(?:${MONEDA}(?!\\s*\\d)|colones|dolares|euros))`;
+
+const HABLA_DE_CODIGO =
+  /\b(?:codigos?|claves?|token|otp|pin|contrasenas?|password|passcode|code|verificacion|verification|autenticacion|cvv|cvc|dinamic[ao]|un solo uso|unico uso|one[- ]time)\b/;
+/** Pide aprobar algo que todavía no pasó. */
+const POR_APROBAR =
+  /\bpara (?:\w+ ){0,2}(?:autoriz|confirm|aprob|valid|verific|complet)|\b(?:pendiente de|esperando|espera de|solicita|necesita) (?:\w+ ){0,2}(?:autoriz|confirm|aprob)|(?<!\ble )(?<!\bte )\b(?:confirma|confirme|autoriza|autorice|aprueba|apruebe|autorizas|aprobas|confirmas) (?:la|esta|tu|su|el|este|una)\b/;
+const RECHAZO =
+  /\b(?:rechaz|declin|deneg|fallid|insuficient|bloque)\w*|\bno (?:fue |se |ha sido |pudo |pudimos )?(?:\w+ )?(?:aprob|autoriz|realiz|proces|complet)/;
+const NO_ES_GASTO =
+  /\b(?:revers\w*|anul\w*|cancelad\w*|devol\w*|devuelt\w*|reembols\w*|reintegr\w*|refund\w*|retir\w*|withdrawal|cajeros?|atm|ath|avance de efectivo|cuentas? propias?|cuenta propia|entre (?:sus|tus) cuentas|mismo titular|pago (?:de |a )?(?:su |tu |la )?tarjeta|abon\w*|deposit\w*|recibi\w*|acredit\w*|ingreso)\b/;
+const PROMOCION =
+  /\b(?:promo\w*|ofertas?|descuentos?|sorteos?|rifas?|particip\w*|aprovech\w*|gana|gane|ganas|ganar|cashback|preaprobad\w*|tasa cero|sin intereses|canje\w*|beneficios?|por cada (?:compra|pago)|compras? (?:minimas?|mayor(?:es)?|superior(?:es)?|desde))\b|\d\s*%/;
+/** Cobros por venir, estados de cuenta y pedidos de dinero. */
+const POR_VENIR =
+  /\b(?:pago minimo|pago de contado|estado de cuenta|fecha de (?:pago|corte)|vence\w*|vencimiento|proximo (?:pago|cobro)|solicitud|cobro pendiente|programad\w*|pendiente)\b/;
+const DICE_PAGO =
+  /\b(?:compra|compraste|consumo|pagaste|gastaste|pago (?:realizad[oa]|aprobad[oa]|exitoso|en|por|con|de)|transaccion|transferencia|sinpe|cargo|debit[oa]\w*|purchase|charged|spent|paid)\b/;
+
+/** Frases de pie que hablan de claves o de anular sin que el aviso trate de eso: «Nunca comparta su
+ *  clave», «Si no reconoce esta compra, llame…». */
+const PIE = [
+  /[^.!\n]*\b(?:nunca|jamas|no) (?:\w+ ){0,4}?(?:compart|revel|brind|entreg|solicit|pedir|pide|pida|diga)\w*[^.!\n]*/g,
+  /\b(?:si (?:usted |vos )?no|en caso de|ante cualquier|cualquier (?:duda|consulta)|para (?:reportar|anular|cancelar|bloquear))\b[^.!\n]*/g,
+];
+const sinPie = (t: string) => PIE.reduce((s, re) => s.replace(re, " "), t);
+
+/** ¿Queda algún número suelto que pueda ser un código? Los montos, las fechas, las horas, los dígitos
+ *  de la tarjeta y los teléfonos de ayuda no cuentan. */
+function traeCodigoSuelto(t: string): boolean {
+  const resto = t
+    .replace(new RegExp(MONTO, "g"), " ")
+    .replace(/\b\d{1,4}[/.-]\d{1,2}[/.-]\d{2,4}\b/g, " ")
+    .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, " ")
+    .replace(/[*•·x.]{2,}\s*\d{4}\b/g, " ")
+    .replace(/\b(?:terminad[ao]|finalizad?[ao]?|tarjeta)(?: en)?\s*\d{4}\b/g, " ")
+    .replace(
+      /\b(?:llam\w*|tel\w*|whatsapp|comuni\w*|consult\w*)[^.\n]{0,25}?\d{4}[ -]?\d{4}\b/g,
+      " ",
+    );
+  return (
+    /(?<!\d)\d(?:[ -]?\d){3,9}(?!\d)/.test(resto) ||
+    /\b(?=[a-z]*\d)(?=\d*[a-z])[a-z0-9]{5,10}\b/.test(resto)
+  );
+}
+
+/** Por qué este texto no es un pago, o null si puede serlo. `t` ya va plano. */
+function porQueNo(t: string): Motivo | null {
+  if (HABLA_DE_CODIGO.test(t) && traeCodigoSuelto(t)) return "codigo";
+  const s = sinPie(t);
+  if (HABLA_DE_CODIGO.test(s)) return "codigo";
+  if (POR_APROBAR.test(s)) return "por-aprobar";
+  if (isDeclinedNotification(s) || RECHAZO.test(s)) return "rechazo";
+  if (SE_CAYO.test(s) || NO_ES_GASTO.test(s)) return "no-es-gasto";
+  if (PROMOCION.test(s)) return "promocion";
+  if (POR_VENIR.test(s)) return "sin-pago";
+  return null;
+}
+
+// ── Wallet ──────────────────────────────────────────────────────────────────────────────────────
+
+const ES_WALLET = /wallet|passbook|^cartera$|^billetera$/;
+const SOLO_MONTO = new RegExp(`^[+-]?\\s*${MONTO}$`);
+/** Palabras del nombre de una tarjeta. */
+const ES_TARJETA =
+  /\b(?:visa|master ?card|amex|american express|tarjeta|card|credito|debito|banco|bank|coope\w*)\b/;
+
+/** «COMERCIO. CIUDAD, PROVINCIA» → «COMERCIO». null si no viene con el lugar. */
+export function comercioSinLugar(parte: string): string | null {
+  const m = parte.match(/^(.+)[.;]\s+([^.;,]{2,}),\s*([^.;,]{2,})\.?$/);
+  const comercio = m?.[1]?.trim();
+  return comercio && comercio.length >= 3 ? comercio : null;
+}
+
+const pareceTarjeta = (parte: string) =>
+  ES_TARJETA.test(plano(parte)) || detectBank(parte) !== null;
+
+/**
+ * Las tres partes de Wallet: banco, comercio con su lugar y monto. No se sabe en qué campo viene cada
+ * una, así que se reconocen por su forma. null = no tiene esa forma.
+ */
+function leerWallet(partes: string[], esWallet: boolean, moneda: string): Lectura | null {
+  const montos = partes.filter((p) => SOLO_MONTO.test(plano(p)));
+  if (montos.length !== 1) return null;
+  const resto = partes.filter((p) => p !== montos[0]);
+  const conLugar = resto.filter((p) => comercioSinLugar(p));
+  const lugar = conLugar.length === 1 ? conLugar[0]! : null;
+  const otras = resto.filter((p) => p !== lugar);
+  // Sin saber qué app es, solo vale la forma completa.
+  if (!esWallet && !(lugar && partes.length <= 3 && otras.every(pareceTarjeta))) return null;
+
+  // El nombre del comercio puede decir cualquier cosa; el resto, no.
+  const motivo = porQueNo(plano((lugar ? otras : resto).join("\n")));
+  if (motivo) return { tipo: "descartado", motivo };
+  // Un «+» adelante es plata que vuelve.
+  if (montos[0]!.trimStart().startsWith("+")) return { tipo: "descartado", motivo: "no-es-gasto" };
+  const monto = parsearMonto(montos[0], moneda);
+  if (!monto) return { tipo: "descartado", motivo: "sin-pago" };
+
+  const tarjetas = otras.filter(pareceTarjeta);
+  const candidatas = otras.filter((p) => !pareceTarjeta(p));
+  const comercio = lugar ? comercioSinLugar(lugar) : (candidatas[0] ?? null);
+  const claro = Boolean(comercio) && (lugar !== null || candidatas.length === 1);
+  const tarjeta = tarjetas[0] ?? null;
+  return {
+    tipo: "pago",
+    canal: "notificacion:wallet",
+    ...monto,
+    merchant: comercio?.slice(0, 160) ?? null,
+    tarjeta: tarjeta?.slice(0, 80) ?? null,
+    cardLast4: tarjeta?.match(/(\d{4})\D*$/)?.[1] ?? null,
+    occurredOn: null,
+    confidence: claro ? 0.9 : 0.6,
+    exacta: claro,
+  };
+}
+
+// ── App del banco o SMS ─────────────────────────────────────────────────────────────────────────
+
+const ES_SMS = /^(?:mensajes?|messages?|sms)$|mobilesms/;
+/** El saldo que acompaña a una compra no es el monto de la compra. */
+const SALDO = new RegExp(
+  `\\b(?:saldo|disponible|l[ií]mite)\\b[^.;\\n]{0,40}?${MONTO.replace("dolares", "d[oó]lares")}`,
+  "gi",
+);
+
+function leerBanco(aviso: AvisoDelTelefono): Lectura {
+  const nada: Lectura = { tipo: "descartado", motivo: "sin-pago" };
+  const todo = [aviso.app, aviso.titulo, aviso.subtitulo, aviso.texto].filter(Boolean).join("\n");
+  const propio = [aviso.titulo, aviso.subtitulo, aviso.texto].filter(Boolean).join("\n");
+  const motivo = porQueNo(plano(propio));
+  if (motivo) return { tipo: "descartado", motivo };
+  if (!DICE_PAGO.test(plano(propio))) return nada;
+  if (
+    ["reverso", "cuentas_propias", "pago_tarjeta", "cajero", "ingreso"].includes(
+      classify(deburr(propio)),
+    )
+  )
+    return { tipo: "descartado", motivo: "no-es-gasto" };
+
+  const texto = todo.replace(SALDO, " ");
+  const meta = { subject: aviso.titulo };
+  const leido = parseNotification(texto, meta)[0];
+  if (!leido) return nada;
+  const exacta = esCompraConTarjeta(leido);
+  // La red de cada banco se calibró con correos; en un texto corto lee mejor la general.
+  const m = exacta ? leido : (parseCrGeneric(texto, meta)[0] ?? leido);
+  if (m.kind !== "gasto") return { tipo: "descartado", motivo: "no-es-gasto" };
+  if (!(m.amount > 0)) return nada;
+  return {
+    tipo: "pago",
+    canal: ES_SMS.test(plano(aviso.app)) ? "notificacion:sms" : "notificacion:app",
+    amount: Math.round(m.amount * 100) / 100,
+    currency: m.currency,
+    merchant: m.merchant?.slice(0, 160) ?? null,
+    tarjeta: detectBank(todo)?.name ?? null,
+    cardLast4:
+      m.cardLast4 ?? findCardLast4(propio) ?? propio.match(/[•·*]{2,}\s*(\d{4})\b/)?.[1] ?? null,
+    occurredOn: m.occurredOn || null,
+    confidence: m.confidence,
+    exacta,
+  };
+}
+
+/** Lee el aviso. `moneda` = la principal de la persona, para un monto que venga sin símbolo. */
+export function leerNotificacion(aviso: AvisoDelTelefono, moneda: string): Lectura {
+  if ((Object.keys(TOPES) as Array<keyof typeof TOPES>).some((k) => aviso[k].length > TOPES[k])) {
+    return { tipo: "descartado", motivo: "largo" };
+  }
+  const app = plano(aviso.app);
+  if (app.startsWith("cartera+")) return { tipo: "descartado", motivo: "propia" };
+  const partes = [aviso.titulo, aviso.subtitulo, aviso.texto]
+    .flatMap((c) => c.split(/\r?\n/))
+    .map((p) => p.trim())
+    .filter(Boolean);
+  // «Probar conexión» o el botón ▶: el atajo corrió sin una notificación adentro.
+  if (partes.length === 0) return { tipo: "prueba" };
+  const esWallet = ES_WALLET.test(app);
+  if (esWallet || !app) {
+    const deWallet = leerWallet(partes, esWallet, moneda);
+    if (deWallet) return deWallet;
+  }
+  return leerBanco(aviso);
+}

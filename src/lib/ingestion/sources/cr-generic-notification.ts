@@ -113,7 +113,8 @@ function direction(flat: string): "ingreso" | "gasto" {
   return "gasto";
 }
 
-function classify(flat: string): Aviso {
+/** Qué clase de aviso es, por sus palabras. */
+export function classify(flat: string): Aviso {
   if (RE_REVERSO.test(flat)) return "reverso";
   if (RE_PROPIAS.test(flat)) return "cuentas_propias";
   if (RE_PAGO_TARJETA.test(flat)) return "pago_tarjeta";
