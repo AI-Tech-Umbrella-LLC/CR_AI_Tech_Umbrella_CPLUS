@@ -41,7 +41,9 @@ export type ProductEvent =
   /** La persona tocó ese aviso en su teléfono. Sí es actividad: cuenta como señal de vida. */
   | { kind: "push_abierto"; aviso: RhythmNotificationKind }
   /** Sin plan y con las altas cerradas, la persona pidió que le avisemos cuando abramos. */
-  | { kind: "apertura_pedida" };
+  | { kind: "apertura_pedida" }
+  /** La persona llegó al último paso del ritual de cierre de mes. Sin contenido del mes. */
+  | { kind: "cierre_terminado" };
 
 /** Fila a insertar, armada SOLO con los campos del tipo. Exportada para los tests. */
 export function filaDeEvento(
@@ -61,6 +63,8 @@ export function filaDeEvento(
       return { ...base, props: { aviso: e.aviso, respuesta: e.respuesta }, once_key: e.aviso };
     case "apertura_pedida":
       return { ...base, props: {}, once_key: "apertura" };
+    case "cierre_terminado":
+      return { ...base, props: {}, once_key: "cierre" };
   }
 }
 

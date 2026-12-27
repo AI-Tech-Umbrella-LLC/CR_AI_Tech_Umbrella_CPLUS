@@ -87,6 +87,17 @@ describe("recordProductEvent · qué se escribe", () => {
     });
   });
 
+  it("cierre_terminado: solo que lo terminó, una vez por día", async () => {
+    await recordProductEvent("u1", "2026-12-02", { kind: "cierre_terminado" });
+    expect(insert).toHaveBeenCalledWith({
+      user_id: "u1",
+      name: "cierre_terminado",
+      local_day: "2026-12-02",
+      props: {},
+      once_key: "cierre",
+    });
+  });
+
   it("aviso_respondido: el aviso y la respuesta", async () => {
     await recordProductEvent("u1", "2026-12-23", {
       kind: "aviso_respondido",
