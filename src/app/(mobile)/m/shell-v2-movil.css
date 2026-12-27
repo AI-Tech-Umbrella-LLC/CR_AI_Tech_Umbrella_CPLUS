@@ -304,3 +304,24 @@ html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* ── Tableta (doc 22, decisión 3) ──────────────────────────────────────────────────────────────
+   Entre 600 y 899 px la app es la del teléfono, en una columna de 600 px centrada: el contenido,
+   la barra y el «+» se alinean con ella. El iPad nativo y las dos columnas, más adelante y con
+   datos de uso. Desde 900 px manda `escritorio-v2.css`. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .m-shell:has(.ms2-barra) .mk-sc {
+    max-width: 600px;
+    margin-inline: auto;
+  }
+  .m-shell .ms2-barra {
+    left: max(calc(12px + env(safe-area-inset-left)), calc(50% - 288px));
+    right: max(calc(12px + env(safe-area-inset-right)), calc(50% - 288px));
+  }
+  .m-shell:has(.m-fab) .ms2-barra {
+    right: max(calc(82px + env(safe-area-inset-right)), calc(50% - 218px));
+  }
+  .m-shell:has(.ms2-barra) .m-fab {
+    right: max(calc(12px + env(safe-area-inset-right)), calc(50% - 288px));
+  }
+}
