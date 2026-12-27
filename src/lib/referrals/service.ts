@@ -10,6 +10,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { isValidReferralCode, normalizeReferralCode } from "@/lib/referrals/code";
 import { REFERRAL_COOKIE } from "@/lib/referrals/cookie";
+import { programarCorreoCodigo } from "@/lib/referrals/correo-codigo";
 
 /**
  * Atribución de referidos y lectura del propio código/contador.
@@ -86,6 +87,8 @@ export async function attributeReferralFromCookie(): Promise<AttributionResult> 
       throw error;
     }
 
+    // Solo quien creó la fila llega acá: por eso el correo sale una vez.
+    programarCorreoCodigo(user);
     return "atribuido";
   } catch (err) {
     logger.warn("atribución de referido fallida", {
