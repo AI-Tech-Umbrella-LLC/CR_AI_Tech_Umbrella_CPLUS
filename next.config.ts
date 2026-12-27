@@ -19,7 +19,9 @@ Object.assign(process.env, encendidas);
  */
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  env: encendidas,
+  // `NEXT_PUBLIC_TU_SEMANA` va siempre, vacía si nadie la puso: Next no reemplaza una variable sin
+  // definir, y sin una constante el compilador no puede descartar la rama apagada de la pantalla.
+  env: { ...encendidas, NEXT_PUBLIC_TU_SEMANA: process.env.NEXT_PUBLIC_TU_SEMANA ?? "" },
   poweredByHeader: false,
   // Tree-shaking dirigido de librerías con muchos exports: importa solo lo usado
   // en vez del barrel completo (mejora el tamaño de bundle y el cold start).
