@@ -24,7 +24,7 @@ import { AccesoConCorreoV2 } from "./acceso-con-correo-v2";
 export function AccesoV2({ next = "/m" }: { next?: string } = {}) {
   return (
     <div className="mk-ph mk-app" data-acceso-v2>
-      <div className="mk-sc" style={{ gap: 0 }}>
+      <main className="mk-sc" style={{ gap: 0 }}>
         <div
           className="mk-col"
           style={{ flex: 1, justifyContent: "center", alignItems: "flex-start", gap: 14 }}
@@ -75,7 +75,7 @@ export function AccesoV2({ next = "/m" }: { next?: string } = {}) {
           </div>
           <PieLegal voz="vos" className="mk-note mk-c" />
         </div>
-      </div>
+      </main>
     </div>
   );
 }

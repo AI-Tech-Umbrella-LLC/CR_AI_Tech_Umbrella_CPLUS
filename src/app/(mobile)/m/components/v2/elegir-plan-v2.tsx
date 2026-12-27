@@ -82,7 +82,7 @@ export function ElegirPlanV2({
   const lista = fase === "lista";
   return (
     <div className="mk-ph mk-app" data-primera-vez data-elegir-plan data-sin-plan>
-      <div className="mk-sc" style={{ gap: 14 }}>
+      <main className="mk-sc" style={{ gap: 14 }}>
         <div className="mk-r mk-sp">
           <span className="mk-cp mk-l" aria-hidden="true">
             C<i>+</i>
@@ -266,7 +266,7 @@ export function ElegirPlanV2({
             )}
           </>
         )}
-      </div>
+      </main>
 
       {oferta ? (
         <HojaDeOferta

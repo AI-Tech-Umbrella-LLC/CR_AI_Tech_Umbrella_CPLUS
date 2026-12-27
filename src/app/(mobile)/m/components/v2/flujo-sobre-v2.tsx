@@ -49,7 +49,7 @@ export function FlujoSobreV2({
 
   return (
     <div className="mk-ph mk-app" data-pantalla-v2 data-flujo-sobre-v2>
-      <div className="mk-sc">
+      <main className="mk-sc">
         <div className="mk-r mk-sp">
           <div className="mk-r" style={{ gap: 12 }}>
             <Link className="mk-ib" href={hrefVolver} aria-label="Volver a Gastos">
@@ -176,7 +176,7 @@ export function FlujoSobreV2({
             </p>
           )}
         </div>
-      </div>
+      </main>
       <div className="mk-fd" />
     </div>
   );

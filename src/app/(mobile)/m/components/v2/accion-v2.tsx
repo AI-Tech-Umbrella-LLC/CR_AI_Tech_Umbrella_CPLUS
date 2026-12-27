@@ -26,7 +26,7 @@ export function AccionV2({ action }: { action: Action }) {
 
   return (
     <div className="mk-ph mk-app" data-pantalla-v2 data-accion-v2>
-      <div className="mk-sc" style={{ gap: 16 }}>
+      <main className="mk-sc" style={{ gap: 16 }}>
         <div className="mk-r">
           <Link className="mk-ib" href="/m/mis-acciones" aria-label="Volver a Acciones">
             <IconoV2 d="M15 6l-6 6 6 6" />
@@ -51,7 +51,7 @@ export function AccionV2({ action }: { action: Action }) {
           paso={vm.paso}
           href={vm.href}
         />
-      </div>
+      </main>
     </div>
   );
 }
