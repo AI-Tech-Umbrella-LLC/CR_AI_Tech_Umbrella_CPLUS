@@ -110,9 +110,12 @@ export function armarCierres(
     .sort((a, b) => a.mes.localeCompare(b.mes));
 }
 
-/** El fondo de defensa que está activo: el de emergencia, el de paz o ninguno (ya completos). */
+/**
+ * El fondo de defensa que está activo: el de emergencia, el de paz o ninguno (ya completos). Los
+ * montos van en `moneda`, la principal, que puede no ser la de visualización.
+ */
 export type FondoDeProgreso =
-  | { tipo: "emergencia"; actual: number; objetivo: number }
+  | { tipo: "emergencia"; actual: number; objetivo: number; moneda: string }
   | { tipo: "paz"; actual: number; objetivo: number; meses: number }
   | { tipo: "completos" };
 
@@ -121,6 +124,7 @@ export function fondoDeProgreso(plan: {
   activeFund: "emergency" | "peace" | "done";
   emergency: { current: number; target: number };
   peace: { current: number; target: number; months: number };
+  currency: string;
 }): FondoDeProgreso {
   if (plan.activeFund === "done") return { tipo: "completos" };
   return plan.activeFund === "peace"
@@ -130,7 +134,12 @@ export function fondoDeProgreso(plan: {
         objetivo: plan.peace.target,
         meses: plan.peace.months,
       }
-    : { tipo: "emergencia", actual: plan.emergency.current, objetivo: plan.emergency.target };
+    : {
+        tipo: "emergencia",
+        actual: plan.emergency.current,
+        objetivo: plan.emergency.target,
+        moneda: plan.currency,
+      };
 }
 
 /** Un saldo hoy y el mismo saldo en el punto de comparación (o `null` si no hay historia). */
@@ -356,7 +365,7 @@ export function hoyProgresoV2(entrada: {
         detalle:
           f.tipo === "paz"
             ? `${formatDecimal(Math.min(f.meses, progreso * f.meses), 1)} de ${f.meses} meses cubiertos`
-            : `${cifraDeFila(f.actual, moneda)} de ${cifraDeFila(f.objetivo, moneda)}`,
+            : `${cifraDeFila(f.actual, f.moneda)} de ${cifraDeFila(f.objetivo, f.moneda)}`,
         dato: `${pct} %`,
         tono: null,
         anillo: pct,
