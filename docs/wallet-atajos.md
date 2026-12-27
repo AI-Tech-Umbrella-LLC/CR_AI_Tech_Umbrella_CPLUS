@@ -186,7 +186,7 @@ Contesta lo mismo que el atajo de siempre, con dos cosas más:
 - **Wallet** manda tres partes: el banco, «COMERCIO. CIUDAD, PROVINCIA» y el monto. No está confirmado
   en qué campo viene cada una, así que se reconocen por su forma. El comercio se guarda sin el lugar.
 - **App del banco o SMS:** los mismos lectores que el correo. Lo que no sale de una plantilla exacta
-  espera siempre en **Por revisar**, aunque el comercio ya se conozca.
+  espera siempre en **Pagos por guardar**, aunque el comercio ya se conozca.
 - **Se descarta:** claves y códigos, pedidos de aprobar una compra, rechazos, devoluciones y anulaciones,
   retiros, transferencias entre cuentas propias, pagos de tarjeta, dinero recibido, promociones, saldos,
   estados de cuenta y todo lo que no diga claramente que hubo una compra.
@@ -205,8 +205,8 @@ comercio parecido y sin dos tarjetas distintas.
   aviso de cada camino.
 - **El toque llegó sin monto:** la notificación lo completa.
 - **Mismo monto, pero otro comercio, otra tarjeta, un comercio que falta o más de 10 minutos (hasta una
-  hora):** no se unen ni se registran solos. En **Por
-  revisar**, el que llegó después pregunta «¿Es el mismo pago?». También entre dos personas del hogar: el
+  hora):** no se unen ni se registran solos. En **Pagos
+  por guardar**, el que llegó después pregunta «¿Es el mismo pago?». También entre dos personas del hogar: el
   banco le avisa a quien tiene la cuenta la compra que hizo la otra.
 - **El correo que llega después** se une como siempre. Si llegó antes, la notificación no suma nada.
 

@@ -301,8 +301,8 @@ const DESCRIPCION = { toque: "Pago con Apple Wallet", aviso: "Pago con tarjeta" 
 
 /**
  * Registra como gasto un pago que ya está en la cola. Primero se reclama (pending → confirmed), así un
- * toque de la persona o el otro aviso no lo registran dos veces. Si no se pudo crear, vuelve a «Por
- * revisar». Nunca lanza.
+ * toque de la persona o el otro aviso no lo registran dos veces. Si no se pudo crear, vuelve a «Pagos
+ * por guardar». Nunca lanza.
  */
 export async function registrarPagoGuardado(
   db: Db,

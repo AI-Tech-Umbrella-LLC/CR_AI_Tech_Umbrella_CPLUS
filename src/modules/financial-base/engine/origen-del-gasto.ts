@@ -70,7 +70,7 @@ export function origenDelGasto(
   return enLista([...puertas, `Correo ${deBanco(codigo)}`]);
 }
 
-/** Lo mismo para lo que espera en «Por revisar»: ahí solo llegan los avisos del teléfono y los
+/** Lo mismo para lo que espera en «Pagos por guardar»: ahí solo llegan los avisos del teléfono y los
  *  correos del banco. */
 export function origenDeLoPendiente(
   sourceKind: string | null | undefined,

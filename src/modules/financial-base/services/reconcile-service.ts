@@ -238,7 +238,7 @@ export type FilaParaDudas = Pick<
 const esDelTelefono = (f: Pick<FilaParaDudas, "source_kind">) =>
   f.source_kind === WALLET_SOURCE_KIND;
 
-/** Un aviso que espera en «Por revisar», del correo o del teléfono. */
+/** Un aviso que espera en «Pagos por guardar», del correo o del teléfono. */
 function comoAviso(f: FilaParaDudas): AvisoPendiente | null {
   if (f.status !== "pending" || f.amount === null) return null;
   return {
@@ -638,7 +638,7 @@ async function unirDosDelTelefono(
         .maybeSingle();
   if (listo) {
     // Un correo del banco que ya se había unido al aviso sigue al pago: si después lo descartan, tiene
-    // que volver a «Por revisar».
+    // que volver a «Pagos por guardar».
     if (aviso.bankCode) {
       await avisarSiFalla(
         supabase
@@ -655,7 +655,7 @@ async function unirDosDelTelefono(
     return { ok: true };
   }
 
-  // El pago cambió en el medio: el aviso vuelve a «Por revisar».
+  // El pago cambió en el medio: el aviso vuelve a «Pagos por guardar».
   await avisarSiFalla(
     supabase
       .from("ingest_proposals")
