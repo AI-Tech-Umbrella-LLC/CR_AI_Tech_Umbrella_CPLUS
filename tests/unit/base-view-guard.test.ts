@@ -23,7 +23,10 @@ const syncDerivedBudget = vi.fn<(p: Period) => Promise<void>>(async () => {});
 const ensureRecurringIncome = vi.fn<(p: Period) => Promise<void>>(async () => {});
 const userCurrentPeriod = vi.fn<() => Promise<Period>>(async () => ACTUAL);
 
-vi.mock("@/lib/auth/session", () => ({ isSupabaseConfigured: () => true }));
+vi.mock("@/lib/auth/session", () => ({
+  isSupabaseConfigured: () => true,
+  requireUser: async () => ({ id: "usuario-de-prueba" }),
+}));
 vi.mock("@/lib/time/user-time", () => ({ userCurrentPeriod: () => userCurrentPeriod() }));
 vi.mock("@/modules/financial-base/services/derived-budget-service", () => ({
   syncDerivedBudget: (p: Period) => syncDerivedBudget(p),
