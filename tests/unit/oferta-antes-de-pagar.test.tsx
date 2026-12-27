@@ -112,11 +112,12 @@ describe("a quién se le ofrece", () => {
     expect(crearCheckout).not.toHaveBeenCalled();
   });
 
-  it("con oferta=vista, o con Pro, abre el pago del plan elegido", async () => {
+  it("con oferta=vista, o con Pro o Max, abre el pago del plan elegido", async () => {
     for (const p of [
       { plan: "ess", oferta: "vista" },
       { plan: "essplus", oferta: "vista" },
       { plan: "progrupo" },
+      { plan: "wealth" },
     ]) {
       expect(await pagar(p)).toBe("https://pago");
       expect(crearCheckout.mock.lastCall![0]).toMatchObject({ plan: p.plan, origen: "empezar" });
@@ -150,21 +151,23 @@ describe("a quién se le ofrece", () => {
 
 describe("los montos", () => {
   it("la diferencia es la resta de los dos precios, exacta al centavo", () => {
-    expect(diferenciaDePrecio("ess", "essplus", "mensual", false)).toBe(5);
-    expect(diferenciaDePrecio("ess", "essplus", "anual", false)).toBe(50);
-    expect(diferenciaDePrecio("essplus", "progrupo", "mensual", false)).toBe(80);
-    expect(diferenciaDePrecio("essplus", "progrupo", "anual", false)).toBe(800);
-    expect(montoUsd(diferenciaDePrecio("ess", "essplus", "mensual", true))).toBe("$4.50");
+    expect(diferenciaDePrecio("ess", "essplus", "mensual", false)).toBe(10);
+    expect(diferenciaDePrecio("ess", "essplus", "anual", false)).toBe(100);
+    expect(diferenciaDePrecio("essplus", "progrupo", "mensual", false)).toBe(75);
+    expect(diferenciaDePrecio("essplus", "progrupo", "anual", false)).toBe(550);
+    expect(montoUsd(diferenciaDePrecio("ess", "essplus", "mensual", true))).toBe("$9");
+    // 89.99 − 22.49: con coma flotante daría 67.49999999999999.
+    expect(montoUsd(diferenciaDePrecio("essplus", "progrupo", "mensual", true))).toBe("$67.50");
   });
 
   it("Essential → Essential+: precio, diferencia, cuentas y cupos del período elegido", async () => {
     const t = await pantalla({ plan: "ess", periodo: "mensual" });
     expect(t).toContain("¿Son más de dos? Llevá hasta 6 cuentas");
-    expect(t).toContain("$5 más al mes que Essential");
+    expect(t).toContain("$10 más al mes que Essential");
     expect(t).toContain("Hasta 6 personas en tu hogar: 4 cuentas más");
     expect(t).toContain("Unas 120 consultas");
     expect(t).toContain("250 escaneos");
-    expect(t).toContain("Subir a Essential+ · $19.99/mes");
+    expect(t).toContain("Subir a Essential+ · $24.99/mes");
     expect(t).toContain("Seguir con Essential");
     expect(t).not.toContain("/año");
     expect(t).not.toMatch(/separad|cada una con su cuenta/);
@@ -192,7 +195,7 @@ describe("los montos", () => {
     const t = await pantalla({ plan: "essplus", periodo: "mensual" });
     expect(t).toContain("Se nota que cuidás cada dólar. Ponelo a crecer");
     expect(t).toContain("$99.99/mes");
-    expect(t).toContain("$999.99/año");
+    expect(t).toContain("$799.99/año");
     expect(t).toContain("Crecimiento completo para las 6 cuentas");
     expect(t).toContain("Unas 300 consultas al mes por persona");
     expect(t).toContain("400 escaneos");
@@ -214,13 +217,13 @@ describe("los montos", () => {
 
   it("el precio con código sale solo con un referido vigente, después de atribuir", async () => {
     const lista = await pantalla({ plan: "ess" });
-    expect(lista).toContain("$19.99/mes");
-    expect(lista).not.toContain("$17.99");
+    expect(lista).toContain("$24.99/mes");
+    expect(lista).not.toContain("$22.49");
 
     referidoVigente.mockResolvedValue(true);
     const conCodigo = await pantalla({ plan: "ess" });
-    expect(conCodigo).toContain("$17.99/mes");
-    expect(conCodigo).toContain("$4.50 más al mes");
+    expect(conCodigo).toContain("$22.49/mes");
+    expect(conCodigo).toContain("$9 más al mes");
     expect(atribuir.mock.invocationCallOrder[0]!).toBeLessThan(
       referidoVigente.mock.invocationCallOrder[0]!,
     );
@@ -277,7 +280,10 @@ describe("la respuesta", () => {
   });
 
   it("un formulario alterado nunca sube de plan ni registra nada raro", async () => {
-    expect(await responder({ de: "wealth", resultado: "aceptada" })).toBe("/empezar");
+    expect(await responder({ de: "max", resultado: "aceptada" })).toBe("/empezar");
+    expect(await responder({ de: "wealth", resultado: "aceptada" })).toBe(
+      "/empezar/pagar?plan=wealth&periodo=mensual&oferta=vista",
+    );
     expect(await responder({ de: "progrupo", resultado: "aceptada" })).toBe(
       "/empezar/pagar?plan=progrupo&periodo=mensual&oferta=vista",
     );

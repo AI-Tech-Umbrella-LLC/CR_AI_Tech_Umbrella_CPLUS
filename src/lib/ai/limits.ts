@@ -37,7 +37,7 @@ export const PLAN_TOKEN_LIMITS = {
   esencial: 2_000_000,
   pro: 5_000_000,
   max: 10_000_000,
-  // Planes nuevos: la escalera crece de Essential a Wealth.
+  // Planes nuevos: la escalera crece de Essential a Max (`wealth`).
   ess: 1_500_000,
   essplus: 2_000_000,
   progrupo: 5_000_000,

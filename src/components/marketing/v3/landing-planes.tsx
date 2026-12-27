@@ -30,7 +30,7 @@ const difMaxPro = Math.round(
   precioPara("max", "mensual", false) - precioPara("pro", "mensual", false),
 );
 
-const TARJETAS: Partial<Record<PaidPlan, Tarjeta>> = {
+const TARJETAS: Record<PaidPlan, Tarjeta> = {
   esencial: {
     beneficios: [
       "Ingresos, gastos y sobres por categoría",
@@ -78,12 +78,17 @@ const TARJETAS: Partial<Record<PaidPlan, Tarjeta>> = {
     insignia: "Recomendado",
     beneficios: PLAN_BENEFITS.essplus,
     remate: "La plata de la casa, clara para todos los que viven en ella.",
-    boton: `Probar ${PLAN_LABEL.essplus} por 14 días`,
+    boton: `Probar ${PLAN_LABEL.essplus} 14 días`,
   },
   progrupo: {
     beneficios: PLAN_BENEFITS.progrupo,
     remate: "Para quien no solo quiere ver sus números. Quiere hacerlos crecer.",
     boton: `Quiero ${PLAN_LABEL.progrupo}`,
+  },
+  wealth: {
+    beneficios: PLAN_BENEFITS.wealth,
+    remate: "Para quien consulta cada decisión y registra cada recibo.",
+    boton: `Quiero ${PLAN_LABEL.wealth}`,
   },
 };
 
@@ -100,8 +105,8 @@ function Nombre({ plan }: { plan: PaidPlan }) {
 }
 
 /**
- * Las tres tarjetas de la sección «Planes»: las que se venden según la bandera, en orden de
- * escalera, con el plan recomendado destacado.
+ * Las tarjetas de la sección «Planes»: las que se venden según la bandera, en orden de escalera,
+ * con el plan recomendado destacado. La grilla se acomoda sola a tres o a cuatro (landing.css).
  */
 export function PlanesLanding() {
   const v2 = tiersV2Enabled();
@@ -110,7 +115,6 @@ export function PlanesLanding() {
     <div className="planes">
       {planesEnVenta(v2).map((plan) => {
         const t = TARJETAS[plan];
-        if (!t) return null;
         const agente = AGENT_LEVEL[plan];
         const sinCrecimiento = notaSinCrecimiento(plan);
         const hot = plan === destacado;

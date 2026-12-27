@@ -2,7 +2,8 @@
  * Modelo de planes y gating de funciones (módulo puro). Fuente única de verdad
  * para qué incluye cada plan.
  *
- * Tres planes de pago —Esencial+, Pro+ y Max+— más `ninguno`, que NO es un plan
+ * Cuatro planes de pago a la venta con `NEXT_PUBLIC_TIERS_V2` —Essential, Essential+, Pro y
+ * Max—, los tres anteriores —Esencial+, Pro+ y Max+— y `ninguno`, que NO es un plan
  * gratuito: es el estado de una cuenta viva sin suscripción activa. Ahí caen la
  * cuenta que nunca pagó, la que canceló y el miembro de un hogar que quedó
  * huérfano porque el titular bajó de plan. Una cuenta en `ninguno` conserva
@@ -17,8 +18,10 @@ import { PLAN_TOKEN_LIMITS } from "@/lib/ai/limits";
 /**
  * `esencial`, `pro` y `max` son los planes ANTERIORES: siguen existiendo y conservan su
  * comportamiento exacto para quien ya los tiene. `ess`, `essplus`, `progrupo` y `wealth` son
- * los planes nuevos (Essential, Essential+, Pro y Wealth). Solo letras minúsculas, sin guion
+ * los planes nuevos (Essential, Essential+, Pro y Max). Solo letras minúsculas, sin guion
  * bajo: la guarda de `effective_plan` lee los nombres del SQL con `[a-z]+`.
+ *
+ * Ojo con los nombres: «Max» es `wealth` y «Max+» es `max`, el plan anterior.
  */
 export type Plan =
   "ninguno" | "esencial" | "pro" | "max" | "ess" | "essplus" | "progrupo" | "wealth";
@@ -41,8 +44,13 @@ export type PaidPlan = (typeof PAID_PLANS)[number];
 
 /** Los planes anteriores, en orden de escalera: lo que se vende con la bandera apagada. */
 const PLANES_EN_VENTA_V1 = ["esencial", "pro", "max"] as const satisfies readonly PaidPlan[];
-/** Los planes nuevos que se venden con `NEXT_PUBLIC_TIERS_V2`. Wealth todavía no se vende. */
-const PLANES_EN_VENTA_V2 = ["ess", "essplus", "progrupo"] as const satisfies readonly PaidPlan[];
+/** Los planes nuevos, en orden de escalera: los cuatro que se venden con `NEXT_PUBLIC_TIERS_V2`. */
+const PLANES_EN_VENTA_V2 = [
+  "ess",
+  "essplus",
+  "progrupo",
+  "wealth",
+] as const satisfies readonly PaidPlan[];
 
 /**
  * Los planes que se pueden comprar, en orden de escalera. Pura: quien llama le pasa
@@ -216,7 +224,7 @@ export const PLAN_LABEL: Record<Plan, string> = {
   ess: "Essential",
   essplus: "Essential+",
   progrupo: "Pro",
-  wealth: "Wealth",
+  wealth: "Max",
 };
 
 /** Precio de referencia en dólares, para mostrar. El cobro real lo manda Stripe. */
@@ -226,11 +234,12 @@ export const PLAN_PRICE_USD: Record<PaidPlan, Record<Periodo, number>> = {
   esencial: { mensual: 16.99, anual: 159.99 },
   pro: { mensual: 33.99, anual: 319.99 },
   max: { mensual: 46.99, anual: 449.99 },
-  // Planes nuevos: los anuales son los precios creados en Stripe y en las tiendas.
+  // Planes nuevos: la lista final de David (26-dic-2026). Stripe y las tiendas tienen que
+  // cobrar estos mismos montos antes de encender la bandera.
   ess: { mensual: 14.99, anual: 149.99 },
-  essplus: { mensual: 19.99, anual: 199.99 },
-  progrupo: { mensual: 99.99, anual: 999.99 },
-  wealth: { mensual: 199.99, anual: 1999.99 },
+  essplus: { mensual: 24.99, anual: 249.99 },
+  progrupo: { mensual: 99.99, anual: 799.99 },
+  wealth: { mensual: 169.99, anual: 999.99 },
 };
 
 /** Los planes que tienen precio con código de referido: solo los nuevos. */
@@ -242,9 +251,9 @@ export type PlanConReferido = "ess" | "essplus" | "progrupo" | "wealth";
  */
 export const PLAN_PRICE_REFERIDO: Record<PlanConReferido, Record<Periodo, number>> = {
   ess: { mensual: 13.49, anual: 134.99 },
-  essplus: { mensual: 17.99, anual: 179.99 },
-  progrupo: { mensual: 89.99, anual: 799.99 },
-  wealth: { mensual: 179.99, anual: 999.99 },
+  essplus: { mensual: 22.49, anual: 224.99 },
+  progrupo: { mensual: 89.99, anual: 719.99 },
+  wealth: { mensual: 152.99, anual: 899.99 },
 };
 
 function tieneReferido(plan: PaidPlan): plan is PlanConReferido {
@@ -346,7 +355,6 @@ export const AGENT_LEVEL: Record<PaidPlan, { nivel: string; detalle: string; tra
     detalle: "Unas 300 consultas al mes · Memoria ampliada",
     tramos: 2,
   },
-  // TODO: wealth todavía no se vende; su texto es provisional.
   wealth: { nivel: "Completo", detalle: "Unas 600 consultas al mes · Memoria completa", tramos: 3 },
 };
 
@@ -358,8 +366,7 @@ export const PLAN_PROMISE: Record<PaidPlan, string> = {
   ess: "Para tomar el control, solo o en pareja.",
   essplus: "Para que todo el hogar tome el control.",
   progrupo: "Para hacer crecer lo que construiste.",
-  // TODO: wealth todavía no se vende; su texto es provisional.
-  wealth: "Acompañamiento patrimonial completo.",
+  wealth: "Para usar My Agent C+ al máximo.",
 };
 
 /** Lo que suma cada plan respecto al anterior. Se lee de arriba hacia abajo. */
@@ -400,10 +407,12 @@ export const PLAN_BENEFITS: Record<PaidPlan, string[]> = {
     "Hasta 400 escaneos de recibos al mes para todo el hogar",
     "Simulador avanzado y revisión de inversiones y seguros",
   ],
-  // TODO: wealth todavía no se vende; su texto es provisional.
+  // Provisional, y solo lo que el código cumple. `expert_review` y `marketplace` están encendidas
+  // en `PLAN_FEATURES`, pero nada las usa: no se prometen hasta que existan.
   wealth: [
-    "Todo lo de Pro",
-    "Acompañamiento patrimonial personalizado",
-    "Acceso al marketplace curado",
+    "Todo lo de Pro, con Crecimiento incluido",
+    "Cada persona tiene el doble de consultas que en Pro",
+    "Hasta 6 cuentas en el mismo hogar",
+    "Hasta 1000 escaneos de recibos al mes para todo el hogar",
   ],
 };

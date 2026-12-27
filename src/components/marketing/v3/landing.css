@@ -2259,6 +2259,32 @@
   margin-top: 52px;
   align-items: stretch;
 }
+/* Con cuatro planes: cuatro en fila donde cada tarjeta se lee bien, dos por fila más angosto y
+   una sola en el teléfono. Con tres, nada de esto aplica. */
+.lp .planes:has(> :nth-child(4)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.lp .planes:has(> :nth-child(4)) .lp-plan {
+  padding-inline: 20px;
+}
+.lp .planes:has(> :nth-child(4)) .lp-btn {
+  padding-inline: 10px;
+  font-size: 14px;
+}
+@media (max-width: 1119px) {
+  .lp .planes:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 20px;
+    max-width: 820px;
+    margin-inline: auto;
+  }
+}
+@media (max-width: 639px) {
+  .lp .planes:has(> :nth-child(4)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .lp .lp-plan {
   position: relative;
   background: #fff;

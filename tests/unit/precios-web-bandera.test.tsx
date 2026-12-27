@@ -1,6 +1,6 @@
 /**
  * Las pantallas de precios de la web según `NEXT_PUBLIC_TIERS_V2`: encendida venden Essential,
- * Essential+ y Pro; apagada, lo de siempre (Esencial+, Pro+ y Max+).
+ * Essential+, Pro y Max; apagada, lo de siempre (Esencial+, Pro+ y Max+).
  */
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,12 @@ vi.mock("@/modules/account/api/subscription-actions", () => ({ elegirPlanAction:
 import TerminosPage from "@/app/terminos/page";
 import { PeriodoYPlanes, PrecioPrimerCobro } from "@/components/marketing/v3/empezar-planes";
 import { Faqs } from "@/components/marketing/v3/faqs";
+import {
+  AlCambiarDePlan,
+  ConsultasPorPlan,
+  PreguntaCompartirPlan,
+  RegistroPorPlan,
+} from "@/components/marketing/v3/faqs-planes";
 import { Landing } from "@/components/marketing/v3/landing";
 import { UpgradePrompt } from "@/components/shared/upgrade-prompt";
 import { scanLimit } from "@/lib/ai/limits";
@@ -72,7 +78,8 @@ describe("plan destacado y ahorro del anual", () => {
         (1 - precioPara(p, "anual", false) / (12 * precioPara(p, "mensual", false))) * 100;
       expect(ahorroDelPlan(p)).toBe(Math.floor(real));
     }
-    expect(ahorroDelPlan("ess")).toBe(16);
+    expect(NUEVOS.map((p) => ahorroDelPlan(p))).toEqual([16, 16, 33, 50]);
+    expect(NUEVOS.map((p) => ahorroDelPlan(p, true))).toEqual([16, 16, 33, 50]);
   });
 });
 
@@ -111,7 +118,9 @@ describe("/empezar", () => {
       expect(h).toContain(`${scanLimit(p)} escaneos al mes para todo el hogar`);
     }
     expect(h).not.toContain("por grupo");
-    expect(h.match(/Ahorrás 16 %/g)).toHaveLength(NUEVOS.length);
+    expect([...h.matchAll(/Ahorrás (\d+) %/g)].map((m) => Number(m[1]))).toEqual(
+      NUEVOS.map((p) => ahorroDelPlan(p)),
+    );
   });
 
   it("el CSS muestra el primer cobro de todos los planes que se venden", () => {
@@ -150,6 +159,32 @@ describe("landing y FAQ", () => {
     const respuesta = h.slice(desde, h.indexOf("</details>", desde));
     expect(respuesta).toContain("sumando personas a tu hogar");
     expect(respuesta).not.toMatch(/separad/i);
+  });
+
+  it("con la bandera, las respuestas nombran los cuatro planes con sus números", () => {
+    bandera(true);
+    const texto = (el: React.ReactElement) => html(el).replace(/<[^>]+>/g, "");
+    expect(texto(<ConsultasPorPlan />)).toContain(
+      "Alrededor de 90 consultas al mes en Essential, unas 120 en Essential+, unas 300 en Pro y unas 600 en Max. Son",
+    );
+    expect(texto(<PreguntaCompartirPlan />)).toContain(
+      "En Essential entran hasta 2 personas, y en Essential+, Pro y Max, hasta 6, contándote a vos.",
+    );
+    for (const el of [<RegistroPorPlan key="r" />, <AlCambiarDePlan key="c" />]) {
+      expect(texto(el)).not.toMatch(/tres planes|sin Pro/);
+    }
+  });
+
+  it("la grilla acomoda la cantidad de planes que se venden", () => {
+    // Con cuatro tarjetas en `repeat(3)`, Max quedaría solo en una segunda fila.
+    for (const [hoja, grilla] of [
+      ["src/components/marketing/v3/landing.css", ".planes"],
+      ["src/styles/modules/assistant-memoria.css", ".planes-grid"],
+      ["src/app/(web-v2)/suscripcion-v2/suscripcion-v2.css", ".sus2-grilla"],
+    ] as const) {
+      const css = readFileSync(hoja, "utf8");
+      expect(css, hoja).toContain(`${grilla}:has(> :nth-child(${NUEVOS.length})) {`);
+    }
   });
 
   it("con la bandera el FAQ no nombra los planes anteriores", () => {
