@@ -44,12 +44,7 @@ import {
 import type { WalletSettingsView } from "@/modules/account/services/wallet-service";
 import type { IngestNoticesView } from "@/modules/account/services/ingest-notices-service";
 import { pushEnabled } from "@/lib/flags";
-import type {
-  AjusteDeGasto,
-  AjustesDeGasto,
-  NotificationChannel,
-  NotificationPrefs,
-} from "@/lib/notifications/preferences";
+import type { NotificationChannel, NotificationPrefs } from "@/lib/notifications/preferences";
 
 import {
   BottomSheet,
@@ -66,7 +61,7 @@ import { DeleteAccountButton } from "@/modules/account/components/delete-account
 import { ExportDataButton } from "@/modules/account/components/export-data-button";
 
 /** Se descarga solo cuando se pinta, y solo se pinta con la bandera de push prendida. */
-const AvisosDeGasto = dynamic(() => import("./avisos-de-gasto").then((m) => m.AvisosDeGasto));
+const AvisoDeGastos = dynamic(() => import("./aviso-de-gastos").then((m) => m.AvisoDeGastos));
 
 type SheetId = "currency" | "timezone" | "theme" | "household" | "password" | null;
 
@@ -79,7 +74,7 @@ const TEMA_LABEL: Record<ThemeMode, string> = {
 };
 
 type NotifRow = {
-  key: NotificationChannel | AjusteDeGasto;
+  key: NotificationChannel | "gastoNuevo";
   label: string;
   hint?: string;
   /** El «?» junto al nombre. */
@@ -103,7 +98,7 @@ export function ConfiguracionManager({
   currency,
   timezone,
   notifications,
-  avisosDeGasto,
+  avisoDeGastos,
   ingestAddress,
   registraSolo,
   ultimosAvisos,
@@ -117,7 +112,7 @@ export function ConfiguracionManager({
   currency: string;
   timezone: string | null;
   notifications: NotificationPrefs;
-  avisosDeGasto: AjustesDeGasto;
+  avisoDeGastos: boolean;
   ingestAddress: string | null;
   /** Interruptor del registro automático de los correos (null = no se ofrece). */
   registraSolo: boolean | null;
@@ -216,7 +211,7 @@ export function ConfiguracionManager({
         {NOTIF_ROWS.map((r) => (
           <NotifToggle key={r.key} row={r} initial={notifications[r.key]} />
         ))}
-        {pushEnabled() && notifications.push ? <AvisosDeGasto ajustes={avisosDeGasto} /> : null}
+        {pushEnabled() && notifications.push ? <AvisoDeGastos prendido={avisoDeGastos} /> : null}
       </MContentCard>
 
       {/* Hogar — invitar/gestionar miembros (glifo del set: icon="household"). */}

@@ -182,10 +182,12 @@ export interface ResultadoGuardado {
 /** Cómo quedó un gasto que llegó por el correo. No se cuenta el que solo se unió a un pago que ya
  *  tenía monto: de ese la persona ya sabía. */
 export interface ComoQuedo {
-  /** La regla con la que se guardó en su sobre; null = espera en «Por revisar». */
-  regla: WalletRegla | null;
-  /** El pago de Apple Pay al que el correo le puso el monto, si lo había. */
-  completo: Pick<PagoWalletSinMonto, "merchant"> | null;
+  /** El aviso del banco que se guardó. */
+  avisoId: string;
+  /** Ya está en su sobre; si no, espera en «Por revisar». */
+  guardado: boolean;
+  /** El correo le puso el monto a un pago de Apple Pay. */
+  completoPago: boolean;
 }
 
 /** Recibe cada gasto recién guardado, con su posición en el correo. Es solo un aviso: no espera
@@ -285,16 +287,16 @@ async function completarPago(
  * o falla, el pago queda en «Por revisar» con su monto.
  *
  * `aSalvo` es false solo si el pago pudo quedar sin gasto y fuera de «Por revisar»: ahí el aviso del
- * banco tiene que seguir pendiente, porque es lo único que queda a la vista. `regla`: con la que se
- * guardó, o null si no se registró.
+ * banco tiene que seguir pendiente, porque es lo único que queda a la vista. `guardado`: si se
+ * registró en su sobre.
  */
 async function registrarSiCorresponde(
   pago: PagoWalletSinMonto,
   m: RawMovement,
   avisoId: string,
   registro: RegistroDePagos,
-): Promise<{ aSalvo: boolean; regla: WalletRegla | null }> {
-  const espera = { aSalvo: true, regla: null };
+): Promise<{ aSalvo: boolean; guardado: boolean }> {
+  const espera = { aSalvo: true, guardado: false };
   if (m.confidence < CONFIANZA_PARA_REGISTRAR || !pago.merchant) return espera;
   let reclamado = false;
   try {
@@ -321,13 +323,13 @@ async function registrarSiCorresponde(
     reclamado = await registro.reclamarPendiente(pago.id);
     if (!reclamado) return espera;
     await registro.crearTransaccion(pago.userId, completo, regla);
-    return { aSalvo: true, regla };
+    return { aSalvo: true, guardado: true };
   } catch {
     // Sin registrar: el pago vuelve a «Por revisar» y los demás avisos del correo continúan.
     if (!reclamado) return espera;
     return {
       aSalvo: await registro.devolverAPendiente(pago.id).catch(() => false),
-      regla: null,
+      guardado: false,
     };
   }
 }
@@ -404,25 +406,29 @@ export async function guardarAvisos(
       res.completados += 1;
       // El aviso sale de «Por revisar» al final: si algo se corta mientras se registra, sigue ahí
       // (con la pregunta «¿es el mismo?» si el gasto alcanzó a crearse).
-      const { aSalvo, regla } = await registrarSiCorresponde(pago, m, aviso.id, almacen.registro);
+      const { aSalvo, guardado } = await registrarSiCorresponde(
+        pago,
+        m,
+        aviso.id,
+        almacen.registro,
+      );
       const unido =
         aSalvo && (await almacen.marcarUnido(aviso.id, { merged_into_proposal: pago.id }));
       if (!unido) res.inserted += 1;
-      alQuedar?.(m, i, { regla, completo: pago });
+      alQuedar?.(m, i, { avisoId: aviso.id, guardado, completoPago: true });
       continue;
     }
 
     // 5) Compra en un comercio conocido: se registra sola si la persona lo encendió.
-    const regla = await registrarSolo(m, dueno, aviso.id, almacen);
-    if (regla) {
+    if (await registrarSolo(m, dueno, aviso.id, almacen)) {
       res.registrados += 1;
-      alQuedar?.(m, i, { regla, completo: null });
+      alQuedar?.(m, i, { avisoId: aviso.id, guardado: true, completoPago: false });
       continue;
     }
 
     // 6) Nada calza: queda en «Por revisar», como siempre.
     res.inserted += 1;
-    alQuedar?.(m, i, { regla: null, completo: null });
+    alQuedar?.(m, i, { avisoId: aviso.id, guardado: false, completoPago: false });
   }
   return res;
 }

@@ -6,7 +6,6 @@ import "server-only";
  * Abre el buzón IMAP, arma las dependencias con service-role y procesa lo no
  * leído. Sin sesión de usuario: quien lo llama decide quién puede dispararlo.
  */
-import { after } from "next/server";
 import { pushEnabled } from "@/lib/flags";
 import { logger } from "@/lib/logger";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
@@ -40,6 +39,7 @@ import {
   pagosDeApplePaySinAviso,
   reglaPara,
 } from "@/lib/ingestion/wallet/registro";
+import { despuesDeContestar } from "@/lib/push/despues";
 import { gastoPorAvisar, type GastoPorAvisar } from "@/lib/push/gasto-detectado";
 import { readEffectivePlan } from "@/lib/auth/effective-plan";
 import { can } from "@/lib/plan";
@@ -480,23 +480,6 @@ export type PollOutcome = { skipped: true; reason: string } | ({ skipped: false 
 // conexiones IMAP: en la misma instancia se serializan.
 let enCurso: Promise<PollOutcome> | null = null;
 
-/** Los avisos al teléfono salen después de contestar: ni el cron ni «Buscar avisos ahora» esperan. */
-function avisarDespues(gastos: GastoPorAvisar[]): void {
-  const avisar = async () => {
-    try {
-      const { avisarGastos } = await import("@/lib/push/avisar-gastos");
-      await avisarGastos(gastos);
-    } catch {
-      // Sin aviso. Los gastos ya están guardados.
-    }
-  };
-  try {
-    after(avisar);
-  } catch {
-    void avisar(); // Fuera de una petición no hay `after()`.
-  }
-}
-
 async function runOnce(): Promise<PollOutcome> {
   if (!isEmailIngestConfigured()) {
     return { skipped: true, reason: "IMAP de ingesta no configurado" };
@@ -509,7 +492,11 @@ async function runOnce(): Promise<PollOutcome> {
   } finally {
     await box.close();
     // También si la lectura se cortó a la mitad: lo que alcanzó a guardarse se avisa.
-    if (porAvisar?.length) avisarDespues(porAvisar);
+    if (porAvisar?.length) {
+      despuesDeContestar(async () =>
+        (await import("@/lib/push/avisar-gastos")).avisarGastos(porAvisar),
+      );
+    }
   }
 }
 

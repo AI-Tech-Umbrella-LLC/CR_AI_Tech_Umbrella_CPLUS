@@ -8,10 +8,9 @@ import { aiTokenLimit, PLAN_RANK, type Plan } from "@/lib/plan";
 import { getEffectivePlan } from "@/lib/auth/feature-gate";
 import {
   setNotificationChannel,
-  mergeAjustesDeGasto,
   mergeNotificationPrefs,
-  type AjusteDeGasto,
-  type AjustesDeGasto,
+  prefiereAvisoDeGastos,
+  type AVISO_DE_GASTOS,
   type NotificationPrefs,
   type NotificationChannel,
 } from "@/lib/notifications/preferences";
@@ -55,7 +54,7 @@ export type AccountInfo = {
   currency: string;
   notifications: NotificationPrefs;
   /** El aviso en el teléfono de un gasto que llegó por el correo del banco. */
-  avisosDeGasto: AjustesDeGasto;
+  avisoDeGastos: boolean;
   configured: boolean;
 };
 
@@ -80,7 +79,7 @@ export async function getAccountInfo(): Promise<AccountInfo> {
       tokenLimit: aiTokenLimit("ninguno"),
       currency: "CRC",
       notifications: mergeNotificationPrefs(null),
-      avisosDeGasto: mergeAjustesDeGasto(null),
+      avisoDeGastos: prefiereAvisoDeGastos(null),
       configured: false,
     };
   }
@@ -115,7 +114,7 @@ export async function getAccountInfo(): Promise<AccountInfo> {
     tokensUsed: Number(usage?.tokens_used ?? 0),
     tokenLimit: aiTokenLimit(planEfectivo),
     notifications: mergeNotificationPrefs(guardadas),
-    avisosDeGasto: mergeAjustesDeGasto(guardadas),
+    avisoDeGastos: prefiereAvisoDeGastos(guardadas),
     configured: true,
   };
 }
@@ -127,9 +126,9 @@ export function textoPlanHeredado(heredadoDe: { titular: string | null }): strin
     : "Incluido en tu hogar";
 }
 
-/** Enciende/apaga un canal de notificación, o un ajuste del aviso de gastos, de quien inició sesión. */
+/** Enciende/apaga un canal de notificación, o el aviso de gastos, de quien inició sesión. */
 export async function updateNotificationChannel(
-  channel: NotificationChannel | AjusteDeGasto,
+  channel: NotificationChannel | typeof AVISO_DE_GASTOS,
   enabled: boolean,
 ): Promise<void> {
   const user = await requireUser();

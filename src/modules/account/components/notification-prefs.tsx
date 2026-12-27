@@ -6,16 +6,11 @@ import { updateNotificationPrefAction } from "@/modules/account/api/actions";
 import { HelpTip } from "@/components/shared/help-tip";
 import { useToast } from "@/components/ui/toast";
 import { pushEnabled } from "@/lib/flags";
-import { filasDeGasto } from "@/lib/notifications/filas-de-gasto";
-import type {
-  AjusteDeGasto,
-  AjustesDeGasto,
-  NotificationPrefs,
-  NotificationChannel,
-} from "@/lib/notifications/preferences";
+import { FILA_DE_GASTOS } from "@/lib/notifications/fila-de-gastos";
+import type { NotificationPrefs, NotificationChannel } from "@/lib/notifications/preferences";
 
 type Row = {
-  key: NotificationChannel | AjusteDeGasto;
+  key: NotificationChannel | typeof FILA_DE_GASTOS.key;
   label: string;
   hint?: string;
   ayuda?: string;
@@ -41,21 +36,13 @@ export function NotificationPrefs({
   gastos,
 }: {
   prefs: NotificationPrefs;
-  gastos: AjustesDeGasto;
+  gastos: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
-  const [state, setState] = useState({ ...prefs, ...gastos });
+  const [state, setState] = useState({ ...prefs, gastoNuevo: gastos });
   const [busy, setBusy] = useState<Row["key"] | null>(null);
-  const deGastos: Row[] =
-    pushEnabled() && state.push
-      ? filasDeGasto(state).map((f) => ({
-          key: f.id,
-          label: f.nombre,
-          hint: f.nota,
-          ayuda: f.ayuda,
-        }))
-      : [];
+  const filas: Row[] = pushEnabled() && state.push ? [...ROWS, FILA_DE_GASTOS] : ROWS;
 
   const toggle = async (key: Row["key"], next: boolean) => {
     setState((s) => ({ ...s, [key]: next }));
@@ -73,7 +60,7 @@ export function NotificationPrefs({
 
   return (
     <div>
-      {[...ROWS, ...deGastos].map((r) => (
+      {filas.map((r) => (
         <div key={r.key} className={`notif${r.disabled ? " dis" : ""}`}>
           <div>
             <div className="nt">
