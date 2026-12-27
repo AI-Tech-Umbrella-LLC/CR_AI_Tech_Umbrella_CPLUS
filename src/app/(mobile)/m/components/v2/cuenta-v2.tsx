@@ -5,6 +5,7 @@ import { PlanYFacturacionV2 } from "../ver-planes-navegador";
 import { DatosDeCuentaV2, PreferenciasDeCuentaV2, SeguridadDeCuentaV2 } from "./cuenta-ajustes-v2";
 import { InterruptorIA } from "../permiso-ia-aparte";
 import { PantallaV2 } from "./pantalla-v2";
+import { VolverV2 } from "./volver-v2";
 
 /** Lo que no cabe en un renglón se corta con puntos suspensivos: un nombre o un correo largos. */
 const UN_RENGLON = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
@@ -29,11 +30,7 @@ export function CuentaV2({
       separacion={12}
       cabecera={
         <div className="mk-r" style={{ gap: 12 }}>
-          <Link className="mk-ib" href="/m" aria-label="Volver a Hoy">
-            <svg className="mk-ic" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 6l-6 6 6 6" />
-            </svg>
-          </Link>
+          <VolverV2 padre="/m" nombreDelPadre="Hoy" />
           <h1 className="mk-ey" style={{ margin: 0 }}>
             Cuenta
           </h1>

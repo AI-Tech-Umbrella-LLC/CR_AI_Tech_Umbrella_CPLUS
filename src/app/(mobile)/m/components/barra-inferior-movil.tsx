@@ -8,6 +8,7 @@ import { NUCLEOS } from "@/lib/constants/nav-v2";
 
 import { insigniaDe, itemsDeBarraMovil } from "../lib/barra-inferior-movil";
 import { contarInsignias, type Insignias } from "../lib/insignias-accion";
+import { useRegistroDeRutasV2 } from "./v2/volver-v2";
 
 /** Cuánto vale lo ya contado: navegar dentro de ese minuto no vuelve a pedirlo. */
 const VIGENCIA_DE_INSIGNIAS_MS = 60_000;
@@ -52,6 +53,8 @@ function useInsignias(pathname: string): Insignias | null {
  */
 export function BarraInferiorMovil() {
   const pathname = usePathname() ?? "/m";
+  // Volver con contexto (doc 22, PR 3): de qué pantalla se viene.
+  useRegistroDeRutasV2(pathname);
   const searchParams = useSearchParams();
   const items = itemsDeBarraMovil(pathname, searchParams?.toString() ?? null);
   const insignias = useInsignias(pathname);
