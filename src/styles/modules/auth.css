@@ -132,6 +132,11 @@ a.auth-brand {
 }
 .auth-msg.warn {
   background: var(--warning-soft);
+  color: var(--warning);
+}
+/* Solo en las pantallas de acceso: ahí el texto tiene que llegar a 4,5:1. La regla general la usan
+   muchas otras pantallas y su color no cambia. */
+.auth-card .auth-msg.warn {
   color: var(--warn-texto);
 }
 .auth-foot {

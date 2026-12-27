@@ -79,18 +79,26 @@ const contraste = (a: RGB, b: RGB) => {
   return ((x as number) + 0.05) / ((y as number) + 0.05);
 };
 
-/** La regla `.auth-msg.warn` de auth.css: qué color de texto y qué fondo usa. */
+/** La regla general, que usan muchas pantallas, y la que cambia el texto solo en las de acceso. */
+const GENERAL = AUTH.match(/^\.auth-msg\.warn\s*\{([^}]*)\}/m)?.[1] ?? "";
+const DE_ACCESO = AUTH.match(/^\.auth-card \.auth-msg\.warn\s*\{([^}]*)\}/m)?.[1] ?? "";
+const colorDe = (regla: string) => regla.match(/(?:^|\s)color:\s*var\((--[\w-]+)\)/)?.[1];
+
+/** Qué color de texto y qué fondo usa el aviso en las pantallas de acceso. */
 function reglaWarn(): { color: string; fondo: string } {
-  const regla = AUTH.match(/\.auth-msg\.warn\s*\{([^}]*)\}/)?.[1] ?? "";
-  const color = regla.match(/(?:^|\s)color:\s*var\((--[\w-]+)\)/)?.[1];
-  const fondo = regla.match(/background:\s*var\((--[\w-]+)\)/)?.[1];
-  expect(color && fondo, "la regla .auth-msg.warn cambió de forma").toBeTruthy();
+  const color = colorDe(DE_ACCESO);
+  const fondo = GENERAL.match(/background:\s*var\((--[\w-]+)\)/)?.[1];
+  expect(color && fondo, "las reglas de .auth-msg.warn cambiaron de forma").toBeTruthy();
   return { color: color!, fondo: fondo! };
 }
 
 describe("el texto del aviso llega a 4,5:1 sobre su tinte", () => {
   it("auth.css usa --warn-texto para el texto y deja el fondo como estaba", () => {
     expect(reglaWarn()).toEqual({ color: "--warn-texto", fondo: "--warning-soft" });
+  });
+
+  it("los avisos de las demás pantallas no cambian", () => {
+    expect(colorDe(GENERAL)).toBe("--warning");
   });
 
   for (const tema of ["claro", "oscuro"] as const) {
