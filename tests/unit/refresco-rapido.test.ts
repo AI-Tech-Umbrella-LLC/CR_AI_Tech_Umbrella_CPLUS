@@ -330,6 +330,7 @@ describe("acciones y ETF", () => {
   it.each([
     ["domingo", DOMINGO, "mercado-cerrado"],
     ["antes de abrir", Date.parse("2027-01-05T14:25:00Z"), "mercado-cerrado"],
+    ["a las 16:20, pasada la ventana de cierre", Date.parse("2027-01-05T21:20:00Z"), "mercado-cerrado"],
     ["un minuto que no toca", ABIERTO + 60_000, "no-toca"],
   ])("%s: no llama a nadie", async (_c, ahora, omitido) => {
     const m = mercado(ahora, { finnhub });
@@ -337,6 +338,18 @@ describe("acciones y ETF", () => {
     expect(r.acciones).toEqual({ omitido });
     expect(m.a("finnhub.io")).toEqual([]);
     expect(r.cripto.escritos).toBe(1); // la cripto sigue
+  });
+
+  it.each([
+    ["16:00", "2027-01-05T21:00:00Z"],
+    ["16:15", "2027-01-05T21:15:00Z"],
+  ])("a las %s, recién cerrado, todavía pide acciones: ese precio ya es el del cierre", async (_h, iso) => {
+    const ahora = Date.parse(iso);
+    const m = mercado(ahora, { finnhub });
+    const r = await correrTodo(ahora, m);
+    expect(m.a("finnhub.io")).toHaveLength(2);
+    expect(r.acciones).toMatchObject({ pedidos: 2, escritos: 3 });
+    expect(fila("VOO")?.fetched_at).toBe(new Date(ahora).toISOString());
   });
 
   it("nunca pasa de 30 símbolos por corrida, y van primero los más viejos", async () => {
@@ -357,7 +370,7 @@ describe("acciones y ETF", () => {
   });
 
   it("con un tope diario declarado que no alcanza, no se piden", async () => {
-    vi.stubEnv("MARKET_BUDGET_DAILY_FINNHUB", "100"); // 2 símbolos × 78 corridas = 156
+    vi.stubEnv("MARKET_BUDGET_DAILY_FINNHUB", "100"); // 2 símbolos × 82 corridas = 164
     const m = mercado(ABIERTO, { finnhub });
     const r = await correrTodo(ABIERTO, m);
     expect(r.acciones).toEqual({ omitido: "sin-presupuesto" });
@@ -368,8 +381,9 @@ describe("acciones y ETF", () => {
     const cadena = ["twelvedata", "finnhub"] as const;
     expect(modulo.proveedoresQueCaben([...cadena], 10, {})).toEqual(["finnhub"]);
     const env = { MARKET_BUDGET_DAILY_TWELVEDATA: "800" };
-    expect(modulo.proveedoresQueCaben([...cadena], 8, env)).toEqual([...cadena]); // 624/día, 78 %
-    expect(modulo.proveedoresQueCaben([...cadena], 9, env)).toEqual(["finnhub"]); // 702/día, 88 %
+    // 82 corridas por día: las 78 de mercado abierto y las 4 de la ventana de cierre.
+    expect(modulo.proveedoresQueCaben([...cadena], 7, env)).toEqual([...cadena]); // 574/día, 72 %
+    expect(modulo.proveedoresQueCaben([...cadena], 8, env)).toEqual(["finnhub"]); // 656/día, 82 %
   });
 });
 
