@@ -26,6 +26,7 @@ import {
   TxnConfirmCard,
   type DraftTxn,
 } from "@/components/ai/assistant-conversation";
+import { usePedirPermisoIA } from "@/components/ai/permiso-ia/use-pedir-permiso-ia";
 import { draftFromExtract, type ReceiptDraft, type ReceiptExtract } from "@/lib/ai/receipt-draft";
 import { prepararImagenRecibo } from "@/lib/image/prepare-image";
 import {
@@ -51,6 +52,9 @@ const CHIPS = [
   "¿Voy bien para mi Rich Life?",
 ];
 
+/** Dijo «Ahora no» con una foto elegida. El asistente guiado está en este mismo panel. */
+const FOTO_SIN_IA = "No leímos la foto porque la IA está apagada. Podés registrar el gasto a mano.";
+
 type Mode = "assistant" | "ai";
 
 /** Mismos números que el chat compartido: ver `assistant-conversation.tsx` para el porqué. */
@@ -75,14 +79,20 @@ export function CoachPanel() {
   // solo sabía decir "no pudimos leer el recibo" pasara lo que pasara.
   const [scanError, setScanError] = useState<string | null>(null);
 
+  const [permisoIA, pedirPermisoIA] = usePedirPermisoIA();
+
   const onPickFile = () => fileRef.current?.click();
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    setScanning(true);
     setScanError(null);
+    if (!(await pedirPermisoIA())) {
+      setScanError(FOTO_SIN_IA);
+      return;
+    }
+    setScanning(true);
     /** Fallo con el MOTIVO real (no un genérico), más su rastro en consola sin la imagen. */
     const fallar = (f: FalloEscaneo) => {
       logger.warn("[scan-receipt] fallo en cliente", metaFalloEscaneo(f));
@@ -231,6 +241,7 @@ export function CoachPanel() {
           <AssistantConversation variant="panel" greeting={GREETING} chips={CHIPS} />
         )}
       </div>
+      {permisoIA}
     </>
   );
 }

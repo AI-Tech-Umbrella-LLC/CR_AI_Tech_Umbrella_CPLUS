@@ -12,6 +12,8 @@ import { ExportDataButton } from "@/modules/account/components/export-data-butto
 import { MisReferidos } from "@/components/referrals/mis-referidos";
 import { ReferralCard } from "@/components/referrals/referral-card";
 import { MemoryPanel } from "@/components/memory/memory-panel";
+import { AjustePermisoIA } from "@/components/ai/permiso-ia/ajuste-permiso-ia";
+import { miPermisoIAParaAjustes } from "@/lib/ai/permiso/servicio";
 import { listMyMemoryAction, type MemoryItem } from "@/modules/assistant";
 import { getMyReferral, getMyReferralsList } from "@/lib/referrals/service";
 import { getUserTimezone } from "@/lib/time/user-time";
@@ -143,6 +145,8 @@ export default async function Page() {
     }
   }
 
+  const permisoIA = await miPermisoIAParaAjustes(savedTz);
+
   return (
     <div className="set-sheet">
       <SetRow title="Tu cuenta" desc="Tu identidad en CARTERA+.">
@@ -178,6 +182,13 @@ export default async function Page() {
           <MisReferidos items={referidos} />
         </SetRow>
       ) : null}
+
+      <SetRow
+        title="Inteligencia artificial"
+        desc="My Agent C+, la lectura de fotos y las sugerencias de sobre usan Gemini, la IA de Google. Vos decidís si le mandamos tus datos."
+      >
+        <AjustePermisoIA estado={permisoIA.estado} nota={permisoIA.nota} />
+      </SetRow>
 
       {/* La memoria personal del asesor. Va en Ajustes y no escondida en el chat: es un dato del
           usuario sobre sí mismo, y tiene que poder revisarlo y borrarlo donde revisa todo lo demás. */}

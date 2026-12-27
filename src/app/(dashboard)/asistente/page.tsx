@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { miPermisoIA } from "@/lib/ai/permiso/servicio";
+
 import { AssistantTab } from "./assistant-tab";
 
 /**
@@ -21,6 +23,6 @@ export default async function Page({
 }: {
   searchParams: Promise<{ consulta?: string }>;
 }) {
-  const { consulta } = await searchParams;
-  return <AssistantTab initialDraft={consulta} />;
+  const [{ consulta }, permiso] = await Promise.all([searchParams, miPermisoIA()]);
+  return <AssistantTab initialDraft={consulta} permisoIA={permiso.estado} />;
 }

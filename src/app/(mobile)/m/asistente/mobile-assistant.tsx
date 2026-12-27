@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { AssistantConversation } from "@/components/ai/assistant-conversation";
+import type { EstadoPermisoIA } from "@/lib/ai/permiso/version";
 
 /**
  * Asistente IA en móvil (/m/asistente): chat + escáner de recibos, con la piel de
@@ -25,12 +26,14 @@ export function MobileAssistant({
   primaryCurrency,
   timezone,
   initialDraft,
+  permisoIA,
 }: {
   primaryCurrency: string;
   /** Zona del perfil; null = todavía sin capturar → se usa la del dispositivo. */
   timezone: string | null;
   /** Pregunta ya redactada que llega por `?consulta=` (calculadora de préstamos). */
   initialDraft?: string;
+  permisoIA: EstadoPermisoIA;
 }) {
   return (
     <div className="m-chat">
@@ -64,6 +67,7 @@ export function MobileAssistant({
         timezone={timezone}
         scanner
         initialDraft={initialDraft}
+        permisoIA={permisoIA}
       />
     </div>
   );

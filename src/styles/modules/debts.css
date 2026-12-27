@@ -1044,6 +1044,10 @@
   border: 1px solid var(--line);
   transition: 0.2s;
 }
+.sw-toggle input:focus-visible + .tr {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .sw-toggle .tr::before {
   content: "";
   position: absolute;

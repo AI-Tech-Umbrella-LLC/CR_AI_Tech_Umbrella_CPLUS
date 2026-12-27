@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/modules/account/api/actions", () => ({}));
 vi.mock("@/lib/push/actions", () => ({}));
 
-import { FilaConInterruptor } from "../../src/app/(mobile)/m/components/v2/cuenta-ajustes-v2";
+import { FilaConInterruptor } from "../../src/app/(mobile)/m/components/v2/fila-con-interruptor-v2";
 
 const pintar = (ayuda?: React.ReactNode) =>
   renderToStaticMarkup(
