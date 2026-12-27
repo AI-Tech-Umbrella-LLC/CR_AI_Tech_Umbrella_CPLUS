@@ -15,6 +15,7 @@ import { altasAbiertas, tiersV2Enabled, webV2Enabled } from "@/lib/flags";
 import { formatDateLong } from "@/lib/format";
 import { esPlanEnVenta, PLAN_LABEL, TRIAL_DAYS } from "@/lib/plan";
 import { getCobroEnPantalla } from "@/modules/account/services/cobro-en-pantalla";
+import { estadoEnPantalla } from "@/modules/account/services/renovacion-en-pantalla";
 import {
   getEstadoSuscripcion,
   type EstadoSuscripcion,
@@ -46,6 +47,9 @@ export default async function SuscripcionV2Page({
   // A quien ya paga no se le empuja un cambio que no pidió.
   const preelegido = sinPlan && esPlanEnVenta(plan, v2) ? plan : null;
   const cobro = await getCobroEnPantalla(user.id, e);
+  // Lo que se cuenta del plan: con la tienda y Stripe a la vez, la renovación del que cobra. Qué se
+  // puede hacer lo sigue diciendo `e`.
+  const visto = await estadoEnPantalla(e);
   // La misma regla que el checkout: la prueba gratis se da una sola vez.
   const cobraHoy = sinPlan && e.finDePrueba != null;
   // Ya paga por la web: subir de plan se cobra hoy, así que no se le promete la prueba.
@@ -87,7 +91,7 @@ export default async function SuscripcionV2Page({
         <ContinuarPagoV2 plan={preelegido} conCodigo={cobro.conCodigo} yaUsoPrueba={cobraHoy} />
       ) : null}
 
-      {enTienda || !sinPlan ? <EstadoDeCuenta e={e} /> : null}
+      {enTienda || !sinPlan ? <EstadoDeCuenta e={visto} conDeshacer={!enTienda} /> : null}
 
       {enTienda ? null : stripeConfigurado() ? (
         <TarjetasDePlanV2 actual={e.plan} programado={e.planPendiente != null} cobro={cobro} />
@@ -125,7 +129,7 @@ export default async function SuscripcionV2Page({
 }
 
 /** «Estás en Essential · próximo cobro el…», el cambio programado y la facturación. */
-function EstadoDeCuenta({ e }: { e: EstadoSuscripcion }) {
+function EstadoDeCuenta({ e, conDeshacer }: { e: EstadoSuscripcion; conDeshacer: boolean }) {
   const enTienda = e.origen === "store";
   // Lo pendiente es quedarse sin plan: canceló. No hay próximo cobro ni prueba que anunciar.
   const cancelo = e.planPendiente === "ninguno";
@@ -177,7 +181,7 @@ function EstadoDeCuenta({ e }: { e: EstadoSuscripcion }) {
         ) : null}
         {enTienda ? null : (
           <div className="sus2-botones">
-            {cancelo ? null : (
+            {cancelo || !conDeshacer ? null : (
               <SeguirEnPlanV2 actual={e.plan} programado={e.planPendiente != null} />
             )}
             <FacturacionV2 />
