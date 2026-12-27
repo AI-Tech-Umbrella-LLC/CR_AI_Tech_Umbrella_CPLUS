@@ -17,6 +17,7 @@
  * Las filas resultantes se validan de nuevo en el servidor con csvTxnSchema
  * (importTransactionsAction) — este parser NO es la capa de seguridad.
  */
+import { SUPPORTED_CURRENCIES } from "@/lib/fx";
 import { parseMonto } from "@/lib/parse-monto";
 
 export type ParsedCsvRow = {
@@ -93,6 +94,31 @@ export function montoDeCelda(raw: string): number {
   return parseMonto(raw) ?? NaN;
 }
 
+/**
+ * La moneda de una celda, como la escriben los bancos de acá («COL», «Colones», «₡», «US$»). Vacía si
+ * la celda no trae nada; null si trae algo que la app no maneja: antes se guardaba tal cual, con una
+ * moneda que no existe.
+ */
+function monedaDeCelda(raw: string): string | null {
+  const m = norm(raw).toUpperCase().trim();
+  if (!m) return "";
+  if (/^(₡|COL$|COLON|CRC)/.test(m)) return "CRC";
+  if (/^(\$|US|DOL)/.test(m)) return "USD";
+  if (/^(€|EUR)/.test(m)) return "EUR";
+  return SUPPORTED_CURRENCIES.find((c) => m === c) ?? null;
+}
+
+/** «Tipo»: la palabra o la marca del estado de cuenta (D o C). Null si no dice nada claro. */
+function tipoDeCelda(raw: string): "ingreso" | "gasto" | null {
+  const t = norm(raw).trim();
+  if (t.includes("ingres") || t.includes("income") || /^(c|cr|cred.*)$/.test(t)) return "ingreso";
+  if (t.includes("gast") || t.includes("expense") || /^(d|db|deb.*)$/.test(t)) return "gasto";
+  return null;
+}
+
+/** Lo que admite `csvTxnSchema`: una descripción más larga hacía que la fila se perdiera. */
+const LARGO_DE_DESCRIPCION = 200;
+
 export function parseCsv(
   text: string,
   defaultCurrency: string,
@@ -107,7 +133,13 @@ export function parseCsv(
   const idx = (names: string[]) => header.findIndex((h) => names.some((n) => h.includes(n)));
   const iDate = idx(["fecha", "date"]);
   const iDesc = idx(["descripcion", "comercio", "concepto", "detalle", "description", "merchant"]);
-  const iAmt = idx(["monto", "amount", "importe", "valor"]);
+  // «Fecha valor» no es un monto.
+  const iAmt = header.findIndex(
+    (h) =>
+      ["monto", "amount", "importe", "valor"].some((n) => h.includes(n)) &&
+      !h.includes("fecha") &&
+      !h.includes("date"),
+  );
   const iKind = idx(["tipo", "kind"]);
   const iCur = idx(["moneda", "currency"]);
 
@@ -118,21 +150,21 @@ export function parseCsv(
     const rawAmt = (iAmt >= 0 ? cells[iAmt] : "") ?? "";
     const num = montoDeCelda(rawAmt);
     const date = iDate >= 0 ? normalizeDate(cells[iDate] ?? "") : null;
-    if (!Number.isFinite(num) || num === 0 || !date) {
+    // Sin columna de moneda, el símbolo del monto también la dice («US$12,99»).
+    const moneda = monedaDeCelda(
+      (iCur >= 0 && cells[iCur]) || (/US\$|USD|CRC|₡|€|EUR/i.exec(rawAmt)?.[0] ?? ""),
+    );
+    if (!Number.isFinite(num) || num === 0 || !date || moneda === null) {
       skipped++;
       continue;
     }
-    let kind: "ingreso" | "gasto";
-    const kindCell = iKind >= 0 ? norm(cells[iKind] ?? "") : "";
-    if (kindCell.includes("ingres") || kindCell.includes("income")) kind = "ingreso";
-    else if (kindCell.includes("gast") || kindCell.includes("expense")) kind = "gasto";
-    else kind = num < 0 ? "gasto" : "ingreso";
+    const kind = tipoDeCelda((iKind >= 0 && cells[iKind]) || "") ?? (num < 0 ? "gasto" : "ingreso");
     rows.push({
       kind,
       amount: Math.abs(num),
       occurredOn: date,
-      description: iDesc >= 0 ? cells[iDesc] || undefined : undefined,
-      currency: (iCur >= 0 ? cells[iCur]?.toUpperCase().slice(0, 3) : "") || defaultCurrency,
+      description: (iDesc >= 0 && cells[iDesc]?.slice(0, LARGO_DE_DESCRIPCION)) || undefined,
+      currency: moneda || defaultCurrency,
     });
   }
   return { rows, skipped };
