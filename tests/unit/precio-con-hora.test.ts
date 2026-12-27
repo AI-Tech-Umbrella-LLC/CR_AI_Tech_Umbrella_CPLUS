@@ -42,8 +42,8 @@ const AHORA = "2026-12-26T20:20:00Z";
 
 describe("precioReciente", () => {
   it.each([
-    ["cripto de 15 min", "crypto", "2026-12-26T20:05:00Z", true],
-    ["cripto de 16 min", "crypto", "2026-12-26T20:04:00Z", false],
+    ["cripto de 90 min", "crypto", "2026-12-26T18:50:00Z", true],
+    ["cripto de 91 min", "crypto", "2026-12-26T18:49:00Z", false],
     [
       "acción posterior al último cierre, aunque pasó un día",
       "stock",
