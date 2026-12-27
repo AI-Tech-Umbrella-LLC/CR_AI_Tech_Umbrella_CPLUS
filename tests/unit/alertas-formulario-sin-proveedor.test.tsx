@@ -86,11 +86,11 @@ const formularios: Record<string, () => ReactNode> = {
   ),
 };
 
-/** Botón del formulario de alertas: su texto y si está apagado. */
+/** Botón del formulario de alertas: su texto y si está apagado (con `aria-disabled`: conserva el foco). */
 function boton(html: string): { texto: string; apagado: boolean } {
   const m = html.match(/<button([^>]*)>(Crear alerta|Reintentar)<\/button>/);
   if (!m) throw new Error("no está el botón del formulario");
-  return { texto: m[2]!, apagado: /\sdisabled=/.test(m[1]!) };
+  return { texto: m[2]!, apagado: /\saria-disabled="true"/.test(m[1]!) };
 }
 
 /** Lee el precio con esta respuesta y devuelve cómo queda dibujado el formulario. */

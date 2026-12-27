@@ -127,7 +127,7 @@ export function AlertManager({
         : /^\d{4}-\d{2}-\d{2}$/.test(date);
 
   const create = async () => {
-    if (!inputValid || busy) return;
+    if (!inputValid || busy || leyendoPrecio) return;
     let input: CreateAlertInput;
     if (kind === "price") {
       input = {
@@ -260,7 +260,9 @@ export function AlertManager({
         <button
           className="btn btn-primary"
           onClick={sinPrecio ? () => setIntento((n) => n + 1) : create}
-          disabled={busy || leyendoPrecio || (!sinPrecio && !inputValid)}
+          disabled={busy}
+          // Sin `disabled`, que al reintentar suelta el foco del teclado: `create` ya no hace nada.
+          aria-disabled={leyendoPrecio || (!sinPrecio && !inputValid)}
           style={{ height: 38 }}
         >
           {busy ? "…" : sinPrecio ? "Reintentar" : "Crear alerta"}

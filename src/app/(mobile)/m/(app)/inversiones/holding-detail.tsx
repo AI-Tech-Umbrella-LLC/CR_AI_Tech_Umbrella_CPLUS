@@ -284,7 +284,7 @@ export function HoldingDetailSheet({
         : !!(alertDate && /^\d{4}-\d{2}-\d{2}$/.test(alertDate));
 
   const createAlert = () => {
-    if (!alertValid) return;
+    if (!alertValid || alertLeyendo) return;
     startTransition(async () => {
       const input =
         alertKind === "price"
@@ -942,7 +942,10 @@ export function HoldingDetailSheet({
                 type="button"
                 className="m-btn m-btn-block m-btn-secondary"
                 style={{ marginTop: 8 }}
-                disabled={pending || alertLeyendo || (!alertSinPrecio && !alertValid)}
+                disabled={pending}
+                // Sin `disabled`, que al reintentar suelta el foco del teclado: `createAlert` ya no
+                // hace nada.
+                aria-disabled={alertLeyendo || (!alertSinPrecio && !alertValid)}
                 onClick={alertSinPrecio ? () => setAlertIntento((n) => n + 1) : createAlert}
               >
                 {alertSinPrecio ? "Reintentar" : "Crear alerta"}
