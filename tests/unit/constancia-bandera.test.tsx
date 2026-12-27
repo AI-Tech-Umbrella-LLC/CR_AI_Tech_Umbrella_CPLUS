@@ -35,8 +35,10 @@ const APAGADA = [undefined, "", "0", "true", "si", " 1"];
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => vi.unstubAllEnvs());
 
-const panel = () =>
-  HoyPanelV2({
+const panel = () => {
+  // En una variable, y no directo en la llamada: `porRevisar` llega a la pantalla con W-9 (#1199), y
+  // así esta prueba compila con y sin ese cambio.
+  const props = {
     libre: calcularLibreParaGastar({
       moneda: "CRC",
       diasDelMes: 31,
@@ -49,7 +51,10 @@ const panel = () =>
     hoyISO: "2026-12-10",
     inicial: "A",
     accion: null,
-  });
+    porRevisar: { pagos: [], sobres: [] },
+  };
+  return HoyPanelV2(props);
+};
 
 /** ¿El árbol que devuelve la pantalla monta el chip? Sin pintarlo: lee la base. */
 function montaElChip(nodo: ReactNode): boolean {
