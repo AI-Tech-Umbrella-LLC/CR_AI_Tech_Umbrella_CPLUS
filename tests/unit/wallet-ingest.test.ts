@@ -99,6 +99,13 @@ function fakeDeps(
       sinMonto.push({ ...pago, creado: reloj.toISOString() });
       return { id: `sin-${sinMonto.length}` };
     },
+    // Sin la migración 20261227000001: el atajo de siempre, como siempre. Con ella,
+    // pagos-por-notificacion.test.ts.
+    pagosDelTelefono: async () => null,
+    guardarPago: async () => {
+      throw new Error("sin la migración");
+    },
+    registrarGuardado: async () => false,
     log: { warn: vi.fn() },
     appUrl: "https://app.test",
     ahora: () => reloj,

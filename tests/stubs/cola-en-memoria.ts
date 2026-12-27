@@ -2,7 +2,9 @@
  * Un PostgREST mínimo en memoria: los filtros que usa la ingesta, `update` que solo toca lo que
  * calza (los reclamos atómicos) y las reglas de `ingest_proposals` que importan acá: el único
  * (cuenta, external_ref), el monto obligatorio fuera de 'sin_monto' y 'discarded', y `merged_into`,
- * que vuelve a null cuando se borra ese movimiento (`on delete set null`).
+ * que vuelve a null cuando se borra ese movimiento (`on delete set null`). También
+ * `guardar_pago_del_telefono` y la copia de `llego_por` al gasto (migración 20261227000001); la función
+ * de verdad, con peticiones simultáneas, se prueba en tests/rls/pagos-por-notificacion.rls.test.ts.
  */
 export type FilaMem = Record<string, unknown>;
 type Error = { code: string; message: string };
@@ -15,16 +17,102 @@ export interface BaseEnMemoria {
   /** Lo mismo para las lecturas, con las columnas que se piden (por ejemplo, una que no existe). */
   fallarLectura: (tabla: string, columnas: string) => Error | null;
   from(tabla: string): unknown;
+  /** false = la migración 20261227000001 no está aplicada. */
+  conNotificaciones: boolean;
+  rpc(fn: string, args: Record<string, unknown>): Promise<{ data: unknown; error: Error | null }>;
 }
+
+const DIEZ_MINUTOS = 10 * 60_000;
 
 const cuenta = (f: FilaMem) => f.household_id ?? f.user_id;
 
 export function baseEnMemoria(tablas: Record<string, FilaMem[]> = {}): BaseEnMemoria {
   let n = 0;
+  const copiarLlegoPor = (f: FilaMem) => {
+    if (f.status !== "confirmed" || !f.merged_into || !f.llego_por) return;
+    const gasto = (tablas.transactions ?? []).find((t) => t.id === f.merged_into);
+    if (gasto) gasto.llego_por = f.llego_por;
+  };
   const base: BaseEnMemoria = {
     tablas,
     fallar: () => null,
     fallarLectura: () => null,
+    conNotificaciones: true,
+    async rpc(fn, args) {
+      if (fn !== "guardar_pago_del_telefono" || !base.conNotificaciones) {
+        return { data: null, error: { code: "PGRST202", message: "no existe" } };
+      }
+      const pago = args.p_pago as FilaMem;
+      const canal = args.p_canal as string;
+      const cola = (tablas.ingest_proposals ??= []);
+      const listo = (resultado: string, id?: unknown) => ({
+        data: { resultado, ...(id ? { id } : {}) },
+        error: null,
+      });
+      const suyas = cola.filter((f) => f.user_id === pago.user_id);
+      const ref = pago.external_ref;
+      const refs = (f: FilaMem) => (f.refs_telefono as string[] | null | undefined) ?? [];
+      const canales = (f: FilaMem) => (f.llego_por as string[] | null | undefined) ?? ["toque"];
+      if (
+        suyas.some((f) => f.external_ref === ref || refs(f).includes(ref as string)) ||
+        (tablas.transactions ?? []).some(
+          (t) => t.user_id === pago.user_id && t.external_ref === ref,
+        )
+      ) {
+        return listo("repetido");
+      }
+      const sinVer = suyas.some(
+        (f) =>
+          f.source_kind === "apple_wallet" &&
+          Date.parse(f.created_at as string) > Date.now() - DIEZ_MINUTOS &&
+          !(args.p_vistos as unknown[]).includes(f.id),
+      );
+      if (sinVer) return listo("cambio");
+      if (args.p_unir_a) {
+        const f = suyas.find((x) => x.id === args.p_unir_a);
+        const otroMonto =
+          f?.amount != null &&
+          pago.amount != null &&
+          (f.amount !== pago.amount || f.currency !== pago.currency);
+        if (!f || canales(f).includes(canal) || otroMonto) return listo("cambio");
+        const completa = f.status === "sin_monto" && pago.amount !== null;
+        const falla = base.fallar("ingest_proposals", "update", pago);
+        if (falla) return { data: null, error: falla };
+        Object.assign(f, {
+          llego_por: [...canales(f), canal],
+          refs_telefono: [...refs(f), ref],
+          card_last4: f.card_last4 ?? pago.card_last4,
+          wallet_card: f.wallet_card ?? pago.wallet_card,
+          ...(completa
+            ? {
+                amount: pago.amount,
+                currency: pago.currency,
+                confidence: pago.confidence,
+                status: "pending",
+              }
+            : {}),
+        });
+        copiarLlegoPor(f);
+        return listo(completa ? "completado" : "unido", f.id);
+      }
+      const falla = base.fallar("ingest_proposals", "insert", pago);
+      if (falla) return { data: null, error: falla };
+      n += 1;
+      const id = `ingest_proposals-${n}`;
+      cola.push({
+        ...pago,
+        id,
+        created_at: new Date().toISOString(),
+        kind: "gasto",
+        bank_code: null,
+        source_kind: "apple_wallet",
+        status: pago.amount === null ? "sin_monto" : "pending",
+        llego_por: [canal],
+        refs_telefono: null,
+        merged_into: null,
+      });
+      return listo("creado", id);
+    },
     from(tabla) {
       const filas = (tablas[tabla] ??= []);
       const filtros: Filtro[] = [];
@@ -64,6 +152,7 @@ export function baseEnMemoria(tablas: Record<string, FilaMem[]> = {}): BaseEnMem
           if (out.some((f) => !montoValido({ ...f, ...datos })))
             return { data: null, error: CHECK };
           out.forEach((f) => Object.assign(f, datos));
+          if (tabla === "ingest_proposals" && "merged_into" in datos) out.forEach(copiarLlegoPor);
         }
         if (op === "delete") {
           tablas[tabla] = filas.filter((f) => !out.includes(f));

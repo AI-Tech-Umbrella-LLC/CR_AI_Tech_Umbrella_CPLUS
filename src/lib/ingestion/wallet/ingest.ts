@@ -10,6 +10,10 @@
  *  · las reglas de comercio (`findMatchingRuleForUser`) para asociar el sobre;
  *  · la cola `ingest_proposals` (bandeja «Por revisar») cuando no hay regla.
  *
+ * También llega acá el texto de una notificación del teléfono (`telefono/leer-notificacion`). El mismo
+ * pago puede entrar por los dos lados casi a la vez: `telefono/un-solo-gasto` dice cuándo es la misma
+ * compra y la base lo guarda de a uno por persona.
+ *
  * Toda respuesta trae `mensaje`: el atajo lo muestra tal cual en una notificación,
  * así que ningún camino debe terminar en un error sin texto.
  */
@@ -21,6 +25,17 @@ import { todayISOInTz } from "@/lib/time/user-time-core";
 import { formatMoney } from "@/lib/format";
 import { parsearMonto } from "@/lib/ingestion/wallet/amount";
 import { hashTokenWallet, tokenDeAutorizacion } from "@/lib/ingestion/wallet/token";
+import {
+  avisoDelTelefono,
+  leerNotificacion,
+  type Motivo,
+  type PagoLeido,
+} from "@/lib/ingestion/telefono/leer-notificacion";
+import {
+  buscarPareja,
+  type Canal,
+  type PagoDelTelefono,
+} from "@/lib/ingestion/telefono/un-solo-gasto";
 
 export const WALLET_SOURCE_KIND = "apple_wallet";
 const TZ_POR_DEFECTO = "America/Costa_Rica";
@@ -56,12 +71,22 @@ export type WalletEstado =
   | "sin-plan"
   | "no-autorizado"
   | "limite"
+  | "descartado"
   | "invalido"
   | "error";
 
 export type WalletRespuesta = {
   status: number;
-  body: { estado: WalletEstado; mensaje: string; url?: string };
+  body: {
+    estado: WalletEstado;
+    mensaje: string;
+    url?: string;
+    /** Solo al atajo de notificaciones: si tiene algo que mostrar. "si"/"no" y no un booleano, que
+     *  Atajos convierte en «1» o «Sí» según el idioma. */
+    avisar?: "si" | "no";
+  };
+  /** Por qué se descartó una notificación. Va al registro, no al teléfono. */
+  motivo?: Motivo;
 };
 
 export interface WalletToken {
@@ -93,7 +118,10 @@ export interface PagoWallet {
   walletCard: string | null;
   cardLast4: string | null;
   externalRef: string;
-  rawText: string;
+  /** null = llegó por una notificación: su texto no se guarda. */
+  rawText: string | null;
+  canal: Canal;
+  confidence: number;
 }
 
 /** Un pago que llegó con comercio pero sin importe: queda anotado hasta que se complete. */
@@ -156,6 +184,19 @@ export function movimientosComparables(
   return out;
 }
 
+/** Qué pasó al guardar un pago (`guardar_pago_del_telefono`). */
+export type Guardado =
+  /** Es una compra nueva. */
+  | { resultado: "creado"; id: string }
+  /** Ya estaba, por otro camino. */
+  | { resultado: "unido" }
+  /** Ya estaba sin monto y este aviso se lo puso. */
+  | { resultado: "completado" }
+  /** El mismo aviso otra vez. */
+  | { resultado: "repetido" }
+  /** Entró otro pago mientras se decidía: no se guardó nada y hay que mirar de nuevo. */
+  | { resultado: "cambio" };
+
 /** Puertos que la ruta implementa con service-role. */
 export interface WalletDeps {
   /** Token NO revocado por su sha256, o null. */
@@ -163,7 +204,7 @@ export interface WalletDeps {
   /** Marca last_used_at. Best-effort. */
   tocarToken(tokenId: string): Promise<void>;
   /** Rate-limit por token (Upstash). true = puede seguir. */
-  dentroDelLimite(tokenId: string): Promise<boolean>;
+  dentroDelLimite(tokenId: string, por: "toque" | "notificacion"): Promise<boolean>;
   /** ¿El plan efectivo incluye la ingesta (igual que email_ingest)? null = no se supo. */
   puedeIngerir(userId: string): Promise<boolean | null>;
   ajustes(userId: string): Promise<WalletAjustes | null>;
@@ -192,6 +233,21 @@ export interface WalletDeps {
   /** Anota el pago sin monto (status 'sin_monto'). "duplicado" si chocó con el único. */
   anotarSinMonto(userId: string, pago: PagoSinMonto): Promise<{ id: string } | "duplicado">;
   /** Para los fallos que no se le devuelven como error al teléfono. Nunca con comercio ni monto. */
+  /** Lo que llegó por el teléfono en los últimos minutos. null = sin la migración 20261227000001. */
+  pagosDelTelefono(userId: string): Promise<PagoDelTelefono[] | null>;
+  /** Guarda el pago, de a uno por persona. `vistos` = los que devolvió `pagosDelTelefono`. */
+  guardarPago(
+    userId: string,
+    pago: PagoWallet | (PagoSinMonto & { amount: null }),
+    opciones: { vistos: string[]; unirA?: string },
+  ): Promise<Guardado>;
+  /** Registra como gasto un pago ya guardado. false = quedó esperando a la persona. */
+  registrarGuardado(
+    userId: string,
+    id: string,
+    pago: PagoWallet,
+    regla: WalletRegla,
+  ): Promise<boolean>;
   log: { warn(msg: string, meta?: Record<string, unknown>): void };
   appUrl: string | null;
   ahora(): Date;
@@ -244,6 +300,24 @@ export function referenciaWallet(
   return "wallet:" + createHash("sha256").update(clave).digest("hex").slice(0, 32);
 }
 
+/** La referencia de un aviso: la misma cuenta, con su canal, para que no se confunda con el toque. */
+function referenciaDeAviso(canal: Canal, ...datos: Parameters<typeof referenciaWallet>): string {
+  return `${canal}:${referenciaWallet(...datos).slice("wallet:".length)}`;
+}
+
+/** Cuándo llegó la notificación. Solo vale una fecha ISO: «4/9/2026» puede ser abril o setiembre, y
+ *  la notificación es de recién. */
+function fechaDelAviso(fecha: string, ahora: Date): Date {
+  return /^\d{4}-\d{2}-\d{2}T/.test(fecha) ? fechaDelPago(fecha, ahora) : ahora;
+}
+
+/** La fecha que dice el texto, si es de esta semana. Si no, el día en que llegó. */
+function diaDelAviso(dicho: string | null, llego: string): string {
+  if (!dicho) return llego;
+  const dias = (Date.parse(llego) - Date.parse(dicho)) / (24 * 60 * 60_000);
+  return dias >= 0 && dias <= 7 ? dicho : llego;
+}
+
 /** El disparador de Wallet a veces corre dos veces por el mismo pago. */
 const REPETIDO_MS = 2 * 60_000;
 /** El correo del banco puede ganarle al aviso de Wallet, pero por poco. */
@@ -260,6 +334,46 @@ const urlTransacciones = (appUrl: string | null): string | undefined =>
 /** "₡5.000" / "$12.34": decimales solo si el monto los tiene. */
 export function montoLegible(amount: number, currency: string): string {
   return formatMoney(amount, currency, Number.isInteger(amount) ? 0 : 2);
+}
+
+/** Varias compras a la vez son raras; esto solo evita dar vueltas sin fin. */
+const INTENTOS = 8;
+
+type ConLugar =
+  | { tipo: "creado"; id: string; duda: boolean }
+  | { tipo: "ya-estaba" }
+  | { tipo: "completado"; pago: PagoDelTelefono };
+
+/**
+ * Guarda el pago una sola vez aunque llegue por varios caminos a la vez: mira lo reciente, decide si es
+ * la misma compra y la base lo guarda solo si nada cambió en el medio. null = sin la migración.
+ */
+async function guardarSinRepetir(
+  userId: string,
+  pago: PagoWallet | (PagoSinMonto & { amount: null }),
+  deps: WalletDeps,
+  /** Corre antes de crear uno nuevo. false = no crearlo. */
+  puedeCrear: () => Promise<boolean> = async () => true,
+): Promise<ConLugar | null> {
+  for (let i = 0; i < INTENTOS; i += 1) {
+    const recientes = await deps.pagosDelTelefono(userId);
+    if (!recientes) return null;
+    const vistos = recientes.map((p) => p.id);
+    const pareja = buscarPareja(pago, recientes, deps.ahora().getTime());
+    if (pareja.tipo === "misma") {
+      const g = await deps.guardarPago(userId, pago, { vistos, unirA: pareja.pago.id });
+      if (g.resultado === "completado") return { tipo: "completado", pago: pareja.pago };
+      if (g.resultado !== "cambio") return { tipo: "ya-estaba" };
+      continue;
+    }
+    if (!(await puedeCrear())) return { tipo: "ya-estaba" };
+    const g = await deps.guardarPago(userId, pago, { vistos });
+    if (g.resultado === "creado") {
+      return { tipo: "creado", id: g.id, duda: pareja.tipo === "duda" };
+    }
+    if (g.resultado !== "cambio") return { tipo: "ya-estaba" };
+  }
+  throw new Error("demasiados pagos a la vez");
 }
 
 /**
@@ -294,7 +408,10 @@ async function anotarPagoSinMonto(
       );
     }
 
-    if ((await deps.anotarSinMonto(userId, pago)) === "duplicado") return yaAnotado;
+    const guardado = await guardarSinRepetir(userId, { ...pago, amount: null }, deps);
+    // Ya estaba por una notificación, que además trae el monto.
+    if (guardado && guardado.tipo !== "creado") return yaAnotado;
+    if (!guardado && (await deps.anotarSinMonto(userId, pago)) === "duplicado") return yaAnotado;
   } catch (err) {
     deps.log.warn("wallet-ingest: no se pudo anotar un pago sin monto", {
       message: err instanceof Error ? err.message : "?",
@@ -320,7 +437,21 @@ async function anotarPagoSinMonto(
   );
 }
 
+const HUBO_PAGO: WalletEstado[] = ["registrado", "por-revisar", "monto-pendiente"];
+
 export async function procesarPagoWallet(
+  authorization: string | null,
+  rawBody: unknown,
+  deps: WalletDeps,
+): Promise<WalletRespuesta> {
+  const res = await procesar(authorization, rawBody, deps);
+  if (avisoDelTelefono(rawBody)) {
+    res.body.avisar = HUBO_PAGO.includes(res.body.estado) ? "si" : "no";
+  }
+  return res;
+}
+
+async function procesar(
   authorization: string | null,
   rawBody: unknown,
   deps: WalletDeps,
@@ -335,7 +466,18 @@ export async function procesarPagoWallet(
       "El token del atajo no es válido. Generá uno nuevo en CARTERA+ → Configuración.",
     );
   }
-  if (!(await deps.dentroDelLimite(fila.id))) {
+  const aviso = avisoDelTelefono(rawBody);
+  // Una app puede notificar mucho y casi nada es un pago. Lo que no lo es termina acá, sin gastar el
+  // límite de los pagos ni contar como «último pago recibido». Del texto no queda nada: solo el motivo.
+  // La moneda principal se conoce más abajo y ahí se lee de nuevo; para descartar no hace falta.
+  const previa = aviso ? leerNotificacion(aviso, "CRC") : null;
+  if (previa?.tipo === "descartado") {
+    return {
+      ...r(200, "descartado", "Esta notificación no era un pago."),
+      motivo: previa.motivo,
+    };
+  }
+  if (!(await deps.dentroDelLimite(fila.id, aviso ? "notificacion" : "toque"))) {
     return r(429, "limite", "Llegaron demasiados pagos seguidos. Probá de nuevo en un minuto.");
   }
   await deps.tocarToken(fila.id);
@@ -362,7 +504,33 @@ export async function procesarPagoWallet(
   }
 
   // 3) Cuerpo.
-  const parsed = walletBodySchema.safeParse(rawBody);
+  const lectura = aviso ? leerNotificacion(aviso, ajustes.primaryCurrency) : null;
+  if (aviso && lectura?.tipo === "pago") {
+    const cuando = fechaDelAviso(aviso.fecha, deps.ahora());
+    const { amount, currency, merchant, canal } = lectura;
+    return guardarPagoConMonto(
+      userId,
+      {
+        amount,
+        currency,
+        merchant,
+        canal,
+        confidence: lectura.confidence,
+        occurredOn: diaDelAviso(
+          lectura.occurredOn,
+          todayISOInTz(ajustes.timezone ?? TZ_POR_DEFECTO, cuando),
+        ),
+        walletCard: lectura.tarjeta,
+        cardLast4: lectura.cardLast4,
+        rawText: null,
+        externalRef: referenciaDeAviso(canal, userId, merchant, amount, currency, cuando),
+      },
+      ajustes,
+      deps,
+      lectura,
+    );
+  }
+  const parsed = walletBodySchema.safeParse(aviso ? {} : rawBody);
   if (!parsed.success) return r(400, "invalido", "No entendí los datos que mandó el atajo.");
   const body = parsed.data;
   const monto = parsearMonto(body.monto, ajustes.primaryCurrency);
@@ -373,6 +541,8 @@ export async function procesarPagoWallet(
     walletCard: body.tarjeta ?? null,
     cardLast4: ultimos4(body.tarjeta),
     rawText: JSON.stringify(body),
+    canal: "toque" as const,
+    confidence: 0.9,
   };
 
   if (!monto) {
@@ -392,56 +562,123 @@ export async function procesarPagoWallet(
     );
   }
 
-  const pago: PagoWallet = {
-    ...comun,
-    amount: monto.amount,
-    currency: monto.currency,
-    merchant,
-    externalRef: referenciaWallet(userId, merchant, monto.amount, monto.currency, cuando),
-  };
+  return guardarPagoConMonto(
+    userId,
+    {
+      ...comun,
+      amount: monto.amount,
+      currency: monto.currency,
+      merchant,
+      externalRef: referenciaWallet(userId, merchant, monto.amount, monto.currency, cuando),
+    },
+    ajustes,
+    deps,
+  );
+}
+
+/** Un pago con comercio y monto. `leido` = de dónde salió, si fue una notificación. */
+async function guardarPagoConMonto(
+  userId: string,
+  pago: PagoWallet,
+  ajustes: WalletAjustes,
+  deps: WalletDeps,
+  leido?: PagoLeido,
+): Promise<WalletRespuesta> {
+  const { merchant } = pago;
   const montoTxt = montoLegible(pago.amount, pago.currency);
   const enComercio = merchant ? ` en ${merchant}` : "";
+  const yaEstaba = r(
+    200,
+    "duplicado",
+    `Ya tenías ${montoTxt}${enComercio}: no lo registré otra vez.`,
+  );
+  const porRevisar = r(
+    200,
+    "por-revisar",
+    `Nuevo gasto ${montoTxt}${enComercio}: abrí CARTERA+ y asignalo a un sobre.`,
+    urlTransacciones(deps.appUrl),
+  );
+  const registrado = (regla: WalletRegla, donde = enComercio) =>
+    r(
+      200,
+      "registrado",
+      `${montoTxt}${donde}${regla.categoryName ? ` → ${regla.categoryName}` : ""}`,
+    );
+  /** ¿Ya entró por otra puerta (correo del banco, recibo, a mano) en ±1 día? */
+  const entroPorOtraPuerta = async (p: PagoWallet) => {
+    const ventana = ventanaDeFechas([p])!;
+    const existentes = await deps.movimientosDelHogar(userId, ventana.desde, ventana.hasta);
+    const { amount, currency, occurredOn } = p;
+    return Boolean(
+      buscarCandidato(
+        { id: "wallet-nuevo", kind: "gasto", amount, currency, occurredOn, merchant: p.merchant },
+        existentes,
+      ),
+    );
+  };
+  /** La regla con la que se puede registrar solo, o null si tiene que esperar a la persona. */
+  const reglaParaRegistrar = async (comercio: string | null) => {
+    if (!comercio || !ajustes.autoConfirm || (leido && !leido.exacta)) return null;
+    const regla = await deps.reglaPara(userId, comercio);
+    // Una regla que además vincula con una deuda o una meta mueve otro registro: desde una
+    // notificación lo confirma la persona.
+    return leido && regla?.vinculada ? null : regla;
+  };
 
   try {
     // 4) Idempotencia: el mismo pago reenviado.
-    if (await deps.existeReferencia(userId, pago.externalRef)) {
-      return r(200, "duplicado", `Ya tenías ${montoTxt}${enComercio}: no lo registré otra vez.`);
-    }
+    if (await deps.existeReferencia(userId, pago.externalRef)) return yaEstaba;
 
-    // 5) Conciliación entre fuentes (correo del banco, recibo, a mano) en ±1 día.
-    const ventana = ventanaDeFechas([pago])!;
-    const existentes = await deps.movimientosDelHogar(userId, ventana.desde, ventana.hasta);
-    const cand: Movimiento = {
-      id: "wallet-nuevo",
-      kind: "gasto",
-      amount: pago.amount,
-      currency: pago.currency,
-      occurredOn: pago.occurredOn,
-      merchant: pago.merchant,
-    };
-    if (buscarCandidato(cand, existentes)) {
-      return r(200, "duplicado", `Ya tenías ${montoTxt}${enComercio}: no lo registré otra vez.`);
-    }
-
-    // 6) Asociación: regla del comercio + auto-confirmación → transacción.
-    const regla = merchant ? await deps.reglaPara(userId, merchant) : null;
-    if (regla && ajustes.autoConfirm) {
-      await deps.crearTransaccion(userId, pago, regla);
-      const sobre = regla.categoryName ? ` → ${regla.categoryName}` : "";
-      return r(200, "registrado", `${montoTxt}${enComercio}${sobre}`);
-    }
-
-    // 7) Si no, a la bandeja «Por revisar».
-    const prop = await deps.crearPropuesta(userId, pago);
-    if (prop === "duplicado") {
-      return r(200, "duplicado", `Ya tenías ${montoTxt}${enComercio}: no lo registré otra vez.`);
-    }
-    return r(
-      200,
-      "por-revisar",
-      `Nuevo gasto ${montoTxt}${enComercio}: abrí CARTERA+ y asignalo a un sobre.`,
-      urlTransacciones(deps.appUrl),
+    // 5) Una sola vez, aunque el teléfono avise por varios caminos. Antes de crear uno nuevo se
+    //    concilia con las otras puertas.
+    const lugar = await guardarSinRepetir(
+      userId,
+      pago,
+      deps,
+      async () => !(await entroPorOtraPuerta(pago)),
     );
+    if (lugar) {
+      if (lugar.tipo === "ya-estaba") return yaEstaba;
+      if (lugar.tipo === "creado") {
+        // Guardado ya está: si algo falla de acá en más, espera a la persona.
+        const regla = lugar.duda ? null : await reglaParaRegistrar(merchant).catch(() => null);
+        const solo = regla && (await deps.registrarGuardado(userId, lugar.id, pago, regla));
+        return solo ? registrado(regla) : porRevisar;
+      }
+      // El toque había llegado sin monto. Comercio, fecha y referencia son los suyos.
+      const toque = lugar.pago;
+      const completo: PagoWallet = {
+        ...pago,
+        merchant: toque.merchant,
+        occurredOn: toque.occurredOn,
+        cardLast4: toque.cardLast4 ?? pago.cardLast4,
+        externalRef: toque.externalRef ?? pago.externalRef,
+      };
+      const enSuComercio = toque.merchant ? ` en ${toque.merchant}` : "";
+      // Pudo haberlo anotado a mano al ver que faltaba el monto.
+      const otra = await entroPorOtraPuerta(completo).catch(() => true);
+      const regla = otra ? null : await reglaParaRegistrar(toque.merchant).catch(() => null);
+      if (regla && (await deps.registrarGuardado(userId, toque.id, completo, regla))) {
+        return registrado(regla, enSuComercio);
+      }
+      return r(
+        200,
+        "por-revisar",
+        `Tu pago${enSuComercio} fue de ${montoTxt}: abrí CARTERA+ y asignalo a un sobre.`,
+        urlTransacciones(deps.appUrl),
+      );
+    }
+
+    // Sin la migración 20261227000001 no hay cómo asegurar que una notificación quede una sola vez:
+    // no se guarda. El toque sigue como antes.
+    if (leido) return r(503, "error", MSG_ERROR);
+    if (await entroPorOtraPuerta(pago)) return yaEstaba;
+    const regla = await reglaParaRegistrar(merchant);
+    if (regla) {
+      await deps.crearTransaccion(userId, pago, regla);
+      return registrado(regla);
+    }
+    return (await deps.crearPropuesta(userId, pago)) === "duplicado" ? yaEstaba : porRevisar;
   } catch {
     return r(500, "error", MSG_ERROR);
   }

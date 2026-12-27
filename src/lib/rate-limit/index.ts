@@ -130,6 +130,10 @@ export const RATE_LIMITS = {
   // ráfagas reales) y por IP antes de buscar el token (corta intentos al azar).
   walletIngest: { limit: 20, windowMs: 60_000 },
   walletIngestIp: { limit: 60, windowMs: 60_000 },
+  // Notificaciones del teléfono: por llave cuentan solo las que son un pago; por IP, todas (una app
+  // puede avisar mucho). Van aparte para que ese ruido no gaste el límite del toque.
+  walletAviso: { limit: 30, windowMs: 60_000 },
+  walletAvisoIp: { limit: 240, windowMs: 60_000 },
 } satisfies Record<string, RateLimitConfig>;
 
 /**
