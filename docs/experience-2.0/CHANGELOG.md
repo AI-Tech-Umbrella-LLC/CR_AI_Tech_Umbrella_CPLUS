@@ -26,6 +26,7 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - **Cierre de mes con el estado de cuenta (W-10).**
   - Al subir el archivo CSV del banco, la app lo compara antes de guardar nada: «Tenés 138 de 142 movimientos. Faltan 4.», con los que faltan ya marcados y un solo botón. Al terminar, la misma cuenta al día.
   - Antes se importaban todas las filas, también las ya registradas, y repetir el archivo lo duplicaba entero.
+  - Lee el débito y el crédito en dos columnas, el encabezado que no está en la primera línea y los tabuladores. Si el archivo no dice si el dinero salió o entró, lo pregunta antes de comparar.
   - La hoja de `/m` y la ventana de la web comparten la lógica y el resultado. Reglas y límites: `docs/ingesta-correo.md`, «Comparar el archivo del banco».
   - Sin migración. Rama `feat/cierre-con-estado-de-cuenta`.
 
