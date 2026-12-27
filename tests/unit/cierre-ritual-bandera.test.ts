@@ -88,7 +88,7 @@ describe("apagada, ni una consulta", () => {
     expect(pagina).toContain('process.env.NEXT_PUBLIC_RITUAL_CIERRE === "1"');
     // Un import estático le sumaría el JS a la ruta con la bandera apagada.
     expect(pagina).not.toMatch(/^import .*cierre-del-mes/m);
-    expect(leer("next.config.ts")).toContain('process.env.NEXT_PUBLIC_RITUAL_CIERRE ??= "";');
+    expect(leer("next.config.ts")).toContain('"NEXT_PUBLIC_RITUAL_CIERRE"');
     expect(leer("src/lib/banderas-de-produccion.ts")).not.toContain("RITUAL_CIERRE");
   });
 });
