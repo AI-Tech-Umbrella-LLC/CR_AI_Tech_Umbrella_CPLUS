@@ -90,6 +90,13 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 ## Fuera de etapa
 
 - **W-10 · Cierre de mes con el estado de cuenta (27-dic, pedido por David).** Rama `feat/cierre-con-estado-de-cuenta`, PR #1208, publicación aprobada por David. Sin migración. Falta probarlo con archivos de cada banco en un teléfono real.
+- **H-04 · Constancia en Hoy (27-dic, pedido por David).** En el paquete #1230. Apagada con `NEXT_PUBLIC_CONSTANCIA`. Sin migración. Falta decidir si la cuenta es diaria (como está) o semanal, y verla en un teléfono.
+- **H-06 · «Tu semana» en Flujo · Resumen (27-dic, pedido por David).** En el paquete #1230. Apagada con `NEXT_PUBLIC_TU_SEMANA`. Sin migración. Falta decidir si lleva trivias, la revisión de diseño de la hoja y verla en un teléfono.
+- **H-07 · Ritual de cierre de mes (27-dic, pedido por David).** En el paquete #1230. Va apagado detrás de `NEXT_PUBLIC_RITUAL_CIERRE`. Falta probarlo en un teléfono y con una cuenta real.
+- **H-08 · Día de pago (27-dic, pedido por David).** En el paquete #1230. Apagado con `NEXT_PUBLIC_DIA_DE_PAGO`. Sin migración. Falta probarlo en un teléfono.
+- **El precio de `/suscripcion` es el que se cobra (27-dic, pedido por David).** En el paquete #1230. Falta probarlo con una suscripción anual en Stripe de prueba.
+- **R-3 · Sin sesión no se carga nada (27-dic, pedido por David).** En el paquete #1230. Cubre `loadBaseView`, las 7 páginas de `/m` que salían a proveedores sin sesión y «Administrar movimientos», que consultaba la base.
+- **Precios al día (R-1, R-4 y R-5, 27-dic, pedido por David).** En el paquete #1230. Refresco por minuto y vigilancia, con dos crons nuevos. Falta cargar `OPS_ALERT_EMAIL` en Vercel y mirar los registros después de mezclar.
 - **Apariencia en `/m` (27-dic, pedido por David).** Rama `fix/apariencia-en-perfil`, PR en borrador, sin mezclar. Falta probar en un iPhone el paso por el selector de apps.
 - **W-6 · Aviso en el teléfono de los gastos del correo del banco (27-dic, pedido por David).** Rama `feat/push-gasto-detectado`, PR en borrador, sin mezclar. Sin migración. Detrás de `NEXT_PUBLIC_PUSH`, apagada. Los avisos no llevan monto, comercio ni sobre. Antes de prenderla: probar en un iPhone y un Android.
 - **W-1 · Pagos de Apple Wallet sin monto (26-dic, aprobado por David).** Rama `feat/wallet-monto-pendiente`, sin mezclar. David aplica la migración `20261226000001_wallet_sin_monto.sql` **antes** de mezclar (sin ella, el pago sin monto no se guarda y la persona recibe el pedido de registrarlo a mano).
