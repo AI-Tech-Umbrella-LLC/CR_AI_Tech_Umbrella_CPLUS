@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { PlanesDeudasDatos } from "../../lib/planes-deudas-datos";
 import { DeudaV2 } from "./deuda-v2";
@@ -17,12 +18,15 @@ export function PlanesDeudasV2({
   datos,
   inicial,
   hrefAdministrar,
+  capsula,
 }: {
   datos: PlanesDeudasDatos;
   /** La inicial de la persona, para el botón de cuenta. */
   inicial: string;
   /** Donde se registran y se editan las deudas, y se les anota un pago. */
   hrefAdministrar: string;
+  /** El chip «¿Por qué…?» de hoy, si toca (`capsulasEnabled`). */
+  capsula?: ReactNode;
 }) {
   const { vm, pagables, hoyISO } = datos;
   const tono = vm.veredicto.tono;
@@ -132,6 +136,8 @@ export function PlanesDeudasV2({
           <span className="mk-note">{vm.vacio.nota}</span>
         </div>
       ) : null}
+
+      {capsula}
 
       {/* Lo que el mockup no dibuja y la app ya hacía: registrar, editar o borrar una deuda, sus
           pagos anteriores, la calculadora. Queda a un toque, como píldora del mismo mockup

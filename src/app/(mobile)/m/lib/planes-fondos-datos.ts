@@ -26,6 +26,8 @@ export type PlanesFondosDatos = {
   hoyISO: string;
   /** Los nombres de los fondos que ya existen, para «Mis gastos del año» («Ya lo tenés»). */
   nombresDeFondos: string[];
+  /** Los fondos que se reinician cada año, con su aporte en la moneda propia de cada uno. */
+  anuales?: { nombre: string; aporteMensual: number; moneda: string }[];
 };
 
 export async function getPlanesFondosV2(): Promise<PlanesFondosDatos> {
@@ -43,6 +45,9 @@ export async function getPlanesFondosV2(): Promise<PlanesFondosDatos> {
     moneda,
     hoyISO,
     nombresDeFondos: fondos.map((g) => g.name),
+    anuales: fondos
+      .filter((g) => g.recurrence === "anual" && !isDefenseFundGoalType(g.goalType))
+      .map((g) => ({ nombre: g.name, aporteMensual: g.monthlyContribution, moneda: g.currency })),
     vm: planesFondosV2(
       {
         hoyISO,

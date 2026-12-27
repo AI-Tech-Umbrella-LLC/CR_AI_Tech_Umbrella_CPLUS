@@ -66,9 +66,21 @@ export default async function MobileDeudas({
   await exigirSesionMovil();
   if (mShellV2Enabled() && !administrar) {
     const [datos, inicial] = await Promise.all([getPlanesDeudasV2(), inicialDeLaCuenta()]);
+    // Literal, y no `capsulasEnabled()`: apagada, el compilador descarta el import (ver next.config).
+    const capsula =
+      process.env.NEXT_PUBLIC_CAPSULAS === "1"
+        ? await import("../../components/v2/capsula-entrada-v2").then((m) =>
+            m.capsulaDe({ lugar: "deudas", cara: datos.cara ?? null }),
+          )
+        : undefined;
     return (
       <div className="m-scroll">
-        <PlanesDeudasV2 datos={datos} inicial={inicial} hrefAdministrar={`${RUTA}?administrar=1`} />
+        <PlanesDeudasV2
+          datos={datos}
+          inicial={inicial}
+          hrefAdministrar={`${RUTA}?administrar=1`}
+          capsula={capsula}
+        />
         <HomeAddLauncher />
       </div>
     );

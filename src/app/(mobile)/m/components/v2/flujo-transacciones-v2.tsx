@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { FlujoTransaccionesDatos } from "../../lib/flujo-transacciones-datos";
 import { CorreoCallado } from "../correo-callado";
 import { EntraronSolos } from "../entraron-solos";
@@ -12,7 +14,14 @@ import { vistasDe } from "./vistas-v2";
  * clases. El marco es de servidor; el buscador, las píldoras y los renglones que se deslizan van
  * en `ListaDeMovimientosV2`, de cliente.
  */
-export function FlujoTransaccionesV2({ datos }: { datos: FlujoTransaccionesDatos }) {
+export function FlujoTransaccionesV2({
+  datos,
+  capsula,
+}: {
+  datos: FlujoTransaccionesDatos;
+  /** El chip «¿Por qué…?» de hoy, si toca (`capsulasEnabled`). */
+  capsula?: ReactNode;
+}) {
   const {
     vm,
     selector,
@@ -49,6 +58,7 @@ export function FlujoTransaccionesV2({ datos }: { datos: FlujoTransaccionesDatos
           <>
             <CorreoCallado bancos={callados} piel="v2" />
             <EntraronSolos filas={solos} v2 />
+            {capsula}
           </>
         }
       />
