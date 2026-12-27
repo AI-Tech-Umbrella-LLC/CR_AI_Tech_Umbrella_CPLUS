@@ -2,9 +2,25 @@
  * FAB (+) del form kit: botón flotante para "quick-add", fijo abajo a la derecha por
  * encima de la tab bar y respetando la safe area. Scoped a .m-shell.
  */
-export function Fab({ onClick, label = "Agregar" }: { onClick: () => void; label?: string }) {
+export function Fab({
+  onClick,
+  label = "Agregar",
+  atajo,
+}: {
+  onClick: () => void;
+  label?: string;
+  /** La tecla que hace lo mismo, si la hay (`aria-keyshortcuts`; doc 22, PR 4). */
+  atajo?: string;
+}) {
   return (
-    <button type="button" className="m-fab" onClick={onClick} aria-label={label} title={label}>
+    <button
+      type="button"
+      className="m-fab"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      aria-keyshortcuts={atajo}
+    >
       <svg
         viewBox="0 0 24 24"
         fill="none"

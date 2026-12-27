@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 
 import { useCommandPalette } from "@/hooks/use-command-palette";
 
-import { EVENTO_PALETA } from "../lib/eventos-v2";
+import { atajoDeTecla, estaEscribiendo } from "../lib/atajos-v2";
+import { EVENTO_ATAJOS, EVENTO_PALETA, pedirRegistrar } from "../lib/eventos-v2";
 import { useCrecimientoBloqueado } from "./crecimiento-context";
 
 /**
@@ -13,6 +15,10 @@ import { useCrecimientoBloqueado } from "./crecimiento-context";
  * las pantallas y no tiene por qué pesarle a su arranque (el presupuesto de peso por ruta).
  */
 const PaletaV2 = dynamic(() => import("./sistema/paleta-v2").then((m) => m.PaletaV2), {
+  ssr: false,
+});
+/** La lista de atajos (doc 22, PR 4): mismo trato, se pide la primera vez que se abre. */
+const AtajosHojaV2 = dynamic(() => import("./sistema/atajos-hoja-v2").then((m) => m.AtajosHojaV2), {
   ssr: false,
 });
 
@@ -45,6 +51,7 @@ export function BotonBuscarV2() {
  *  · en el escritorio, un botón «Buscar» al pie de la barra lateral, con su atajo a la vista;
  *  · en cualquier tamaño, ⌘K o Ctrl+K (el mismo hook de la web anterior, ya probado);
  *  · en el teléfono, el ícono de búsqueda de la cabecera de Hoy (`abrirPaleta`).
+ * También atiende los atajos de una tecla (doc 22, PR 4): «N» registra y «?» muestra la lista.
  */
 export function BuscarV2() {
   const boton = useRef<HTMLButtonElement>(null);
@@ -67,6 +74,38 @@ export function BuscarV2() {
     window.addEventListener(EVENTO_PALETA, alPedir);
     return () => window.removeEventListener(EVENTO_PALETA, alPedir);
   }, [abrir]);
+
+  // Atajos de una tecla. Fuera de los campos de texto y sin una hoja abierta (ahí son letras).
+  const router = useRouter();
+  const [atajos, setAtajos] = useState(false);
+  const [atajosUsados, setAtajosUsados] = useState(false);
+  useEffect(() => {
+    const abrirAtajos = () => {
+      setAtajosUsados(true);
+      setAtajos(true);
+    };
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat) return;
+      const accion = atajoDeTecla({
+        key: e.key,
+        metaKey: e.metaKey,
+        ctrlKey: e.ctrlKey,
+        altKey: e.altKey,
+        escribiendo: estaEscribiendo(e.target),
+        conDialogo: document.querySelector('[role="dialog"][aria-modal="true"]') !== null,
+      });
+      if (!accion) return;
+      e.preventDefault();
+      if (accion === "registrar") pedirRegistrar((r) => router.push(r));
+      else abrirAtajos();
+    };
+    window.addEventListener("keydown", alTeclear);
+    window.addEventListener(EVENTO_ATAJOS, abrirAtajos);
+    return () => {
+      window.removeEventListener("keydown", alTeclear);
+      window.removeEventListener(EVENTO_ATAJOS, abrirAtajos);
+    };
+  }, [router]);
 
   return (
     <>
@@ -92,6 +131,9 @@ export function BuscarV2() {
           alCerrar={paleta.cerrar}
           conCrecimiento={conCrecimiento}
         />
+      ) : null}
+      {atajosUsados ? (
+        <AtajosHojaV2 abierta={atajos} alCerrar={() => setAtajos(false)} mac={atajo === "⌘K"} />
       ) : null}
     </>
   );

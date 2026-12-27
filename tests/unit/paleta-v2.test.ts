@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { filtrar } from "../../src/lib/command-palette/filter";
 import {
+  RUTA_ATAJOS,
   RUTA_REGISTRAR,
   construirItemsV2,
   itemBuscarMovimientos,
@@ -34,9 +35,9 @@ function tienePantalla(ruta: string): boolean {
 describe("los destinos de la paleta", () => {
   const items = construirItemsV2(true);
 
-  it("cada destino es una pantalla de /m que existe (o la hoja de registrar)", () => {
+  it("cada destino es una pantalla de /m que existe (o la hoja de registrar o la de atajos)", () => {
     const rotos = items
-      .filter((i) => i.ruta !== RUTA_REGISTRAR)
+      .filter((i) => i.ruta !== RUTA_REGISTRAR && i.ruta !== RUTA_ATAJOS)
       .filter((i) => !i.ruta.startsWith("/m") || !tienePantalla(i.ruta))
       .map((i) => `${i.id} → ${i.ruta}`);
     expect(rotos).toEqual([]);

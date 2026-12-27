@@ -7,23 +7,17 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { filtrar } from "@/lib/command-palette/filter";
 import type { ItemPaleta } from "@/lib/command-palette/items";
 import {
+  RUTA_ATAJOS,
   RUTA_REGISTRAR,
   construirItemsV2,
   itemBuscarMovimientos,
 } from "@/lib/command-palette/items-v2";
 
-import { EVENTO_REGISTRAR } from "../../lib/eventos-v2";
+import { EVENTO_ATAJOS, pedirRegistrar } from "../../lib/eventos-v2";
 import { HojaV2 } from "../v2/hoja-v2";
 
-/**
- * Pide la hoja de registrar. Si en la pantalla hay un «+» que la abra, la abre él; si no (Cuenta,
- * por ejemplo), se va a Transacciones, que lo tiene, y la abre ahí (`?registrar=1`).
- */
-export function pedirRegistrar(irA: (ruta: string) => void): void {
-  const evento = new Event(EVENTO_REGISTRAR, { cancelable: true });
-  const atendido = !window.dispatchEvent(evento);
-  if (!atendido) irA("/m/transacciones?registrar=1");
-}
+// Vive en `eventos-v2` para que el atajo «N» lo use sin cargar la paleta.
+export { pedirRegistrar } from "../../lib/eventos-v2";
 
 /**
  * La paleta «Buscar o ir a…» del shell v2 (doc 22, PR 1): ir a cualquier pantalla o vista por su
@@ -104,6 +98,10 @@ export function PaletaV2({
     if (item.ruta === RUTA_REGISTRAR) {
       // Después de cerrar: la hoja de registrar no se abre encima de la paleta.
       requestAnimationFrame(() => pedirRegistrar((r) => router.push(r)));
+      return;
+    }
+    if (item.ruta === RUTA_ATAJOS) {
+      requestAnimationFrame(() => window.dispatchEvent(new Event(EVENTO_ATAJOS)));
       return;
     }
     router.push(item.ruta);

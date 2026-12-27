@@ -482,6 +482,43 @@ html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell
   border-radius: 4px;
   box-shadow: inset 0 0 0 1px var(--linea);
 }
+/* La lista de atajos de teclado (doc 22, PR 4). */
+.m-shell .mks-atajos {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.m-shell .mks-atajos-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-top: 1px solid var(--linea);
+}
+.m-shell .mks-atajos-fila:first-child {
+  border-top: 0;
+}
+.m-shell .mks-atajos-teclas {
+  flex: none;
+  min-width: 76px;
+  display: flex;
+  gap: 4px;
+}
+.m-shell .mks-atajos kbd {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 6px;
+  display: inline-grid;
+  place-items: center;
+  font: inherit;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--linea);
+  box-sizing: border-box;
+}
+.m-shell .mks-atajos dd {
+  margin: 0;
+}
 /* En el teléfono no hay teclado físico: la chuleta de teclas sobra. */
 @media (pointer: coarse) {
   .m-shell .mks-paleta-pie {
