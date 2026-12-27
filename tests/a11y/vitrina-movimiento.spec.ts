@@ -134,6 +134,8 @@ test("las dieciocho entradas y WCAG 2.2 AA, con la hoja y el diálogo abiertos",
     try {
       for (const id of SECCIONES)
         await expect(page.locator(`#${id}[data-vitrina-seccion]`), `falta #${id}`).toHaveCount(1);
+      // Una sola región principal: la de la pantalla (axe sobre la pantalla no ve el documento).
+      await expect(page.locator("main")).toHaveCount(1);
 
       const cerradas = await new AxeBuilder({ page })
         .include("[data-pantalla-v2]")
@@ -165,6 +167,25 @@ test("las dieciocho entradas y WCAG 2.2 AA, con la hoja y el diálogo abiertos",
     } finally {
       await cerrar();
     }
+  }
+});
+
+test("el tic de selección elige la píldora sin elegir, no la elegida ni el interruptor", async ({
+  browser,
+}) => {
+  const { page, cerrar } = await abrir(browser);
+  try {
+    // El mismo selector que usa `SeleccionQueVibra` (en la web no vibra: se prueba qué elige).
+    const elegibles = await page.evaluate(() => {
+      const sel =
+        '.mk-pl[aria-pressed="false"]:not(:disabled), .mk-seg a:not([aria-current="page"])';
+      return Array.from(document.querySelectorAll("#seleccion button"))
+        .filter((b) => b.closest(sel) !== null)
+        .map((b) => b.textContent?.trim() || b.getAttribute("aria-label"));
+    });
+    expect(elegibles).toEqual(["Semana", "Año"]);
+  } finally {
+    await cerrar();
   }
 });
 

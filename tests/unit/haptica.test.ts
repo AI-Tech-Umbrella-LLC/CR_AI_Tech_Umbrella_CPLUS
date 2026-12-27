@@ -150,6 +150,7 @@ describe("dónde vibra la app (doc 21: elegir, cruzar un umbral y el éxito conf
     expect(llamadas).toEqual(
       [
         "app/(mobile)/m/components/mobile-rhythm-nudge.tsx · toque",
+        "app/(mobile)/m/components/seleccion-que-vibra.tsx · seleccion",
         "app/(mobile)/m/components/sistema/menu-v2.tsx · seleccion",
         "app/(mobile)/m/components/sistema/selector-v2.tsx · seleccion",
         "app/(mobile)/m/components/v2/ajustar-sobre-v2.tsx · guardado",
