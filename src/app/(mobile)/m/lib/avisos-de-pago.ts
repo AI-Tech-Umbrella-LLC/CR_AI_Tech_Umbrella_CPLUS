@@ -81,6 +81,9 @@ export type SituacionAvisos = {
   accion: "abrir-ajustes" | "reconectar" | "ver-plan" | null;
 };
 
+const dia = (ms: number): string =>
+  formateadorFecha({ day: "numeric", month: "long" }).format(new Date(ms));
+
 function cuando(ms: number): string {
   return formateadorFecha({
     day: "numeric",
@@ -158,7 +161,7 @@ export function notasDeAvisos(e: EstadoAvisosAndroid, ahora: number): string[] {
   }
   if (e.ultimaPerdida > 0 && ahora - e.ultimaPerdida < 7 * DIA_MS) {
     notas.push(
-      `Un aviso no se pudo mandar y se borró el ${cuando(e.ultimaPerdida)}. Revisá si te falta anotar un pago.`,
+      `Un aviso no se pudo mandar y se borró el ${dia(e.ultimaPerdida)}. Revisá si te falta anotar un pago.`,
     );
   }
   if (e.encendido && e.ultimoResultado === "no-leido") {
