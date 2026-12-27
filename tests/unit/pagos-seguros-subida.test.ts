@@ -164,6 +164,7 @@ describe("cobro rechazado con una bajada programada", () => {
     expect(st.update.mock.calls.at(-1)![1]).toEqual({
       items: [{ id: "si_1", price: `price_${key("ess")}` }],
       proration_behavior: "none",
+      metadata: { subida_deshecha: expect.any(String), subida_en_curso: "" },
     });
   });
 
@@ -227,7 +228,11 @@ describe("error de red al cobrar, con una bajada programada", () => {
 
   it("no se puede releer: no toca más nada y no dice que nada cambió", async () => {
     cobro = "red ya cobrado";
-    st.retrieve.mockImplementationOnce(async () => foto()).mockRejectedValueOnce(new Error("red"));
+    // La primera lectura y la de antes de cobrar andan; falla la que mira cómo quedó.
+    st.retrieve
+      .mockImplementationOnce(async () => foto())
+      .mockImplementationOnce(async () => foto())
+      .mockRejectedValueOnce(new Error("red"));
     const r = await subir();
     expect(r.ok).toBe(false);
     expect(r.message).toContain("puede que se haya cobrado");
@@ -263,11 +268,12 @@ describe("sin bajada programada, todo sigue como antes", () => {
     expect(perfil()).toMatchObject({ plan: "progrupo", plan_pending: null });
   });
 
-  it("error de red: el mensaje de siempre, sin releer ni volver atrás", async () => {
+  it("error de red: el mensaje de siempre, sin volver atrás", async () => {
     cobro = "red sin aplicar";
     expect((await subir()).message).toBe("No pudimos cambiar tu plan. Intentá de nuevo.");
     expect(st.update).toHaveBeenCalledTimes(1);
-    expect(st.retrieve).toHaveBeenCalledTimes(1);
+    // La de siempre y la de justo antes de cobrar.
+    expect(st.retrieve).toHaveBeenCalledTimes(2);
   });
 });
 
