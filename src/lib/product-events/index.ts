@@ -23,6 +23,7 @@ import { after } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { isSupabaseConfigured } from "@/lib/auth/session";
 import { logger } from "@/lib/logger";
+import type { CapsulaId } from "@/lib/capsulas/catalogo";
 import type { RhythmNotificationKind } from "@/lib/rhythm/notification-log";
 import type { ProductEventRow } from "@/lib/supabase/database.types";
 
@@ -43,7 +44,11 @@ export type ProductEvent =
   /** Sin plan y con las altas cerradas, la persona pidió que le avisemos cuando abramos. */
   | { kind: "apertura_pedida" }
   /** La persona llegó al último paso del ritual de cierre de mes. Sin contenido del mes. */
-  | { kind: "cierre_terminado" };
+  | { kind: "cierre_terminado" }
+  /** Una cápsula («¿Por qué…?») quedó a la vista. Una por persona y día, sea cual sea. */
+  | { kind: "capsula_vista"; capsula: CapsulaId }
+  /** La abrió o la descartó: esa cápsula no vuelve. */
+  | { kind: "capsula_respondida"; capsula: CapsulaId; respuesta: "abrir" | "descartar" };
 
 /** Fila a insertar, armada SOLO con los campos del tipo. Exportada para los tests. */
 export function filaDeEvento(
@@ -65,6 +70,14 @@ export function filaDeEvento(
       return { ...base, props: {}, once_key: "apertura" };
     case "cierre_terminado":
       return { ...base, props: {}, once_key: "cierre" };
+    case "capsula_vista":
+      return { ...base, props: { capsula: e.capsula }, once_key: "dia" };
+    case "capsula_respondida":
+      return {
+        ...base,
+        props: { capsula: e.capsula, respuesta: e.respuesta },
+        once_key: e.capsula,
+      };
   }
 }
 
