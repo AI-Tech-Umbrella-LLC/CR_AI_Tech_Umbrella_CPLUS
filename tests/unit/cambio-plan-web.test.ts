@@ -1,7 +1,7 @@
 /**
  * Cambio de plan de quien ya paga por la web: se cambia el precio de SU suscripción.
  *
- *  · Subir: un solo `subscriptions.update` con `always_invoice` + `pending_if_incomplete`, y el
+ *  · Subir: un solo `subscriptions.update` (con clave de idempotencia) con `always_invoice` + `pending_if_incomplete`, y el
  *    plan se aplica de una. Si el cobro falla, no se aplica nada.
  *  · Bajar: precio nuevo SIN prorrateo y la bajada programada para el fin del período.
  *  · Con una bajada programada, subir primero vuelve al precio pagado; elegir el plan actual la
@@ -93,11 +93,15 @@ describe("subir de plan", () => {
     const r = await cambiarPlanStripe({ ...BASE, planActual: "ess", destino: "progrupo" });
     expect(r.ok).toBe(true);
     expect(update).toHaveBeenCalledTimes(1);
-    expect(update).toHaveBeenCalledWith("sub_1", {
-      items: [{ id: "si_1", price: "price_carteraplus_progrupo_mensual" }],
-      proration_behavior: "always_invoice",
-      payment_behavior: "pending_if_incomplete",
-    });
+    expect(update).toHaveBeenCalledWith(
+      "sub_1",
+      {
+        items: [{ id: "si_1", price: "price_carteraplus_progrupo_mensual" }],
+        proration_behavior: "always_invoice",
+        payment_behavior: "pending_if_incomplete",
+      },
+      { idempotencyKey: expect.stringContaining("subida-cobro-") },
+    );
     expect(manejarSuscripcion).toHaveBeenCalledTimes(1);
   });
 
@@ -131,12 +135,16 @@ describe("subir de plan", () => {
 
   it("con una bajada programada, primero vuelve al precio pagado y después sube", async () => {
     // Pagó Essential+, programó bajar a Essential (precio en Stripe: ess) y ahora elige Pro.
-    retrieve.mockResolvedValue(sub("carteraplus_ess_mensual"));
+    // La segunda lectura, la de justo antes de cobrar, ya la ve en el precio pagado.
+    retrieve
+      .mockResolvedValueOnce(sub("carteraplus_ess_mensual"))
+      .mockResolvedValue(sub("carteraplus_essplus_mensual"));
     await cambiarPlanStripe({ ...BASE, planActual: "essplus", destino: "progrupo" });
     expect(update).toHaveBeenCalledTimes(2);
     expect(update.mock.calls[0]?.[1]).toEqual({
       items: [{ id: "si_1", price: "price_carteraplus_essplus_mensual" }],
       proration_behavior: "none",
+      metadata: { subida_en_curso: expect.any(String) },
     });
     expect(update.mock.calls[1]?.[1]).toMatchObject({
       items: [{ price: "price_carteraplus_progrupo_mensual" }],
@@ -205,6 +213,7 @@ describe("bajar de plan", () => {
     expect(update).toHaveBeenCalledWith("sub_1", {
       items: [{ id: "si_1", price: "price_carteraplus_ess_mensual" }],
       proration_behavior: "none",
+      metadata: { subida_deshecha: expect.any(String), subida_en_curso: "" },
     });
     expect(programarBajada).toHaveBeenCalledWith("u1", "ess", new Date(FIN * 1000).toISOString());
     expect(manejarSuscripcion).not.toHaveBeenCalled();
@@ -217,6 +226,7 @@ describe("bajar de plan", () => {
     expect(update).toHaveBeenCalledWith("sub_1", {
       items: [{ id: "si_1", price: "price_carteraplus_progrupo_mensual" }],
       proration_behavior: "none",
+      metadata: { subida_deshecha: expect.any(String), subida_en_curso: "" },
     });
     expect(cancelarBajada).toHaveBeenCalledWith("u1");
   });
@@ -228,6 +238,7 @@ describe("bajar de plan", () => {
     expect(update.mock.calls[0]?.[1]).toEqual({
       items: [{ id: "si_1", price: "price_carteraplus_essplus_anual" }],
       proration_behavior: "none",
+      metadata: { subida_deshecha: expect.any(String), subida_en_curso: "" },
     });
     expect(cancelarBajada).toHaveBeenCalled();
   });
