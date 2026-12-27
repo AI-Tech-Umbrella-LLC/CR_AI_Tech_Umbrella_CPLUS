@@ -18,11 +18,11 @@
  * el shell de Android: Wallet y Atajos son de iPhone.
  */
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/toast";
-import { Modal } from "@/components/ui/modal";
 import { HelpTip } from "@/components/shared/help-tip";
-import QRCode from "qrcode";
+import { Paso } from "@/modules/account/components/wallet-paso";
 import { capacitorPlatform } from "@/lib/capacitor/native";
 import {
   abrirAtajos,
@@ -30,7 +30,6 @@ import {
   copiarCuandoLlegue,
   PRUEBA_CADA_MS,
   PRUEBA_TOPE_MS,
-  CORREO_SOPORTE,
   esDispositivoIOS,
   guardarIOS27,
   leerIOS27,
@@ -76,6 +75,11 @@ const AVISOS = {
     "En Atajos, en Automatización, apagá «Cartera + Pago». Con los dos encendidos cada pago igual se guarda una sola vez, pero el teléfono manda todo dos veces.",
   version: "En tu iPhone, abrí Ajustes, tocá General y después Información.",
 } as const;
+
+/** Se carga al abrirla: casi nadie la necesita y no suma al peso de la pantalla. */
+const AyudaSinLlegar = dynamic(() =>
+  import("@/modules/account/components/wallet-ayuda").then((m) => m.AyudaSinLlegar),
+);
 
 type DondeWallet = "ios" | "otro" | "android-web" | "android-app";
 
@@ -145,7 +149,7 @@ function QueVersion({
             key={o.texto}
             type="button"
             className={ios27 === o.si ? "btn btn-primary" : "btn"}
-            style={{ minHeight: 44 }}
+            style={{ minHeight: 44, border: "1px solid var(--line)" }}
             aria-pressed={ios27 === o.si}
             onClick={() => onContestar(o.si)}
           >
@@ -162,7 +166,11 @@ function PorCorreo() {
   return (
     <div style={{ display: "grid", gap: 10, justifyItems: "start" }}>
       <div className="nd">En tu teléfono, los pagos entran con los correos del banco.</div>
-      <a className="btn" href="#correos-del-banco">
+      <a
+        className="btn"
+        href="#correos-del-banco"
+        style={{ minHeight: 44, border: "1px solid var(--line)" }}
+      >
         Ver correos del banco
       </a>
     </div>
@@ -180,7 +188,11 @@ function DesdeTuIPhone() {
     setUrl(destino);
     let vivo = true;
     // Mismo criterio que el QR de invitación: se lee desde otra pantalla a pocos centímetros.
-    QRCode.toDataURL(destino, { width: 320, margin: 1, errorCorrectionLevel: "M" })
+    // La librería llega con el dibujo: no suma al peso de la pantalla.
+    import("qrcode")
+      .then(({ default: QRCode }) =>
+        QRCode.toDataURL(destino, { width: 320, margin: 1, errorCorrectionLevel: "M" }),
+      )
       .then((d) => vivo && setQr(d))
       .catch(() => vivo && setQr(null));
     return () => {
@@ -241,113 +253,6 @@ function Tip({ text }: { text: string }) {
 }
 
 type Prueba = "idle" | "esperando" | "conectado" | "no-llego";
-
-/** Lo que más falla cuando el pago no llega, en orden de probabilidad. */
-const AYUDA_SIN_LLEGAR: { titulo: string; tip: string }[] = [
-  {
-    titulo: "Datos móviles para Wallet y Atajos",
-    tip: "En Ajustes → Datos móviles, activá Wallet y Atajos. Sin eso, el atajo no sale cuando pagás fuera del Wi-Fi.",
-  },
-  {
-    titulo: "Ejecutar inmediatamente",
-    tip: "En Atajos → Automatización → «Cartera + Pago», elegí Ejecutar inmediatamente. Si pide confirmación, el pago queda esperando hasta que la toques.",
-  },
-  {
-    titulo: "Borrá los atajos duplicados",
-    tip: "Si en Atajos aparece «Cartera + Pago 2», «Probar conexión» corre el viejo. Dejá uno solo, llamado exactamente «Cartera + Pago».",
-  },
-  {
-    titulo: "Generar una llave nueva",
-    tip: "Si la notificación dice que la llave no es válida, generá una nueva acá, borrá el atajo y volvé a agregarlo con la llave nueva.",
-  },
-];
-
-/** Lo mismo, para el atajo de notificaciones. */
-const AYUDA_SIN_LLEGAR_AVISOS: typeof AYUDA_SIN_LLEGAR = [
-  {
-    titulo: "La automatización, encendida",
-    tip: "En «Cartera + Avisos», revisá que estén elegidas Wallet y la app de tu banco, que no pida confirmación y que pueda correr con el iPhone bloqueado.",
-  },
-  {
-    titulo: "Que la notificación se pueda leer",
-    tip: "En Ajustes, Notificaciones, permití ver el contenido de las de Wallet y las de tu banco. Si llega oculta, el atajo no recibe el monto ni el comercio.",
-  },
-  {
-    titulo: "Datos móviles para Atajos",
-    tip: "En Ajustes, Datos móviles, activá Atajos. Sin eso, no sale nada cuando pagás fuera del Wi-Fi.",
-  },
-  AYUDA_SIN_LLEGAR.at(-1)!,
-];
-
-/** Hoja «Si no llega nada»: las causas, cada una con su ayuda, y el correo de soporte. */
-function AyudaSinLlegar({
-  causas,
-  onClose,
-  onRegenerar,
-  pending,
-}: {
-  causas: typeof AYUDA_SIN_LLEGAR;
-  onClose: () => void;
-  onRegenerar: () => void;
-  pending: boolean;
-}) {
-  return (
-    <Modal title="Si no llega nada" sub="Revisá esto en tu iPhone." onClose={onClose}>
-      <div className="modal-body">
-        <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 12 }}>
-          {causas.map((item, i) => (
-            <li key={item.titulo} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <Paso n={i + 1} />
-              <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--ink)" }}>
-                {item.titulo}
-              </span>
-              <HelpTip text={item.tip} label={item.titulo} />
-            </li>
-          ))}
-        </ol>
-        <p style={{ fontSize: 13, color: "var(--ink-2)", margin: "16px 0 0" }}>
-          ¿Sigue sin llegar? Escribinos a{" "}
-          <a href={`mailto:${CORREO_SOPORTE}?subject=Pagos%20con%20Apple%20Wallet`}>
-            {CORREO_SOPORTE}
-          </a>
-          .
-        </p>
-      </div>
-      <div className="modal-foot">
-        <button type="button" className="btn" onClick={onRegenerar} disabled={pending}>
-          Generar llave nueva
-        </button>
-        <button type="button" className="btn btn-primary" onClick={onClose}>
-          Listo
-        </button>
-      </div>
-    </Modal>
-  );
-}
-
-function Paso({ n }: { n: number }) {
-  return (
-    <span
-      aria-hidden
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        width: 20,
-        height: 20,
-        marginRight: 8,
-        borderRadius: "50%",
-        background: "var(--green-soft, rgba(55,132,81,0.12))",
-        color: "var(--green, #378451)",
-        fontSize: 11.5,
-        fontWeight: 700,
-        flexShrink: 0,
-      }}
-    >
-      {n}
-    </span>
-  );
-}
 
 export function WalletShortcutCard({
   initial,
@@ -619,7 +524,10 @@ export function WalletShortcutCard({
               </div>
 
               {conAvisos ? (
-                <div className="nd" style={{ ...fila, display: "flex" }}>
+                <div
+                  className="nd"
+                  style={{ display: "flex", alignItems: "center", marginTop: 10 }}
+                >
                   Si usabas «Cartera + Pago», apagalo.
                   <Tip text={AVISOS.anterior} />
                 </div>
@@ -662,7 +570,7 @@ export function WalletShortcutCard({
 
       {ayuda ? (
         <AyudaSinLlegar
-          causas={conAvisos ? AYUDA_SIN_LLEGAR_AVISOS : AYUDA_SIN_LLEGAR}
+          conAvisos={conAvisos}
           onClose={() => setAyuda(false)}
           pending={pending}
           onRegenerar={() => {

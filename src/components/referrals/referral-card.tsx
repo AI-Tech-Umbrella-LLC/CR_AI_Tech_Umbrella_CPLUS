@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import QRCode from "qrcode";
 
 import { Icon } from "@/components/ui/icon";
 import { referralUrl } from "@/lib/referrals/code";
@@ -55,7 +54,11 @@ export function ReferralCard({
     let alive = true;
     // Margen 1 y nivel M: el QR va a leerse desde una pantalla de teléfono a
     // 20 cm o desde una captura reenviada por chat, no desde un cartel.
-    QRCode.toDataURL(url, { width: 512, margin: 1, errorCorrectionLevel: "M" })
+    // La librería llega con el dibujo: no suma al peso de la pantalla.
+    import("qrcode")
+      .then(({ default: QRCode }) =>
+        QRCode.toDataURL(url, { width: 512, margin: 1, errorCorrectionLevel: "M" }),
+      )
       .then((dataUrl) => {
         if (alive) setQr(dataUrl);
       })

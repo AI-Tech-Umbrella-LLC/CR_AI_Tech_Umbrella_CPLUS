@@ -213,9 +213,9 @@ describe("app del banco y SMS", () => {
   });
 
   it("sin el nombre de la app, un SMS se reconoce por el número que lo manda", () => {
-    expect(
-      leer({ titulo: "+506 2200 0000", texto: "BCR: compra por ₡5.000 en CAFE PRUEBA" }),
-    ).toMatchObject({ canal: "notificacion:sms" });
+    expect(leer({ titulo: "2424", texto: "BCR: compra por ₡5.000 en CAFE PRUEBA" })).toMatchObject({
+      canal: "notificacion:sms",
+    });
   });
 
   it("el saldo que viene con la compra no es el monto", () => {
