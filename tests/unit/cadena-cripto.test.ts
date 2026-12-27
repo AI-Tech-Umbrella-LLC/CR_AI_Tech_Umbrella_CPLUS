@@ -180,3 +180,51 @@ describe("getMarketPrice y getCryptoPricesBatch · el mismo tope", () => {
     expect(ms).toBeLessThanOrEqual(2500);
   });
 });
+
+describe("registros · un reloj vencido no siempre es un proveedor lento", () => {
+  /** Vercel congela la función: pasa el tiempo de pared y los relojes vencen recién al despertar. */
+  async function congelar(ms: number) {
+    vi.setSystemTime(Date.now() + ms);
+    await vi.advanceTimersByTimeAsync(3000);
+  }
+
+  it("cada llamada registra sus ms", async () => {
+    red(porHost({ ms: 80, status: 401 }, { ms: 120, status: 451 }, cbOk(30)));
+    await medir(() => precioCripto("BTC"));
+    const registro = (nombre: string) =>
+      log.info.mock.calls.find(([n]) => n === nombre)![1] as Record<string, unknown>;
+    expect(registro("coingecko.call")).toMatchObject({ status: 401, ms: 80 });
+    expect(registro("binance.call")).toMatchObject({ status: 451, ms: 120 });
+    expect(registro("coinbase.call")).toMatchObject({ status: 200, ms: 30 });
+  });
+
+  it("el proveedor no contesta: timeout, con sus ms", async () => {
+    red(() => cuelga);
+    await medir(() => precioCripto("BTC"));
+    expect(log.info).toHaveBeenCalledWith("binance.call", {
+      pair: "BTCUSDT",
+      status: "timeout",
+      ms: 2500,
+    });
+  });
+
+  it("la función estuvo congelada: suspendida, y no se encadenan más pares ni proveedores", async () => {
+    red(() => cuelga);
+    const p = precioCripto("BTC");
+    await vi.advanceTimersByTimeAsync(10);
+    await congelar(60_000);
+    expect(await p).toBeNull();
+    const estados = [...log.info.mock.calls, ...log.warn.mock.calls].map(
+      ([, meta]) => (meta as { status: unknown }).status,
+    );
+    expect(estados).toEqual(["suspendida", "suspendida"]);
+    expect(llamadas).toHaveLength(2);
+  });
+
+  it("ningún registro lleva la llave ni una URL", async () => {
+    red(porHost({ ms: 10, status: 401 }, cuelga, cuelga));
+    await medir(() => precioCripto("BTC"));
+    const todo = JSON.stringify([...log.info.mock.calls, ...log.warn.mock.calls]);
+    expect(todo).not.toMatch(/https?:|cg-demo/);
+  });
+});

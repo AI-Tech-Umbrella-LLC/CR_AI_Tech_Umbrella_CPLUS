@@ -52,6 +52,7 @@ describe("binanceVelas1m", () => {
       endpoint: "klines1m",
       pair: "BTCUSDT",
       status: 200,
+      ms: expect.any(Number),
     });
   });
 
