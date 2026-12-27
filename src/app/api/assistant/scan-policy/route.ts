@@ -7,6 +7,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { scanPolicy } from "@/lib/ai/orchestrator";
+import { DE_LA_SESION, exigirPermisoIA } from "@/lib/ai/permiso/candado";
 import { assertTokenBudget, recordUsage } from "@/lib/ai/usage";
 import { getUser, isSupabaseConfigured } from "@/lib/auth/session";
 import { rateLimit, clientIp, RATE_LIMITS } from "@/lib/rate-limit";
@@ -86,6 +87,7 @@ export async function POST(req: Request) {
       );
     }
 
+    if (user) await exigirPermisoIA(DE_LA_SESION);
     if (user) await assertTokenBudget(user.id);
 
     const { poliza, tokensIn, tokensOut } = await scanPolicy(

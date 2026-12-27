@@ -45,6 +45,7 @@ export async function POST(req: Request) {
 
     const { chunkDocument } = await import("@/lib/ai/biblia-corpus");
     const { embedTexts } = await import("@/lib/ai/providers/gemini");
+    const { sinDatosDePersonas } = await import("@/lib/ai/permiso/candado");
     const { createServiceRoleClient } = await import("@/lib/supabase/service-role");
 
     const chunks = chunkDocument(text);
@@ -70,10 +71,11 @@ export async function POST(req: Request) {
     const batchNow = missing.slice(0, MAX_PER_CALL);
 
     // Embeddings en lotes ≤ BATCH (RETRIEVAL_DOCUMENT), alineados con batchNow.
+    const corpus = sinDatosDePersonas("corpus propio de la Biblia");
     const vectors: number[][] = [];
     for (let i = 0; i < batchNow.length; i += BATCH) {
       const slice = batchNow.slice(i, i + BATCH);
-      vectors.push(...(await embedTexts(slice, "RETRIEVAL_DOCUMENT")));
+      vectors.push(...(await embedTexts(slice, "RETRIEVAL_DOCUMENT", corpus)));
     }
 
     if (batchNow.length > 0) {

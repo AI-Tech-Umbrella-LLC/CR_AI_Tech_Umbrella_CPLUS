@@ -7,6 +7,7 @@ import "server-only";
  *
  * Solo SUGIERE (pre-rellena el selector en "Por clasificar"); NO auto-asigna al registrar.
  */
+import { DE_LA_SESION, tienePermisoIA } from "@/lib/ai/permiso/candado";
 import { createGeminiProvider } from "@/lib/ai/providers/gemini";
 import { withTimeout } from "@/lib/async/with-timeout";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -71,8 +72,10 @@ function parseSuggestion(text: string): { categoryId: string | null; confidence:
  * devuelve «sin sugerencia» y el historial y la caché —gratis— siguen funcionando.
  */
 export async function suggestSobre(merchant: string, sobres: Sobre[]): Promise<Suggestion> {
-  const provider = createGeminiProvider();
+  const provider = createGeminiProvider(DE_LA_SESION);
   if (!provider || sobres.length === 0) return { categoryId: null, confidence: 0 };
+  // Sin permiso para la IA quedan el historial y la caché, que son de la app.
+  if (!(await tienePermisoIA(DE_LA_SESION))) return { categoryId: null, confidence: 0 };
 
   const userId = await usuarioConPresupuestoIA();
   if (!userId) return { categoryId: null, confidence: 0 };
@@ -328,9 +331,12 @@ export async function getSuggestionsFor(items: SuggestItem[]): Promise<Map<strin
   }
 
   // 3) Misses: llamar a la IA hasta el tope y cachear el resultado.
+  //    Sin permiso se saltan enteros: guardar ese «ninguno» dejaría al comercio sin sugerencia para
+  //    siempre, también después de permitirla.
+  const faltan = pending.filter((n) => !cache.has(n));
+  const conIA = faltan.length > 0 && (await tienePermisoIA(DE_LA_SESION));
   let newCalls = 0;
-  for (const norm of pending) {
-    if (cache.has(norm)) continue;
+  for (const norm of conIA ? faltan : []) {
     if (newCalls >= MAX_NEW_SUGGESTION_CALLS) continue;
 
     const sample = withMerchant.find((i) => normOf(i) === norm)!;

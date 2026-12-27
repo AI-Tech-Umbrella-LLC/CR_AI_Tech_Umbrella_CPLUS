@@ -7,6 +7,7 @@ import {
   mesDeEscaneos,
   topeDeEscaneos,
 } from "@/lib/ai/cupo-escaneos";
+import { DE_LA_SESION, exigirPermisoIA } from "@/lib/ai/permiso/candado";
 import { assertTokenBudget, recordUsage } from "@/lib/ai/usage";
 import { readEffectivePlan } from "@/lib/auth/effective-plan";
 import { isSupabaseConfigured } from "@/lib/auth/session";
@@ -29,6 +30,9 @@ export async function escanearConCupo<T>(
   userId: string,
   leer: () => Promise<Lectura<T>>,
 ): Promise<{ valor: T; aviso: string | null }> {
+  // Antes de reservar: quien no permitió la IA no aparta cupo del hogar, y se le pide el permiso
+  // aunque ya no queden escaneos.
+  await exigirPermisoIA(DE_LA_SESION);
   const reserva = await reservar(userId);
   if (!reserva) {
     await assertTokenBudget(userId);

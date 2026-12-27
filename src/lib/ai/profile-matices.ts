@@ -6,6 +6,7 @@ import "server-only";
  * script, fortaleza y oportunidad). No bloquea el cierre: ante cualquier fallo o
  * timeout devuelve null y la UI cae con elegancia. `buildMaticesPrompt` es puro.
  */
+import { DE_LA_SESION, tienePermisoIA } from "@/lib/ai/permiso/candado";
 import { createGeminiProvider } from "@/lib/ai/providers/gemini";
 import { getServerEnv } from "@/lib/env";
 
@@ -64,8 +65,10 @@ export async function generateMatices(
   alUsar?: (tokensIn: number, tokensOut: number) => void | Promise<void>,
 ): Promise<string | null> {
   if (getServerEnv().AI_PROVIDER !== "gemini") return null;
-  const provider = createGeminiProvider();
+  const provider = createGeminiProvider(DE_LA_SESION);
   if (!provider) return null;
+  // Sin permiso no hay nota de la IA: el cierre muestra la lectura propia de la app.
+  if (!(await tienePermisoIA(DE_LA_SESION))) return null;
 
   const { system, user } = buildMaticesPrompt(p);
 
