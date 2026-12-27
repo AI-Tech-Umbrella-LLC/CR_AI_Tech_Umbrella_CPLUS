@@ -18,11 +18,14 @@ export function HoyProgresoV2({
   vm,
   inicial,
   cierre,
+  ruta,
 }: {
   vm: HoyProgresoVM;
   inicial: string;
   /** La fila «Cerrá tu mes», solo en los días de cierre y con su bandera (`ritualCierreEnabled`). */
   cierre?: ReactNode;
+  /** La sección «Tu ruta», solo con su bandera (`rutaEnabled`). Va al final. */
+  ruta?: ReactNode;
 }) {
   return (
     <PantallaV2
@@ -144,6 +147,8 @@ export function HoyProgresoV2({
           </div>
         </div>
       ) : null}
+
+      {ruta}
     </PantallaV2>
   );
 }
