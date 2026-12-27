@@ -1,6 +1,7 @@
 import type { FuenteEditable } from "../../lib/gestion-de-fuente";
 import { FuenteV2 } from "./fuente-v2";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { FlujoIngresosV2 as FlujoIngresosVM } from "../../lib/flujo-ingresos-v2";
 import type { SelectorDeMes } from "../../lib/flujo-resumen-v2";
@@ -44,6 +45,7 @@ export function FlujoIngresosV2({
   hrefAdministrar,
   editables,
   hoyISO,
+  repartir,
 }: {
   vm: FlujoIngresosVM;
   selector: SelectorDeMes;
@@ -53,6 +55,8 @@ export function FlujoIngresosV2({
   /** Las fuentes del mes en curso por su clave, para anotar lo recibido o corregirlas. */
   editables?: Record<string, FuenteEditable>;
   hoyISO?: string;
+  /** Día de pago: los ingresos del mes para repartir. Sin la bandera no llega nada. */
+  repartir?: ReactNode;
 }) {
   const tono = vm.veredicto.tono;
 
@@ -143,6 +147,8 @@ export function FlujoIngresosV2({
           </div>
         </div>
       ) : null}
+
+      {repartir}
 
       <div className="mk-card" data-estabilidad>
         <div className="mk-r mk-sp">
