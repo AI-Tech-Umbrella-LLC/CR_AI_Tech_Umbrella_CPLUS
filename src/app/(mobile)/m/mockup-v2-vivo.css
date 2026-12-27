@@ -1006,6 +1006,13 @@ html[data-m-teclado] .m-shell .mkv-capa .mk-sh {
   max-height: calc(100% - env(safe-area-inset-top, 0px) - 12px);
   padding-bottom: 20px;
 }
+/* El pie de la hoja de un pago ya sube con su capa. Acá además se suelta: con el teclado queda poco
+   alto y, pegado, taparía el campo que se está escribiendo. */
+html[data-m-teclado] .m-shell .mkv-pie-hoja {
+  position: static;
+  margin-bottom: -20px;
+  padding-bottom: 20px;
+}
 /* Asesor: el compositor se apoya en el teclado si se está escribiendo ahí; si se corrige una
    tarjeta del hilo, se quita de en medio, igual que la nota y el degradado del pie. */
 html[data-m-teclado] .m-shell .mk-cmp {
@@ -1020,5 +1027,109 @@ html[data-m-teclado] body .m-shell .mk-ph:has(.mk-cmp :focus) .mk-sc {
 html[data-m-teclado] .m-shell .mk-ph:not(:has(.mk-cmp :focus)) :is(.mk-cmp, .mkv-respondiendo),
 html[data-m-teclado] .m-shell .mkv-aviso,
 html[data-m-teclado] .m-shell .mk-fd {
+  display: none;
+}
+
+/* ── Los pagos que llegaron solos (Hoy, Transacciones y su hoja) ──────────────────────────────
+   No están en el mockup: se arman con sus tarjetas, renglones y píldoras. */
+.m-shell [data-pagos] {
+  flex: none;
+  min-width: 0;
+  outline: none;
+}
+.m-shell .mkv-pagos {
+  gap: 12px;
+}
+.m-shell .mkv-rotulo {
+  margin: 0;
+}
+.m-shell .mkv-lista {
+  padding: 0 16px;
+}
+/* El renglón suelto de la tarjeta de Hoy: el aire lo pone la tarjeta. */
+.m-shell .mkv-pago {
+  min-height: 0;
+  padding: 0;
+  border-top: 0;
+}
+/* El importe de un renglón que también dice cuándo: con la letra del importe, no la del detalle. */
+.m-shell .mk-row .mk-a .mkv-importe {
+  font: inherit;
+  color: inherit;
+}
+.m-shell .mk-btn.mkv-btn-44 {
+  height: 44px;
+  font-size: 14px;
+}
+.m-shell .mkv-envuelve {
+  flex-wrap: wrap;
+}
+.m-shell .mkv-al-inicio {
+  align-self: flex-start;
+}
+.m-shell .mkv-partido {
+  overflow-wrap: anywhere;
+}
+.m-shell .mkv-cuerpo {
+  gap: 14px;
+  outline: none;
+}
+.m-shell :is(.mkv-campos, .mkv-sobres) {
+  gap: 12px;
+}
+/* Un sobre con un nombre larguísimo parte renglón adentro de su píldora. */
+.m-shell .mkv-sobres .mk-pl {
+  height: auto;
+  min-height: 40px;
+  max-width: 100%;
+  white-space: normal;
+}
+/* El pie de la hoja queda a la vista aunque haya muchos sobres: tocar el sobre y guardar, sin
+   desplazarse. Ocupa el relleno de abajo de la hoja (30 px más el área segura). */
+.m-shell .mkv-pie-hoja {
+  position: sticky;
+  bottom: calc(-30px - env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 -20px calc(-30px - env(safe-area-inset-bottom, 0px));
+  padding: 12px 20px calc(30px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--s2);
+}
+/* Lo enfocado con Tab se desplaza por encima del pie, no queda tapado. En una ventana muy baja (o
+   con la página ampliada) el pie deja de ir pegado, para no comerse la hoja. */
+.m-shell .mk-sh:has(.mkv-pie-hoja) {
+  scroll-padding-bottom: 190px;
+}
+@media (max-height: 480px) {
+  .m-shell .mkv-pie-hoja {
+    position: static;
+  }
+}
+/* «Corregir» y «No es un gasto mío»: enlaces, para que no parezcan un sobre más. */
+.m-shell .mkv-enlaces {
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.m-shell .mkv-foco {
+  outline: none;
+}
+.m-shell .mkv-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.m-shell .mkv-problema {
+  color: var(--neg);
+}
+.m-shell .mkv-ojo {
+  color: var(--warn);
+}
+.m-shell .mkv-problema:empty {
   display: none;
 }

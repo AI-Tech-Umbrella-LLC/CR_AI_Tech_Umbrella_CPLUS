@@ -35,6 +35,7 @@ import {
   discardIngestProposalAction,
 } from "@/modules/financial-base/api/v2-actions";
 import {
+  leerPagosPorRevisar,
   listMisPagosSinMonto,
   listMyPendingProposals,
 } from "@/modules/financial-base/services/ingest-proposals-view";
@@ -95,6 +96,58 @@ describe("completarMontoAction", () => {
     expect(h.crear).not.toHaveBeenCalled();
   });
 
+  it("lleva el sobre y lo corregido a la misma confirmación", async () => {
+    const sobre = "00000000-0000-4000-8000-0000000000aa";
+    const r = await completarMontoAction(ID, 2500, "CRC", {
+      categoryId: sobre,
+      merchant: "Café Corregido",
+      occurredOn: "2026-12-09",
+      note: "con Ana",
+    });
+    expect(r).toEqual({ ok: true });
+    expect(h.crear.mock.calls[0]![0]).toMatchObject({
+      amount: 2500,
+      categoryId: sobre,
+      merchantOrSource: "Café Corregido",
+      occurredOn: "2026-12-09",
+      description: "con Ana",
+    });
+    expect(fila()).toMatchObject({ status: "confirmed", merchant: "Café Corregido" });
+  });
+
+  it("con un sobre inválido no toca nada", async () => {
+    const r = await completarMontoAction(ID, 2500, "CRC", { categoryId: "no-es-un-id" });
+    expect(r).toEqual({ ok: false, message: "Revisá los datos corregidos." });
+    expect(fila().status).toBe("sin_monto");
+  });
+
+  it("si lo corregido se parece a un gasto que ya está, pregunta; y la pregunta queda", async () => {
+    base.tablas.transactions = [
+      {
+        id: "t-mano",
+        user_id: "u-1",
+        kind: "gasto",
+        amount: 2500,
+        currency: "CRC",
+        occurred_on: "2026-12-05",
+        merchant_or_source: "Panadería",
+        description: null,
+        external_ref: null,
+      },
+    ];
+    const r = await completarMontoAction(ID, 2500, "CRC", {
+      merchant: "Panadería",
+      occurredOn: "2026-12-05",
+    });
+    expect(r).toMatchObject({ ok: false, guardado: true });
+    expect(h.crear).not.toHaveBeenCalled();
+    const [enBandeja] = await listMyPendingProposals();
+    expect(enBandeja!.possibleDuplicate).toMatchObject({ transactionId: "t-mano" });
+    // Hoy también muestra el pago: se repinta junto con Transacciones.
+    expect(h.revalidar).toHaveBeenCalledWith("/m");
+    expect(h.revalidar).toHaveBeenCalledWith("/m/transacciones");
+  });
+
   it("doble envío: un solo gasto", async () => {
     const r = await Promise.all([
       completarMontoAction(ID, 2500, "CRC"),
@@ -142,6 +195,24 @@ describe("completarMontoAction", () => {
     expect(r.message).toContain("«Por revisar»");
     expect(fila()).toMatchObject({ status: "pending", amount: 2500 });
     expect(h.revalidar).toHaveBeenCalledWith("/transacciones");
+  });
+});
+
+describe("la lectura de una pantalla", () => {
+  it("trae los dos grupos de una vez", async () => {
+    base.tablas.ingest_proposals!.push(pago({ id: "p-2", status: "pending", amount: 900 }));
+    const { proposals, sinMonto } = await leerPagosPorRevisar();
+    expect(proposals.map((p) => p.id)).toEqual(["p-2"]);
+    expect(sinMonto.map((p) => p.id)).toEqual([ID]);
+  });
+
+  it("si la base se cae, Hoy sigue: devuelve vacío y no lanza", async () => {
+    h.base = {
+      from: () => {
+        throw new Error("bd");
+      },
+    };
+    expect(await leerPagosPorRevisar()).toEqual({ proposals: [], sinMonto: [] });
   });
 });
 

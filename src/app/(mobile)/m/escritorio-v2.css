@@ -231,6 +231,17 @@
     grid-column: 1 / -1;
   }
 
+  /* ── Los pagos por guardar: en Hoy, una fila a todo el ancho arriba de los indicadores, con el
+     botón de su tamaño. En su hoja la cifra no lleva caja: la hoja ya es una. ─────────────── */
+  .m-shell[data-web-v2] [data-pagos="hoy"] .mk-btn {
+    width: 240px;
+  }
+  .m-shell[data-web-v2] [data-hoja-de-pago] .mk-hero {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
   /* ── Cuenta y Asesor: una sola columna centrada; una conversación o una lista de ajustes
      no se leen en dos columnas. ────────────────────────────────────────────────────────── */
   .m-shell[data-web-v2] .mk-sc:has([data-cuenta-v2], [data-asesor-v2]) {

@@ -170,7 +170,7 @@ export async function mergeProposalIntoTransaction(
     .eq("status", "pending")
     .select("id, external_ref, card_last4, bank_code, merchant")
     .maybeSingle();
-  if (!claimed) return { ok: false, message: "Esa propuesta ya no está disponible." };
+  if (!claimed) return { ok: false, message: "Ese pago ya no está disponible." };
 
   const t = txn as TxnLite & { card_last4: string | null; bank_code: string | null };
   const patch: Partial<TransactionRow> = {};

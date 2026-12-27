@@ -617,7 +617,7 @@ export async function confirmIngestProposalAction(
       .eq("status", "pending")
       .select(PROPOSAL_COLS)
       .maybeSingle();
-    if (!claimed) return { ok: false, message: "Esa propuesta ya no está disponible." };
+    if (!claimed) return { ok: false, message: "Ese pago ya no está disponible." };
 
     // No pasa: la base no deja confirmar una fila sin monto (ingest_proposals_monto_chk).
     const { amount } = claimed;
@@ -685,6 +685,7 @@ export async function mergeIngestProposalAction(
     if (res.ok) {
       revalidarRuta("/transacciones");
       revalidarRuta("/m/transacciones");
+      revalidarRuta("/dashboard"); // Hoy también avisa de lo que espera.
     }
     return res;
   } catch (err) {
@@ -718,6 +719,7 @@ export async function unirAvisoConPagoAction(
     const res = await unirAvisoConPago(parsed.data.avisoId, parsed.data.pagoId, parsed.data.estado);
     // También si no se pudo: el pago o el aviso cambiaron y la bandeja está vieja.
     revalidarRuta("/transacciones");
+    revalidarRuta("/dashboard");
     return res;
   } catch (err) {
     logger.error("unirAvisoConPago fallido", { message: err instanceof Error ? err.message : "?" });
@@ -771,19 +773,29 @@ const completarMontoSchema = z.object({
 /** `guardado`: el monto quedó, aunque el gasto siga esperando en «Por revisar». No es un error. */
 export type MontoResult = ActionResult & { guardado?: true };
 
+/** Lo que la persona puede elegir junto con el monto: el sobre, y corregir comercio, fecha o nota. */
+const correccionesDelPagoSchema = proposalOverridesSchema.omit({ amount: true, currency: true });
+export type CorreccionesDelPago = z.infer<typeof correccionesDelPagoSchema>;
+
 /**
  * «Falta el monto»: la persona escribe cuánto pagó. Claim atómico (sin_monto → pending con el
  * monto), así un doble toque o el aviso del banco que llega a la vez no lo registran dos veces ni
  * se pisan; después sigue por la confirmación de siempre. Si esa confirmación falla, o si ya hay un
  * movimiento que parece el mismo, el pago queda en «Por revisar» con el monto ya puesto.
+ *
+ * `correcciones` (el sobre y lo que se haya corregido) sigue tal cual a esa confirmación.
  */
 export async function completarMontoAction(
   id: string,
   monto: number,
   moneda: string,
+  correcciones?: CorreccionesDelPago,
 ): Promise<MontoResult> {
   const parsed = completarMontoSchema.safeParse({ id, amount: monto, currency: moneda });
   if (!parsed.success) return { ok: false, message: "Escribí un monto mayor a cero." };
+  const conCorrecciones = correccionesDelPagoSchema.safeParse(correcciones ?? {});
+  if (!conCorrecciones.success) return { ok: false, message: "Revisá los datos corregidos." };
+  const ov = conCorrecciones.data;
   if (!isSupabaseConfigured()) {
     return { ok: false, message: "No pudimos guardar el monto. Probá de nuevo." };
   }
@@ -796,6 +808,9 @@ export async function completarMontoAction(
         amount: parsed.data.amount,
         currency: parsed.data.currency,
         status: "pending",
+        // Igual que al confirmar: la fila queda como la persona la corrigió, y con eso se compara.
+        ...(ov.occurredOn ? { occurred_on: ov.occurredOn } : {}),
+        ...(ov.merchant ? { merchant: ov.merchant } : {}),
       })
       .eq("id", parsed.data.id)
       .eq("status", "sin_monto")
@@ -809,6 +824,7 @@ export async function completarMontoAction(
     const pago = mapProposalRow({ ...reclamado, amount: parsed.data.amount }, []);
     if ((await attachDuplicateHints([pago])).has(pago.id)) {
       revalidarRuta("/transacciones");
+      revalidarRuta("/dashboard");
       return {
         ok: false,
         guardado: true,
@@ -817,9 +833,13 @@ export async function completarMontoAction(
       };
     }
 
-    const res = await confirmIngestProposalAction(parsed.data.id);
+    const res = await confirmIngestProposalAction(
+      parsed.data.id,
+      Object.keys(ov).length > 0 ? ov : undefined,
+    );
     if (res.ok) return res;
     revalidarRuta("/transacciones");
+    revalidarRuta("/dashboard");
     return {
       ok: false,
       guardado: true,
@@ -842,6 +862,7 @@ export async function discardIngestProposalAction(id: string): Promise<ActionRes
     const { ok } = await descartarPropuesta(id, almacenDescarte(supabase, logger));
     if (!ok) return { ok: false, message: "Ese movimiento ya no está disponible." };
     revalidarRuta("/transacciones");
+    revalidarRuta("/dashboard");
     return { ok: true };
   } catch (err) {
     logger.error("discardIngestProposal fallido", {

@@ -11,6 +11,7 @@ import {
 import { mShellV2Enabled } from "@/lib/flags";
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
 import { getExpenseJarsAsOf } from "@/modules/financial-base/services/expense-jars-service";
+import { leerPagosPorRevisar } from "@/modules/financial-base/services/ingest-proposals-view";
 import { getLiquidityAfterByTxn } from "@/modules/financial-base/services/liquidity-service";
 import { selectableCategoryLeaves } from "@/modules/financial-base/engine/classify";
 import { ManagedTxnRows } from "./transacciones/mobile-txn-list";
@@ -33,6 +34,7 @@ import { MobileHeader } from "../components/mobile-header";
 import { HoyPanelV2 } from "../components/v2/hoy-panel-v2";
 import { HoyArranqueV2 } from "../components/v2/hoy-arranque-v2";
 import { cuentaSinDatos } from "../lib/hoy-panel-v2";
+import { pagosDeLaPantalla } from "../lib/pagos-por-revisar-datos";
 import { inicialDe } from "../lib/inicial-v2";
 import { HomeAddLauncher } from "../components/home-add-launcher";
 import { SetupHub, getSetupProgress } from "@/modules/setup";
@@ -107,7 +109,7 @@ export default async function MobileHome() {
   // `data` (panel) alimenta el saludo, los accesos y la próxima acción; `homeCards` (Delta 1)
   // alimenta las 9 fichas; `view`+`liq` dan a "Movimientos recientes" la MISMA capacidad que
   // Transacciones (editar/borrar + detalle del viaje del dinero).
-  const [data, recent, homeCards, view, liq, plan, libre] = await Promise.all([
+  const [data, recent, homeCards, view, liq, plan, libre, lectura] = await Promise.all([
     getDashboardData({ previewDemo: preview }),
     preview
       ? Promise.resolve([] as Transaction[])
@@ -121,6 +123,8 @@ export default async function MobileHome() {
     // Hoy móvil (pista M · M3): solo con el shell v2. Con la bandera apagada ni se consulta, así
     // que `/m` de producción no cambia ni en lo que pinta ni en lo que le cuesta.
     !preview && mShellV2Enabled() ? getLibreParaGastar().catch(() => null) : Promise.resolve(null),
+    // Los pagos que llegaron solos. Nunca falla: si no se pudieron leer, Hoy sale sin la tarjeta.
+    !preview && mShellV2Enabled() ? leerPagosPorRevisar() : Promise.resolve(null),
   ]);
 
   const { panel, insights } = data;
@@ -146,13 +150,16 @@ export default async function MobileHome() {
   // conserva porque es quien reserva el alto de la barra; el relleno lo pone el mockup. Una cuenta
   // sin datos ve el MISMO armazón v2 con los cuatro asistentes (`HoyArranqueV2`): antes caía en la
   // pantalla anterior, y lo primero que veía quien descargaba la app era la interfaz vieja.
+  const hoyISO = await userToday();
+  const porRevisar = pagosDeLaPantalla(lectura, view, hoyISO);
   if (libre && cuentaSinDatos(libre)) {
     return (
       <div className="m-scroll">
         <HoyArranqueV2
           progreso={setupProgress}
-          hoyISO={await userToday()}
+          hoyISO={hoyISO}
           inicial={inicialDe(data.name)}
+          porRevisar={porRevisar}
         />
         <HomeAddLauncher />
       </div>
@@ -163,8 +170,9 @@ export default async function MobileHome() {
       <div className="m-scroll">
         <HoyPanelV2
           libre={libre}
-          hoyISO={await userToday()}
+          hoyISO={hoyISO}
           inicial={inicialDe(data.name)}
+          porRevisar={porRevisar}
           accion={plan?.hero ? { titulo: plan.hero.title } : null}
         />
         <HomeAddLauncher />

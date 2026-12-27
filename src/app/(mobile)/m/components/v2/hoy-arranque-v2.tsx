@@ -1,7 +1,9 @@
 import Link from "next/link";
 
 import { arranqueDeHoyV2, ojoDeHoy } from "../../lib/hoy-panel-v2";
+import type { PagosDeLaPantalla } from "../../lib/pagos-por-revisar-datos";
 import { OjoDeMontos } from "./ojo-de-montos";
+import { PagosV2 } from "./pagos-v2";
 import { IconoV2, PantallaV2 } from "./pantalla-v2";
 import { vistasDe } from "./vistas-v2";
 
@@ -17,12 +19,15 @@ export function HoyArranqueV2({
   progreso,
   hoyISO,
   inicial,
+  porRevisar,
 }: {
   progreso: Progreso;
   /** El día de hoy del usuario, `YYYY-MM-DD`. */
   hoyISO: string;
   /** La inicial de la persona, para el botón de cuenta. */
   inicial: string;
+  /** Los pagos que llegaron solos: una cuenta sin datos del mes también los recibe. */
+  porRevisar: PagosDeLaPantalla;
 }) {
   const { pasos, siguiente, boton } = arranqueDeHoyV2(progreso);
 
@@ -54,6 +59,9 @@ export function HoyArranqueV2({
           </Link>
         ) : null}
       </div>
+
+      {/* Mismo lugar que en `HoyPanelV2` (ahí está el porqué). */}
+      <PagosV2 {...porRevisar} lugar="hoy" hoyISO={hoyISO} />
 
       {pasos.length > 0 ? (
         <div className="mk-card">
