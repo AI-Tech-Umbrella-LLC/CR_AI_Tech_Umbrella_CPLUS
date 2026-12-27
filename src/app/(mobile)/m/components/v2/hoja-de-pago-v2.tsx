@@ -10,6 +10,7 @@ import {
   confirmIngestProposalAction,
   discardIngestProposalAction,
   mergeIngestProposalAction,
+  sonDosPagosAction,
   unirAvisoConPagoAction,
   type MontoResult,
 } from "@/modules/financial-base/api/v2-actions";
@@ -33,11 +34,17 @@ const SIN_CONEXION = {
   guardar: "No pudimos guardarlo. Revisá la conexión y probá de nuevo: sigue acá.",
   unir: "No pudimos unirlos. Revisá la conexión y probá de nuevo: sigue acá.",
   quitar: "No pudimos quitarlo. Revisá la conexión y probá de nuevo: sigue acá.",
+  contestar: "No pudimos guardar tu respuesta. Revisá la conexión y probá de nuevo.",
 };
-const EN_CURSO = { guardar: "Guardando…", unir: "Uniendo…", quitar: "Quitando…" };
+const EN_CURSO = {
+  guardar: "Guardando…",
+  unir: "Uniendo…",
+  quitar: "Quitando…",
+  contestar: "Guardando…",
+};
 const MONEDAS = ["CRC", "USD"];
 
-type Haciendo = "guardar" | "unir" | "quitar" | null;
+type Haciendo = "guardar" | "unir" | "quitar" | "contestar" | null;
 
 /**
  * Lo que lleva la hoja de un pago: cuánto, dónde, cuándo y cómo llegó; los sobres para tocar; y
@@ -204,6 +211,21 @@ export function HojaDePagoV2({
     </span>
   );
 
+  /** «No»: por un pago de Apple Pay se recuerda en el servidor, y la pregunta se va cuando quedó
+   *  guardado. Con un movimiento ya registrado vale por esta visita, igual que en la bandeja. */
+  const noEsElMismo = ({ clave, con }: DudaDelPago) => {
+    if (con.tipo === "movimiento") {
+      setError(null);
+      alContestar(clave);
+      return;
+    }
+    void correr(
+      "contestar",
+      () => sonDosPagosAction(con.avisoId, con.pagoId, con.estado),
+      () => alContestar(clave),
+    );
+  };
+
   if (quitando) {
     return (
       <div className="mk-col mkv-cuerpo" ref={cuerpo} tabIndex={-1} data-quitar>
@@ -280,13 +302,10 @@ export function HojaDePagoV2({
           <button
             type="button"
             className="mk-btn mk-sec mkv-btn-44"
-            disabled={haciendo !== null}
-            onClick={() => {
-              setError(null);
-              alContestar(duda.clave);
-            }}
+            aria-busy={haciendo === "contestar"}
+            onClick={() => noEsElMismo(duda)}
           >
-            {duda.no}
+            {haciendo === "contestar" ? "Guardando…" : duda.no}
           </button>
         </div>
       ) : (

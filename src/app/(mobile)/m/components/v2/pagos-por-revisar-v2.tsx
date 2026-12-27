@@ -33,7 +33,8 @@ export function PagosPorRevisarV2({
    *  mientras baja. */
   const [elegido, setElegido] = useState<PagoPorRevisar | null>(null);
 
-  /** Las dudas contestadas con un «No». Como en la bandeja anterior, valen para esta visita. */
+  /** Las dudas contestadas con un «No». Las de Apple Pay ya quedaron guardadas en el servidor: esto
+   *  solo evita que se vean hasta que llega la pantalla al día. */
   const [contestadas, setContestadas] = useState<ReadonlySet<string>>(new Set());
   /** El pago que recibió recién su aviso del banco: el monto viene con la próxima lectura. */
   const [esperaMonto, setEsperaMonto] = useState<string | null>(null);
@@ -150,7 +151,7 @@ export function PagosPorRevisarV2({
         >
           <div className="mk-r mk-sp">
             <div className="mk-r">
-              <h2 className="mk-ey mkv-rotulo">Por guardar</h2>
+              <h2 className="mk-ey mkv-rotulo">Pagos por guardar</h2>
               {ayuda}
             </div>
             <span className="mk-mono">{aLaVista.length}</span>

@@ -105,20 +105,21 @@ describe("los pagos, como se leen", () => {
     expect(cuandoFue("2025-12-15", HOY)).toBe("Lun 15 dic 2025");
   });
 
-  it("cuántos: en singular, en plural y con ingresos mezclados", () => {
+  it("cuántos: en singular, en plural, y «pagos» si hay ingresos mezclados", () => {
     const g = { tipo: "gasto" as const };
     const i = { tipo: "ingreso" as const };
     expect(cuantosEsperan([g])).toBe("Un pago por guardar");
     expect(cuantosEsperan([i])).toBe("Un ingreso por guardar");
     expect(cuantosEsperan([g, g, g])).toBe("3 pagos por guardar");
-    expect(cuantosEsperan([g, i])).toBe("2 por guardar");
+    expect(cuantosEsperan([g, i])).toBe("2 pagos por guardar");
   });
 
-  it("solo se ofrece recordar el comercio de un pago de Apple Pay que dice dónde", () => {
+  it("se ofrece recordar el comercio de un gasto que dice dónde, de Apple Pay o del correo", () => {
     const recordable = (o: Partial<PendingProposalView>) => armar([conMonto(o)])[0]!.recordable;
     expect(recordable({})).toBe(true);
     expect(recordable({ merchant: null })).toBe(false);
-    expect(recordable({ sourceKind: "bank_notification", bankCode: "BAC" })).toBe(false);
+    expect(recordable({ sourceKind: "bank_notification", bankCode: "BAC" })).toBe(true);
+    expect(recordable({ kind: "ingreso" })).toBe(false);
   });
 
   it("avisa cuando el monto del correo no se leyó con seguridad", () => {
@@ -399,8 +400,17 @@ describe("la pantalla y su cableado", () => {
       "unirAvisoConPagoAction(con.avisoId, con.pagoId, con.estado)",
       "mergeIngestProposalAction(pago.id, con.movimientoId)",
       "discardIngestProposalAction(pago.id)",
+      "sonDosPagosAction(con.avisoId, con.pagoId, con.estado)",
     ])
       expect(hoja).toContain(accion);
+  });
+
+  it("«No, son dos» se guarda en el servidor, y la pregunta se va recién cuando quedó guardado", () => {
+    expect(hoja).toMatch(
+      /"contestar",\s+\(\) => sonDosPagosAction\([^)]+\),\s+\(\) => alContestar\(clave\),/,
+    );
+    // Fuera de esa respuesta, `alContestar` solo se llama por un movimiento ya registrado.
+    expect(hoja.match(/alContestar\(clave\)/g)).toHaveLength(2);
   });
 
   it("dos toques seguidos corren una sola vez: la llave se cierra antes de esperar", () => {
@@ -434,6 +444,6 @@ describe("la pantalla y su cableado", () => {
       .match(/"[^"\n]*"|`[^`]*`|>[^<>{}]+</g)!
       .filter((t) => / /.test(t))
       .join("\n");
-    expect(textos).not.toMatch(/\b(propuesta|token|atajo|sincroni|ingesta)/i);
+    expect(textos).not.toMatch(/\b(propuesta|token|atajo|sincroni|ingesta|por revisar)/i);
   });
 });

@@ -181,7 +181,7 @@ describe("completarMontoAction", () => {
     ];
     const r = await completarMontoAction(ID, 2500, "CRC");
     expect(r).toMatchObject({ ok: false, guardado: true });
-    expect(r.message).toContain("«Por revisar»");
+    expect(r.message).toContain("«Pagos por guardar»");
     expect(h.crear).not.toHaveBeenCalled();
     expect(fila()).toMatchObject({ status: "pending", amount: 2500 });
     const [enBandeja] = await listMyPendingProposals();
@@ -192,7 +192,7 @@ describe("completarMontoAction", () => {
     h.crear.mockRejectedValue(new Error("bd"));
     const r = await completarMontoAction(ID, 2500, "CRC");
     expect(r).toMatchObject({ ok: false, guardado: true });
-    expect(r.message).toContain("«Por revisar»");
+    expect(r.message).toContain("«Pagos por guardar»");
     expect(fila()).toMatchObject({ status: "pending", amount: 2500 });
     expect(h.revalidar).toHaveBeenCalledWith("/transacciones");
   });
