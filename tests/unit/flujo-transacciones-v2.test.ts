@@ -396,7 +396,10 @@ describe("las piezas sueltas", () => {
 
 describe("la pantalla y su cableado", () => {
   const marco = leer("src/app/(mobile)/m/components/v2/flujo-transacciones-v2.tsx");
-  const lista = leer("src/app/(mobile)/m/components/v2/lista-de-movimientos-v2.tsx");
+  // La lista y su renglón, que vive aparte (lo comparte la vitrina de movimiento): se leen juntos.
+  const lista =
+    leer("src/app/(mobile)/m/components/v2/lista-de-movimientos-v2.tsx") +
+    leer("src/app/(mobile)/m/components/v2/renglon-que-se-desliza-v2.tsx");
   const hoja = leer("src/app/(mobile)/m/components/v2/hoja-v2.tsx");
   const pagina = leer("src/app/(mobile)/m/(app)/transacciones/page.tsx");
   const datos = leer("src/app/(mobile)/m/lib/flujo-transacciones-datos.ts");

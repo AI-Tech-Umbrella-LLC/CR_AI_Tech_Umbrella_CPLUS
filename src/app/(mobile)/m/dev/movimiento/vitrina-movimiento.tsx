@@ -8,7 +8,7 @@ import { isCapacitor } from "@/lib/capacitor/native";
 import { IconoV2, PantallaV2 } from "../../components/v2/pantalla-v2";
 import { CifraQueRuedaV2 } from "../../components/v2/cifra-que-rueda-v2";
 import { HojaV2 } from "../../components/v2/hoja-v2";
-import { RenglonQueSeDesliza } from "../../components/v2/lista-de-movimientos-v2";
+import { RenglonQueSeDesliza } from "../../components/v2/renglon-que-se-desliza-v2";
 import { AyudaContextualV2 } from "../../components/sistema/ayuda-contextual-v2";
 import { ConfirmarV2 } from "../../components/sistema/confirmar-v2";
 import { EsqueletoV2 } from "../../components/sistema/esqueleto-v2";
