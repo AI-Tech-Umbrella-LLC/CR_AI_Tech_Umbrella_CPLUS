@@ -6,7 +6,8 @@
  *                 minuto de Binance de los últimos VENTANA_MS (precio = cierre de la última vela),
  *                 así también dispara un TOQUE que se devolvió entre dos corridas y el barrido no
  *                 gasta créditos de CoinGecko. Si Binance no trae velas, cae a getMarketPrice sin
- *                 rango. Acciones/ETF: getMarketPrice.
+ *                 rango. Acciones/ETF: getMarketPrice. Un precio guardado (sin proveedor) no
+ *                 dispara nada.
  *   · time_held → hoy − holding.purchaseDate ≥ years_threshold (purchaseDate se lee del
  *                 holding en cada corrida, robusto si la fecha cambia).
  *   · vesting   → hoy ≥ trigger_date.
@@ -241,7 +242,8 @@ async function handle(req: Request) {
       }
       try {
         const quote = await getMarketPrice(f.symbol, marketType);
-        if (quote && quote.price > 0) {
+        // Con `asOf` es un precio guardado, de antes: no dispara. La próxima corrida reintenta.
+        if (quote && quote.price > 0 && !quote.asOf) {
           priceByKey.set(key, {
             price: quote.price,
             currency: quote.currency,
