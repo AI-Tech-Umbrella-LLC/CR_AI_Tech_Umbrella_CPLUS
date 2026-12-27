@@ -15,11 +15,17 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { AYUDA_DEL_COBRO, CobroEnDolares } from "@/components/shared/cobro-en-dolares";
 import { tiersV2Enabled } from "@/lib/flags";
-import { notaSinCrecimiento, planDestacado } from "@/lib/planes/vitrina";
+import {
+  COBRO_DE_LISTA,
+  notaDeMaxPlus,
+  notaSinCrecimiento,
+  planDestacado,
+  precioDeTarjeta,
+  type CobroEnPantalla,
+} from "@/lib/planes/vitrina";
 import {
   planesEnVenta,
   PLAN_LABEL,
-  PLAN_PRICE_USD,
   PLAN_PROMISE,
   PLAN_BENEFITS,
   AGENT_LEVEL,
@@ -35,9 +41,12 @@ const HelpTip = dynamic(() => import("@/components/shared/help-tip").then((m) =>
 export function PlanesPicker({
   actual,
   programado = false,
+  cobro = COBRO_DE_LISTA,
 }: {
   actual: Plan;
   programado?: boolean;
+  /** El período y el precio con que se le cobra a esta cuenta. */
+  cobro?: CobroEnPantalla;
 }) {
   const router = useRouter();
   const v2 = tiersV2Enabled();
@@ -80,6 +89,7 @@ export function PlanesPicker({
           const baja = PLAN_RANK[plan] < PLAN_RANK[actual];
           const agente = AGENT_LEVEL[plan];
           const sinCrecimiento = notaSinCrecimiento(plan);
+          const { precio, cada } = precioDeTarjeta(plan, actual, cobro);
           return (
             <div key={plan} className={`card card-pad plan-card${esActual ? " es-actual" : ""}`}>
               {plan === destacado ? (
@@ -92,15 +102,15 @@ export function PlanesPicker({
               </p>
 
               <p style={{ fontSize: 30, fontWeight: 700, margin: "0 0 2px" }}>
-                ${PLAN_PRICE_USD[plan].mensual}
+                ${precio}
                 <span className="muted" style={{ fontSize: 14, fontWeight: 500 }}>
                   {" "}
-                  / mes
+                  {cada}
                 </span>
               </p>
               {/* El renglón va siempre, aunque solo Max+ lo llene: así los tres
                   paneles de My Agent C+ arrancan a la misma altura. */}
-              <p className="plan-nota">{plan === "max" ? "Solo $13 más que Pro+" : " "}</p>
+              <p className="plan-nota">{notaDeMaxPlus(plan, actual, cobro) ?? " "}</p>
 
               {/* El bloque que de verdad diferencia. */}
               <div className="agente-nivel">
@@ -155,8 +165,17 @@ export function PlanesPicker({
       {error ? <p style={{ marginTop: 14, color: "var(--neg)", fontSize: 13.5 }}>{error}</p> : null}
 
       <p className="muted" style={{ fontSize: 12.5, marginTop: 18, lineHeight: 1.6 }}>
-        Al subir de plan, el cambio entra de una y se cobra la diferencia. Al bajar, seguís con tu
-        plan actual hasta que venza el mes que ya pagaste — y ahí entra el nuevo.
+        {cobro.periodo === "anual" ? (
+          <>
+            Al subir de plan, el cambio entra de una y se cobra la diferencia. Al bajar, seguís con
+            tu plan actual hasta que venza el año que ya pagaste, y ahí entra el nuevo.
+          </>
+        ) : (
+          <>
+            Al subir de plan, el cambio entra de una y se cobra la diferencia. Al bajar, seguís con
+            tu plan actual hasta que venza el mes que ya pagaste — y ahí entra el nuevo.
+          </>
+        )}
       </p>
     </div>
   );

@@ -14,6 +14,7 @@ import { textoDeCancelacion } from "@/lib/billing/subscription-detail-rules";
 import { altasAbiertas, tiersV2Enabled, webV2Enabled } from "@/lib/flags";
 import { formatDateLong } from "@/lib/format";
 import { esPlanEnVenta, PLAN_LABEL, TRIAL_DAYS } from "@/lib/plan";
+import { getCobroEnPantalla } from "@/modules/account/services/cobro-en-pantalla";
 import {
   getEstadoSuscripcion,
   type EstadoSuscripcion,
@@ -44,6 +45,9 @@ export default async function SuscripcionV2Page({
   if (sinAcceso && sinPlan && !altasAbiertas()) redirect("/m/sin-plan");
   // A quien ya paga no se le empuja un cambio que no pidió.
   const preelegido = sinPlan && esPlanEnVenta(plan, v2) ? plan : null;
+  const cobro = await getCobroEnPantalla(user.id, e);
+  // La misma regla que el checkout: la prueba gratis se da una sola vez.
+  const cobraHoy = sinPlan && e.finDePrueba != null;
 
   return (
     <PantallaV2
@@ -67,7 +71,9 @@ export default async function SuscripcionV2Page({
     >
       <p className="mk-sub sus2-intro">
         {preelegido
-          ? "Ya tenés tu cuenta. Falta un paso: la tarjeta. No se cobra nada durante la prueba y podés cancelar antes sin que se cobre."
+          ? cobraHoy
+            ? "Ya tenés tu cuenta. Falta un paso: la tarjeta."
+            : "Ya tenés tu cuenta. Falta un paso: la tarjeta. No se cobra nada durante la prueba y podés cancelar antes sin que se cobre."
           : sinPlan
             ? "Tu cuenta no tiene una suscripción activa. Tus datos siguen acá, intactos: elegí un plan y volvés a donde estabas. Si preferís no seguir, desde Configuración podés descargar toda tu información."
             : v2
@@ -75,12 +81,14 @@ export default async function SuscripcionV2Page({
               : "Todos los planes te ayudan a entender y organizar tus finanzas. Lo que cambia es la profundidad con la que My Agent C+ puede conocerte, recordar tu historia y acompañar tus decisiones."}
       </p>
 
-      {preelegido ? <ContinuarPagoV2 plan={preelegido} /> : null}
+      {preelegido ? (
+        <ContinuarPagoV2 plan={preelegido} conCodigo={cobro.conCodigo} yaUsoPrueba={cobraHoy} />
+      ) : null}
 
       {enTienda || !sinPlan ? <EstadoDeCuenta e={e} /> : null}
 
       {enTienda ? null : stripeConfigurado() ? (
-        <TarjetasDePlanV2 actual={e.plan} programado={e.planPendiente != null} />
+        <TarjetasDePlanV2 actual={e.plan} programado={e.planPendiente != null} cobro={cobro} />
       ) : (
         <section>
           <div className="mk-card">
@@ -92,7 +100,11 @@ export default async function SuscripcionV2Page({
         </section>
       )}
 
-      {enTienda ? null : (
+      {enTienda ? null : cobraHoy ? (
+        <p className="mk-sub">
+          Ya usaste la prueba gratis: el plan se cobra al confirmar el pago. Cancelás cuando querás.
+        </p>
+      ) : (
         <p className="mk-sub">
           {TRIAL_DAYS} días de prueba · No se cobra hasta el día {TRIAL_DAYS + 1} · Cancelás cuando
           querás
