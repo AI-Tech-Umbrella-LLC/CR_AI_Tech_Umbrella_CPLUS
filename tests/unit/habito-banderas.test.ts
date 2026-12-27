@@ -7,7 +7,12 @@ import { readFileSync } from "node:fs";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { constanciaEnabled, ritualCierreEnabled, tuSemanaEnabled } from "@/lib/flags";
+import {
+  constanciaEnabled,
+  diaDePagoEnabled,
+  ritualCierreEnabled,
+  tuSemanaEnabled,
+} from "@/lib/flags";
 import { BANDERAS_UI } from "@/lib/qa/banderas";
 
 const leer = (ruta: string) => readFileSync(ruta, "utf8");
@@ -18,6 +23,7 @@ describe.each([
   ["NEXT_PUBLIC_CONSTANCIA", constanciaEnabled],
   ["NEXT_PUBLIC_TU_SEMANA", tuSemanaEnabled],
   ["NEXT_PUBLIC_RITUAL_CIERRE", ritualCierreEnabled],
+  ["NEXT_PUBLIC_DIA_DE_PAGO", diaDePagoEnabled],
 ])("%s", (nombre, encendida) => {
   it("es estricta a «1»", () => {
     for (const valor of ["", "0", "true"]) {
