@@ -9,9 +9,7 @@ import "server-only";
 import {
   listDebts,
   listDebtPaymentDatesThisMonth,
-  listDebtPaymentsByDebt,
 } from "@/modules/control/services/control-service";
-import { recomputeFromPayments, type PaymentRecord } from "@/modules/control/engine/amortization";
 import type { AuthContext } from "@/lib/auth/auth-context";
 import { getBaseSummary } from "@/modules/financial-base";
 import { getDisplayCurrency } from "@/modules/financial-base";
@@ -33,20 +31,9 @@ export interface DebtVM {
   bank: string | null;
   /** Moneda principal (montos ya normalizados). */
   currency: string;
-  /**
-   * Saldo ACTUAL, derivado de los pagos reportados igual que en el detalle. `debts.balance` es el
-   * saldo con el que se dio de alta la deuda y solo se toca al editarla o al abonar en modo
-   * 'cuota'; mostrarlo tal cual dejaba la lista congelada mientras el detalle bajaba a cada pago,
-   * y la simulación de estrategia partía de un número viejo.
-   */
+  /** Lo que se debe hoy, con los pagos descontados. El mismo número del detalle y de Patrimonio. */
   balance: number;
-  /**
-   * El mismo saldo derivado, en la moneda NATIVA de la deuda. La fila muestra los importes
-   * nativos cuando la deuda no está en la moneda de display; sin esto, esa fila seguiría
-   * mostrando el saldo guardado mientras los totales usan el derivado — la misma incoherencia,
-   * movida de lugar. El form de edición NO usa esto: precarga el guardado (`raw`), porque
-   * guardar el derivado y volver a aplicarle los pagos lo contaría dos veces.
-   */
+  /** El mismo saldo, en la moneda de la deuda: lo muestra la fila cuando no es la de la app. */
   nativeBalance: number;
   originalAmount: number | null;
   /** TAE efectiva (índice + spread en variables; F5). */
@@ -83,30 +70,6 @@ export interface DebtsOverview {
   raw: Debt[];
 }
 
-/**
- * Canonical CURRENT (native-currency) balance of a debt: the alta anchor
- * (`debts.balance`, immutable by design — `record_debt_payment` never touches it)
- * replayed through its reported payments. `debts.balance` alone is the anchor,
- * NOT the live balance. This is the single source of truth every "cuánto debo"
- * read must use so Deudas, Patrimonio and the home cards show the SAME number.
- */
-export function currentDebtBalance(debt: Debt, payments: PaymentRecord[], apr: number): number {
-  if (payments.length === 0) return debt.balance;
-  return recomputeFromPayments(
-    {
-      balance: debt.balance,
-      apr,
-      termMonths: debt.termMonths,
-      monthlyPayment: debt.currentPayment > 0 ? debt.currentPayment : null,
-      insurance: debt.insurance ?? 0,
-      extraMonthly: debt.extraMonthly ?? 0,
-      startDate: debt.startDate,
-      originalAmount: debt.originalAmount ?? null,
-    },
-    payments,
-  ).currentBalance;
-}
-
 /** Per-debt canonical live balance for the read-only consumers (Patrimonio, cards). */
 export interface DebtBalance {
   id: string;
@@ -124,17 +87,15 @@ export interface DebtBalance {
 }
 
 /**
- * Canonical live balance of every debt (native currency), derived from its
- * payments — the SAME arithmetic `getDebtsOverview` uses for the Deudas screen.
- * Consumers keep their own set filtering (isCurrent / balance>0). The effective
- * APR uses no live index rates ({}), matching the default read path.
+ * El saldo de hoy de cada deuda, en su moneda. Es el mismo `balance` que da `listDebts` y que usa
+ * `getDebtsOverview`. Quien la llama decide qué deudas contar (isCurrent, saldo > 0).
  */
 export async function getCurrentDebtBalances(ctx?: AuthContext): Promise<DebtBalance[]> {
-  const [debts, paymentsByDebt] = await Promise.all([listDebts(ctx), listDebtPaymentsByDebt(ctx)]);
+  const debts = await listDebts(ctx);
   return debts.map((d) => ({
     id: d.id,
     name: d.name,
-    currentBalance: currentDebtBalance(d, paymentsByDebt[d.id] ?? [], effectiveApr(d, {})),
+    currentBalance: d.balance,
     currency: d.currency,
     classification: d.classification ?? null,
     apr: d.apr ?? null,
@@ -143,17 +104,25 @@ export async function getCurrentDebtBalances(ctx?: AuthContext): Promise<DebtBal
   }));
 }
 
+/**
+ * Las deudas que ya se terminaron de pagar. Siguen en la tabla con su cuota puesta, así que quien
+ * suma cuotas directo de la base tiene que saltárselas.
+ */
+export async function idsDeDeudasSaldadas(ctx?: AuthContext): Promise<Set<string>> {
+  const debts = await listDebts(ctx);
+  return new Set(debts.filter((d) => d.balance <= 0).map((d) => d.id));
+}
+
 export async function getDebtsOverview(
   indexRates: Record<string, number> = {},
   ctx?: AuthContext,
 ): Promise<DebtsOverview> {
-  const [debts, base, currency, rates, paidThisMonthMap, paymentsByDebt] = await Promise.all([
+  const [debts, base, currency, rates, paidThisMonthMap] = await Promise.all([
     listDebts(ctx),
     getBaseSummary(ctx),
     getDisplayCurrency(ctx),
     getFxRates(),
     listDebtPaymentDatesThisMonth(ctx),
-    listDebtPaymentsByDebt(ctx),
   ]);
 
   const conv = (n: number, from: string) => convertCurrency(n, from, currency, rates);
@@ -166,20 +135,14 @@ export async function getDebtsOverview(
       now,
     );
     const apr = effectiveApr(d, indexRates);
-    // Saldo derivado con la función canónica `currentDebtBalance` (misma que usan
-    // Patrimonio y las fichas), para que todos los números coincidan por
-    // construcción. Se corre en la moneda NATIVA de la deuda — la de sus pagos —
-    // y después se convierte.
-    const pmts = paymentsByDebt[d.id] ?? [];
-    const saldoNativo = currentDebtBalance(d, pmts, apr);
     return {
       id: d.id,
       name: d.name,
       debtType: d.debtType ?? null,
       bank: d.bank ?? null,
       currency,
-      balance: conv(saldoNativo, d.currency),
-      nativeBalance: saldoNativo,
+      balance: conv(d.balance, d.currency),
+      nativeBalance: d.balance,
       originalAmount: d.originalAmount != null ? conv(d.originalAmount, d.currency) : null,
       apr,
       rateType: d.rateType ?? null,

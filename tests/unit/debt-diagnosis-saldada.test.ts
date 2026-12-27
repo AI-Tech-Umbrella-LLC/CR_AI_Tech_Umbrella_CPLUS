@@ -9,7 +9,7 @@
  *
  * Igual que el test hermano `debt-saldada-no-abono.test.ts`, se mockea SOLO la capa CRUDA
  * (listDebts = ancla, listDebtPaymentsByDebt = pagos). La derivación real
- * (getCurrentDebtBalances → currentDebtBalance → recomputeFromPayments) y el mapeo real de
+ * (getCurrentDebtBalances → saldoDeHoy → recomputeFromPayments) y el mapeo real de
  * producción (`deriveDebtsForEngine`) corren encima, y el motor puro `buildControlDiagnosis`
  * decide sobre el resultado. Prueba ancla≠vivo de punta a punta.
  */
@@ -29,7 +29,14 @@ vi.mock("@/modules/control/services/control-service", async (importOriginal) => 
   const actual = (await importOriginal()) as Record<string, unknown>;
   return {
     ...actual,
-    listDebts: async () => h.debts,
+    listDebts: async () => {
+      // Igual que el servicio real: el saldo sale ya con los pagos descontados.
+      const { saldoDeHoy } = await import("@/modules/control/engine/saldo-deuda");
+      return h.debts.map((d) => ({
+        ...d,
+        balance: saldoDeHoy(d as never, (h.payments[d.id as string] ?? []) as never),
+      }));
+    },
     listDebtPaymentsByDebt: async () => h.payments,
     listDebtPaymentDatesThisMonth: async () => ({}),
   };
@@ -46,7 +53,7 @@ import { getCurrentDebtBalances } from "@/modules/control/services/debts-service
 import { deriveDebtsForEngine } from "@/modules/control/services/control-service";
 import { buildControlDiagnosis } from "@/modules/control/engine/priority-engine";
 
-/** Deuda esqueleto: sólo los campos que leen currentDebtBalance/effectiveApr y el motor. Tasa fija
+/** Deuda esqueleto: sólo los campos que leen saldoDeHoy/effectiveApr y el motor. Tasa fija
  *  (rateType null → effectiveApr = apr); sin cuota mensual para que el recompute no acumule interés. */
 function debt(over: Record<string, unknown>): Debt {
   return {

@@ -117,8 +117,9 @@ describe("P2 · getControlSummary alimenta el diagnóstico con el saldo VIVO, no
     // Sin deudas activas → recommendMethod no corre → debtMethod undefined (antes del fix, la
     // saldada al ancla 500k contaba como activa/crítica y sí producía método/plan/alerta).
     expect(summary.diagnosis.debtMethod).toBeUndefined();
-    // summary.debts sigue CRUDO (ancla): es correcto para buildDeudasVsMes (monto de alta).
-    expect(summary.debts[0]!.balance).toBe(500_000);
+    // El saldo es el de hoy en todos lados; el de alta queda aparte, para buildDeudasVsMes.
+    expect(summary.debts[0]!.balance).toBe(0);
+    expect(summary.debts[0]!.saldoAncla).toBe(500_000);
   });
 
   it("control positivo: una deuda ACTIVA (sin pagos → vivo = ancla 400k) SÍ produce debtMethod", async () => {

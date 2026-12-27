@@ -93,8 +93,8 @@ export function DebtDetail({ vm }: { vm: DebtDetailVM }) {
   const chartData = useMemo(() => {
     // Con cuotas pagadas, el saldo arranca en el monto original (la curva baja
     // hasta hoy y sigue con la proyección); sin pagos, arranca en el saldo actual.
-    const hasPaid = vm.schedule[0]?.paid ?? false;
-    const headValue = hasPaid ? (vm.originalAmount ?? vm.balance) : vm.balance;
+    const primera = vm.schedule[0];
+    const headValue = primera?.paid ? primera.balance + primera.principal : vm.balance;
     const head = { date: vm.startDate ?? "Hoy", value: headValue };
     const rest = vm.schedule.map((r) => ({ date: r.date ?? `Mes ${r.month}`, value: r.balance }));
     return [head, ...rest];

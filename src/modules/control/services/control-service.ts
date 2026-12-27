@@ -33,6 +33,8 @@ import { buildControlDiagnosis } from "@/modules/control/engine/priority-engine"
 import type { DebtBalance } from "@/modules/control/services/debts-service";
 import { deriveRecurrenceFields, type Recurrence } from "@/modules/control/engine/recurrence";
 import { montoOriginalAlAlta } from "@/modules/control/engine/debt-alta";
+import type { PaymentRecord } from "@/modules/control/engine/amortization";
+import { anclaParaSaldo, saldoDeHoy } from "@/modules/control/engine/saldo-deuda";
 import { convertCurrency } from "@/lib/fx";
 import { getFxRates } from "@/lib/market-data/fx-rates";
 import type { GoalInput, DebtInputForm, DebtPaymentInput } from "@/modules/control/schemas";
@@ -76,20 +78,23 @@ function rowToGoal(r: SavingsGoalRow): SavingsGoal {
   };
 }
 
-function rowToDebt(r: DebtRow): Debt {
+/** Fila → deuda, con el saldo de hoy ya calculado. `pagos` son TODOS los de esa deuda. */
+function rowToDebt(r: DebtRow, pagos: PaymentRecord[]): Debt {
+  const apr = r.apr === null ? null : Number(r.apr);
+  const saldoAncla = Number(r.balance);
   return {
     isEssential: r.is_essential,
     id: r.id,
     name: r.name,
     createdAt: r.created_at,
     debtType: r.debt_type,
-    // ANCLA inmutable de alta (record_debt_payment NUNCA la decrementa), NO el saldo vivo. Para el
-    // saldo ACTUAL usá getCurrentDebtBalances()/currentDebtBalance() (ancla − pagos). Filtrar o
-    // recomendar sobre este campo hace que una deuda saldada siga apareciendo como debida (P2).
-    balance: Number(r.balance),
+    // El saldo de HOY, no el guardado: así ninguna pantalla puede mostrar como debida una deuda ya
+    // pagada, ni dos pantallas dar dos saldos distintos.
+    balance: saldoDeHoy({ balance: saldoAncla, apr }, pagos),
+    saldoAncla,
     minPayment: Number(r.min_payment ?? 0),
     currentPayment: Number(r.current_payment ?? 0),
-    apr: r.apr === null ? null : Number(r.apr),
+    apr,
     currency: r.currency,
     isCurrent: r.is_current ?? true,
     delinquency: (r.delinquency ?? undefined) as Debt["delinquency"],
@@ -126,12 +131,15 @@ export async function listGoals(ctx?: AuthContext): Promise<SavingsGoal[]> {
 export async function listDebts(ctx?: AuthContext): Promise<Debt[]> {
   const { db: supabase, userId } = await resolveAuth(ctx);
   const memberIds = await householdMemberIds(supabase, userId);
-  const { data } = await supabase
-    .from("debts")
-    .select("*")
-    .in("user_id", memberIds)
-    .order("created_at", { ascending: false });
-  return (data ?? []).map(rowToDebt);
+  const [{ data }, pagosPorDeuda] = await Promise.all([
+    supabase
+      .from("debts")
+      .select("*")
+      .in("user_id", memberIds)
+      .order("created_at", { ascending: false }),
+    listDebtPaymentsByDebt(ctx),
+  ]);
+  return (data ?? []).map((d) => rowToDebt(d, pagosPorDeuda[d.id] ?? []));
 }
 
 /** Crea una meta/sobre y devuelve su id (el id sirve para un aporte inicial). */
@@ -210,6 +218,19 @@ function debtColumns(input: DebtInputForm) {
   };
 }
 
+/**
+ * La tasa que se guarda. Una deuda variable puede llegar sin tasa escrita, solo con índice y margen;
+ * sin guardar ninguna, los pagos se contarían a 0 % de interés y el saldo bajaría de más. Se anota la
+ * del índice en ese momento; si el índice no está, queda vacía, como antes.
+ */
+async function aprParaGuardar(input: DebtInputForm): Promise<number | null> {
+  if (input.apr != null) return input.apr;
+  if (input.rateType !== "variable" || !input.rateIndex || input.rateSpread == null) return null;
+  const { getIndexRates } = await import("@/modules/control/services/index-rates");
+  const indice = (await getIndexRates())[input.rateIndex];
+  return indice == null ? null : Math.round((indice + input.rateSpread) * 100) / 100;
+}
+
 export async function createDebt(input: DebtInputForm, ctx?: AuthContext): Promise<void> {
   const { db: supabase, userId } = await resolveAuth(ctx);
   const household_id = await getActiveHouseholdId(supabase, userId);
@@ -218,11 +239,9 @@ export async function createDebt(input: DebtInputForm, ctx?: AuthContext): Promi
     household_id,
     is_current: true,
     ...debtColumns(input),
-    // El monto original queda anotado SIEMPRE, aunque el campo del formulario venga vacío: en el
-    // alta el saldo actual ES el original (todavía no hay ningún pago contra la deuda), y sin ese
-    // ancla el replay de `recomputeFromPayments` arranca del saldo guardado — que sí se mueve — y
-    // vuelve a descontar los pagos viejos. Ver `montoOriginalAlAlta`. Solo en el alta:
-    // `debtColumns` sigue mandando en la edición.
+    apr: await aprParaGuardar(input),
+    // El monto original queda anotado aunque el campo venga vacío: en el alta el saldo actual es el
+    // original, y sin él la barra de avance no se mueve. Ver `montoOriginalAlAlta`.
     original_amount: montoOriginalAlAlta(input),
   });
   if (error) throw new Error(error.message);
@@ -289,9 +308,16 @@ export async function updateDebt(id: string, input: DebtInputForm): Promise<void
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
   const scope = await householdWriteScope(supabase, user.id);
+  // Lo que la persona escribió es lo que debe HOY. Si la deuda ya tiene pagos, se guarda el ancla
+  // que da ese saldo; guardar el número tal cual volvería a descontar los pagos.
+  const [pagos, apr] = await Promise.all([pagosDeLaDeuda(supabase, id), aprParaGuardar(input)]);
   const { error } = await supabase
     .from("debts")
-    .update(debtColumns(input))
+    .update({
+      ...debtColumns(input),
+      apr,
+      balance: anclaParaSaldo(input.balance, apr, pagos),
+    })
     .eq("id", id)
     .in("user_id", scope);
   if (error) throw new Error(error.message);
@@ -348,6 +374,25 @@ function rowToDebtPayment(
   };
 }
 
+/** Los pagos de una deuda, con lo justo para calcular su saldo. RLS acota al hogar. */
+async function pagosDeLaDeuda(
+  db: Awaited<ReturnType<typeof resolveAuth>>["db"],
+  debtId: string,
+): Promise<PaymentRecord[]> {
+  const { data, error } = await db
+    .from("debt_payments")
+    .select("occurred_on,amount,extra_amount,kind")
+    .eq("debt_id", debtId);
+  // Sin los pagos el saldo saldría inflado: mejor un error que un número falso.
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((p) => ({
+    paymentDate: p.occurred_on,
+    amount: Number(p.amount),
+    extraAmount: Number(p.extra_amount ?? 0),
+    kind: (p.kind ?? "ordinario") as PaymentKind,
+  }));
+}
+
 export async function getDebt(id: string, ctx?: AuthContext): Promise<Debt | null> {
   const { db: supabase, userId } = await resolveAuth(ctx);
   // Lectura de DISPLAY: alcance de hogar (todos los miembros la ven, igual que
@@ -361,7 +406,7 @@ export async function getDebt(id: string, ctx?: AuthContext): Promise<Debt | nul
     .in("user_id", memberIds)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? rowToDebt(data) : null;
+  return data ? rowToDebt(data, await pagosDeLaDeuda(supabase, id)) : null;
 }
 
 export async function listDebtPayments(debtId: string): Promise<DebtPayment[]> {
@@ -531,8 +576,8 @@ export async function addDebtPayment(input: DebtPaymentInput, ctx?: AuthContext)
       .from("debts")
       .update({
         last_edited_by: userId,
+        // El saldo no se toca: el abono ya cuenta como pago, y restarlo acá lo descontaría dos veces.
         current_payment: decision.monthlyPayment,
-        balance: Math.max(0, debt.balance - input.extraAmount),
       })
       .eq("id", input.debtId)
       .in("user_id", scope);
@@ -784,7 +829,10 @@ export async function getDebtPaymentContext(debtId: string): Promise<{
     name: debt.name,
     currency: debt.currency,
     cuota,
-    balance: Number(debt.balance),
+    balance: saldoDeHoy(
+      { balance: Number(debt.balance), apr: debt.apr == null ? null : Number(debt.apr) },
+      await pagosDeLaDeuda(supabase, debtId),
+    ),
     apr: debt.apr == null ? null : Number(debt.apr),
     termMonths: debt.term_months,
     insurance: debt.insurance == null ? null : Number(debt.insurance),
@@ -945,13 +993,7 @@ export type ControlSummary = {
 };
 
 /**
- * Reemplaza el ANCLA de alta (`debts.balance`, que `record_debt_payment` nunca decrementa) por el
- * saldo VIVO derivado (ancla − pagos, vía `getCurrentDebtBalances`) y normaliza los montos a la
- * moneda indicada. Conserva el resto del `Debt` (apr, delinquency, clasificación, nombre…).
- *
- * Es la MISMA derivación que ya hacía `getControlSummary` en línea; se exporta para que los otros
- * consumidores que hoy leen el ancla (la campana, el hub de configuración) usen exactamente este
- * cálculo y no una copia que pueda divergir.
+ * Las deudas en la moneda indicada, para los motores y la campana. El saldo es el de hoy.
  */
 export function deriveDebtsForEngine(
   debts: Debt[],

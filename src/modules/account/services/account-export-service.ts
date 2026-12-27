@@ -116,6 +116,11 @@ export async function exportHouseholdWorkbook(userId: string): Promise<Buffer> {
 
   // Deudas
   const debts = await fetch("debts");
+  // El saldo de hoy, el mismo de la app: la tabla guarda el de antes de los pagos.
+  const { getCurrentDebtBalances } = await import("@/modules/control/services/debts-service");
+  const saldos = new Map(
+    (await getCurrentDebtBalances({ db, userId })).map((d) => [d.id, d.currentBalance]),
+  );
   addSheet(
     wb,
     "Deudas",
@@ -128,7 +133,7 @@ export async function exportHouseholdWorkbook(userId: string): Promise<Buffer> {
     ],
     debts.map((d) => ({
       name: d.name ?? "",
-      balance: d.balance ?? "",
+      balance: saldos.get(d.id) ?? d.balance ?? "",
       apr: d.apr ?? "",
       currency: d.currency ?? "",
       author: author(d.user_id),
