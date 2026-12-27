@@ -67,7 +67,8 @@ export default function PrivacidadPage() {
         activos, metas y las cuentas con las que operás. Si registrás una tarjeta para la ingesta
         por correo, guardamos únicamente sus <strong>últimos cuatro dígitos</strong>, que sirven
         para reconocer de qué tarjeta habla cada aviso. De los pagos que llegan desde tu teléfono
-        guardamos también el nombre de la tarjeta o del banco, tal como viene en el aviso.
+        guardamos también el nombre de la tarjeta o del banco, durante 30 días, y por dónde llegó
+        cada uno, que queda en el gasto.
       </p>
       <p>
         <strong>No pedimos ni guardamos credenciales bancarias.</strong> No hay usuario, clave ni
@@ -128,8 +129,9 @@ export default function PrivacidadPage() {
       </p>
       <p>
         Te mandamos recordatorios y, si reenviás los correos de tu banco, un aviso cuando llega un
-        gasto. El texto nunca lleva montos, comercios ni nombres de tus sobres o cuentas. Es
-        opcional: se apaga en Cuenta, dentro de Avisos, o en los ajustes del teléfono.
+        gasto. El texto nunca lleva montos, comercios ni nombres de tus sobres o cuentas; puede
+        decir cuántas cosas te faltan, como metas sin aporte o cuotas sin registrar. Los avisos son
+        opcionales: se apagan en Cuenta, dentro de Avisos, o en los ajustes del teléfono.
       </p>
 
       <h2>3. Para qué usamos cada dato</h2>
@@ -148,8 +150,8 @@ export default function PrivacidadPage() {
             </tr>
             <tr>
               <td>
-                Responder con My Agent C+, leer tus fotos, sugerirte sobres y recordar lo que le
-                contás
+                Responder con My Agent C+, leer tus fotos, sugerirte sobres, escribir la nota de tu
+                perfil y recordar lo que le contás
               </td>
               <td>Tu consentimiento (el permiso para usar la IA)</td>
             </tr>
@@ -166,12 +168,12 @@ export default function PrivacidadPage() {
               <td>Consentimiento de cada integrante</td>
             </tr>
             <tr>
-              <td>Enviarte avisos y resúmenes</td>
+              <td>Enviarte avisos y resúmenes en la app y por correo</td>
               <td>Tus preferencias de notificación</td>
             </tr>
             <tr>
               <td>Enviarte avisos en tu teléfono</td>
-              <td>Tu consentimiento (el permiso del teléfono)</td>
+              <td>Tu consentimiento, cuando los activás</td>
             </tr>
             <tr>
               <td>Seguridad, prevención de abuso y límites de uso</td>
@@ -209,11 +211,7 @@ export default function PrivacidadPage() {
             </tr>
             <tr>
               <td>Google (Gemini)</td>
-              <td>
-                Es la IA que usa la aplicación. Recibe lo que se detalla en la sección 5: lo que
-                escribís, tus finanzas, tu perfil, la memoria del asesor y las fotos de recibos y
-                pólizas
-              </td>
+              <td>Es la IA que usa la aplicación. Recibe lo que se detalla en la sección 5</td>
             </tr>
             <tr>
               <td>Stripe</td>
@@ -246,7 +244,7 @@ export default function PrivacidadPage() {
             <tr>
               <td>Apple (APNs) y Google (Firebase Cloud Messaging)</td>
               <td>
-                Entregan los avisos en tu teléfono. Reciben el identificador del teléfono y el
+                Entregan los avisos en tu teléfono. Reciben el identificador de la sección 2.8 y el
                 aviso, cuyo texto no lleva montos, comercios ni nombres de tus sobres o cuentas
               </td>
             </tr>
@@ -297,8 +295,9 @@ export default function PrivacidadPage() {
           patrimonio, para que la respuesta tenga sentido en tu caso.
         </li>
         <li>
-          Tu nombre y tu perfil: tu etapa de vida, cuántas personas dependen de vos y cómo te sentís
-          y decidís con la plata. También la memoria del asesor.
+          Tu nombre y tu perfil: tu etapa de vida, cuántas personas dependen de vos, tus
+          prioridades, tu tolerancia al riesgo, cuánto sabés de finanzas, cómo te sentís y decidís
+          con la plata, y lo que escribiste sobre la vida que querés. También la memoria del asesor.
         </li>
         <li>Las fotos de recibos y pólizas que escaneás.</li>
         <li>
@@ -306,11 +305,11 @@ export default function PrivacidadPage() {
         </li>
       </ul>
       <p>
-        <strong>Tu permiso.</strong> Antes de mandarle algo tuyo a Gemini te pedimos permiso, aparte
-        de esta política. Si elegís «Ahora no», My Agent C+ no responde, no leemos fotos y la IA no
-        te sugiere sobres; lo demás sigue igual. Podés cambiarlo cuando quieras con «Permitir la IA
-        de Google», en Configuración o en Cuenta. Si lo apagás, desde ese momento no le mandamos
-        nada más.
+        <strong>Tu permiso.</strong> Antes de mandar algo a Gemini desde tu cuenta te pedimos
+        permiso, aparte de esta política. Si elegís «Ahora no», My Agent C+ no responde, no leemos
+        fotos y la IA no te sugiere sobres; lo demás sigue igual. Podés cambiarlo cuando quieras con
+        «Permitir la IA de Google», en Configuración o en Cuenta. Si lo apagás, desde ese momento no
+        mandamos nada más desde tu cuenta.
       </p>
       <p>
         <strong>Si compartís un hogar,</strong> el permiso es de cada persona. Si otra persona de tu
@@ -344,11 +343,13 @@ export default function PrivacidadPage() {
       </p>
       <p>
         <strong>Retención: 30 días.</strong> Pasado ese plazo eliminamos el mensaje y su propuesta,
-        la hayas resuelto o no. Si borrás tu cuenta antes, se van con ella.
+        la hayas resuelto o no. Si borrás tu cuenta antes, se van con ella. Si compartís un hogar,
+        sus integrantes también ven esas propuestas, y si te vas de él vale lo que dice la sección
+        7.
       </p>
       <p>
         La dirección se puede revocar, pero hoy esa acción no está disponible desde la aplicación:
-        pedíla a <a href={`mailto:${CORREO_PRIVACIDAD}`}>{CORREO_PRIVACIDAD}</a> y dejará de
+        pedila a <a href={`mailto:${CORREO_PRIVACIDAD}`}>{CORREO_PRIVACIDAD}</a> y dejará de
         funcionar. Si nunca reenviás nada, esa dirección no recibe ni guarda nada.
       </p>
 
@@ -378,25 +379,29 @@ export default function PrivacidadPage() {
       </p>
       <p>
         <strong>Qué se lee y qué se manda.</strong> De las apps que elegís, tu teléfono lee el
-        título, el subtítulo y el texto de cada notificación, también con la app cerrada, y decide
-        ahí mismo si parece un pago. Si lo parece, nos manda qué app avisó, el título, el subtítulo,
+        título, el subtítulo y el texto de cada notificación, también con CARTERA+ cerrada, y decide
+        ahí mismo si parece un pago. Si lo parece, nos manda de qué app es, el título, el subtítulo,
         el texto, la fecha y la hora. Lo que no parece un pago, o menciona una clave, un código o
         una contraseña, se descarta en tu teléfono: no nos llega ni se guarda.
       </p>
       <p>
         <strong>Qué se guarda.</strong> Lo que nos llega lo tratamos igual que en iPhone: guardamos
         solo los datos del pago, no el texto. En tu teléfono quedan, cifrados, las apps que
-        elegiste, la llave que lo conecta con tu cuenta, los avisos que todavía no se pudieron
-        mandar y una marca de los ya leídos, sin su texto, para no repetirlos. Un aviso que no se
-        pudo mandar en 3 días ya no se manda y se borra.
+        elegiste, la llave que lo conecta con tu cuenta, la fecha del último envío, las
+        notificaciones que todavía no se pudieron mandar y una marca de los pagos ya leídos, sin su
+        texto, para no repetirlos. Una notificación que no se pudo mandar en 3 días ya no se manda y
+        se borra.
       </p>
       <p>
-        <strong>Cómo se apaga.</strong> En Cuenta, dentro de «Pagos por notificación», o quitándole
-        el acceso en los ajustes de Android. Si lo apagás en la app o cerrás sesión, se borra del
-        teléfono todo lo anterior.
+        <strong>Cómo se apaga.</strong> En Cuenta, dentro de «Pagos por notificación». Al apagarlo
+        ahí o cerrar sesión se borra lo que quedó guardado en el teléfono; tus gastos siguen en tu
+        cuenta. También podés quitarle el acceso en los ajustes de Android: deja de leer, pero la
+        lista de apps queda en el teléfono hasta que lo apagues en la app. Si lo apagás en
+        Configuración, dejamos de aceptar esos pagos al instante, y el teléfono deja de leer cuando
+        comprueba que su llave ya no sirve.
       </p>
 
-      <h3>En los tres casos</h3>
+      <h3>Todos los pagos que llegan desde tu teléfono</h3>
       <p>
         Los pagos esperan a que vos los guardes o los quites: <strong>nada se registra solo</strong>
         , salvo que lo enciendas en Configuración. Si compartís un hogar, sus integrantes también
@@ -462,8 +467,9 @@ export default function PrivacidadPage() {
             <tr>
               <td>Identificador para avisos</td>
               <td>
-                Hasta que apagues los avisos en ese teléfono, cierres sesión en él o borres la
-                cuenta. También se elimina cuando Apple o Google informan que ya no es válido
+                Hasta que apagues los avisos en la app, cierres sesión en ese teléfono o borres la
+                cuenta. Si los apagás en los ajustes del teléfono, la próxima vez que abrás la app.
+                También se elimina cuando Apple o Google informan que ya no es válido
               </td>
             </tr>
             <tr>

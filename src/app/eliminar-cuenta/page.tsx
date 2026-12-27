@@ -70,7 +70,7 @@ export default function EliminarCuentaPage() {
         <li>Tus conversaciones con My Agent C+ y la memoria del asesor.</li>
         <li>Las fotos de recibos que hayas subido.</li>
         <li>Los correos reenviados a tu dirección de ingesta y sus propuestas de gasto.</li>
-        <li>Los pagos que llegaron desde tu teléfono y esperaban que los guardes.</li>
+        <li>Los pagos que llegaron desde tu teléfono y sus propuestas de gasto.</li>
         <li>El identificador que usamos para mandarle avisos a tu teléfono.</li>
         <li>Tus decisiones sobre el permiso para usar la IA.</li>
         <li>Tus registros de auditoría.</li>
@@ -91,8 +91,9 @@ export default function EliminarCuentaPage() {
         </li>
         <li>
           <strong>Si formabas parte de un hogar</strong> y no eras la persona titular, los registros
-          que creaste se reasignan a quien lo titula, porque forman parte de las cuentas compartidas
-          del hogar. Si eras la titular, el hogar se disuelve y sus datos se eliminan.
+          que creaste, también los pagos y correos que estaban por guardar, se reasignan a quien lo
+          titula, porque forman parte de las cuentas compartidas del hogar. Si eras la titular, el
+          hogar se disuelve y sus datos se eliminan.
         </li>
       </ul>
 
