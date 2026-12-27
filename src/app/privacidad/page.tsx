@@ -320,7 +320,7 @@ export default function PrivacidadPage() {
         cuatro dígitos. Nunca recibimos el número completo de la tarjeta ni tus claves.
       </p>
 
-      <h3>Notificaciones del teléfono</h3>
+      <h3>Notificaciones en iPhone</h3>
       <p>
         También podés usar un atajo que nos manda el texto de las notificaciones de las apps que vos
         elegís, como Wallet o la de tu banco. Lo leemos en el momento para saber si es un pago. Si
@@ -330,13 +330,40 @@ export default function PrivacidadPage() {
         motivo, sin el contenido.
       </p>
 
-      <h3>En los dos casos</h3>
+      <h3>Notificaciones en Android</h3>
+      <p>
+        Si tu versión de la app de Android incluye «Pagos por notificación», podés darle acceso a
+        tus notificaciones y elegir de cuáles apps leerlas. Android da un solo permiso para todas
+        las apps, pero <strong>de las que no elegís no leemos el texto</strong>. La lista de apps de
+        tu teléfono se usa solo para que elijas: no nos llega.
+      </p>
+      <p>
+        <strong>Qué se lee y qué se manda.</strong> De las apps que elegís, tu teléfono lee el
+        título, el subtítulo y el texto de cada notificación, también con la app cerrada, y decide
+        ahí mismo si parece un pago. Si lo parece, nos manda qué app avisó, el título, el subtítulo,
+        el texto, la fecha y la hora. Lo que no parece un pago, o menciona una clave, un código o
+        una contraseña, se descarta en tu teléfono: no nos llega ni se guarda.
+      </p>
+      <p>
+        <strong>Qué se guarda.</strong> Lo que nos llega lo tratamos igual que en iPhone: guardamos
+        solo los datos del pago, no el texto. En tu teléfono quedan, cifrados, las apps que
+        elegiste, la llave que lo conecta con tu cuenta, los avisos que todavía no se pudieron
+        mandar y una marca de los ya leídos, sin su texto, para no repetirlos. Un aviso que no se
+        pudo mandar en 3 días ya no se manda y se borra.
+      </p>
+      <p>
+        <strong>Cómo se apaga.</strong> En Cuenta, dentro de «Pagos por notificación», o quitándole
+        el acceso en los ajustes de Android. Si lo apagás en la app o cerrás sesión, se borra del
+        teléfono todo lo anterior.
+      </p>
+
+      <h3>En los tres casos</h3>
       <p>
         Los pagos esperan a que vos los guardes o los quites: <strong>nada se registra solo</strong>
         , salvo que lo enciendas en Configuración. Si compartís un hogar, sus integrantes también
         los ven. Lo que recibimos para proponerte cada pago se borra a los 30 días, lo hayas
         resuelto o no; los gastos que guardaste quedan en tu cuenta. Podés apagarlo cuando quieras
-        en Configuración: la llave del atajo deja de servir al instante.
+        en Configuración: la llave del atajo o de tu teléfono deja de servir al instante.
       </p>
 
       <h2>7. Hogar compartido</h2>
