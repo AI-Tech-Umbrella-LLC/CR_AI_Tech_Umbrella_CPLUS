@@ -7,10 +7,10 @@
  * persona, así que cambiarla es un hecho con consecuencias: subila solo cuando
  * el texto cambie de verdad.
  */
-export const LEGAL_VERSION = "2026-12-26";
+export const LEGAL_VERSION = "2026-12-27";
 
 /** La misma fecha, escrita para leer. */
-export const LEGAL_ACTUALIZADO = "26 de diciembre de 2026";
+export const LEGAL_ACTUALIZADO = "27 de diciembre de 2026";
 
 /**
  * Correo de privacidad, el que aparece en las tres páginas legales.
