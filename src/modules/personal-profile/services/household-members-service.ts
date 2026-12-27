@@ -10,6 +10,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/auth/session";
 import { isActiveHouseholdEditor } from "@/lib/household/active";
 import { householdMemberLimit, type Plan } from "@/lib/plan";
+import { logger } from "@/lib/logger";
 
 export type HouseholdMemberView = {
   userId: string;
@@ -179,8 +180,8 @@ export async function revokeInvitation(invitationId: string): Promise<void> {
 /**
  * Remueve a un miembro del hogar: status='removed' (NO borra la fila, queda
  * rastro). Reglas duras: solo el OWNER puede; no se puede remover al owner ni a
- * uno mismo. El ex-miembro pierde acceso al hogar (el RLS deja de matchear); las
- * filas que él creó siguen siendo suyas (revocación total = decisión aparte).
+ * uno mismo. El ex-miembro pierde acceso al hogar y a las filas financieras que
+ * creó, que pasan al titular. Las tablas PERSONALES no se tocan.
  */
 export async function removeHouseholdMember(targetUserId: string): Promise<void> {
   const user = await requireUser();
@@ -215,21 +216,12 @@ export async function removeHouseholdMember(targetUserId: string): Promise<void>
     throw new Error("No se puede quitar al titular del hogar.");
   }
 
-  const { error } = await supabase
-    .from("household_members")
-    .update({ status: "removed" })
-    .eq("household_id", mine.household_id)
-    .eq("user_id", targetUserId);
-  if (error) throw new Error(error.message);
-
-  // Revocación TOTAL: reasigna al titular las filas financieras que el removido
-  // creó (si no, las seguiría viendo por `user_id = auth.uid()`). Best-effort:
-  // el miembro YA quedó fuera del hogar; si la reasignación falla, se puede
-  // reintentar, pero no debe revertir la baja. Las tablas PERSONALES no se tocan.
-  const { error: reErr } = await supabase.rpc("reassign_removed_member_rows", {
-    p_removed_user: targetUserId,
-  });
-  if (reErr) {
-    console.warn(`[remove-member] reasignación de filas falló: ${reErr.message}`);
+  // Un solo paso en la base: la membresía pasa a 'removed' y las filas financieras que creó
+  // pasan al titular (si no, las seguiría viendo por `user_id = auth.uid()`). O todo, o nada:
+  // si falla, la persona sigue en el hogar y se puede reintentar.
+  const { error } = await supabase.rpc("remove_household_member", { p_member: targetUserId });
+  if (error) {
+    logger.error("remove-member: no se pudo quitar", { code: error.code, message: error.message });
+    throw new Error("No pudimos quitar a esta persona. No cambió nada: intentá de nuevo.");
   }
 }

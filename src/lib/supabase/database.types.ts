@@ -1619,6 +1619,10 @@ export interface Database {
           joined_at: string;
         }[];
       };
+      remove_household_member: {
+        Args: { p_member: string };
+        Returns: { op: string; affected: number }[];
+      };
       reassign_removed_member_rows: {
         Args: { p_removed_user: string };
         Returns: { table_name: string; moved_rows: number }[];
