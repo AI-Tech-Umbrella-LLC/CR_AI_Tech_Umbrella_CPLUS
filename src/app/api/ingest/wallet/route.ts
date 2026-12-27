@@ -1,6 +1,6 @@
 /**
- * POST /api/ingest/wallet — un pago de Apple Wallet mandado por el atajo de iOS
- * (automatización Wallet → Transacción). Sin sesión: la identidad es el token del
+ * POST /api/ingest/wallet — un pago mandado por el atajo de iOS: el de Apple Wallet
+ * (automatización Wallet → Transacción) o el texto de una notificación del teléfono. Sin sesión: la identidad es el token del
  * atajo (`Authorization: Bearer <token>`), del que solo se guarda el sha256.
  *
  * La lógica vive en `src/lib/ingestion/wallet/ingest.ts` (pura); aquí solo se
@@ -21,10 +21,14 @@ import {
   type PagoWallet,
   type WalletDeps,
 } from "@/lib/ingestion/wallet/ingest";
+import { avisoDelTelefono } from "@/lib/ingestion/telefono/leer-notificacion";
 import {
   ajustesWallet,
   crearTransaccion,
+  guardarPago,
   movimientosDelHogar,
+  pagosDelTelefono,
+  registrarPagoGuardado,
   reglaPara,
 } from "@/lib/ingestion/wallet/registro";
 
@@ -89,8 +93,12 @@ function construirDeps(db: Db): WalletDeps {
         .eq("id", tokenId);
     },
 
-    async dentroDelLimite(tokenId) {
-      return (await rateLimit(`wallet-ingest:${tokenId}`, RATE_LIMITS.walletIngest)).ok;
+    async dentroDelLimite(tokenId, por) {
+      const { ok } =
+        por === "notificacion"
+          ? await rateLimit(`wallet-aviso:${tokenId}`, RATE_LIMITS.walletAviso)
+          : await rateLimit(`wallet-ingest:${tokenId}`, RATE_LIMITS.walletIngest);
+      return ok;
     },
 
     async puedeIngerir(userId) {
@@ -166,6 +174,11 @@ function construirDeps(db: Db): WalletDeps {
       return (data?.length ?? 0) > 0;
     },
 
+    pagosDelTelefono: (userId) => pagosDelTelefono(db, userId),
+    guardarPago: (userId, pago, opciones) => guardarPago(db, userId, pago, opciones),
+    registrarGuardado: (userId, id, pago, regla) =>
+      registrarPagoGuardado(db, userId, id, pago, regla),
+
     log: logger,
     appUrl: process.env.NEXT_PUBLIC_APP_URL ?? null,
     ahora: () => new Date(),
@@ -173,20 +186,28 @@ function construirDeps(db: Db): WalletDeps {
 }
 
 export async function POST(req: Request): Promise<Response> {
-  // Antes de buscar el token: corta los intentos al azar sin tocar la base.
-  const ip = await rateLimit(`wallet-ingest-ip:${clientIp(req)}`, RATE_LIMITS.walletIngestIp);
-  if (!ip.ok) {
-    return NextResponse.json(
-      { estado: "limite", mensaje: "Demasiados intentos. Probá de nuevo en un minuto." },
-      { status: 429 },
-    );
-  }
-
   let body: unknown = null;
   try {
     body = await req.json();
   } catch {
     body = null; // el núcleo responde «invalido» si hace falta (después de validar el token)
+  }
+
+  // Antes de buscar el token: corta los intentos al azar sin tocar la base. Las notificaciones van en
+  // su propio límite, más alto: una app que avisa mucho no puede dejar afuera un pago con Apple Pay.
+  const deAviso = avisoDelTelefono(body) !== null;
+  const ip = deAviso
+    ? await rateLimit(`wallet-aviso-ip:${clientIp(req)}`, RATE_LIMITS.walletAvisoIp)
+    : await rateLimit(`wallet-ingest-ip:${clientIp(req)}`, RATE_LIMITS.walletIngestIp);
+  if (!ip.ok) {
+    return NextResponse.json(
+      {
+        estado: "limite",
+        mensaje: "Demasiados intentos. Probá de nuevo en un minuto.",
+        ...(deAviso ? { avisar: "no" } : {}),
+      },
+      { status: 429 },
+    );
   }
 
   try {
@@ -195,13 +216,22 @@ export async function POST(req: Request): Promise<Response> {
       body,
       construirDeps(createServiceRoleClient()),
     );
-    // Solo el estado: nunca el token, el monto ni el comercio.
-    logger.info("wallet-ingest", { estado: res.body.estado, status: res.status });
+    // Solo el estado (y por qué se descartó una notificación): nunca el token, el monto, el comercio
+    // ni el texto.
+    logger.info("wallet-ingest", {
+      estado: res.body.estado,
+      status: res.status,
+      ...(res.motivo ? { motivo: res.motivo } : {}),
+    });
     return NextResponse.json(res.body, { status: res.status });
   } catch (err) {
     logger.error("wallet-ingest: fallo", { message: err instanceof Error ? err.message : "?" });
     return NextResponse.json(
-      { estado: "error", mensaje: "No pudimos registrar el pago ahora. Probá de nuevo más tarde." },
+      {
+        estado: "error",
+        mensaje: "No pudimos registrar el pago ahora. Probá de nuevo más tarde.",
+        ...(deAviso ? { avisar: "no" } : {}),
+      },
       { status: 500 },
     );
   }
