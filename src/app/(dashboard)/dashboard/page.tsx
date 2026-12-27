@@ -11,6 +11,8 @@ import { DemoBanner } from "@/components/shared/demo-banner";
 import { Observations, type Observation } from "@/modules/dashboard/components/observations";
 import { ensureMonthlyContributions } from "@/modules/wealth/services/contribution-service";
 import { ensureRecurringIncome } from "@/modules/financial-base/services/budget-service";
+import { PagosPorRevisarAviso } from "@/modules/financial-base/components/v2/pagos-por-revisar-aviso";
+import { leerPagosPorRevisar } from "@/modules/financial-base/services/ingest-proposals-view";
 import { userCurrentPeriod } from "@/lib/time/user-time";
 import { SetupHub, getSetupProgress } from "@/modules/setup";
 import { getLibreParaGastar } from "@/modules/financial-base";
@@ -30,7 +32,8 @@ async function DashboardContent() {
   // `loadBaseView`; idempotente y solo del mes en curso.
   await syncDerivedBudget(periodo).catch(() => {});
 
-  const data = await getDashboardData();
+  // Los pagos que llegaron solos y todavía no cuentan. Nunca falla: sin lectura, no hay aviso.
+  const [data, porRevisar] = await Promise.all([getDashboardData(), leerPagosPorRevisar()]);
 
   if (!data.health.hasData) {
     // Sin datos es exactamente cuando los asistentes sirven de más, así que el
@@ -42,6 +45,7 @@ async function DashboardContent() {
         <div className="page-title" style={{ fontSize: 26 }}>
           Hola, <span className="it">{data.name}</span>
         </div>
+        <PagosPorRevisarAviso pagos={porRevisar} />
         <EmptyState
           title="Construyamos tu panel"
           description="Aún no hay datos suficientes. Completa tu Perfil Financiero y tu Base Financiera y aquí verás tu flujo de caja, tu salud financiera y tu próxima mejor acción."
@@ -106,6 +110,7 @@ async function DashboardContent() {
           <DemoBanner />
         </div>
       ) : null}
+      <PagosPorRevisarAviso pagos={porRevisar} separado />
       <DashboardView
         name={data.name}
         summary={data.summary}

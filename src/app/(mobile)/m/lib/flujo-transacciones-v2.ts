@@ -323,7 +323,7 @@ export function confirmacionDeBorrado(fila: Pick<FilaDeMovimiento, "titulo" | "m
 
 /** ¿El renglón pasa el filtro y la búsqueda? Cada palabra buscada tiene que aparecer. */
 export function pasaElFiltro(
-  fila: FilaDeMovimiento,
+  fila: Pick<FilaDeMovimiento, "tipo" | "sinSobre" | "busqueda" | "cifras">,
   criterio: { filtro: FiltroDeMovimientos; texto: string },
 ): boolean {
   if (criterio.filtro === "gastos" && fila.tipo !== "gasto") return false;
