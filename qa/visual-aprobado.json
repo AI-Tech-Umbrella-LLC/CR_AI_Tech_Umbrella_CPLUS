@@ -1,30 +1,618 @@
 {
-  "pr": 1208,
-  "corrida": 52068399761,
+  "pr": 1204,
+  "corrida": 52135549174,
   "capturas": [
     {
+      "ruta": "/configurar",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "c77a3f4f01d1f2ff66e50dafaef0c663c70f4717c7bc359457f4068bfefd7860"
+    },
+    {
+      "ruta": "/configurar",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "686ba831d876b16a8e6bb73d61f95379f629f7ae7b873d091c8b369add0dd304"
+    },
+    {
+      "ruta": "/configurar",
+      "tema": "dark",
+      "ancho": 1280,
+      "sha256_despues": "00125fe0f842cfd375396bd751b895b7b4d5c3d03e120bc518ccd721c703dcc9"
+    },
+    {
+      "ruta": "/configurar",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "c5495b16fc524f676daaa8ed36bc38d8c76db09a9d585b2e3587cb8e58713751"
+    },
+    {
+      "ruta": "/configurar",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "163c24186a22260a349c804b791eb5556410639301d11aee72cefbc0c5f0caac"
+    },
+    {
+      "ruta": "/configurar",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "d2794f00997c0fd796325c2e877051f963db65a076df1b9b48f0e19299ffdce9"
+    },
+    {
+      "ruta": "/control-financiero",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "b3a4264a293d33eebe24fbb902dcb9ee5a959cfb9eb53d764f9c4e85e27f93b9"
+    },
+    {
+      "ruta": "/control-financiero",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "2df9bc985440debf27e7be933850710546496a7cbf308846d441fa7f84d4e11e"
+    },
+    {
+      "ruta": "/control-financiero",
+      "tema": "dark",
+      "ancho": 1280,
+      "sha256_despues": "e64ad6b771fb8bc12b2ea30bf0badb21e2eec479bd00654eda8cb1051006fa63"
+    },
+    {
+      "ruta": "/control-financiero",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "b8f47e3109fe05b59acc185f98688685b7d344e652dda3f0156e5cf57794d7c4"
+    },
+    {
+      "ruta": "/control-financiero",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "fb5a474a10a71d9a3c98a33c0914c1f051449b199c0ed4ceabad55a0ce6cc8ea"
+    },
+    {
+      "ruta": "/control-financiero",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "92197a12f469ff84b3ce844a424f2a3d809515ddff968e30e422bc353c80e253"
+    },
+    {
+      "ruta": "/dashboard",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "21c97cb0de1506a642b0aa68ed1a1ca745f0f4b1e0e825d1053d9e11be8384c3"
+    },
+    {
+      "ruta": "/dashboard",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "bde4501e6d034e4069817049b91f0d11b2a97426a13870185b86f261478c76f3"
+    },
+    {
+      "ruta": "/dashboard",
+      "tema": "dark",
+      "ancho": 1280,
+      "sha256_despues": "591bef35ab315fa962d10f0c2bf87b045ae94bcbb9b94f7f52f427353a7f615d"
+    },
+    {
+      "ruta": "/dashboard",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "fc4e3b63c88f7a3f5b551178c99343f21fceeaf54d980bc958b4ccbd5b9930b5"
+    },
+    {
+      "ruta": "/dashboard",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "95a4f5ee5c6a0c074392c98383a77b5a05def6b29ed74baf5f2b7dcad0ab5da5"
+    },
+    {
+      "ruta": "/dashboard",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "c0df74f2e668ba131111175e29d862432dc3a4f67827ead86a664db556034725"
+    },
+    {
+      "ruta": "/deudas",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "4bf5980c4af4eb7e32d17127f52c6ecdd88ac21bbfade9f66fdd90a185a72333"
+    },
+    {
+      "ruta": "/deudas",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "f72ec68d74dd0a55b68fbf9a0fb98b8f350a37772766764f52bf4caa6c1dcef0"
+    },
+    {
+      "ruta": "/deudas",
+      "tema": "dark",
+      "ancho": 1280,
+      "sha256_despues": "3826abc5431fff32f04a1eed34d144b47e31563ab9052f9f2d59bc02b7431441"
+    },
+    {
+      "ruta": "/deudas",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "df0b71be60b155ffcea82108caa3b07a2bc1d17636fa18f774fc3fc39677f5fa"
+    },
+    {
+      "ruta": "/deudas",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "a37faf3d1df323cd7b655e1d687e539e0b9717ab1c67bae0c47649c2b833e74e"
+    },
+    {
+      "ruta": "/deudas",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "247a18c8e74bbd0233e47cf5d1a4daa234c56c9a2acb94f84d799247af036a07"
+    },
+    {
+      "ruta": "/gastos",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "ba075b45ecce3f6474f11dc7c15d330ee166cf60a49eeae1c3949d31b5f10a9e"
+    },
+    {
+      "ruta": "/gastos",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "b7616b3bb31f723cf1494dbd687bb4eb5a9cbe1e255046c9c1c589a7e41f8e6f"
+    },
+    {
+      "ruta": "/gastos",
+      "tema": "dark",
+      "ancho": 1280,
+      "sha256_despues": "007627a0377151a1fb26d2968eb03e7fb149bd221433d1d4b3b7678be4303883"
+    },
+    {
+      "ruta": "/gastos",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "d7dfb90234b2645d5e55addd5fcbf94024d6d4c623c28b7abbfa7c77ed526c81"
+    },
+    {
+      "ruta": "/gastos",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "f4b27965d61e06204883be79835d67df762e7ceeb0d6f277c685528dde498a19"
+    },
+    {
+      "ruta": "/gastos",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "9e3bcc01d34fa972e8ef0f9a939fb589cae40f11843b663285d2fc51d73971ca"
+    },
+    {
+      "ruta": "/m",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "39e2f52b71b01b3b0f9868beb50a2428fe263e09d7194d65156e11bf3bb167a1"
+    },
+    {
+      "ruta": "/m",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "57d671438587f3244138bf433486980cafa94e309feffe169a2fb44935a5c9e6"
+    },
+    {
+      "ruta": "/m",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "dbc830f609f64e972c8ec9a73bcf679be0a4acb45e5ead4b0052411150a480be"
+    },
+    {
+      "ruta": "/m",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "1ef1909218a939ff867892e19501525820c6cf2de8fe4def0165c7acfc34d510"
+    },
+    {
+      "ruta": "/m/configurar",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "9a13f10f68f26d99f2a8454dcefb3852ea27c126a3eda2412452adb5e4af374c"
+    },
+    {
+      "ruta": "/m/configurar",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "1a0dade57cadff4f87ec77d056a09762fdc0993ec071e627e9142ea0c0b16d64"
+    },
+    {
+      "ruta": "/m/configurar",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "dbdc38484fe2dd50cc49335faf892442cf02d0e55cfdb819ba991c7faf7d60d2"
+    },
+    {
+      "ruta": "/m/configurar",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "c60f16c72bd9f6596f02d0ed57bd9b0d2d36a2482fd6ea4b83dcfb56586dca42"
+    },
+    {
+      "ruta": "/m/deudas",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "8a01461f7216cf01313955f1fc755272666853f2ed173b445c4b3c5abbcfd3df"
+    },
+    {
+      "ruta": "/m/deudas",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "20ab3904fa14e95aa8495abc94bcd9339533a56fe2e62cbe9d615d82cb527e2c"
+    },
+    {
+      "ruta": "/m/deudas",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "7873291072822bf494034b19e8339d7205adbd5454b2a5e1e5a30393bb3e24df"
+    },
+    {
+      "ruta": "/m/deudas",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "0b11088b07900fa85370cdd35597ea47b6f73d92d3c50ab51acb2fe83f772c60"
+    },
+    {
+      "ruta": "/m/gastos",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "d21e032044d1159aeda7c862d42d2cbabf685cda407d81b368dc93843a36403a"
+    },
+    {
+      "ruta": "/m/gastos",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "e11fac8bbb3d398c30e35018e86a0ffa79cada8e0426f04f72c55665e2ba8f12"
+    },
+    {
+      "ruta": "/m/gastos",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "8e984e0910637d62919c5ef7f28dfd3b25c38169d5a9db105df974616aa399fb"
+    },
+    {
+      "ruta": "/m/gastos",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "0fdb2e5bf0b50842766655edd23d38f36a4226243616ef026dff5e38155a4e07"
+    },
+    {
+      "ruta": "/m/mi-base-financiera",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "cfb1ac4b374b719d941e56f6056a4e8ea6382fcc730e7fe07e34ecdfc0c8d8cf"
+    },
+    {
+      "ruta": "/m/mi-base-financiera",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "f0fe37c23bd69ba7113728273585b49cd891157cf93f1ad1a3b86532dc15a616"
+    },
+    {
+      "ruta": "/m/mi-base-financiera",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "8b06dd67e48027ea470ecf60b9599299385618a6f19e98a475cf4e6657d4edf5"
+    },
+    {
+      "ruta": "/m/mi-base-financiera",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "c0982dfb7fb5b6f7b5ec8f3888ee3b1035d3ec2cbb436259e2d87fd75ce8bd43"
+    },
+    {
+      "ruta": "/m/mis-acciones",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "576d281910621c50f20db06a4416795afbf86aa7b32c7063d86bf95d1cedc2f9"
+    },
+    {
+      "ruta": "/m/mis-acciones",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "d44cb6cf6c6f48b2457a915faef2ef919b3b1f07932d96704a244dc5304997e5"
+    },
+    {
+      "ruta": "/m/mis-acciones",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "94b884bc0935fe6c70863ac7f1dbbfb823af14dbc0a149cee0de1dc0a2ceff01"
+    },
+    {
+      "ruta": "/m/mis-acciones",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "f83cbbc9b619ef0739fa99214bea132a866563b7ee0e8840253ee734cf7bf7eb"
+    },
+    {
+      "ruta": "/m/patrimonio",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "fe304ffeece73e99b9a0a85fdd548ff1ec7a3c6ac3d9d144ca06bfb184a162cf"
+    },
+    {
+      "ruta": "/m/patrimonio",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "102b7737ca57ef815111caed3b47106bb27dbdd02bcf93732394ae5eecba389d"
+    },
+    {
+      "ruta": "/m/patrimonio",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "52e64a26f7f585f0b7c4b9a79443f82c242bcb5345ebfb09b01d60d184c1893a"
+    },
+    {
+      "ruta": "/m/patrimonio",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "80a5369d39e4ee95a777b11fe3f66520a1528117a78ce3c93c7666848ebebf25"
+    },
+    {
+      "ruta": "/m/proteccion",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "43ef4953cf1c1599b04e068224611662dd3e73bdff8542a426a300d6ffa765a7"
+    },
+    {
+      "ruta": "/m/proteccion",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "786c8011d2f2bcb051533d85d6989deb65ddcbcebfa3e8a146fb2db106085eeb"
+    },
+    {
+      "ruta": "/m/proteccion",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "fde7785e419c708d255f339efa7dab6ccebb2d0d35efd0cefce65c168827e55a"
+    },
+    {
+      "ruta": "/m/proteccion",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "fbacc7fd39004067d5d31befe9e2adb236eee60e49f0983a6f7edc5aebbd0035"
+    },
+    {
       "ruta": "/m/transacciones",
       "tema": "dark",
       "ancho": 390,
-      "sha256_despues": "5537ffefefe483cc1378f538051b4e6319ec07fdb8c4557b43498bcf3505182a"
+      "sha256_despues": "7d8dd96219824969d7e3739e38dfe8f9b0e04550e9af2b9c63996d6ebebc4263"
     },
     {
       "ruta": "/m/transacciones",
       "tema": "dark",
       "ancho": 768,
-      "sha256_despues": "226a85cf1eb04cef4295e6aadb8b076d322569848431ee7208d859a83b7f7aca"
+      "sha256_despues": "0bc0b340723ec8aea1ea22cc787dd7720107875e2479bdd8e1b15d796b63d52e"
     },
     {
       "ruta": "/m/transacciones",
       "tema": "light",
       "ancho": 390,
-      "sha256_despues": "12f418bc7efc81c6a7fca3ce1fdd46cbab35df8da77acb144c5266951d825cf0"
+      "sha256_despues": "3cc1e62522f15a69d4655a30dcd353ab154f7b826160bd9a44a4099674c2f7b1"
     },
     {
       "ruta": "/m/transacciones",
       "tema": "light",
       "ancho": 768,
-      "sha256_despues": "edfec2862e1205da35f41034973ae4396dca9b2eb93757a96999945201a49c6f"
+      "sha256_despues": "80516fe8c80ea4e225182a2ae99b8be4dc0d15bfd7d5398588c259598b928999"
+    },
+    {
+      "ruta": "/mi-rich-life",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "e078e069f037a7b0f23e70c1c1ecd0d54727b1b7fedbbafe2cbb7429b3ffc64c"
+    },
+    {
+      "ruta": "/mi-rich-life",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "04a82c77ec012715e12d6871ae5fa95bcc559adcd102dc60cfd77bf92e764ebd"
+    },
+    {
+      "ruta": "/mi-rich-life",
+      "tema": "dark",
+      "ancho": 1280,
+      "sha256_despues": "f28ee5de5a2c9a4aaa4f29c31fe5a8488b69b94a2577a639c6c9db0e48f840d3"
+    },
+    {
+      "ruta": "/mi-rich-life",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "4b8b0fee8798f34ffc8fe5f43b0b1c5cd9c2729241f745c9398ef3be9da89693"
+    },
+    {
+      "ruta": "/mi-rich-life",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "869b2707144186da1ad5136f7847d05ff7b630ec0c19a8bab1a82375963e06c7"
+    },
+    {
+      "ruta": "/mi-rich-life",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "aadc348725b908a6e20278baf355f2da1e95fec5c5f8f2631f45283600a595c4"
+    },
+    {
+      "ruta": "/mis-acciones",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "1a0e67a96f09233dec32fd00be9fbe02284ed6c076c38fc1a652db3fd89e943e"
+    },
+    {
+      "ruta": "/mis-acciones",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "912a799abb59d5a24cc6d7fa3177a4d80b4b8cd0c24a035bc0a6856f97d0e76b"
+    },
+    {
+      "ruta": "/mis-acciones",
+      "tema": "dark",
+      "ancho": 1280,
+      "sha256_despues": "75f4ff2a73951aff8c2708e720ae2b453089da1252001ee1db458a1cf74e47d1"
+    },
+    {
+      "ruta": "/mis-acciones",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "0d957f909928d2f52d044aaa58abe8a4440b86abe8b524896102b0ab9ffa6d2e"
+    },
+    {
+      "ruta": "/mis-acciones",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "5a9d6c7157a2ba0be4f94f2b85819f9477c491d890959fb95e074a4bdd615e58"
+    },
+    {
+      "ruta": "/mis-acciones",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "3f7ab11c0083ab13541128725729c1d741d6c0204e52057cf61f0861d47a4836"
+    },
+    {
+      "ruta": "/mis-acciones__tab-decisiones",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "219ed894ae50aa0d271f91ce067ac138401496867f319a806acbbed52699843b"
+    },
+    {
+      "ruta": "/mis-acciones__tab-decisiones",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "7a230d23636521474cf61b19e4b3f5a6f79611f76b2427521c42c71633e8e8e3"
+    },
+    {
+      "ruta": "/mis-acciones__tab-decisiones",
+      "tema": "dark",
+      "ancho": 1280,
+      "sha256_despues": "c073609db7f01aaa003ef0ae6d3ee7bf5837afe03b5112d31ac14c9893dfc123"
+    },
+    {
+      "ruta": "/mis-acciones__tab-decisiones",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "110ef00443fbab0c71c66c3aed0678a689b485ae249dc5fbcccaac956aec20c4"
+    },
+    {
+      "ruta": "/mis-acciones__tab-decisiones",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "027ca13d9e1273dea1a844d6a9de36304e306c5906bddb37e397b49e8dfe1f1b"
+    },
+    {
+      "ruta": "/mis-acciones__tab-decisiones",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "0101a34b008dcbc39a61edf0c49f76711952c63cd922871827b3ef1b6ace33fe"
+    },
+    {
+      "ruta": "/mis-acciones__tab-progreso",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "f561fe6b7e330828c24a6a22c1769e848b45924faf943979c5596fe94f028327"
+    },
+    {
+      "ruta": "/mis-acciones__tab-progreso",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "2e0bae133edfa7f969bdd82ece09fcd881b3a4d79d30768f1d81fe61d2dcb76c"
+    },
+    {
+      "ruta": "/mis-acciones__tab-progreso",
+      "tema": "dark",
+      "ancho": 1280,
+      "sha256_despues": "afc91c8e19eb8763ccada46a8e4224c528dd65b777a7291f05bcbf8ec59a057b"
+    },
+    {
+      "ruta": "/mis-acciones__tab-progreso",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "dc3d6639f7e1fb762d90d74c5c7b61ebb25c311af85299c0803c175e382866d1"
+    },
+    {
+      "ruta": "/mis-acciones__tab-progreso",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "91a51766b1e4b00d1b83deb2e256cf064dd2fa680f43e6d5592c9ac3e80d4dc3"
+    },
+    {
+      "ruta": "/mis-acciones__tab-progreso",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "bd87794abce92565cba3fbbba426d78e0154c578a3d37bc03f49a81bec58cc22"
+    },
+    {
+      "ruta": "/patrimonio/proteccion",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "447551746c199db125c3fc6f7f85c519f1e1827bc40efa858b766060fe73d1c2"
+    },
+    {
+      "ruta": "/patrimonio/proteccion",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "53bb5c1d31350a54e9e0d9139f3300fe3dacc1dd4bf7a1308b47160a503342e7"
+    },
+    {
+      "ruta": "/patrimonio/proteccion",
+      "tema": "dark",
+      "ancho": 1280,
+      "sha256_despues": "bac06587b0954f41087d65879155ccb23a179bfce3b6a645098056f3524b8287"
+    },
+    {
+      "ruta": "/patrimonio/proteccion",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "618342d43f9d9c7bf5d589da3e95ecd97077fa1f5f0b1b04c1ff5182936727c4"
+    },
+    {
+      "ruta": "/patrimonio/proteccion",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "4f37bb4820e194011b7c0b918e4781e8e896c5a9ce675d312f8dedc66a552993"
+    },
+    {
+      "ruta": "/patrimonio/proteccion",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "124288cc6a119830621169faa0076c32d289d383911092c53ff19a23e6c5cecf"
+    },
+    {
+      "ruta": "/transacciones",
+      "tema": "dark",
+      "ancho": 390,
+      "sha256_despues": "5786216ec319bf721c10016d326f41b91f2ad87530027b9538e54102d07a00b2"
+    },
+    {
+      "ruta": "/transacciones",
+      "tema": "dark",
+      "ancho": 768,
+      "sha256_despues": "6b9521ccf09289bb7545e2d5edf815fd86405fbec0bbc6366512300b42ce7c28"
+    },
+    {
+      "ruta": "/transacciones",
+      "tema": "dark",
+      "ancho": 1280,
+      "sha256_despues": "4f80635fb44dacb3447af521bcd8546982ef4267af061f0970d3bba919e9738a"
+    },
+    {
+      "ruta": "/transacciones",
+      "tema": "light",
+      "ancho": 390,
+      "sha256_despues": "66662272eda670411dcf34091840f8c6de87d5d5afeb8c799ae0e385c011d6d2"
+    },
+    {
+      "ruta": "/transacciones",
+      "tema": "light",
+      "ancho": 768,
+      "sha256_despues": "9d473e2dbcf9d81bc9d7bb0bf0346e4eb2be9a02cee0d8edee0da33590db247e"
+    },
+    {
+      "ruta": "/transacciones",
+      "tema": "light",
+      "ancho": 1280,
+      "sha256_despues": "1fd63d10c2952626ec6db8013bc0fc3c518fcc4df7350abcef3494fa602cb854"
     }
   ]
 }
