@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth/session";
-import { getDashboardData, getHomeCardsData } from "@/modules/dashboard";
+import { getDashboardData, getHomeCardsData, getNombreDelPanel } from "@/modules/dashboard";
 import { userHour, userCurrentPeriod, userToday } from "@/lib/time/user-time";
 import {
   getLibreParaGastar,
@@ -109,26 +109,78 @@ export default async function MobileHome() {
   // que ya se leyó.
   if (!user && !preview) redirect("/m/login");
 
+  // Lo que piden las dos pantallas, la v2 y la anterior. Se lanza una sola vez: si v2 no se puede
+  // pintar, la anterior lo reutiliza.
+  // La vista del mes va siempre, aunque v2 solo la LEA cuando hay pagos por revisar: abrir Hoy es lo
+  // que materializa el mes (ingresos recurrentes y líneas derivadas), y de ahí salen las cifras.
+  const vista = preview ? Promise.resolve(null) : loadBaseView().catch(() => null);
+  // Próxima mejor acción: la misma que /m/mis-acciones muestra arriba. `undefined` = no se
+  // pudo cargar (ficha de error); `null` = cargó y no hay nada que proponer (no se pinta).
+  const accionPropuesta = preview ? Promise.resolve(null) : getActionPlan().catch(() => undefined);
+
+  // Shell v2 (decisión 20: la app queda tal cual los mockups): con la bandera encendida Hoy · Panel
+  // ES el mockup `Main.dc.html`, no la pantalla anterior con un titular encima. `m-scroll` se
+  // conserva porque es quien reserva el alto de la barra; el relleno lo pone el mockup. Una cuenta
+  // sin datos ve el MISMO armazón v2 con los cuatro asistentes (`HoyArranqueV2`): antes caía en la
+  // pantalla anterior, y lo primero que veía quien descargaba la app era la interfaz vieja.
+  //
+  // Acá se espera SOLO lo que estas pantallas usan (`tests/unit/hoy-v2-cargas.test.ts`). Las fichas,
+  // los movimientos recientes y el resto del panel son de la pantalla anterior y se piden más abajo.
+  if (!preview && mShellV2Enabled()) {
+    const [libre, lectura, nombre, view, plan, hoyISO] = await Promise.all([
+      getLibreParaGastar().catch(() => null),
+      // Los pagos que llegaron solos. Nunca falla: si no se pudieron leer, Hoy sale sin la tarjeta.
+      leerPagosPorRevisar(),
+      getNombreDelPanel(user),
+      vista,
+      accionPropuesta,
+      userToday(),
+    ]);
+    const porRevisar = pagosDeLaPantalla(lectura, view, hoyISO);
+    if (libre && cuentaSinDatos(libre)) {
+      return (
+        <div className="m-scroll">
+          <HoyArranqueV2
+            progreso={await getSetupProgress().catch(() => [])}
+            hoyISO={hoyISO}
+            inicial={inicialDe(nombre)}
+            porRevisar={porRevisar}
+          />
+          <HomeAddLauncher />
+        </div>
+      );
+    }
+    if (libre) {
+      return (
+        <div className="m-scroll">
+          <HoyPanelV2
+            libre={libre}
+            hoyISO={hoyISO}
+            inicial={inicialDe(nombre)}
+            porRevisar={porRevisar}
+            accion={plan?.hero ? { titulo: plan.hero.title } : null}
+          />
+          <HomeAddLauncher />
+        </div>
+      );
+    }
+    // Sin «libre para gastar» no hay Hoy v2 que mostrar: sigue la pantalla anterior.
+  }
+
+  // La pantalla anterior: con el shell v2 apagado, en la vista demo o como respaldo de v2.
   // Agregados EN PARALELO, cada uno con su propio `.catch`: si uno falla, los demás siguen.
   // `data` (panel) alimenta el saludo, los accesos y la próxima acción; `homeCards` (Delta 1)
   // alimenta las 9 fichas; `view`+`liq` dan a "Movimientos recientes" la MISMA capacidad que
   // Transacciones (editar/borrar + detalle del viaje del dinero).
-  const [data, recent, homeCards, view, liq, plan, libre, lectura] = await Promise.all([
+  const [data, recent, homeCards, view, liq, plan] = await Promise.all([
     getDashboardData({ previewDemo: preview }),
     preview
       ? Promise.resolve([] as Transaction[])
       : listTransactions(recentPeriod(now), {}, 6).catch(() => [] as Transaction[]),
     preview ? Promise.resolve(null) : getHomeCardsData().catch(() => null),
-    preview ? Promise.resolve(null) : loadBaseView().catch(() => null),
+    vista,
     preview ? Promise.resolve(null) : getLiquidityAfterByTxn().catch(() => null),
-    // Próxima mejor acción: la misma que /m/mis-acciones muestra arriba. `undefined` = no se
-    // pudo cargar (ficha de error); `null` = cargó y no hay nada que proponer (no se pinta).
-    preview ? Promise.resolve(null) : getActionPlan().catch(() => undefined),
-    // Hoy móvil (pista M · M3): solo con el shell v2. Con la bandera apagada ni se consulta, así
-    // que `/m` de producción no cambia ni en lo que pinta ni en lo que le cuesta.
-    !preview && mShellV2Enabled() ? getLibreParaGastar().catch(() => null) : Promise.resolve(null),
-    // Los pagos que llegaron solos. Nunca falla: si no se pudieron leer, Hoy sale sin la tarjeta.
-    !preview && mShellV2Enabled() ? leerPagosPorRevisar() : Promise.resolve(null),
+    accionPropuesta,
   ]);
 
   const { panel, insights } = data;
@@ -148,41 +200,6 @@ export default async function MobileHome() {
   // Hub de configuración (paridad con el panel web): mismo motor, mismo estado
   // derivado del dato real. Best-effort: sin sesión o si falla, no se pinta.
   const setupProgress = preview ? [] : await getSetupProgress().catch(() => []);
-
-  // Shell v2 (decisión 20: la app queda tal cual los mockups): con la bandera encendida Hoy · Panel
-  // ES el mockup `Main.dc.html`, no la pantalla anterior con un titular encima. `m-scroll` se
-  // conserva porque es quien reserva el alto de la barra; el relleno lo pone el mockup. Una cuenta
-  // sin datos ve el MISMO armazón v2 con los cuatro asistentes (`HoyArranqueV2`): antes caía en la
-  // pantalla anterior, y lo primero que veía quien descargaba la app era la interfaz vieja.
-  const hoyISO = await userToday();
-  const porRevisar = pagosDeLaPantalla(lectura, view, hoyISO);
-  if (libre && cuentaSinDatos(libre)) {
-    return (
-      <div className="m-scroll">
-        <HoyArranqueV2
-          progreso={setupProgress}
-          hoyISO={hoyISO}
-          inicial={inicialDe(data.name)}
-          porRevisar={porRevisar}
-        />
-        <HomeAddLauncher />
-      </div>
-    );
-  }
-  if (libre) {
-    return (
-      <div className="m-scroll">
-        <HoyPanelV2
-          libre={libre}
-          hoyISO={hoyISO}
-          inicial={inicialDe(data.name)}
-          porRevisar={porRevisar}
-          accion={plan?.hero ? { titulo: plan.hero.title } : null}
-        />
-        <HomeAddLauncher />
-      </div>
-    );
-  }
 
   return (
     <div className="m-scroll">

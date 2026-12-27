@@ -170,9 +170,11 @@ describe("solo con el shell v2", () => {
 
   it("con la bandera apagada, `/m` ni consulta ni monta la pantalla nueva", () => {
     const src = leer("src/app/(mobile)/m/(app)/page.tsx");
+    // Qué se llama con cada bandera se ejecuta de verdad en `hoy-v2-cargas.test.ts`.
     expect(src).toMatch(
-      /!preview && mShellV2Enabled\(\)\s*\? getLibreParaGastar\(\)\.catch\(\(\) => null\)\s*: Promise\.resolve\(null\)/,
+      /if \(!preview && mShellV2Enabled\(\)\) \{[^}]*getLibreParaGastar\(\)\.catch\(\(\) => null\)/,
     );
+    expect(src.match(/getLibreParaGastar\(\)/g)).toHaveLength(1);
     // Hoy v2 sale solo si hubo «libre para gastar» que mostrar. Una cuenta sin datos ve el mismo
     // armazón v2 con los asistentes (`HoyArranqueV2`), y con datos, el panel con la cifra.
     expect(src).toMatch(
