@@ -101,8 +101,12 @@ vi.mock("@/modules/account/services/ingest-notices-service", () => ({
   listMyIngestNotices: async () => [],
   EMPTY_NOTICES: [],
 }));
-vi.mock("@/modules/personal-profile", () => ({ listHouseholdMembers: async () => null }));
-vi.mock("@/modules/assistant", () => ({ listMyMemoryAction: async () => [] }));
+vi.mock("@/modules/personal-profile/services/household-members-service", () => ({
+  listHouseholdMembers: async () => null,
+}));
+vi.mock("@/modules/assistant/services/memory-service", () => ({
+  listMyMemory: async () => [],
+}));
 vi.mock("@/lib/referrals/service", () => ({ getMyReferral: async () => null }));
 vi.mock("@/lib/time/user-time", () => ({ getUserTimezone: async () => null }));
 vi.mock("@/lib/email/send", () => ({ isEmailConfigured: () => false }));

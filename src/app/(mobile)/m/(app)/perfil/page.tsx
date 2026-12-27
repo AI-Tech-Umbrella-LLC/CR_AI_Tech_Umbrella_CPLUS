@@ -11,7 +11,12 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { origenDeSuscripcion, type OrigenSuscripcion } from "@/lib/billing/subscription-source";
 import { SuscripcionTienda } from "./suscripcion-tienda";
 import { isEmailConfigured } from "@/lib/email/send";
-import { listHouseholdMembers, type HouseholdMembersView } from "@/modules/personal-profile";
+// Los servicios directos y NO los barrels (`@/modules/personal-profile`, `@/modules/assistant`):
+// reexportan componentes y acciones que traen Control y Patrimonio al JS de arranque de esta ruta.
+import {
+  listHouseholdMembers,
+  type HouseholdMembersView,
+} from "@/modules/personal-profile/services/household-members-service";
 import { getOrCreateIngestAddress } from "@/modules/account/services/ingest-address-service";
 import { listUltimosAvisos } from "@/modules/account/services/ultimos-avisos-service";
 import { getCorreoRegistraSolo } from "@/modules/account/services/correo-solo-service";
@@ -31,7 +36,7 @@ import { MisReferidos } from "@/components/referrals/mis-referidos";
 import { ReferralCard } from "@/components/referrals/referral-card";
 import { getMyReferral, getMyReferralsList } from "@/lib/referrals/service";
 import { MemoryPanel } from "@/components/memory/memory-panel";
-import { listMyMemoryAction, type MemoryItem } from "@/modules/assistant";
+import { listMyMemory, type MemoryItem } from "@/modules/assistant/services/memory-service";
 import { ayudaDelUso, fraccionUsada, porcentajeUsado } from "@/lib/planes/uso-del-mes";
 import { mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
@@ -79,7 +84,7 @@ export default async function MobilePerfil({
   let memoria: MemoryItem[] = [];
   if (isSupabaseConfigured()) {
     try {
-      memoria = await listMyMemoryAction();
+      memoria = await listMyMemory();
     } catch {
       memoria = [];
     }
