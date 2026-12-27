@@ -50,6 +50,23 @@ function variance(pct: number): { text: string; over: boolean; flat: boolean } {
   return { text: abs, over: false, flat: true };
 }
 
+/**
+ * La fila «Tu semana» (`tuSemanaEnabled` en `@/lib/flags`). La bandera se lee acá literal, y no con
+ * la función, para que el compilador descarte la rama apagada con sus importaciones: así, apagada, no
+ * le suma nada al peso de esta pantalla.
+ */
+async function filaTuSemana(enCurso: boolean) {
+  if (process.env.NEXT_PUBLIC_TU_SEMANA === "1" && enCurso) {
+    const [{ TuSemanaV2 }, { rangoDe, semanasDe }, { userToday }] = await Promise.all([
+      import("../../components/v2/tu-semana-v2"),
+      import("../../lib/tu-semana-v2"),
+      import("@/lib/time/user-time"),
+    ]);
+    return <TuSemanaV2 rango={rangoDe(semanasDe(await userToday()).pasada)} />;
+  }
+  return null;
+}
+
 export default async function MobileMiBase({
   searchParams,
 }: {
@@ -80,6 +97,7 @@ export default async function MobileMiBase({
             moneda: view.liquidity.currency,
             conSaldoInicial: view.liquidity.hasOpening,
           }}
+          semana={await filaTuSemana(vm.compromisos !== null)}
         />
         <HomeAddLauncher />
       </div>
