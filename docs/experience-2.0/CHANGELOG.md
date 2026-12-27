@@ -7,6 +7,30 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 27-dic-2026 · Esqueleto sin campana, ingresos claros, cápsulas y ruta (Tren 6, pedido por David)
+
+- **Al cambiar de pantalla ya no aparece la campana.**
+  - Con la interfaz nueva, la pantalla de carga pintaba la cabecera anterior (chat, campana y menú) y la barra de abajo se ensanchaba. Ahora usa el marco nuevo y le guarda el lugar al «+».
+  - «Administrar…», Configurar y el cambio de plan conservan la cabecera anterior, que es la que traen. Con la interfaz anterior no cambia nada.
+  - Evidencia: `tests/unit/esqueleto-segun-ruta.test.tsx`.
+
+- **«Qué tan estable es», en Flujo · Ingresos.**
+  - Los seis meses llevan su nombre debajo. Un mes sin ingresos deja una línea de base en vez de desaparecer, y uno con muy poco se sigue viendo como barra.
+  - Un «?» explica qué es cada barra y qué quiere decir «Varía ±N %». No cambia ningún cálculo.
+  - Evidencia: `tests/unit/flujo-ingresos-v2.test.ts`.
+
+- **Cápsulas (H-09), apagadas.** Bandera `NEXT_PUBLIC_CAPSULAS`.
+  - Un chip «¿Por qué…?» en nueve pantallas de `/m`. Al tocarlo, una hoja con el número de la persona, una explicación corta y un paso siguiente. Son diez lecciones fijas, sin IA.
+  - Como mucho una por día y nunca junto a otro aviso. La que se abrió o se descartó no vuelve, y la que nadie toca se retira a los tres días.
+  - Lo visto y lo respondido queda en `product_events`, sin la cifra. Sin migración.
+  - Evidencia: `tests/unit/capsulas-*.test.ts*` y `docs/metricas-de-producto.md`.
+
+- **«Tu ruta» en Hoy · Progreso (H-11), apagada.** Bandera `NEXT_PUBLIC_RUTA`.
+  - Al final de la pantalla: en qué etapa del camino está la persona, qué le falta con su cifra y una acción. Las cinco etapas, en una hoja.
+  - Las etapas son las del motor de acciones, sin cambios. Cada una se confirma contra la fuente que la decide; si no coincide o no se pudo leer, la sección no aparece.
+  - A quien no tiene inversiones en su plan no se lo manda a una pantalla bloqueada. Sin migración y sin IA.
+  - Evidencia: `tests/unit/ruta-v2.test.ts` y `tests/unit/ruta-bandera.test.tsx`.
+
 ## 27-dic-2026 · Permiso de la IA, hora del precio, alertas y renovación (#1209, Tren 3, pedido por David)
 
 - **Permiso antes de usar la IA (IA-1, App Store 5.1.2(i)).**
