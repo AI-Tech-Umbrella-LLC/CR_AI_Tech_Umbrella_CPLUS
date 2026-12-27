@@ -16,6 +16,7 @@ import {
   attachDuplicateHints,
   buscarDudas,
   type DuplicateHint,
+  type PagoEnDuda,
 } from "@/modules/financial-base/services/reconcile-service";
 import { leerParesDistintos } from "@/modules/financial-base/services/pares-distintos-service";
 
@@ -37,6 +38,10 @@ export interface PendingProposalView {
   /** Movimiento ya registrado por otra puerta que parece el mismo, o pago de Apple Pay por el que
    *  hay que preguntar (conciliador). */
   possibleDuplicate?: DuplicateHint | null;
+  /** Se parece a un movimiento y, además, podría ser OTRO pago de Apple Pay: también se pregunta. */
+  otraDuda?: PagoEnDuda | null;
+  /** Cuándo entró (ISO): ordena lo que llegó el mismo día. */
+  creado?: string;
 }
 
 const COLS =
@@ -54,6 +59,7 @@ type ProposalRow = {
   bank_code?: string | null;
   external_ref?: string | null;
   source_kind?: string | null;
+  created_at?: string;
 };
 
 type CardRow = { last4: string; label: string; holder_name: string | null };
@@ -78,6 +84,7 @@ export function mapProposalRow(row: ProposalRow, cards: CardRow[]): PendingPropo
     bankCode: row.bank_code ?? null,
     externalRef: row.external_ref ?? null,
     sourceKind: row.source_kind ?? null,
+    ...(row.created_at ? { creado: row.created_at } : {}),
   };
 }
 
@@ -110,7 +117,11 @@ export async function listMyPendingProposals(): Promise<PendingProposalView[]> {
     // Si los dos hablan del mismo gasto, la pregunta sobre Apple Pay dice más. Si no, manda el que
     // ya se parece en todo.
     const elMismo = parecido && duda?.duda.pagoId === parecido.transactionId;
-    return { ...v, possibleDuplicate: (elMismo ? duda : (parecido ?? duda)) ?? null };
+    return {
+      ...v,
+      possibleDuplicate: (elMismo ? duda : (parecido ?? duda)) ?? null,
+      ...(parecido && duda && !elMismo ? { otraDuda: duda } : {}),
+    };
   });
 }
 
@@ -123,6 +134,8 @@ export interface PagoSinMontoView {
   hora: string;
   /** La que se propone en el campo; se puede cambiar. */
   currency: string;
+  /** Cuándo entró (ISO): ordena lo que llegó el mismo día. */
+  creado?: string;
 }
 
 /** La misma zona con la que la ingesta fecha el pago cuando el perfil no tiene una. */
@@ -154,6 +167,7 @@ export async function listMisPagosSinMonto(): Promise<PagoSinMontoView[]> {
       occurredOn: p.occurred_on,
       hora: hora.format(new Date(p.created_at)),
       currency: p.currency,
+      creado: p.created_at,
     }));
   } catch (err) {
     logger.warn("transacciones: no se pudieron leer los pagos sin monto", {
@@ -161,6 +175,29 @@ export async function listMisPagosSinMonto(): Promise<PagoSinMontoView[]> {
     });
     return [];
   }
+}
+
+/** Todo lo que llegó solo y espera a la persona: lo que ya tiene monto y lo que no. */
+export interface PagosPorRevisar {
+  proposals: PendingProposalView[];
+  sinMonto: PagoSinMontoView[];
+}
+
+/**
+ * La lectura de pagos de una pantalla, una sola vez por carga. Nunca falla: si algo se cae, la
+ * pantalla sigue igual y solo no avisa de lo que espera.
+ */
+export async function leerPagosPorRevisar(): Promise<PagosPorRevisar> {
+  const [proposals, sinMonto] = await Promise.all([
+    listMyPendingProposals().catch((err: unknown) => {
+      logger.warn("transacciones: no se pudieron leer los pagos por revisar", {
+        message: err instanceof Error ? err.message : "?",
+      });
+      return [];
+    }),
+    listMisPagosSinMonto(),
+  ]);
+  return { proposals, sinMonto };
 }
 
 /**

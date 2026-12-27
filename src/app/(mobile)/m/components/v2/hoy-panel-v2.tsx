@@ -4,8 +4,10 @@ import { formatMoney } from "@/lib/format";
 import type { LibreParaGastar } from "@/modules/financial-base";
 
 import { hoyPanelV2 } from "../../lib/hoy-panel-v2";
+import type { PagosDeLaPantalla } from "../../lib/pagos-por-revisar-datos";
 import { LIENZO_RITMO } from "../../lib/hoy-movil";
 import { OjoDeMontos } from "./ojo-de-montos";
+import { PagosV2 } from "./pagos-v2";
 import { CifraGrandeV2, IconoV2, PantallaV2 } from "./pantalla-v2";
 import { RitmoExplorableV2 } from "./ritmo-explorable-v2";
 import { vistasDe } from "./vistas-v2";
@@ -27,6 +29,7 @@ export function HoyPanelV2({
   hoyISO,
   inicial,
   accion,
+  porRevisar,
 }: {
   libre: LibreParaGastar;
   /** El día de hoy del usuario, `YYYY-MM-DD`. */
@@ -35,6 +38,8 @@ export function HoyPanelV2({
   inicial: string;
   /** La próxima mejor acción, si el plan propone una. */
   accion: { titulo: string } | null;
+  /** Los pagos que llegaron solos y esperan el sobre o el monto. */
+  porRevisar: PagosDeLaPantalla;
 }) {
   const fmt = (n: number) => formatMoney(n, libre.moneda);
   const vm = hoyPanelV2(libre, fmt, hoyISO);
@@ -75,6 +80,11 @@ export function HoyPanelV2({
         </div>
         {vm.pie ? <p className="mk-sub">{vm.pie}</p> : null}
       </div>
+
+      {/* Pegado a la cifra, porque es lo que todavía no cuenta en ella. Va en el mismo lugar que en
+          `HoyArranqueV2`: al guardar el primer gasto de una cuenta vacía la pantalla pasa de una a
+          otra, y así React conserva el componente y el aviso «Listo, quedó en…» se alcanza a leer. */}
+      <PagosV2 {...porRevisar} lugar="hoy" hoyISO={hoyISO} />
 
       {vm.ritmo ? (
         <div className="mk-card">
