@@ -19,6 +19,7 @@ import { GUION_DE_PREFERENCIAS } from "./lib/cuenta-v2";
 import { ToastProvider } from "./components/form-kit/toast";
 import { AndroidBackHandler } from "./components/android-back-handler";
 import { TecladoApp } from "./components/teclado-app";
+import { AparienciaDelTelefono } from "./components/apariencia-del-telefono";
 import { SistemaDelTelefono } from "./components/sistema-del-telefono";
 
 /**
@@ -75,6 +76,8 @@ export default function MobileRootLayout({ children }: { children: React.ReactNo
         <AndroidBackHandler />
         {/* Que el teclado del teléfono no tape el campo que se escribe. Acá, para todo /m. */}
         <TecladoApp />
+        {/* Con la apariencia en «Sistema», el tema sigue al teléfono en cualquier pantalla. */}
+        <AparienciaDelTelefono />
         {/* «Reducir transparencia» del iPhone y la barra de estado con el tema. Solo en la app. */}
         <SistemaDelTelefono />
         {children}

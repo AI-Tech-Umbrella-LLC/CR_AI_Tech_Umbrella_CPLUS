@@ -118,6 +118,8 @@ describe("lo que dice cada fila", () => {
     expect(aparienciaALaVista("system")).toBe("Según el sistema");
     expect(aparienciaALaVista("light")).toBe("Claro");
     expect(aparienciaALaVista("dark")).toBe("Oscuro");
+    // Antes de leer la preferencia no se nombra ninguna.
+    expect(aparienciaALaVista(null)).toBeUndefined();
   });
 
   it("los avisos: cuántos de los que se ofrecen están prendidos", () => {

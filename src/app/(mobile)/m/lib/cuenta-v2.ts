@@ -35,8 +35,9 @@ export const APARIENCIAS: readonly { id: Apariencia; nombre: string }[] = [
   { id: "dark", nombre: "Oscuro" },
 ];
 
-export function aparienciaALaVista(modo: Apariencia): string {
-  return APARIENCIAS.find((a) => a.id === modo)?.nombre ?? APARIENCIAS[0]!.nombre;
+/** Sin valor mientras no se leyó la preferencia: la fila no nombra una opción que no es. */
+export function aparienciaALaVista(modo: Apariencia | null): string | undefined {
+  return APARIENCIAS.find((a) => a.id === modo)?.nombre;
 }
 
 /** Los avisos que la persona puede prender y apagar, con lo que hace cada uno. */
