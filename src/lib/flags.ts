@@ -71,3 +71,12 @@ export function altasAbiertas(): boolean {
 export function pushEnabled(): boolean {
   return process.env.NEXT_PUBLIC_PUSH === "1";
 }
+
+/**
+ * El ritual de cierre de mes (serie Hábito, H-07): la fila «Cerrá tu mes» en Hoy · Progreso de
+ * `/m` v2, del día 28 al 5, y su hoja de cuatro pasos. Apagada no hay fila, ni consulta, ni JS de
+ * más. Solo tiene efecto junto con `mShellV2Enabled`. Estricta a `"1"`.
+ */
+export function ritualCierreEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_RITUAL_CIERRE === "1";
+}

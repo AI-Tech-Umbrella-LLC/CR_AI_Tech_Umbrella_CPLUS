@@ -10,7 +10,7 @@ fuera del repo.
 
 | Fuente                   | Qué guarda                                                                                                                       |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `product_events`         | `dia_activo` (se abrió la app ese día), `aviso_mostrado`, `aviso_respondido`, `push_enviado`, `push_abierto` y `apertura_pedida` |
+| `product_events`         | `dia_activo` (se abrió la app ese día), `aviso_mostrado`, `aviso_respondido`, `push_enviado`, `push_abierto`, `apertura_pedida` y `cierre_terminado` |
 | `transactions`           | cada movimiento, con su `origin` y su `source`                                                                                   |
 | `budget_items`           | el presupuesto; `source_kind = 'manual'` es el que la persona armó a mano                                                        |
 | `notification_log`       | los avisos por correo (`channel = 'email'`), los intentos de push (`channel = 'push'`) y los silencios in-app                    |
@@ -39,6 +39,11 @@ where e.name = 'apertura_pedida';
 Abrir las suscripciones es declarar `NEXT_PUBLIC_ALTAS_ABIERTAS=1` y volver a desplegar (ver
 `altasAbiertas` en `src/lib/flags.ts`), además de reabrir las cuentas nuevas en Supabase. Hay que
 hacerlo antes de enviar la app a revisión de Apple.
+
+`cierre_terminado`: la persona llegó al último paso del ritual de cierre de mes. No guarda nada del
+contenido. Entra una vez por día, no por mes: contá personas distintas por mes. El mes sale de
+`local_day`: del día 28 en adelante es ese mes; del 1 al 5, el anterior. Solo existe con
+`NEXT_PUBLIC_RITUAL_CIERRE=1`.
 
 En `aviso_respondido`, `respuesta` es `cta` (botón principal), `descartar` (botón secundario) o
 `cerrar` (la X). En `registro_diario`, `descartar` es **«Hoy no gasté»**: no es un rechazo del aviso.

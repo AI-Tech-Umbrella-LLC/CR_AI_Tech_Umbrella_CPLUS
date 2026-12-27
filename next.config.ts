@@ -13,6 +13,11 @@ import { reescriturasWebV2 } from "./src/lib/routing/reescrituras-web-v2";
 const encendidas = banderasDeProduccion(process.env);
 Object.assign(process.env, encendidas);
 
+// Una variable sin declarar no se inlinea y su rama muerta se queda en el bundle. Declarada vacía
+// (que en todas partes cuenta como apagada), el compilador descarta el ritual de cierre de mes: con
+// la bandera apagada, `/m/mis-acciones` pesa lo mismo que sin él.
+process.env.NEXT_PUBLIC_RITUAL_CIERRE ??= "";
+
 /**
  * CARTERA+ — configuración Next.js
  * Las cabeceras de seguridad se construyen por ambiente en lib/security/headers.
