@@ -84,7 +84,10 @@ export async function ensureMonthlyContributions(ctx?: AuthContext): Promise<voi
 
       // Precio en vivo en la moneda del holding.
       const quote = await getMarketPrice(h.symbol, marketType);
-      if (!quote || quote.price <= 0) {
+      // `asOf` = precio guardado, no en vivo. En acciones y ETF sirve para mostrar, no para
+      // registrar una compra por la persona.
+      const soloGuardado = marketType !== "crypto" && quote?.asOf !== undefined;
+      if (!quote || quote.price <= 0 || soloGuardado) {
         // Sin precio: dejar 'pendiente' para que el usuario ingrese el precio (2c).
         await supabase
           .from("holding_contributions")
