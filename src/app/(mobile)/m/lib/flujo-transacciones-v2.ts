@@ -28,6 +28,37 @@ export type GlifoDeMovimiento =
 
 export type FiltroDeMovimientos = "todo" | "gastos" | "ingresos" | "sin_sobre";
 
+const FILTROS_DE_MOVIMIENTOS: readonly FiltroDeMovimientos[] = [
+  "todo",
+  "gastos",
+  "ingresos",
+  "sin_sobre",
+];
+
+/** El filtro que trae la dirección (`?filtro=`), o «todo» si no trae uno conocido. */
+export function filtroDeLaDireccion(valor: string | null | undefined): FiltroDeMovimientos {
+  return FILTROS_DE_MOVIMIENTOS.find((f) => f === valor) ?? "todo";
+}
+
+/**
+ * La dirección con la búsqueda y el filtro de la lista (doc 22, PR 3, H-4): al volver a
+ * Transacciones se encuentran como se dejaron. Lo vacío y «todo» no se escriben; los demás
+ * parámetros quedan como estaban.
+ */
+export function direccionConBusqueda(
+  busqueda: string,
+  { texto, filtro }: { texto: string; filtro: FiltroDeMovimientos },
+): string {
+  const p = new URLSearchParams(busqueda);
+  const q = texto.trim();
+  if (q) p.set("q", q);
+  else p.delete("q");
+  if (filtro !== "todo") p.set("filtro", filtro);
+  else p.delete("filtro");
+  const s = p.toString();
+  return s ? `?${s}` : "";
+}
+
 export type FilaDeMovimiento = {
   id: string;
   titulo: string;

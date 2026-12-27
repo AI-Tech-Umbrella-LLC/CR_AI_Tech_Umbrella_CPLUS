@@ -15,7 +15,9 @@ import {
 import {
   confirmacionDeBorrado,
   diasALaVista,
+  direccionConBusqueda,
   enMedioDeFrase,
+  filtroDeLaDireccion,
   flujoTransaccionesV2,
   glifoDelMovimiento,
   pasaElFiltro,
@@ -590,5 +592,33 @@ describe("la hoja del movimiento: corregirlo sin ir a la pantalla anterior", () 
     for (const t of ["Guardar cambios", "Cambiar de sobre", "Duplicar"]) expect(lista).toContain(t);
     // Borrar desde la hoja pasa por la misma confirmación que el deslizado.
     expect(lista).toMatch(/setParaEditar\(null\);\s+setParaBorrar\(fila\);/);
+  });
+});
+
+describe("la búsqueda y el filtro quedan en la dirección (doc 22, PR 3)", () => {
+  it("escribe lo buscado y el filtro, y borra lo vacío y «todo»", () => {
+    expect(direccionConBusqueda("", { texto: " super ", filtro: "gastos" })).toBe(
+      "?q=super&filtro=gastos",
+    );
+    expect(direccionConBusqueda("?q=super&filtro=gastos", { texto: "", filtro: "todo" })).toBe("");
+  });
+  it("deja intactos los demás parámetros", () => {
+    expect(direccionConBusqueda("?administrar=1", { texto: "café", filtro: "sin_sobre" })).toBe(
+      "?administrar=1&q=caf%C3%A9&filtro=sin_sobre",
+    );
+  });
+  it("lee el filtro de la dirección y desconfía de lo desconocido", () => {
+    expect(filtroDeLaDireccion("ingresos")).toBe("ingresos");
+    expect(filtroDeLaDireccion("cualquiera")).toBe("todo");
+    expect(filtroDeLaDireccion(null)).toBe("todo");
+  });
+  it("la lista lee la dirección al abrir y la reescribe sin sumar historial", () => {
+    const lista = readFileSync(
+      "src/app/(mobile)/m/components/v2/lista-de-movimientos-v2.tsx",
+      "utf8",
+    );
+    expect(lista).toContain('filtroDeLaDireccion(parametros?.get("filtro"))');
+    expect(lista).toContain("window.history.replaceState");
+    expect(lista).not.toContain("router.replace(");
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 
 import { formatMoney } from "@/lib/format";
 // Ruta directa y no el barrel del módulo: éste es un componente de cliente, y el barrel
@@ -18,6 +18,8 @@ import type { PagosDeLaPantalla } from "../../lib/pagos-por-revisar-datos";
 import {
   confirmacionDeBorrado,
   diasALaVista,
+  direccionConBusqueda,
+  filtroDeLaDireccion,
   sinCoincidencias,
   type DiaDeMovimientos,
   type FilaDeMovimiento,
@@ -65,9 +67,12 @@ export function ListaDeMovimientosV2({
 }) {
   const router = useRouter();
   // La búsqueda que trae la paleta «Buscar o ir a…» (`?q=`, doc 22): la lista abre con ella.
-  const consultaInicial = useSearchParams()?.get("q") ?? "";
-  const [texto, setTexto] = useState(consultaInicial);
-  const [filtro, setFiltro] = useState<FiltroDeMovimientos>("todo");
+  // Al volver con el atrás también trae `?filtro=`: la lista queda como se dejó (PR 3).
+  const parametros = useSearchParams();
+  const [texto, setTexto] = useState(parametros?.get("q") ?? "");
+  const [filtro, setFiltro] = useState<FiltroDeMovimientos>(() =>
+    filtroDeLaDireccion(parametros?.get("filtro")),
+  );
   const [abierta, setAbierta] = useState<string | null>(null);
   const [paraSobre, setParaSobre] = useState<FilaDeMovimiento | null>(null);
   const [paraBorrar, setParaBorrar] = useState<FilaDeMovimiento | null>(null);
@@ -78,6 +83,13 @@ export function ListaDeMovimientosV2({
   // Si la píldora elegida desaparece (se asignó el último «sin sobre»), vuelve a «Todo».
   const filtroVigente = filtros.some((f) => f.id === filtro) ? filtro : "todo";
   const criterio = useMemo(() => ({ filtro: filtroVigente, texto }), [filtroVigente, texto]);
+  // Lo que se busca y se filtra queda en la dirección, sin sumar entradas al historial.
+  useEffect(() => {
+    const destino = direccionConBusqueda(window.location.search, { texto, filtro: filtroVigente });
+    if (destino !== window.location.search) {
+      window.history.replaceState(window.history.state, "", window.location.pathname + destino);
+    }
+  }, [texto, filtroVigente]);
   const visibles = useMemo(
     () => diasALaVista(dias, criterio, (n) => formatMoney(n, moneda, 0)),
     [dias, criterio, moneda],
