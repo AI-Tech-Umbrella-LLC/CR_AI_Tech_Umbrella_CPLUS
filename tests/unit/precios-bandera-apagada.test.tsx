@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { DomUtils, parseDocument } from "htmlparser2";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -84,7 +85,7 @@ describe("bandera apagada: el mismo HTML de siempre", () => {
       }
     }
     // En las preguntas, los planes de hoy se nombran sin el «+»; en la portada, siempre con él.
-    const portada = html(<Landing />).replace(/<[^>]+>/g, "");
+    const portada = DomUtils.textContent(parseDocument(html(<Landing />)));
     expect(portada).toContain("Max+");
     expect(portada).not.toMatch(/\bMax\b(?!\+)/);
   });
