@@ -19,6 +19,7 @@ export function HoyProgresoV2({
   inicial,
   cierre,
   capsula,
+  ruta,
 }: {
   vm: HoyProgresoVM;
   inicial: string;
@@ -26,6 +27,8 @@ export function HoyProgresoV2({
   cierre?: ReactNode;
   /** El chip «¿Por qué…?» de hoy, si toca (`capsulasEnabled`). */
   capsula?: ReactNode;
+  /** La sección «Tu ruta», solo con su bandera (`rutaEnabled`). Va al final. */
+  ruta?: ReactNode;
 }) {
   return (
     <PantallaV2
@@ -149,6 +152,8 @@ export function HoyProgresoV2({
           </div>
         </div>
       ) : null}
+
+      {ruta}
     </PantallaV2>
   );
 }

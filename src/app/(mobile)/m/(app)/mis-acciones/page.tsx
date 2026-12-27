@@ -35,13 +35,17 @@ export default async function MobileMisAcciones({
 
   // Shell v2 (decisión 20): Hoy · Progreso ES el mockup `Hoy-Progreso.dc.html`.
   if (mShellV2Enabled() && tab === "progreso") {
-    const [vm, inicial, cierre] = await Promise.all([
+    const [vm, inicial, cierre, ruta] = await Promise.all([
       getHoyProgresoV2(),
       inicialDeLaCuenta(),
       // La comparación va literal, y no por `ritualCierreEnabled()`, para que el compilador la
       // resuelva y descarte el import: apagada, la ruta no lleva su JS ni pregunta nada.
       process.env.NEXT_PUBLIC_RITUAL_CIERRE === "1"
         ? import("../../components/v2/cierre-del-mes-entrada-v2").then((m) => m.entradaDelCierre())
+        : undefined,
+      // Literal por lo mismo.
+      process.env.NEXT_PUBLIC_RUTA === "1"
+        ? import("../../components/v2/ruta-entrada-v2").then((m) => m.entradaDeLaRuta())
         : undefined,
     ]);
     // Literal, y no `capsulasEnabled()`: apagada, el compilador descarta el import (ver next.config).
@@ -53,7 +57,7 @@ export default async function MobileMisAcciones({
         : undefined;
     return (
       <div className="m-scroll">
-        <HoyProgresoV2 vm={vm} inicial={inicial} cierre={cierre} capsula={capsula} />
+        <HoyProgresoV2 vm={vm} inicial={inicial} cierre={cierre} capsula={capsula} ruta={ruta} />
         <HomeAddLauncher />
       </div>
     );
