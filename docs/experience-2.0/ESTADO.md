@@ -91,6 +91,7 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 
 - **W-1 · Pagos de Apple Wallet sin monto (26-dic, aprobado por David).** Rama `feat/wallet-monto-pendiente`, sin mezclar. David aplica la migración `20261226000001_wallet_sin_monto.sql` **antes** de mezclar (sin ella, el pago sin monto no se guarda y la persona recibe el pedido de registrarlo a mano).
 - **W-2 · Cómo llegó cada gasto y preguntar solo cuando hay duda (26-dic, aprobado por David).** Rama `feat/gastos-origen-y-dudas`, encima de W-1: se mezcla después. Sin migración propia.
+- **W-9 · Los pagos que esperan, a la vista en Hoy y en Transacciones (27-dic, aprobado por David).** Rama `feat/pagos-a-la-vista`, encima de W-2: se mezcla después. Sin migración propia. Falta probarlo en un iPhone real (fechas «Del» y «Al» incluidas) y aprobar las capturas si el diff visual marca alguna.
 
 ## Esperando a Memo
 

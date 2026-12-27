@@ -18,6 +18,23 @@ CARTERA+ (`POST /api/ingest/wallet`). No hace falta un build nuevo de la app de 
 
 Todas las respuestas traen `mensaje`, que es lo que el atajo muestra en la notificación.
 
+## Dónde se ven los pagos que esperan
+
+| Dónde | Qué se ve |
+|---|---|
+| Hoy (`/m` v2), con datos del mes o sin ellos | Una tarjeta debajo de la cifra principal con el más reciente y **Elegir sobre** (o **Completar pago** si falta el monto). Con más de uno, «Ver los N». |
+| Flujo → Transacciones (`/m` v2) | Un grupo **Por guardar** arriba de la lista. Cada pago dice «Falta el sobre» o «Falta el monto». |
+| Panel de la web | Un aviso con el más reciente, que lleva a las tarjetas de Transacciones. |
+| Transacciones de la web y «Administrar movimientos» de `/m` | Las bandejas **Falta el monto** y **Por revisar**. |
+
+En `/m` v2 los dos lugares abren la misma hoja, sin salir de la pantalla: se toca el sobre y
+**Guardar gasto**. El sobre que ya se usó en ese comercio va primero. «Recordar este comercio» viene
+encendido. **Corregir** deja cambiar monto, moneda, comercio, fecha y nota, y **No es un gasto mío**
+lo quita de la lista. Hasta que se guarda, el pago no suma en los gastos.
+
+En las bandejas, las fechas y la selección múltiple aparecen desde 5 pagos (`MINIMO_PARA_LOTE`). Para
+confirmar de a uno hay que elegir el sobre; un lote puede ir sin sobre y queda en «Por clasificar».
+
 ## Cuando falta el monto
 
 A veces Wallet avisa del pago sin decir de cuánto fue. El pago no se pierde: queda con estado
@@ -51,7 +68,8 @@ un solo aviso, así que dos cafés iguales esperan dos avisos. Ante la duda, el 
 
 A veces el aviso del banco y el pago de Apple Pay podrían ser la misma compra, pero no es claro: el
 comercio no se parece, la tarjeta es otra o el pago llegó sin monto. Ahí no se unen solos: la fila
-del aviso, en **Por revisar**, pregunta «¿Es el mismo pago?».
+del aviso, en **Por revisar**, pregunta «¿Es el mismo pago?». En la hoja de `/m` v2 la pregunta sale
+desde los dos lados (el aviso y el pago), y hasta contestarla no aparecen los sobres ni «Guardar».
 
 | El pago de Apple Pay | Cuándo se pregunta |
 |---|---|
@@ -163,6 +181,10 @@ en el encabezado: `Authorization` = `Bearer cpw_…`.
   en `sin_monto` y `discarded`). El aviso del banco se guarda **antes** de reclamar el pago: si
   algo se corta, queda un pendiente de más, nunca un gasto perdido. Sin la migración, el pago sin
   monto responde `sin-monto` y lo demás sigue igual.
+- **Una lectura por carga:** `leerPagosPorRevisar` trae los dos grupos y nunca lanza; si falla, la
+  pantalla sale sin el aviso. El sobre sugerido sale del índice que ya trae `loadBaseView`.
+- **Guardar un pago sin monto con su sobre:** `completarMontoAction` recibe las correcciones (sobre,
+  comercio, fecha, nota, recordar) y las pasa a `confirmIngestProposalAction`.
 - **Dudas:** la regla está en `src/lib/ingestion/dudas.ts` y la unión en
   `reconcile-service.unirAvisoConPago`, con el cliente de sesión (RLS). Primero se reclama el pago
   y al final se marca el aviso; si esa marca falla, el pago vuelve a como estaba. Al confirmar un

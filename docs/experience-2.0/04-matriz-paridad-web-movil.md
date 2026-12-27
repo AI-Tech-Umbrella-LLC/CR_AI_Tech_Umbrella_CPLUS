@@ -21,7 +21,8 @@ Leyenda: ✔ igual · ◐ igual con otra forma · ✖ no está · L hecho en loc
 | Ingesta por correo | ✔ | ✔ | ✔ | — |
 | Atajo de Apple Wallet | ◐ (QR para el iPhone) | ✔ | ✖ (no aplica) | — |
 | Completar un pago de Wallet sin monto | ✔ | ✔ | ✔ | El pago nace en el iPhone; el monto se completa desde cualquier plataforma, en Transacciones |
-| Ver cómo llegó un movimiento y decidir si el aviso del banco y el pago de Apple Pay son el mismo | ✔ | ✔ | ✔ | La pregunta está en Transacciones, «Por revisar». En `/m` v2 se llega con «Por revisar · N», que abre la bandeja anterior (E-03) |
+| Ver cómo llegó un movimiento y decidir si el aviso del banco y el pago de Apple Pay son el mismo | ✔ | ✔ | ✔ | En la web, en Transacciones, «Por revisar». En `/m` v2, en la hoja del pago, desde Hoy o desde Transacciones |
+| Ver que hay un pago esperando y guardarlo con su sobre (W-9) | ✔ | ✔ | ✔ | En `/m` v2, la tarjeta de Hoy y el grupo «Por guardar». En la web, el aviso del panel lleva a la tarjeta de Transacciones |
 | Biometría y bloqueo de la app | ✖ (no aplica) | ✔ | ✔ | — |
 | Push | ✖ | ✔ | ✔ | [S] Avisos web: fuera de alcance |
 | Compra y cambio de plan | Stripe (`/suscripcion`, `/empezar`) | App Store (RevenueCat) | Play (RevenueCat, en borrador) | Paywall con mockup nuevo |
