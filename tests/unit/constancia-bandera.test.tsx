@@ -83,9 +83,9 @@ describe("Hoy", () => {
     expect(montaElChip(panel())).toBe(false);
     const html = renderToStaticMarkup(panel());
     expect(html).not.toMatch(/constancia/i);
-    // La cabecera, tal cual era: el ojo de los montos y el botón de cuenta, y nada más.
+    // La cabecera, tal cual era: buscar (Tren 4), el ojo de los montos y el botón de cuenta, y nada más.
     expect(html).toMatch(
-      /<div class="mk-r"><button [^>]*data-ojo-de-montos[^>]*>.*?<\/button><a class="mk-ib mk-av"[^>]*>A<\/a><\/div>/,
+      /<div class="mk-r"><button [^>]*data-buscar-hoy[^>]*>.*?<\/button><button [^>]*data-ojo-de-montos[^>]*>.*?<\/button><a class="mk-ib mk-av"[^>]*>A<\/a><\/div>/,
     );
     expect(m.leer).not.toHaveBeenCalled();
   });
