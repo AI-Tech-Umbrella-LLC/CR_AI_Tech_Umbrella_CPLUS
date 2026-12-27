@@ -12,7 +12,12 @@ import {
 import { TZ_COOKIE } from "@/lib/time/user-time";
 import { resolveIngestNotice } from "@/modules/account/services/ingest-notices-service";
 import { pollIngestNow, type PollNowResult } from "@/modules/account/services/ingest-poll-service";
-import { NOTIFICATION_CHANNELS, type NotificationChannel } from "@/lib/notifications/preferences";
+import {
+  AJUSTES_DE_GASTO,
+  NOTIFICATION_CHANNELS,
+  type AjusteDeGasto,
+  type NotificationChannel,
+} from "@/lib/notifications/preferences";
 import { DISPLAY_CURRENCY_COOKIE } from "@/modules/financial-base";
 import { SUPPORTED_CURRENCIES } from "@/lib/fx";
 import { isSupabaseConfigured, getUser, requireUser } from "@/lib/auth/session";
@@ -67,16 +72,16 @@ export async function updateCurrencyAction(code: string): Promise<AccountActionR
   }
 }
 
-/** Enciende/apaga un canal de notificación del usuario. */
+/** Enciende/apaga un canal de notificación del usuario, o un ajuste del aviso de gastos. */
 export async function updateNotificationPrefAction(
   channel: string,
   enabled: boolean,
 ): Promise<AccountActionResult> {
-  if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(channel))
+  if (!([...NOTIFICATION_CHANNELS, ...AJUSTES_DE_GASTO] as readonly string[]).includes(channel))
     return { ok: false, message: "Canal no válido." };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
-    await updateNotificationChannel(channel as NotificationChannel, enabled);
+    await updateNotificationChannel(channel as NotificationChannel | AjusteDeGasto, enabled);
     PATHS.forEach((p) => revalidarRuta(p));
     return { ok: true };
   } catch (err) {
