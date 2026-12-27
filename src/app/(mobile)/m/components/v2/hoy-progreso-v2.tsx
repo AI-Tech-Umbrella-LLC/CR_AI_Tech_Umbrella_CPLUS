@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { HoyProgresoV2 as HoyProgresoVM } from "../../lib/hoy-progreso-v2";
 import { IconoV2, PantallaV2 } from "./pantalla-v2";
@@ -13,7 +14,16 @@ const CLASE_DE_DATO = { pos: "mk-a mk-tp", neg: "mk-a mk-tn" } as const;
  * Hoy · Progreso de `/m` v2: el mockup `Hoy-Progreso.dc.html`, con su marcado y sus clases. De
  * servidor y sin librería de gráficos: las barras son cajas con el alto que les dio `hoyProgresoV2`.
  */
-export function HoyProgresoV2({ vm, inicial }: { vm: HoyProgresoVM; inicial: string }) {
+export function HoyProgresoV2({
+  vm,
+  inicial,
+  cierre,
+}: {
+  vm: HoyProgresoVM;
+  inicial: string;
+  /** La fila «Cerrá tu mes», solo en los días de cierre y con su bandera (`ritualCierreEnabled`). */
+  cierre?: ReactNode;
+}) {
   return (
     <PantallaV2
       ojo={vm.ojo}
@@ -47,6 +57,8 @@ export function HoyProgresoV2({ vm, inicial }: { vm: HoyProgresoVM; inicial: str
         </div>
         <p className="mk-sub">{vm.pie}</p>
       </div>
+
+      {cierre}
 
       <div className="mk-card">
         <div className="mk-r mk-sp">
