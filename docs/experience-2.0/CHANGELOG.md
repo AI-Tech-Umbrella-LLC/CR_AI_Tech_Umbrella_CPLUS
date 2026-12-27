@@ -29,6 +29,12 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Los pendientes se cuentan sobre el presupuesto de ese mes, no sobre las metas y deudas de hoy (`getConteosCierre`).
   - Rama `feat/ritual-cierre-de-mes`. Evidencia: `tests/unit/cierre-ritual*.test.ts` y `tests/unit/cierre-del-mes-datos.test.ts`. Capturas en `docs/experience-2.0/evidencia/`.
 
+- **Día de pago (H-08), apagado.** Bandera `NEXT_PUBLIC_DIA_DE_PAGO`.
+  - Después de guardar un ingreso, y desde Flujo · Ingresos, «Repartir este ingreso» propone cuánto va a los sobres, los fondos y las metas. La persona ajusta, revisa y confirma una vez.
+  - Guarda los aportes a fondos y metas con la acción de siempre. Lo de los sobres es un plan y no se guarda. Sin migración.
+  - `/m/ingresos` baja de 342,9 a 334,8 kB: «Administrar fuentes» se carga aparte.
+  - Rama `feat/dia-de-pago`. Evidencia: `evidencia/dia-de-pago/` y `tests/unit/dia-de-pago-*.test.ts`.
+
 ## 27-dic-2026 · Fuera de etapa (EXTEND, pedido por David)
 
 - **Pagos desde una notificación del teléfono (W-8).**
@@ -87,14 +93,6 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Peso: `/m` 601,7 → 601,2 kB y `/m/transacciones` 366,5 → 338,6 kB, sin subir topes. La tarjeta y la hoja se cargan aparte, solo si hay pagos.
   - Evidencia: flujos completos contra un Supabase local con datos sintéticos (cero, uno y varios pagos, sin monto, dudas, corte de red, triple toque, ₡ en una cuenta en dólares); capturas a 320, 390 y 1280 px en claro y oscuro; axe sin faltas en lo nuevo. **Sin verificar en WebKit:** no está instalado en el entorno; falta un iPhone real.
   - Sin migración. Rama `feat/pagos-a-la-vista-sobre-main`.
-
-## 27-dic-2026 · Serie Hábito (EXTEND, pedido por David)
-
-- **Día de pago (H-08), apagado.** Bandera `NEXT_PUBLIC_DIA_DE_PAGO`.
-  - Después de guardar un ingreso, y desde Flujo · Ingresos, «Repartir este ingreso» propone cuánto va a los sobres, los fondos y las metas. La persona ajusta, revisa y confirma una vez.
-  - Guarda los aportes a fondos y metas con la acción de siempre. Lo de los sobres es un plan y no se guarda. Sin migración.
-  - `/m/ingresos` baja de 342,9 a 334,8 kB: «Administrar fuentes» se carga aparte.
-  - Rama `feat/dia-de-pago`. Evidencia: `evidencia/dia-de-pago/` y `tests/unit/dia-de-pago-*.test.ts`.
 
 ## 26-dic-2026 · Fuera de etapa (EXTEND, aprobado por David)
 
