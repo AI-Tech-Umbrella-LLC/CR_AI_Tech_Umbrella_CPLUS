@@ -76,18 +76,10 @@ async function consultar(
   return quote;
 }
 
-/** Precio de una cripto. `conCoingecko: false` no gasta la cuota mensual de esa llave. */
-export function precioCripto(
-  symbol: string,
-  { conCoingecko = true }: { conCoingecko?: boolean } = {},
-): Promise<Quote | null> {
+/** Precio de una cripto. */
+export function precioCripto(symbol: string): Promise<Quote | null> {
   const ahora = Date.now();
-  return consultar(
-    symbol,
-    conCoingecko ? [coingecko, binance] : [binance],
-    ahora + TOPE_TOTAL_MS,
-    ahora + ESPERA_COINBASE_MS,
-  );
+  return consultar(symbol, [coingecko, binance], ahora + TOPE_TOTAL_MS, ahora + ESPERA_COINBASE_MS);
 }
 
 /**

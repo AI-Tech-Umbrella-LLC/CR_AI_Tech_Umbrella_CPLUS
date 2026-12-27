@@ -42,8 +42,9 @@ export function guardarPrecioCripto(symbol: string, q: Quote): void {
     ultimoBtc = { price: q.price, asOf: Date.now() };
     priceCache.set(CLAVE_BTC, ultimoBtc, TTL.crypto);
   }
+  const ahora = new Date();
   const persistir = async () =>
-    persistMarketPrice(symbol, "crypto", q.price, q.currency, q.provider);
+    persistMarketPrice(symbol, "crypto", q.price, q.currency, q.provider, ahora);
   if (!despuesDeResponder(persistir)) void persistir();
 }
 
