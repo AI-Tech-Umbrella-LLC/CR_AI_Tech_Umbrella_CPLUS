@@ -22,6 +22,7 @@ const BANDERAS_DE_HABITO = [
   "NEXT_PUBLIC_RITUAL_CIERRE",
   "NEXT_PUBLIC_DIA_DE_PAGO",
   "NEXT_PUBLIC_CAPSULAS",
+  "NEXT_PUBLIC_RUTA",
 ];
 const habito = Object.fromEntries(BANDERAS_DE_HABITO.map((b) => [b, process.env[b] ?? ""]));
 
