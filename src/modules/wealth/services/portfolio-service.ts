@@ -106,7 +106,7 @@ export async function fetchNormalizedPrices(
 /**
  * De las filas de market_price_cache, arma el mapa (símbolo|tipo) → precio DESCARTANDO las que ya
  * no están vigentes para su tipo (`vigencia.ts`): una cripto, a las `maxCriptoMs`; una acción o un
- * ETF, cuando cerró una sesión de mercado posterior al precio. Pura y exportada: es la regla de
+ * ETF, cuando deja de ser de la última sesión que cerró. Pura y exportada: es la regla de
  * honestidad del respaldo en vivo (no servir un precio rancio como vigente). Contrasta con
  * fetchCachedPrices —Inicio—, que a propósito NO descarta por viejo.
  */

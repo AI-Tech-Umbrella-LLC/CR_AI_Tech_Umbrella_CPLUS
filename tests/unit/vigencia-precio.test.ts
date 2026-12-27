@@ -3,7 +3,12 @@
  * 18 cierra a las 21:00 UTC (16:00 en Nueva York, horario de invierno).
  */
 import { describe, it, expect } from "vitest";
-import { precioGuardadoVigente, ultimoCierre } from "@/lib/market-data/vigencia";
+import {
+  esDeLaUltimaSesion,
+  MARGEN_CIERRE_MS,
+  precioGuardadoVigente,
+  ultimoCierre,
+} from "@/lib/market-data/vigencia";
 import { claveCache, pickFreshCachePrice } from "@/modules/wealth/services/portfolio-service";
 
 const t = (iso: string) => Date.parse(iso);
@@ -48,6 +53,31 @@ describe("precioGuardadoVigente", () => {
     expect(vale("stock", "2026-12-15T21:17:00Z", "2026-12-17T15:00:00Z")).toBe(false);
   });
 
+  // Nueva York en invierno: 15:55 son las 20:55 UTC. El miércoles es 16-dic y el viernes, 18-dic.
+  it.each(["stock", "etf"] as const)("%s: uno de las 15:55 vale recién cerrado", (tipo) => {
+    expect(vale(tipo, "2026-12-16T20:55:00Z", "2026-12-16T21:10:00Z")).toBe(true);
+  });
+
+  it("uno del viernes a las 15:55 vale el domingo", () => {
+    expect(vale("stock", "2026-12-18T20:55:00Z", "2026-12-20T18:00:00Z")).toBe(true);
+  });
+
+  it("el margen es de 90 minutos: el de las 14:30 vale después del cierre, el de las 14:29 no", () => {
+    expect(vale("stock", "2026-12-16T19:30:00Z", "2026-12-16T21:10:00Z")).toBe(true);
+    expect(vale("stock", "2026-12-16T19:29:00Z", "2026-12-16T21:10:00Z")).toBe(false);
+  });
+
+  it("uno del jueves a las 15:55 no vale el viernes a las 16:10", () => {
+    expect(vale("stock", "2026-12-17T20:55:00Z", "2026-12-18T21:10:00Z")).toBe(false);
+  });
+
+  it("el margen no estira el tope de 96 horas ni toca a cripto", () => {
+    // 24 h y 10 min: dentro del margen para una acción, vencido para una cripto.
+    expect(vale("stock", "2026-12-18T20:55:00Z", "2026-12-19T21:05:00Z")).toBe(true);
+    expect(vale("crypto", "2026-12-18T20:55:00Z", "2026-12-19T21:05:00Z")).toBe(false);
+    expect(vale("stock", "2026-12-16T20:55:00Z", "2026-12-20T21:00:00Z")).toBe(false);
+  });
+
   it("cripto sigue en 24 h, también el fin de semana", () => {
     expect(vale("crypto", "2026-12-19T19:00:00Z", "2026-12-20T18:00:00Z")).toBe(true);
     expect(vale("crypto", "2026-12-18T21:17:00Z", "2026-12-20T18:00:00Z")).toBe(false);
@@ -55,6 +85,21 @@ describe("precioGuardadoVigente", () => {
 
   it("fecha ilegible → no vale", () => {
     expect(vale("etf", "ayer", "2026-12-20T18:00:00Z")).toBe(false);
+  });
+});
+
+describe("esDeLaUltimaSesion", () => {
+  const deLaUltima = (precio: string, ahora: string) => esDeLaUltimaSesion(t(precio), t(ahora));
+
+  it("el borde está 90 minutos antes del cierre, también en verano", () => {
+    expect(MARGEN_CIERRE_MS).toBe(90 * 60_000);
+    expect(deLaUltima("2026-07-15T18:30:00Z", "2026-07-15T20:10:00Z")).toBe(true);
+    expect(deLaUltima("2026-07-15T18:29:59Z", "2026-07-15T20:10:00Z")).toBe(false);
+  });
+
+  it("en plena sesión, el del cierre de ayer y el de recién", () => {
+    expect(deLaUltima("2026-12-15T20:55:00Z", "2026-12-16T18:00:00Z")).toBe(true);
+    expect(deLaUltima("2026-12-16T17:55:00Z", "2026-12-16T18:00:00Z")).toBe(true);
   });
 });
 
