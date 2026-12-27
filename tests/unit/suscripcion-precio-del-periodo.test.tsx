@@ -278,6 +278,29 @@ describe.each(PAGINAS)("%s: la tarjeta dice lo que se cobra", (_n, Pagina) => {
     expect(tarjetas(await ver(Pagina)).essplus).toBe("$24.90 / mes");
   });
 
+  it("«No se cobra hasta el día 15» no le sale a quien ya paga, y a los demás sí", async () => {
+    const PIE = "14 días de prueba · No se cobra hasta el día 15 · Cancelás cuando querás";
+    const dia = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+
+    // Sin plan y sin haber usado la prueba; con plan pero sin suscripción (la cuenta de QA).
+    expect(texto(await ver(Pagina))).toContain(PIE);
+    db.perfil = { ...db.perfil, plan: "progrupo" };
+    expect(texto(await ver(Pagina))).toContain(PIE);
+
+    for (const periodo of ["mensual", "anual"] as const) {
+      pagaPorLaWeb("essplus", sub("essplus", periodo));
+      // En la prueba todavía no paga: subir de plan no cobra nada hasta que termine.
+      db.perfil = { ...db.perfil, trial_ends_at: dia(5) };
+      expect(texto(await ver(Pagina))).toContain(PIE);
+      for (const fin of [dia(-5), null]) {
+        db.perfil = { ...db.perfil, trial_ends_at: fin };
+        const t = texto(await ver(Pagina));
+        expect(t).not.toMatch(/días de prueba|No se cobra hasta|Ya usaste la prueba/);
+        expect(t).toContain("se cobra la diferencia");
+      }
+    }
+  });
+
   it("paga en la tienda: no hay precios y no se consulta Stripe", async () => {
     db.perfil = {
       ...db.perfil,
