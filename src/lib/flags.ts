@@ -106,3 +106,12 @@ export function ritualCierreEnabled(): boolean {
 export function diaDePagoEnabled(): boolean {
   return process.env.NEXT_PUBLIC_DIA_DE_PAGO === "1";
 }
+
+/**
+ * Cápsulas (serie Hábito, H-09): el chip «¿Por qué…?» en nueve pantallas de `/m` v2 y su hoja con una
+ * lección corta. Apagada no hay chip, ni consultas, ni JS. Solo tiene efecto junto con
+ * `mShellV2Enabled`. Estricta a `"1"`.
+ */
+export function capsulasEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_CAPSULAS === "1";
+}
