@@ -63,7 +63,7 @@ async function consultar(
 ): Promise<Quote | null> {
   const propio = new AbortController();
   const corte = corteExterno ? AbortSignal.any([corteExterno, propio.signal]) : propio.signal;
-  const limite: Limite = { hasta, corte };
+  const limite = { hasta, corte } satisfies Limite;
   const enVuelo = preferidos.map((p) => p(symbol, limite));
   const respaldo = (async () => {
     const antes = await Promise.race([primeroNoNulo(enVuelo), esperarHasta(coinbaseDesde, corte)]);
