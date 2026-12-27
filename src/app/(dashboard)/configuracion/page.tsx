@@ -293,6 +293,7 @@ export default async function Page() {
           <WalletShortcutCard
             initial={wallet}
             shortcutUrl={process.env.NEXT_PUBLIC_WALLET_SHORTCUT_URL || null}
+            shortcut27Url={process.env.NEXT_PUBLIC_WALLET_SHORTCUT_27_URL || null}
           />
         </SetRow>
       ) : null}

@@ -3,7 +3,9 @@ import {
   abrirAtajos,
   copiarCuandoLlegue,
   esDispositivoIOS,
+  tieneIOS27,
   URL_PROBAR,
+  URL_PROBAR_AVISOS,
 } from "@/modules/account/components/wallet-guiado";
 
 /**
@@ -85,6 +87,7 @@ describe("abrir Atajos", () => {
     const url = new URL(URL_PROBAR);
     expect(url.protocol).toBe("shortcuts:");
     expect(url.searchParams.get("name")).toBe("Cartera + Pago");
+    expect(new URL(URL_PROBAR_AVISOS).searchParams.get("name")).toBe("Cartera + Avisos");
   });
 
   it("navega la página al esquema (el shell se lo pasa a iOS)", () => {
@@ -133,5 +136,32 @@ describe("esDispositivoIOS", () => {
     expect(esDispositivoIOS({ userAgent: UA.windows }, "ios")).toBe(true);
     expect(esDispositivoIOS({ userAgent: UA.iphone, maxTouchPoints: 5 }, "android")).toBe(false);
     expect(esDispositivoIOS({ userAgent: UA.iphone, maxTouchPoints: 5 }, "web")).toBe(true);
+  });
+});
+
+describe("tieneIOS27", () => {
+  const ua = (os: string, resto: string) =>
+    `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${resto}`;
+  const safari = (v: string) => `Version/${v} Mobile/15E148 Safari/604.1`;
+
+  it.each([
+    ["Safari en iOS 27", ua("18_7", safari("27.0")), true],
+    ["Safari en iOS 26, con el sistema congelado", ua("18_6", safari("26.1")), false],
+    ["Safari en iOS 17", ua("17_4", safari("17.4")), false],
+    [
+      "iPad que se presenta como Macintosh",
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15",
+      true,
+    ],
+    ["Chrome dice la del sistema", ua("27_0", "CriOS/156.0 Mobile/15E148 Safari/604.1"), true],
+    ["Chrome en iOS 26", ua("26_1", "CriOS/156.0 Mobile/15E148 Safari/604.1"), false],
+    ["Firefox no la dice", ua("18_7", "FxiOS/150.0 Mobile/15E148 Safari/605.1.15"), null],
+  ])("%s", (_n, userAgent, espera) => {
+    expect(tieneIOS27(userAgent)).toBe(espera);
+  });
+
+  it("en la app no se sabe del 18 en adelante; antes sí", () => {
+    expect(tieneIOS27(ua("18_7", "Mobile/15E148"), "ios")).toBeNull();
+    expect(tieneIOS27(ua("17_6", "Mobile/15E148"), "ios")).toBe(false);
   });
 });

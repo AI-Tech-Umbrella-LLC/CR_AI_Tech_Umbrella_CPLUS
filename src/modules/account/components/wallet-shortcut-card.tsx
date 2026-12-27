@@ -9,6 +9,10 @@
  * importarlo; (3) «Activar automatización» abre Atajos; (4) «Probar conexión» corre
  * el atajo y mira si el servidor lo recibió (último uso de la llave).
  *
+ * Con el enlace del atajo de notificaciones (`NEXT_PUBLIC_WALLET_SHORTCUT_27_URL`), cada persona ve
+ * solo el camino de su teléfono: iPhone con iOS 27 o más, el atajo de notificaciones; iPhone con una
+ * versión anterior, el de siempre; Android, los correos del banco. Sin esa variable, todo como siempre.
+ *
  * El token se muestra UNA sola vez, recién emitido: el servidor solo guarda su
  * hash, así que después no hay forma de volver a verlo (se regenera). No aparece en
  * el shell de Android: Wallet y Atajos son de iPhone.
@@ -28,8 +32,12 @@ import {
   PRUEBA_TOPE_MS,
   CORREO_SOPORTE,
   esDispositivoIOS,
+  guardarIOS27,
+  leerIOS27,
+  tieneIOS27,
   URL_ATAJOS,
   URL_PROBAR,
+  URL_PROBAR_AVISOS,
 } from "@/modules/account/components/wallet-guiado";
 import { Interruptor, RegistrarSolo } from "@/modules/account/components/registrar-solo";
 import { formateadorFecha } from "@/lib/format";
@@ -56,7 +64,20 @@ const TIP_DESDE_IPHONE =
 const TIP_TOKEN =
   "La llave que identifica tu cuenta en el atajo. La mostramos una sola vez; si la perdés, generá una nueva y la anterior deja de servir.";
 
-type DondeWallet = "ios" | "otro" | "android-app";
+/** Los textos del atajo de notificaciones (iOS 27 o más). */
+const AVISOS = {
+  importar:
+    "Un atajo manda a CARTERA+ las notificaciones de Wallet y de la app de tu banco. Guardamos solo los pagos: las claves, los códigos y las promociones se descartan sin guardarlos.",
+  agregar:
+    "Atajos te pide la llave: pegala y tocá Agregar atajo. Si ya no la tenés, generá una nueva más abajo.",
+  automatizacion:
+    "En «Cartera + Avisos», elegí Wallet y la app de tu banco, encendé la automatización, dejala correr sin pedir confirmación y permitila con el iPhone bloqueado.",
+  anterior:
+    "En Atajos, en Automatización, apagá «Cartera + Pago». Con los dos encendidos cada pago igual se guarda una sola vez, pero el teléfono manda todo dos veces.",
+  version: "En tu iPhone, abrí Ajustes, tocá General y después Información.",
+} as const;
+
+type DondeWallet = "ios" | "otro" | "android-web" | "android-app";
 
 /** Dónde corre la tarjeta. null hasta montar: el user agent solo se conoce en el navegador. */
 function useDondeWallet(): DondeWallet | null {
@@ -64,7 +85,8 @@ function useDondeWallet(): DondeWallet | null {
   useEffect(() => {
     const shell = capacitorPlatform();
     if (shell === "android") setDonde("android-app");
-    else setDonde(esDispositivoIOS(navigator, shell) ? "ios" : "otro");
+    else if (esDispositivoIOS(navigator, shell)) setDonde("ios");
+    else setDonde(navigator.userAgent.includes("Android") ? "android-web" : "otro");
   }, []);
   return donde;
 }
@@ -76,6 +98,75 @@ function useDondeWallet(): DondeWallet | null {
 export function useWalletVisible(): boolean {
   const donde = useDondeWallet();
   return donde !== null && donde !== "android-app";
+}
+
+/** ¿iOS 27 o más? Lo que dice el navegador o, si no se puede saber, lo que contestó la persona. */
+function useIOS27(): { ios27: boolean | null; preguntar: boolean; contestar(si: boolean): void } {
+  const [ios27, setIOS27] = useState<boolean | null>(null);
+  const [preguntar, setPreguntar] = useState(false);
+  useEffect(() => {
+    const sabido = tieneIOS27(navigator.userAgent, capacitorPlatform());
+    setPreguntar(sabido === null);
+    setIOS27(sabido ?? leerIOS27());
+  }, []);
+  return {
+    ios27,
+    preguntar,
+    contestar: (si) => {
+      guardarIOS27(si);
+      setIOS27(si);
+    },
+  };
+}
+
+/** En la app el teléfono no dice su versión: se pregunta, y la respuesta se puede cambiar. */
+function QueVersion({
+  ios27,
+  onContestar,
+}: {
+  ios27: boolean | null;
+  onContestar: (si: boolean) => void;
+}) {
+  const opciones = [
+    { si: true, texto: "iOS 27 o más nueva" },
+    { si: false, texto: "Una anterior" },
+  ];
+  return (
+    <div role="group" aria-labelledby="que-version-de-ios" style={{ margin: "10px 0" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <span className="nt" id="que-version-de-ios">
+          ¿Qué versión de iOS tiene tu iPhone?
+        </span>
+        <HelpTip text={AVISOS.version} label="Dónde ver la versión de iOS" />
+      </div>
+      <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+        {opciones.map((o) => (
+          <button
+            key={o.texto}
+            type="button"
+            className={ios27 === o.si ? "btn btn-primary" : "btn"}
+            style={{ minHeight: 44 }}
+            aria-pressed={ios27 === o.si}
+            onClick={() => onContestar(o.si)}
+          >
+            {o.texto}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** En Android los pagos entran por los correos del banco, que se configuran en esta misma pantalla. */
+function PorCorreo() {
+  return (
+    <div style={{ display: "grid", gap: 10, justifyItems: "start" }}>
+      <div className="nd">En tu teléfono, los pagos entran con los correos del banco.</div>
+      <a className="btn" href="#correos-del-banco">
+        Ver correos del banco
+      </a>
+    </div>
+  );
 }
 
 /** Fuera de iOS: «Esto se configura desde tu iPhone», con un QR al perfil de /m. */
@@ -171,12 +262,31 @@ const AYUDA_SIN_LLEGAR: { titulo: string; tip: string }[] = [
   },
 ];
 
+/** Lo mismo, para el atajo de notificaciones. */
+const AYUDA_SIN_LLEGAR_AVISOS: typeof AYUDA_SIN_LLEGAR = [
+  {
+    titulo: "La automatización, encendida",
+    tip: "En «Cartera + Avisos», revisá que estén elegidas Wallet y la app de tu banco, que no pida confirmación y que pueda correr con el iPhone bloqueado.",
+  },
+  {
+    titulo: "Que la notificación se pueda leer",
+    tip: "En Ajustes, Notificaciones, permití ver el contenido de las de Wallet y las de tu banco. Si llega oculta, el atajo no recibe el monto ni el comercio.",
+  },
+  {
+    titulo: "Datos móviles para Atajos",
+    tip: "En Ajustes, Datos móviles, activá Atajos. Sin eso, no sale nada cuando pagás fuera del Wi-Fi.",
+  },
+  AYUDA_SIN_LLEGAR.at(-1)!,
+];
+
 /** Hoja «Si no llega nada»: las causas, cada una con su ayuda, y el correo de soporte. */
 function AyudaSinLlegar({
+  causas,
   onClose,
   onRegenerar,
   pending,
 }: {
+  causas: typeof AYUDA_SIN_LLEGAR;
   onClose: () => void;
   onRegenerar: () => void;
   pending: boolean;
@@ -185,7 +295,7 @@ function AyudaSinLlegar({
     <Modal title="Si no llega nada" sub="Revisá esto en tu iPhone." onClose={onClose}>
       <div className="modal-body">
         <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 12 }}>
-          {AYUDA_SIN_LLEGAR.map((item, i) => (
+          {causas.map((item, i) => (
             <li key={item.titulo} style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <Paso n={i + 1} />
               <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--ink)" }}>
@@ -241,10 +351,13 @@ function Paso({ n }: { n: number }) {
 
 export function WalletShortcutCard({
   initial,
-  shortcutUrl,
+  shortcutUrl: shortcutDeSiempre,
+  shortcut27Url,
 }: {
   initial: WalletSettingsView;
   shortcutUrl: string | null;
+  /** Atajo de notificaciones, para iOS 27 o más. null = no se ofrece y todo queda como siempre. */
+  shortcut27Url: string | null;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -259,6 +372,12 @@ export function WalletShortcutCard({
   const donde = useDondeWallet();
   const visible = donde !== null && donde !== "android-app";
   const enIOS = donde === "ios";
+  const version = useIOS27();
+  // Cada persona ve solo el camino de su teléfono.
+  const preguntar = enIOS && Boolean(shortcut27Url) && version.preguntar;
+  const conAvisos = enIOS && Boolean(shortcut27Url) && version.ios27 === true;
+  const faltaElegir = preguntar && version.ios27 === null;
+  const shortcutUrl = conAvisos ? shortcut27Url : shortcutDeSiempre;
 
   // «Probar conexión»: relee el último uso al volver a la app y cada 3 s, hasta 60 s.
   const sondeo = useRef<{ base: string | null; desde: number; timer: number | null } | null>(null);
@@ -294,6 +413,7 @@ export function WalletShortcutCard({
     };
   }, [revisar, terminarSondeo]);
 
+  if (shortcut27Url && (donde === "android-app" || donde === "android-web")) return <PorCorreo />;
   if (!visible) return null;
 
   /** Emite la llave (activar o regenerar) y la deja copiada, sin «Bearer». */
@@ -374,28 +494,28 @@ export function WalletShortcutCard({
     sondeo.current = s;
     s.timer = window.setInterval(() => void revisar(), PRUEBA_CADA_MS);
     setPrueba("esperando");
-    abrirAtajos(URL_PROBAR);
+    abrirAtajos(conAvisos ? URL_PROBAR_AVISOS : URL_PROBAR);
   };
 
   const fila = { gap: 10, flexWrap: "wrap", alignItems: "center", marginTop: 10 } as const;
 
+  const importarQue = conAvisos
+    ? "Importar los pagos de mi iPhone"
+    : "Importar mis pagos de Apple Wallet";
+
   return (
     <div>
+      {preguntar ? <QueVersion ios27={version.ios27} onContestar={version.contestar} /> : null}
       <div className="notif">
         <div>
           <div className="nt" style={{ display: "flex", alignItems: "center" }}>
             {enIOS ? <Paso n={1} /> : null}
-            Importar mis pagos de Apple Wallet
-            <Tip text={TIP_IMPORTAR} />
+            {importarQue}
+            <Tip text={conAvisos ? AVISOS.importar : TIP_IMPORTAR} />
           </div>
           {!initial.planIncluye ? <div className="nd">Incluido en el plan Pro.</div> : null}
         </div>
-        <Interruptor
-          label="Importar mis pagos de Apple Wallet"
-          checked={enabled}
-          disabled={pending}
-          onChange={importar}
-        />
+        <Interruptor label={importarQue} checked={enabled} disabled={pending} onChange={importar} />
       </div>
 
       {/* Fuera de iOS los pasos 2–4 no sirven: el atajo, Atajos y la prueba viven en el iPhone. */}
@@ -437,7 +557,7 @@ export function WalletShortcutCard({
             </div>
           ) : null}
 
-          {enIOS && shortcutUrl ? (
+          {enIOS && shortcutUrl && !faltaElegir ? (
             <div className="row" style={fila}>
               <Paso n={2} />
               <button
@@ -447,18 +567,18 @@ export function WalletShortcutCard({
               >
                 Agregar atajo
               </button>
-              <Tip text={TIP_AGREGAR} />
+              <Tip text={conAvisos ? AVISOS.agregar : TIP_AGREGAR} />
             </div>
           ) : null}
 
-          {enIOS ? (
+          {enIOS && !faltaElegir ? (
             <>
               <div className="row" style={fila}>
                 <Paso n={shortcutUrl ? 3 : 2} />
                 <button type="button" className="btn" onClick={() => abrirAtajos(URL_ATAJOS)}>
                   Activar automatización
                 </button>
-                <Tip text={TIP_AUTOMATIZACION} />
+                <Tip text={conAvisos ? AVISOS.automatizacion : TIP_AUTOMATIZACION} />
               </div>
 
               <div className="row" style={fila}>
@@ -497,6 +617,13 @@ export function WalletShortcutCard({
                   ) : null}
                 </span>
               </div>
+
+              {conAvisos ? (
+                <div className="nd" style={{ ...fila, display: "flex" }}>
+                  Si usabas «Cartera + Pago», apagalo.
+                  <Tip text={AVISOS.anterior} />
+                </div>
+              ) : null}
             </>
           ) : null}
 
@@ -535,6 +662,7 @@ export function WalletShortcutCard({
 
       {ayuda ? (
         <AyudaSinLlegar
+          causas={conAvisos ? AYUDA_SIN_LLEGAR_AVISOS : AYUDA_SIN_LLEGAR}
           onClose={() => setAyuda(false)}
           pending={pending}
           onRegenerar={() => {
