@@ -71,6 +71,7 @@ describe("binanceHistory", () => {
       endpoint: "klines",
       pair: "BTCUSDT",
       status: 200,
+      ms: expect.any(Number),
     });
   });
 
