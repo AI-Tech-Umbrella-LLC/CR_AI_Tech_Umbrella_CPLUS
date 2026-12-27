@@ -6,6 +6,7 @@
  * prueba no depende de conocer por dentro qué cargadores usa cada página: uno nuevo que se lance
  * antes de comprobar la sesión también la rompe.
  */
+import { Suspense, isValidElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const f = vi.hoisted(() => ({
@@ -54,10 +55,11 @@ const acciones = () => import("@/app/(mobile)/m/(app)/mis-acciones/page");
 const asesor = () => import("@/app/(mobile)/m/(app)/asesor/page");
 const deudas = () => import("@/app/(mobile)/m/(app)/deudas/page");
 const indicadores = () => import("@/app/(mobile)/m/(app)/indicadores/page");
+const transacciones = () => import("@/app/(mobile)/m/(app)/transacciones/page");
 const configurar = () => import("@/app/(mobile)/m/(app)/configurar/page");
 const asistente = () => import("@/app/(mobile)/m/(app)/configurar/[wizard]/page");
 
-/** Cada cargador de las 7 páginas: el del shell v2 y el de la pantalla anterior. */
+/** Cada cargador de estas páginas: el del shell v2 y el de la pantalla anterior. */
 const CASOS: Caso[] = [
   { ruta: "/m", cargar: inicio, shell: "1" },
   { ruta: "/m", cargar: inicio, shell: "0" },
@@ -69,21 +71,37 @@ const CASOS: Caso[] = [
   { ruta: "/m/deudas", cargar: deudas, consulta: { administrar: "1" }, shell: "1" },
   { ruta: "/m/indicadores", cargar: indicadores, shell: "1" },
   { ruta: "/m/indicadores", cargar: indicadores, consulta: { administrar: "1" }, shell: "1" },
+  // Transacciones v2 la frena `loadBaseView` (su prueba: base-view-sin-sesion). Esta es la otra.
+  { ruta: "/m/transacciones", cargar: transacciones, consulta: { administrar: "1" }, shell: "1" },
+  { ruta: "/m/transacciones", cargar: transacciones, shell: "0" },
   { ruta: "/m/configurar", cargar: configurar, shell: "1" },
   { ruta: "/m/configurar/presupuesto", cargar: asistente, shell: "1" },
 ];
 const nombre = (c: Caso) =>
   `${c.ruta}${c.consulta ? `?${new URLSearchParams(c.consulta)}` : ""} (shell ${c.shell === "1" ? "v2" : "anterior"})`;
 
+/**
+ * Una página puede dejar su carga en un componente de servidor propio, con o sin `<Suspense>`
+ * alrededor (Transacciones · administrar). Next lo ejecuta después; acá se ejecuta a mano.
+ */
+async function ejecutarCarga(salida: unknown): Promise<void> {
+  if (!isValidElement(salida)) return;
+  const el = salida as ReactElement<{ children?: unknown }>;
+  if (el.type === Suspense) return ejecutarCarga(el.props.children);
+  const esAsincrono = typeof el.type === "function" && el.type.constructor.name === "AsyncFunction";
+  if (esAsincrono) await (el.type as unknown as (p: unknown) => Promise<unknown>)(el.props);
+}
+
 /** Ejecuta la página y devuelve la excepción con la que terminó, si hubo. */
 async function abrir(c: Caso): Promise<{ digest?: string } | null> {
   vi.stubEnv("NEXT_PUBLIC_M_SHELL_V2", c.shell);
   const pagina = (await c.cargar()).default as Pagina;
   try {
-    await pagina({
+    const salida = await pagina({
       params: Promise.resolve({ wizard: "presupuesto" }),
       searchParams: Promise.resolve(c.consulta ?? {}),
     });
+    await ejecutarCarga(salida);
     return null;
   } catch (err) {
     return err as { digest?: string };

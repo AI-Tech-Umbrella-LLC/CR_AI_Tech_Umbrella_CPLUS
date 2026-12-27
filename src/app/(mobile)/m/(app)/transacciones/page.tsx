@@ -44,6 +44,7 @@ import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { CorreoCallado } from "../../components/correo-callado";
 import { EntraronSolos } from "../../components/entraron-solos";
 import { FlujoTransaccionesV2 } from "../../components/v2/flujo-transacciones-v2";
+import { exigirSesionMovil } from "../../lib/exigir-sesion";
 import { getFlujoTransaccionesV2 } from "../../lib/flujo-transacciones-datos";
 import MobileAppLoading from "../loading";
 
@@ -95,6 +96,8 @@ export default async function MobileTransacciones({
 
 /** La pantalla anterior completa: la bandeja, las reglas, las cuentas, las plantillas y la lista. */
 async function Administrar({ periodo }: { periodo: string | undefined }) {
+  // `loadBaseView` comprueba la sesión, pero lo que se lee a su lado no la espera.
+  await exigirSesionMovil();
   // Lo que llegó solo no depende de la vista del mes: se lee a la par.
   const [view, { proposals, sinMonto }, solos, callados] = await Promise.all([
     loadBaseView(periodo),
