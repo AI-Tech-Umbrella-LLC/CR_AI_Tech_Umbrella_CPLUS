@@ -48,6 +48,11 @@ export default function PrivacidadPage() {
         guarda cifrada y nunca en texto plano: nosotros no podemos leerla. También podés entrar con{" "}
         <strong>Google</strong>, y en ese caso recibimos de Google tu correo y tu nombre.
       </p>
+      <p>
+        En la app de iPhone también podés entrar con <strong>Apple</strong>. Recibimos tu correo, o
+        la dirección privada que Apple genera si elegís ocultarlo, y la primera vez tu nombre, si lo
+        compartís.
+      </p>
 
       <h3>2.2 Perfil financiero personal</h3>
       <p>
@@ -103,9 +108,22 @@ export default function PrivacidadPage() {
 
       <h3>2.7 Uso de la app</h3>
       <p>
-        Qué días abrís la app y cómo respondés a los avisos (por ejemplo, «Hoy no gasté»). No
-        incluye montos, descripciones ni nada de lo que escribís; no sale de nuestra base de datos y
-        no se usa para publicidad.
+        Qué días abrís la app, cómo respondés a los avisos (por ejemplo, «Hoy no gasté»), si te
+        enviamos un aviso al teléfono y, en los recordatorios, si lo abriste. No incluye montos,
+        descripciones ni nada de lo que escribís; no sale de nuestra base de datos y no se usa para
+        publicidad.
+      </p>
+
+      <h3>2.8 Avisos en tu teléfono</h3>
+      <p>
+        Si activás los avisos, guardamos un identificador que Apple o Google le asignan a la app en
+        tu teléfono, el sistema (iPhone o Android) y cuándo la app lo registró por última vez. Sirve
+        solo para enviarte los avisos: no es un identificador de publicidad.
+      </p>
+      <p>
+        Te mandamos recordatorios y, si reenviás los correos de tu banco, un aviso cuando llega un
+        gasto. El texto nunca lleva montos, comercios ni nombres de tus sobres o cuentas. Es
+        opcional: se apaga en Cuenta, dentro de Avisos, o en los ajustes del teléfono.
       </p>
 
       <h2>3. Para qué usamos cada dato</h2>
@@ -141,6 +159,10 @@ export default function PrivacidadPage() {
             <tr>
               <td>Enviarte avisos y resúmenes</td>
               <td>Tus preferencias de notificación</td>
+            </tr>
+            <tr>
+              <td>Enviarte avisos en tu teléfono</td>
+              <td>Tu consentimiento (el permiso del teléfono)</td>
             </tr>
             <tr>
               <td>Seguridad, prevención de abuso y límites de uso</td>
@@ -212,9 +234,21 @@ export default function PrivacidadPage() {
               <td>Alojamiento de la aplicación</td>
             </tr>
             <tr>
-              <td>Google Workspace</td>
+              <td>Apple (APNs) y Google (Firebase Cloud Messaging)</td>
               <td>
-                Buzón que recibe los correos que reenviás, y envío de los correos que te mandamos
+                Entregan los avisos en tu teléfono. Reciben el identificador del teléfono y el
+                aviso, cuyo texto no lleva montos, comercios ni nombres de tus sobres o cuentas
+              </td>
+            </tr>
+            <tr>
+              <td>Google Workspace</td>
+              <td>Buzón que recibe los correos que reenviás</td>
+            </tr>
+            <tr>
+              <td>Resend</td>
+              <td>
+                Envío de los correos que te manda la aplicación: recibe tu dirección de correo y el
+                contenido del mensaje
               </td>
             </tr>
             <tr>
@@ -354,6 +388,13 @@ export default function PrivacidadPage() {
             <tr>
               <td>Uso de la app</td>
               <td>Se elimina al borrar la cuenta</td>
+            </tr>
+            <tr>
+              <td>Identificador para avisos</td>
+              <td>
+                Hasta que apagues los avisos en ese teléfono, cierres sesión en él o borres la
+                cuenta. También se elimina cuando Apple o Google informan que ya no es válido
+              </td>
             </tr>
             <tr>
               <td>Eventos de seguridad</td>
