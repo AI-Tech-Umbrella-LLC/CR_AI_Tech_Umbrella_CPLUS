@@ -66,3 +66,30 @@ export function itemsDeBarraMovil(pathname: string, search?: string | null): Ite
     activo: activo?.id === n.id,
   }));
 }
+
+/** Qué cuenta la insignia de cada núcleo (doc 22, PR 2), con su `badgeKey` de `nav-v2.ts`. */
+const QUE_CUENTA: Record<string, [singular: string, plural: string]> = {
+  acciones: ["acción pendiente", "acciones pendientes"],
+  porRevisar: ["movimiento por revisar", "movimientos por revisar"],
+  metasRiesgo: ["meta necesita más aporte", "metas necesitan más aporte"],
+};
+
+/** Hasta dónde se cuenta a la vista: más que eso es «9+» (el número exacto va en el texto accesible). */
+export const TOPE_DE_INSIGNIA = 9;
+
+/**
+ * La insignia de un núcleo: lo que se ve («3», «9+») y lo que oye el lector de pantalla («3 acciones
+ * pendientes»). `null` si no hay nada que contar (cero, sin dato o un núcleo sin insignia).
+ */
+export function insigniaDe(
+  badgeKey: string | undefined,
+  n: number | null | undefined,
+): { visible: string; texto: string } | null {
+  if (!badgeKey || n === null || n === undefined || !(n > 0)) return null;
+  const nombres = QUE_CUENTA[badgeKey];
+  if (!nombres) return null;
+  return {
+    visible: n > TOPE_DE_INSIGNIA ? `${TOPE_DE_INSIGNIA}+` : String(n),
+    texto: `${n} ${n === 1 ? nombres[0] : nombres[1]}`,
+  };
+}

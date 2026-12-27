@@ -80,6 +80,11 @@
   .m-shell[data-web-v2] .ms2-barra .ms2-etq {
     font-size: 14px;
   }
+  /* En la barra lateral, la insignia va al final del renglón, alineada a la derecha. */
+  .m-shell[data-web-v2] .ms2-barra .ms2-insignia {
+    position: static;
+    margin-left: auto;
+  }
   .m-shell[data-web-v2] .ms2-barra .ms2-marca {
     display: block;
     position: absolute;
@@ -400,6 +405,13 @@
     width: 52px;
     justify-content: center;
     padding: 0;
+  }
+  .m-shell[data-web-v2] .ms2-barra .ms2-insignia {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: auto;
+    margin: 0;
   }
   .m-shell[data-web-v2] .ms2-barra .ms2-etq,
   .m-shell[data-web-v2] .ms2-barra .ms2-marca-nombre,
