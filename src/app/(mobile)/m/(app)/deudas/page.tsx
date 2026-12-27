@@ -27,6 +27,7 @@ import { DebtCalculatorMobile } from "./debt-calculator-mobile";
 import { mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { PlanesDeudasV2 } from "../../components/v2/planes-deudas-v2";
+import { exigirSesionMovil } from "../../lib/exigir-sesion";
 import { inicialDeLaCuenta } from "../../lib/inicial-v2";
 import { getPlanesDeudasV2 } from "../../lib/planes-deudas-datos";
 
@@ -62,6 +63,7 @@ export default async function MobileDeudas({
   // anterior queda detrás de «Administrar deudas»: ahí se registran y se editan, se les anota un
   // pago y está la calculadora.
   const { administrar } = await searchParams;
+  await exigirSesionMovil();
   if (mShellV2Enabled() && !administrar) {
     const [datos, inicial] = await Promise.all([getPlanesDeudasV2(), inicialDeLaCuenta()]);
     return (
