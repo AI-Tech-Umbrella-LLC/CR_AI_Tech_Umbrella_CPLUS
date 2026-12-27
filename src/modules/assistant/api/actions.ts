@@ -39,7 +39,7 @@ import {
 } from "@/lib/ai/chat-store";
 import { sendEmail } from "@/lib/email/send";
 import { logger } from "@/lib/logger";
-import type { MemoryCategory } from "@/lib/ai/memory-facts";
+import { listMyMemory, type MemoryItem } from "@/modules/assistant/services/memory-service";
 
 /**
  * `sobre` viaja solo para un GASTO con sobre → mensaje de restante en el chat.
@@ -530,27 +530,9 @@ export async function emailTranscriptAction(): Promise<ConfirmResult> {
 // memoria de otro ni siquiera del mismo hogar. Ninguna llama al LLM.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Un recuerdo tal como lo ve la pantalla de Ajustes. */
-export type MemoryItem = {
-  id: string;
-  fact: string;
-  category: MemoryCategory;
-  status: "activa" | "archivada";
-  updatedAt: string;
-};
-
 /** Lo que el asesor recuerda del usuario: activos primero, archivados después. */
 export async function listMyMemoryAction(): Promise<MemoryItem[]> {
-  if (!isSupabaseConfigured()) return [];
-  const { listMemoryForUser } = await import("@/lib/ai/memory-store");
-  const facts = await listMemoryForUser();
-  return facts.map((f) => ({
-    id: f.id,
-    fact: f.fact,
-    category: f.category,
-    status: f.status,
-    updatedAt: f.updatedAt,
-  }));
+  return listMyMemory();
 }
 
 /** Corrige el texto de un recuerdo (el extractor entendió mal, o cambió el detalle). */
