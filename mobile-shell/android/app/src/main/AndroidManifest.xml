@@ -105,6 +105,28 @@
                 android:resource="@xml/widget_indicador_info" />
         </receiver>
 
+        <!-- Avisos de pago (avisos/, README «Pagos por notificación»): lee las notificaciones de las apps
+             que la persona elige. Viene apagado: no recibe nada hasta que ella le da el acceso en
+             los ajustes del sistema, y la app solo la manda ahí después de la explicación.
+             exported=false alcanza: quien se conecta es el sistema. «ongoing» (música, llamadas,
+             navegación) queda fuera desde Android 12. -->
+        <service
+            android:name=".avisos.AvisosListener"
+            android:exported="false"
+            android:label="@string/avisos_servicio_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.notification.disabled_filter_types"
+                android:value="ongoing" />
+        </service>
+        <service
+            android:name=".avisos.AvisosJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- Push (FCM): ícono, color y canal por defecto de las notificaciones que llegan con
              la app cerrada. El ícono es la «C+» en blanco; Android la tiñe con el color, que es
              el verde de marca (con su variante de values-night). «ritmo» es el id de canal que
@@ -127,9 +149,25 @@
             android:value="false" />
     </application>
 
+    <!-- Avisos de pago: para mostrar la lista de apps y que la persona elija. Solo las que se
+         pueden abrir y las de mensajes; sin QUERY_ALL_PACKAGES, que Google Play restringe. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.provider.Telephony.SMS_DELIVER" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Avisos de pago: desde el target 34, un envío que espera a que haya red lo pide. Las
+         librerías ya lo traían; acá queda dicho. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Escáner de recibos: sin este permiso Capacitor no ofrece la cámara en onShowFileChooser (capture=environment) y cae al selector de archivos. -->
     <uses-permission android:name="android.permission.CAMERA" />

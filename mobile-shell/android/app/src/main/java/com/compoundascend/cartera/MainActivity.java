@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 
+import com.compoundascend.cartera.avisos.AvisosPlugin;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 
@@ -23,6 +24,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Registra el puente propio del widget ANTES de super.onCreate (patrón Capacitor 7).
         registerPlugin(WidgetBridge.class);
+        // Avisos de pago: lee las notificaciones de las apps que la persona elige (README).
+        registerPlugin(AvisosPlugin.class);
         super.onCreate(savedInstanceState);
         bridge.addWebViewListener(new WebViewListener() {
             @Override

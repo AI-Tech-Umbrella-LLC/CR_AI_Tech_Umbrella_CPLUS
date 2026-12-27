@@ -25,6 +25,14 @@ if (!hasReleaseSigning) {
     logger.warn("WARNING: release sin firma: ${reason}. El AAB/APK de release no se puede subir a Play.")
 }
 
+// Avisos de pago (avisos/). La dirección es fija: el release siempre manda a producción. Solo el
+// debug acepta otra, con -Pavisos.url=http://10.0.2.2:3000/api/ingest/wallet (ver README).
+def avisosUrlProduccion = 'https://carteraplus.aitechumbrella.com/api/ingest/wallet'
+def avisosUrlDebug = findProperty('avisos.url') ?: avisosUrlProduccion
+// Apps de mensajes de texto entre las que se pueden elegir. En el release van fuera salvo que se
+// pidan con -Pavisos.mensajes=true: la política de SMS de Google Play no lo permite (ver README).
+def avisosMensajes = findProperty('avisos.mensajes') == 'true'
+
 android {
     namespace = "com.compoundascend.cartera"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -43,6 +51,9 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    buildFeatures {
+        buildConfig = true
+    }
     signingConfigs {
         if (hasReleaseSigning) {
             release {
@@ -54,7 +65,13 @@ android {
         }
     }
     buildTypes {
+        debug {
+            buildConfigField 'String', 'AVISOS_URL', "\"${avisosUrlDebug}\""
+            buildConfigField 'boolean', 'AVISOS_MENSAJES', 'true'
+        }
         release {
+            buildConfigField 'String', 'AVISOS_URL', "\"${avisosUrlProduccion}\""
+            buildConfigField 'boolean', 'AVISOS_MENSAJES', "${avisosMensajes}"
             if (hasReleaseSigning) {
                 signingConfig signingConfigs.release
             }
