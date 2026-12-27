@@ -225,9 +225,14 @@ const LABEL: Record<Aviso, string> = {
   gasto: "Movimiento",
 };
 
-export function parseCrGeneric(text: string, meta?: NotificationMeta): RawMovement[] {
+export function parseCrGeneric(
+  text: string,
+  meta?: NotificationMeta,
+  /** Qué banco poner si el texto no lo dice. Sin esto, un texto sin banco no se lee. */
+  siNoDice: CrBank | null = null,
+): RawMovement[] {
   if (!text && !meta?.subject) return [];
-  const bank = detectBank(text, meta);
+  const bank = detectBank(text, meta) ?? siNoDice;
   if (!bank) return [];
   if (isDeclinedNotification(text)) return [];
 

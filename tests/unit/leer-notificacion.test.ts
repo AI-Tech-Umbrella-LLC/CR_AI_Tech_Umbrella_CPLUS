@@ -160,6 +160,28 @@ describe("app del banco y SMS", () => {
     ).toMatchObject({ tipo: "pago", canal: "notificacion:sms", exacta: false });
   });
 
+  it("sin el nombre de la app ni del banco, una compra hecha se lee y espera a la persona", () => {
+    for (const app of ["", "com.demo.banca"])
+      expect(
+        leer({ app, titulo: "Notificación", texto: "Compra aprobada por ₡5.000 en CAFE PRUEBA" }),
+      ).toMatchObject({
+        tipo: "pago",
+        amount: 5000,
+        merchant: "CAFE PRUEBA",
+        tarjeta: null,
+        exacta: false,
+      });
+  });
+
+  it("el identificador de la app también sirve", () => {
+    expect(
+      leer({ app: "com.apple.MobileSMS", texto: "BCR: compra por ₡5.000 en CAFE PRUEBA" }),
+    ).toMatchObject({ canal: "notificacion:sms" });
+    expect(
+      leer({ app: "com.apple.Passbook", titulo: BANCO, subtitulo: COMERCIO, texto: MONTO }),
+    ).toMatchObject({ canal: "notificacion:wallet" });
+  });
+
   it("el saldo que viene con la compra no es el monto", () => {
     for (const texto of [
       "Saldo disponible ₡900.000,00. Compra por ₡5.000,00 en CAFE PRUEBA",
@@ -242,7 +264,7 @@ describe("lo que se descarta, solo con el motivo", () => {
     });
   });
 
-  it("una compra que no es de un banco conocido, o sin monto, no es un pago", () => {
+  it("la compra de una tienda, o una sin monto, no es un pago", () => {
     expect(leer({ app: "Pedidos Demo", texto: "Tu compra por ₡5.000 va en camino" })).toEqual({
       tipo: "descartado",
       motivo: "sin-pago",

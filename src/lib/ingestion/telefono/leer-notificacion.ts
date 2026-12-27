@@ -17,6 +17,7 @@ import {
   detectBank,
   findCardLast4,
   isDeclinedNotification,
+  type CrBank,
 } from "@/lib/ingestion/sources/common";
 import { classify, parseCrGeneric } from "@/lib/ingestion/sources/cr-generic-notification";
 import type { Canal } from "@/lib/ingestion/telefono/un-solo-gasto";
@@ -163,6 +164,7 @@ function porQueNo(t: string): Motivo | null {
 
 // ── Wallet ──────────────────────────────────────────────────────────────────────────────────────
 
+/** `app` trae el nombre, el identificador o los dos («Wallet com.apple.Passbook»). */
 const ES_WALLET = /wallet|passbook|^cartera$|^billetera$/;
 const SOLO_MONTO = new RegExp(`^[+-]?\\s*${MONTO}$`);
 /** Palabras del nombre de una tarjeta. */
@@ -221,12 +223,18 @@ function leerWallet(partes: string[], esWallet: boolean, moneda: string): Lectur
 
 // ── App del banco o SMS ─────────────────────────────────────────────────────────────────────────
 
-const ES_SMS = /^(?:mensajes?|messages?|sms)$|mobilesms/;
+const ES_SMS = /^(?:mensajes?|messages?|sms)\b|mobilesms/;
 /** El saldo que acompaña a una compra no es el monto de la compra. */
 const SALDO = new RegExp(
   `\\b(?:saldo|disponible|l[ií]mite)\\b[^.;\\n]{0,40}?${MONTO.replace("dolares", "d[oó]lares")}`,
   "gi",
 );
+
+/** Una compra ya hecha, sin vueltas. */
+const COMPRA_HECHA =
+  /\b(?:pagaste|compraste|gastaste|(?:compra|consumo|pago|transaccion) (?:(?:fue|con tarjeta) )?(?:aprobad|realizad|autorizad|exitos)\w*|(?:compra|consumo) (?:por|de|en))\b/;
+/** El texto no dice de qué banco es: el atajo puede mandar el nombre de la app vacío. */
+const SIN_NOMBRE: CrBank = { code: "", name: "", domains: [], brands: /$^/ };
 
 function leerBanco(aviso: AvisoDelTelefono): Lectura {
   const nada: Lectura = { tipo: "descartado", motivo: "sin-pago" };
@@ -244,11 +252,17 @@ function leerBanco(aviso: AvisoDelTelefono): Lectura {
 
   const texto = todo.replace(SALDO, " ");
   const meta = { subject: aviso.titulo };
-  const leido = parseNotification(texto, meta)[0];
-  if (!leido) return nada;
+  const banco = detectBank(todo);
+  const leido = banco
+    ? parseNotification(texto, meta)[0]
+    : COMPRA_HECHA.test(plano(propio))
+      ? parseCrGeneric(texto, meta, SIN_NOMBRE)[0]
+      : undefined;
+  // Sin banco hace falta que diga dónde o con qué tarjeta fue.
+  if (!leido || (!banco && !leido.merchant && !leido.cardLast4)) return nada;
   const exacta = esCompraConTarjeta(leido);
   // La red de cada banco se calibró con correos; en un texto corto lee mejor la general.
-  const m = exacta ? leido : (parseCrGeneric(texto, meta)[0] ?? leido);
+  const m = exacta ? leido : (parseCrGeneric(texto, meta, SIN_NOMBRE)[0] ?? leido);
   if (m.kind !== "gasto") return { tipo: "descartado", motivo: "no-es-gasto" };
   if (!(m.amount > 0)) return nada;
   return {
@@ -257,7 +271,7 @@ function leerBanco(aviso: AvisoDelTelefono): Lectura {
     amount: Math.round(m.amount * 100) / 100,
     currency: m.currency,
     merchant: m.merchant?.slice(0, 160) ?? null,
-    tarjeta: detectBank(todo)?.name ?? null,
+    tarjeta: banco?.name ?? null,
     cardLast4:
       m.cardLast4 ?? findCardLast4(propio) ?? propio.match(/[•·*]{2,}\s*(\d{4})\b/)?.[1] ?? null,
     occurredOn: m.occurredOn || null,
@@ -272,7 +286,7 @@ export function leerNotificacion(aviso: AvisoDelTelefono, moneda: string): Lectu
     return { tipo: "descartado", motivo: "largo" };
   }
   const app = plano(aviso.app);
-  if (app.startsWith("cartera+")) return { tipo: "descartado", motivo: "propia" };
+  if (/^cartera\+|compoundascend/.test(app)) return { tipo: "descartado", motivo: "propia" };
   const partes = [aviso.titulo, aviso.subtitulo, aviso.texto]
     .flatMap((c) => c.split(/\r?\n/))
     .map((p) => p.trim())
