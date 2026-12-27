@@ -414,6 +414,29 @@ describe("caché compartido", () => {
     expect(entrada.expiresAt).toBe(ahora + 300_000);
   });
 
+  it("el BTC que convierte (fx:btc-usd) sale de la misma cotización, con su hora", async () => {
+    const ahora = Date.now();
+    const redis = redisFalso();
+    await correr(ahora, mercado(ahora), redis);
+    const otra = new TtlCache("market-data", 10, redis);
+    const leido = await otra.getOrFetch("fx:btc-usd", 300, async () => null);
+    expect(leido).toEqual({ price: 50000.5, asOf: ahora });
+    expect(redis.comandos).toEqual(["set", "mset"]); // va en el mismo MSET: no suma comandos
+  });
+
+  it("un BTC guardado como acción o ETF no toca la conversión", async () => {
+    db.holdings = [{ symbol: "BTC", asset_type: "etf" }];
+    const redis = redisFalso();
+    const m = mercado(ABIERTO, { finnhub: { BTC: 27.84 } });
+    await correr(ABIERTO, m, redis);
+    expect(redis.datos.get("cache:market-data:price:etf:BTC")).toMatchObject({
+      value: { price: 27.84 },
+    });
+    expect(redis.datos.get("cache:market-data:fx:btc-usd")).toMatchObject({
+      value: { price: 50000.5 },
+    });
+  });
+
   it("cuesta dos comandos de Upstash por corrida, haya las monedas que haya", async () => {
     db.holdings = ["ETH", "SOL", "ADA"].map((symbol) => ({ symbol, asset_type: "cripto" }));
     const redis = redisFalso();
