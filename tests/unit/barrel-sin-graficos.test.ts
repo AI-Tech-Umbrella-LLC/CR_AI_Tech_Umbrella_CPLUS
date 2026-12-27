@@ -78,8 +78,17 @@ function caminoAGraficos(entrada: string): string[] | null {
   return null;
 }
 
-const esDeCliente = (fuente: string) =>
-  /^\s*(\/\*[\s\S]*?\*\/\s*|\/\/.*\s*)*["']use client["']/.test(fuente);
+/** ¿La primera instrucción, después de los comentarios, es `"use client"`? */
+function esDeCliente(fuente: string): boolean {
+  let resto = fuente.trimStart();
+  while (resto.startsWith("//") || resto.startsWith("/*")) {
+    const cierre = resto.startsWith("//") ? "\n" : "*/";
+    const fin = resto.indexOf(cierre, 2);
+    if (fin === -1) return false;
+    resto = resto.slice(fin + cierre.length).trimStart();
+  }
+  return resto.startsWith('"use client"') || resto.startsWith("'use client'");
+}
 
 /**
  * Los componentes de cliente que una página trae desde el servidor: los que Next pone en el JS de
