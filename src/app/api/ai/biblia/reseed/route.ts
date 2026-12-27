@@ -33,6 +33,7 @@ export async function POST(req: Request) {
 
     const { BIBLIA_SEED_ENTRIES, chunkDocument } = await import("@/lib/ai/biblia-corpus");
     const { embedTexts } = await import("@/lib/ai/providers/gemini");
+    const { sinDatosDePersonas } = await import("@/lib/ai/permiso/candado");
     const { createServiceRoleClient } = await import("@/lib/supabase/service-role");
 
     // Corpus curado + (opcional) chunks del documento → entradas a sembrar.
@@ -55,6 +56,7 @@ export async function POST(req: Request) {
     const vectors = await embedTexts(
       entries.map((e) => e.content),
       "RETRIEVAL_DOCUMENT",
+      sinDatosDePersonas("corpus propio de la Biblia"),
     );
     const rows: SeedRow[] = entries.map((e, i) => ({
       tag: e.tag,

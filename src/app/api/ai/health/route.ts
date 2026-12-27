@@ -33,7 +33,8 @@ export async function GET(req: Request) {
     if (!isAdminRequest(req)) throw new AppError("UNAUTHORIZED");
 
     const { createGeminiProvider, CHAT_MODEL } = await import("@/lib/ai/providers/gemini");
-    const provider = createGeminiProvider();
+    const { sinDatosDePersonas } = await import("@/lib/ai/permiso/candado");
+    const provider = createGeminiProvider(sinDatosDePersonas("ping de salud"));
     if (!provider) {
       return NextResponse.json(
         { model: CHAT_MODEL, ok: false, latencyMs: 0, error: "GEMINI_API_KEY no configurada" },

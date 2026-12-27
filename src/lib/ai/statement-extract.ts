@@ -18,6 +18,7 @@ import "server-only";
  *
  * Es un parseo por PEGADO, no un hot-path: la llamada extra es aceptable.
  */
+import { DE_LA_SESION } from "@/lib/ai/permiso/candado";
 import { createGeminiProvider } from "@/lib/ai/providers/gemini";
 import { parseFecha, montoDeFila, type StatementRow } from "@/lib/ai/statement-parse";
 import { logger } from "@/lib/logger";
@@ -126,7 +127,7 @@ function validar(c: Cruda): StatementRow | null {
  * (quedarse con lo determinista, o reportar que no pudo leer).
  */
 export async function extraerConLLM(texto: string): Promise<StatementRow[] | null> {
-  const provider = createGeminiProvider();
+  const provider = createGeminiProvider(DE_LA_SESION);
   if (!provider) return null;
   try {
     const res = await provider.chat({

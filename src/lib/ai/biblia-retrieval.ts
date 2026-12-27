@@ -5,6 +5,7 @@ import "server-only";
  * similitud SEMÁNTICA (embedding de la consulta × biblia_chunks vía RPC coseno). Cae a keyword
  * ante cualquier problema (sin key, corpus vacío, sin sesión, 0 matches, error) — NUNCA propaga.
  */
+import { DE_LA_SESION } from "@/lib/ai/permiso/candado";
 import { embedTexts } from "@/lib/ai/providers/gemini";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { bibliaEmotionRule, selectBibliaTopicsKeyword } from "@/lib/ai/biblia-knowledge";
@@ -18,7 +19,7 @@ const MAX_TOTAL = 3; // emoción + hasta 2 temas
 
 /** Temas por similitud semántica. Lanza si no hay nada utilizable → el caller cae a keyword. */
 async function semanticTopics(text: string): Promise<string[]> {
-  const [queryEmbedding] = await embedTexts([text], "RETRIEVAL_QUERY");
+  const [queryEmbedding] = await embedTexts([text], "RETRIEVAL_QUERY", DE_LA_SESION);
   if (!queryEmbedding) throw new Error("sin embedding");
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("match_biblia_chunks", {

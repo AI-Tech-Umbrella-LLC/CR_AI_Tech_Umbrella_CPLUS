@@ -12,6 +12,7 @@ import {
   type ModelTurn,
   type ToolCallRecord,
 } from "@/lib/ai/tools";
+import { exigirPermisoIA, type AlcanceIA } from "@/lib/ai/permiso/candado";
 import { getServerEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
@@ -168,9 +169,18 @@ function providerError(f: GeminiFailure, model: string): AppError {
  *     que se puede leer en una captura, más un `detail` estructurado para el caller.
  * Los mensajes salen de aquí porque es el único sitio que conoce el status; toSafeResponse ya
  * propaga `userMessage` tal cual, así que chat y escáner de recibos lo heredan sin tocarlos.
+ *
+ * EL CANDADO DEL PERMISO va acá porque es la ÚNICA salida hacia Google: se comprueba antes de cada
+ * envío, reintentos incluidos (ver `permiso/candado.ts`). No agregues otro `fetch` a este archivo.
  */
-async function postJsonWithRetry(url: string, body: unknown, model: string): Promise<unknown> {
+async function postJsonWithRetry(
+  url: string,
+  body: unknown,
+  model: string,
+  alcance: AlcanceIA,
+): Promise<unknown> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    await exigirPermisoIA(alcance);
     const isLast = attempt === MAX_ATTEMPTS - 1;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs());
@@ -242,11 +252,17 @@ async function postJsonWithRetry(url: string, body: unknown, model: string): Pro
   throw new AppError("PROVIDER_ERROR", undefined, { provider: "gemini", model, reason: "unknown" });
 }
 
-async function call(key: string, model: string, body: unknown): Promise<GeminiResponse> {
+async function call(
+  key: string,
+  model: string,
+  body: unknown,
+  alcance: AlcanceIA,
+): Promise<GeminiResponse> {
   return (await postJsonWithRetry(
     `${BASE}/${model}:generateContent?key=${key}`,
     body,
     model,
+    alcance,
   )) as GeminiResponse;
 }
 
@@ -264,6 +280,7 @@ type BatchEmbedResponse = { embeddings?: { values?: number[] }[] };
 export async function embedTexts(
   texts: string[],
   taskType: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY",
+  alcance: AlcanceIA,
 ): Promise<number[][]> {
   if (texts.length === 0) return [];
   const key = getServerEnv().GEMINI_API_KEY;
@@ -280,6 +297,7 @@ export async function embedTexts(
     `${BASE}/${EMBED_MODEL}:batchEmbedContents?key=${key}`,
     body,
     EMBED_MODEL,
+    alcance,
   )) as BatchEmbedResponse;
   return (json.embeddings ?? []).map((e) => e.values ?? []);
 }
@@ -318,11 +336,14 @@ export class GeminiProvider implements AIProvider {
   readonly name = "gemini";
   readonly model: string;
   private key: string;
+  private alcance: AlcanceIA;
 
   // `model` es aditivo: default = el modelo de producción. Permite instanciar el
   // provider apuntando a otro modelo (p. ej. evals vivos que comparan motores).
-  constructor(key: string, model: string = MODEL) {
+  // `alcance` dice de quién son los datos: sin él no hay proveedor.
+  constructor(key: string, alcance: AlcanceIA, model: string = MODEL) {
     this.key = key;
+    this.alcance = alcance;
     this.model = model;
   }
 
@@ -350,7 +371,7 @@ export class GeminiProvider implements AIProvider {
         thinkingConfig: thinkingConfigFor(this.model),
       },
     };
-    return extract(await call(this.key, this.model, body));
+    return extract(await call(this.key, this.model, body, this.alcance));
   }
 
   async vision({ imageBase64, mimeType, prompt }: VisionInput): Promise<AIChatResult> {
@@ -368,7 +389,7 @@ export class GeminiProvider implements AIProvider {
       },
     };
     // Recibos SIEMPRE en el flash barato, independiente del modelo de chat del provider.
-    return extract(await call(this.key, VISION_MODEL, body));
+    return extract(await call(this.key, VISION_MODEL, body, this.alcance));
   }
 
   async chatWithTools({
@@ -420,7 +441,7 @@ export class GeminiProvider implements AIProvider {
           thinkingConfig: thinkingConfigFor(this.model),
         },
       };
-      return parseTurn(await call(this.key, this.model, body));
+      return parseTurn(await call(this.key, this.model, body, this.alcance));
     };
 
     return runToolLoop({ ask, execute });
@@ -437,7 +458,8 @@ export function resolveChatModel(
 
 let loggedChatModel = false;
 
-export function createGeminiProvider(model?: string): GeminiProvider | null {
+/** `alcance` es obligatorio: dice de quién son los datos, y con eso el candado decide. */
+export function createGeminiProvider(alcance: AlcanceIA, model?: string): GeminiProvider | null {
   const env = getServerEnv();
   if (!env.GEMINI_API_KEY) return null;
   // Chat/asesoría: modelo explícito (evals) → GEMINI_MODEL (override por env) → CHAT_MODEL.
@@ -448,5 +470,5 @@ export function createGeminiProvider(model?: string): GeminiProvider | null {
     loggedChatModel = true;
     logger.info("gemini: modelo de chat efectivo", { model: resolved });
   }
-  return new GeminiProvider(env.GEMINI_API_KEY, resolved);
+  return new GeminiProvider(env.GEMINI_API_KEY, alcance, resolved);
 }

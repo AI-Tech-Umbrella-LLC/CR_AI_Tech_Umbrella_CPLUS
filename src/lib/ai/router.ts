@@ -22,6 +22,7 @@ import {
   pareceConfirmacionDeAlta,
   pareceIntencionDeConciliar,
 } from "@/lib/ai/statement-parse";
+import { DE_LA_SESION } from "@/lib/ai/permiso/candado";
 import { createGeminiProvider } from "@/lib/ai/providers/gemini";
 import type { AIChatResponse } from "@/lib/ai/types";
 import {
@@ -1244,7 +1245,7 @@ type LiteClassification = {
 /** Clasificador Flash-Lite (solo cuando el patrón NO matchea). Barato. Devuelve null si no
  *  está seguro (intent desconocido/complejo/parseo fallido) → escalar al razonamiento. */
 async function classifyWithLite(text: string): Promise<LiteClassification | null> {
-  const lite = createGeminiProvider(LITE_MODEL);
+  const lite = createGeminiProvider(DE_LA_SESION, LITE_MODEL);
   if (!lite) return null;
   const system =
     "Clasificás preguntas de finanzas personales. Devolvé SOLO JSON " +

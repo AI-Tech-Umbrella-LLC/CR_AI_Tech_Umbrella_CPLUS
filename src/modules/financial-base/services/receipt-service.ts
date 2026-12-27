@@ -6,6 +6,7 @@ import "server-only";
  * REVISA y confirma antes de guardar (nunca se persiste automáticamente).
  */
 import { requireUser } from "@/lib/auth/session";
+import { DE_LA_SESION } from "@/lib/ai/permiso/candado";
 import { createGeminiProvider } from "@/lib/ai/providers/gemini";
 import { escanearConCupo } from "@/lib/ai/escanear-con-cupo";
 import { extraccionVacia } from "@/lib/ai/scan-errors";
@@ -73,7 +74,7 @@ export async function extractReceipt(
   mimeType: string,
 ): Promise<ReceiptExtraction> {
   const user = await requireUser();
-  const provider = createGeminiProvider();
+  const provider = createGeminiProvider(DE_LA_SESION);
   if (!provider) {
     return {
       amount: null,

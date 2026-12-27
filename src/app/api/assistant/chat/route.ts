@@ -28,6 +28,7 @@ import { getDisplayCurrency } from "@/modules/financial-base";
 import { getPatrimonioReport } from "@/modules/wealth/services/patrimonio-service";
 import { getFxRates } from "@/lib/market-data/fx-rates";
 import { convertCurrency } from "@/lib/fx";
+import { DE_LA_SESION, exigirPermisoIA } from "@/lib/ai/permiso/candado";
 import { assertTokenBudget, recordUsage } from "@/lib/ai/usage";
 import { recordAiEvent } from "@/lib/ai/events";
 import { getUser, isSupabaseConfigured } from "@/lib/auth/session";
@@ -162,6 +163,9 @@ export async function POST(req: Request) {
     const parsed = chatRequestSchema.safeParse(await req.json());
     if (!parsed.success) throw new AppError("VALIDATION", "Mensaje inválido.");
 
+    // Antes que el presupuesto y que cualquier lectura: sin permiso no se arma ni el contexto. La
+    // garantía está más abajo, en el proveedor; esto evita trabajar para nada y da la respuesta justa.
+    if (user) await exigirPermisoIA(DE_LA_SESION);
     if (user) await assertTokenBudget(user.id);
 
     // Sin Crecimiento (Essential y Essential+), el asesor no da ni toca inversiones, seguros ni

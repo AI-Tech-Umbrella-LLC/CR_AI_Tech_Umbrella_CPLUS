@@ -15,6 +15,7 @@ export type ErrorCode =
   | "VALIDATION"
   | "RATE_LIMITED"
   | "PROVIDER_ERROR"
+  | "AI_CONSENT"
   | "CONFLICT"
   | "INTERNAL";
 
@@ -25,6 +26,7 @@ const STATUS: Record<ErrorCode, number> = {
   VALIDATION: 422,
   RATE_LIMITED: 429,
   PROVIDER_ERROR: 502,
+  AI_CONSENT: 403,
   CONFLICT: 409,
   INTERNAL: 500,
 };
@@ -37,6 +39,7 @@ const DEFAULT_MESSAGE: Record<ErrorCode, string> = {
   VALIDATION: "Revisa los datos ingresados.",
   RATE_LIMITED: "Demasiadas solicitudes. Inténtalo de nuevo en un momento.",
   PROVIDER_ERROR: "Un servicio externo no respondió. Inténtalo más tarde.",
+  AI_CONSENT: "Para usar la IA primero tenés que permitirla.",
   CONFLICT: "Esta operación entra en conflicto con datos existentes.",
   INTERNAL: "Algo salió mal de nuestro lado. Ya estamos al tanto.",
 };

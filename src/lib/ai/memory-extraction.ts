@@ -14,6 +14,7 @@ import "server-only";
  * BEST-EFFORT POR USUARIO: un fallo se loguea y el batch sigue con el siguiente. El cron NO puede
  * dejar de purgar porque la extracción se cayó.
  */
+import { delDueno, tienePermisoIA, type AlcanceIA } from "@/lib/ai/permiso/candado";
 import { createGeminiProvider } from "@/lib/ai/providers/gemini";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { retentionCutoffISO } from "@/lib/ai/chat-retention";
@@ -54,10 +55,13 @@ type DayMessage = { role: "user" | "assistant"; content: string };
  * si el modelo no contesta o si lo que contestó no parsea: "hoy no hubo hechos" es una respuesta
  * perfectamente válida y mucho mejor que romper el cron.
  */
-export async function extractFactsFromDay(msgs: DayMessage[]): Promise<ExtractedFact[]> {
+export async function extractFactsFromDay(
+  msgs: DayMessage[],
+  alcance: AlcanceIA,
+): Promise<ExtractedFact[]> {
   const bloque = turnosParaExtractor(msgs);
   if (!bloque.trim()) return [];
-  const provider = createGeminiProvider(EXTRACTOR_MODEL);
+  const provider = createGeminiProvider(alcance, EXTRACTOR_MODEL);
   if (!provider) return [];
   try {
     const r = await provider.chat({
@@ -83,6 +87,11 @@ export async function extractMemoryForUser(
   ctx: AuthContext,
   desdeISO: string,
 ): Promise<{ extraidos: number; dedupeados: number; archivados: number }> {
+  // El cron no tiene sesión: vale el permiso del dueño de la conversación, el de AHORA. Si lo
+  // retiró después de chatear, su día no se manda.
+  const alcance = delDueno(userId, ctx.db);
+  if (!(await tienePermisoIA(alcance))) return { extraidos: 0, dedupeados: 0, archivados: 0 };
+
   const { data, error } = await ctx.db
     .from("chat_messages")
     .select("role, content, created_at")
@@ -97,7 +106,7 @@ export async function extractMemoryForUser(
     content: String(r.content ?? ""),
   }));
 
-  const candidatos = await extractFactsFromDay(msgs);
+  const candidatos = await extractFactsFromDay(msgs, alcance);
   if (candidatos.length === 0) return { extraidos: 0, dedupeados: 0, archivados: 0 };
 
   // Se compara contra lo que YA sabemos: un hecho repetido re-confirma, no duplica; uno que

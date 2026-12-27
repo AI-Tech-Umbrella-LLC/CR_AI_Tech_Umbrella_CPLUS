@@ -9,6 +9,7 @@ import { herramientaDeCrecimiento, RESPUESTA_SIN_CRECIMIENTO } from "@/lib/ai/cr
 import { getServerEnv } from "@/lib/env";
 import { now as simNow } from "@/lib/time/clock";
 import { StubProvider, type AIProvider, type ChatMessage } from "@/lib/ai/provider";
+import { DE_LA_SESION } from "@/lib/ai/permiso/candado";
 import { createGeminiProvider } from "@/lib/ai/providers/gemini";
 import { parseAction, type AIChatResponse } from "@/lib/ai/types";
 import type { AuthContext } from "@/lib/auth/auth-context";
@@ -180,7 +181,7 @@ export function normalizeDebtsForTool(
 
 function getProvider(): AIProvider {
   if (getServerEnv().AI_PROVIDER === "gemini") {
-    const g = createGeminiProvider();
+    const g = createGeminiProvider(DE_LA_SESION);
     if (g) return g;
   }
   return new StubProvider();
