@@ -314,6 +314,7 @@ describe("acciones y ETF", () => {
     const r = await correrTodo(ABIERTO, m);
     expect(m.a("finnhub.io")).toHaveLength(2);
     expect(m.a("/stock/metric")).toEqual([]);
+    expect(r.cripto.escritos).toBe(1); // las dos escrituras van a la vez
     expect(r.acciones).toMatchObject({
       pedidos: 2,
       escritos: 3,
