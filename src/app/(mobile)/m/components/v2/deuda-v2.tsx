@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useState, useTransition } from "react";
 
 // Ruta directa y no el barrel: componente de cliente, y el barrel re-exporta servicios.
@@ -56,7 +57,7 @@ export function DeudaV2({
     const r = cargaDelPago(deuda, pago, hoyISO);
     if (!r.ok) return avisar(r.error, "mal");
     iniciar(async () => {
-      const res = await reportPaymentAction(r.carga);
+      const res = await sinRepetir(reportPaymentAction, r.carga);
       avisar(
         res.ok ? "Pago registrado" : (res.message ?? "No se pudo guardar. Probá de nuevo."),
         res.ok ? "bien" : "mal",

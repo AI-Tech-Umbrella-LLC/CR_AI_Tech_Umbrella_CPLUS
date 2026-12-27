@@ -7,6 +7,7 @@
  *    (removePolicyAction) con ConfirmDialog. es-MX, tema claro.
  */
 import { useEffect, useState } from "react";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useRouter } from "next/navigation";
 
 import {
@@ -345,7 +346,7 @@ export function PremiumForm({
   const [date, setDate] = useState(todayISO());
 
   const action = (v: { amount: number | undefined; paymentDate: string }): Promise<ActionResult> =>
-    payPolicyPremiumAction({
+    sinRepetir(payPolicyPremiumAction, {
       policyId: policy.id,
       amount: v.amount,
       currency: cur,

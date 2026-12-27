@@ -78,7 +78,7 @@ describe("la hoja y su cableado", () => {
   const datos = leer("src/app/(mobile)/m/lib/planes-deudas-datos.ts");
 
   it("registra con la acción de siempre; los montos salen de la fila guardada", () => {
-    expect(hoja).toContain("reportPaymentAction(r.carga)");
+    expect(hoja).toContain("sinRepetir(reportPaymentAction, r.carga)");
     expect(datos).toContain("resumen.raw.map(");
     expect(datos).toContain("cuota: cuotaPrecargada(d).amount");
     expect(marco).toContain("<DeudaV2 key={d.id} fila={d} deuda={pagables[d.id]!}");

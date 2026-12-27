@@ -11,7 +11,9 @@ import {
   importeExacto,
   losQueSiguen,
   ofreceLote,
+  losQueSalieron,
   registrarSeleccion,
+  type ResultadoDeLote,
 } from "@/modules/financial-base/engine/por-revisar";
 import { origenDeLoPendiente } from "@/modules/financial-base/engine/origen-del-gasto";
 import {
@@ -264,10 +266,7 @@ export function RevisionInbox({
   const seleccionadas = conLote ? visibleProposals.filter((p) => sel.has(p.id)) : [];
   const seleccionables = visibleProposals.filter((p) => !p.possibleDuplicate || respondida(p));
   const todosMarcados = seleccionables.length > 0 && seleccionables.every((p) => sel.has(p.id));
-  function lote(
-    fn: (ids: string[]) => Promise<{ hechas: number; fallidas: number; hechos: string[] }>,
-    verbo: string,
-  ) {
+  function lote(fn: (ids: string[]) => Promise<ResultadoDeLote>, verbo: string) {
     const ids = seleccionadas.map((p) => p.id);
     if (ids.length === 0) return;
     startTransition(async () => {
@@ -275,9 +274,10 @@ export function RevisionInbox({
         const r = await fn(ids);
         if (r.hechas > 0) {
           // Solo se ocultan los que quedaron: uno que falló sigue en la lista.
-          setDone((prev) => new Set([...prev, ...r.hechos]));
+          setDone((prev) => new Set([...prev, ...losQueSalieron(ids, r)]));
           setSel(new Set());
           toast.show(`${r.hechas} ${verbo}${losQueSiguen(r.fallidas)}`, "success");
+          if (r.message) toast.show(r.message, "info");
           router.refresh();
         } else {
           toast.show("No pudimos completar los pagos marcados. Probá de nuevo.", "error");
@@ -419,7 +419,6 @@ export function RevisionInbox({
                                 const p = seleccionadas.find((x) => x.id === id);
                                 return p && conSuSobre(p);
                               },
-                              confirmIngestProposalAction,
                               confirmIngestProposalsBatchAction,
                             ),
                           "registrados",
@@ -433,12 +432,7 @@ export function RevisionInbox({
                       className="m-btn m-btn-secondary"
                       style={SM_BTN}
                       disabled={pending}
-                      onClick={() =>
-                        lote(async (ids) => {
-                          const r = await discardIngestProposalsBatchAction(ids);
-                          return { ...r, hechos: r.fallidas === 0 ? ids : [] };
-                        }, "descartados")
-                      }
+                      onClick={() => lote(discardIngestProposalsBatchAction, "descartados")}
                     >
                       Descartar {seleccionadas.length}
                     </button>

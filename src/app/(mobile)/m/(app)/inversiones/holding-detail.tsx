@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useRouter } from "next/navigation";
 
 import { formatDayMonthTiny, formatMoney, formatMonthYear, formatPercent } from "@/lib/format";
@@ -450,7 +451,7 @@ export function HoldingDetailSheet({
     }
     setRentError(null);
     startTransition(async () => {
-      const res = await addRentalIncomeAction({
+      const res = await sinRepetir(addRentalIncomeAction, {
         holdingId: holding.id,
         receivedOn: rentDate,
         amount: rentAmount,

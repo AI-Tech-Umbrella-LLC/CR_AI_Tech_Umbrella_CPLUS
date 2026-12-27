@@ -86,7 +86,7 @@ describe("la hoja y su cableado", () => {
   const pagina = leer("src/app/(mobile)/m/(app)/ingresos/page.tsx");
 
   it("usa las acciones de siempre; solo el mes en curso y una línea por fuente", () => {
-    expect(hoja).toContain("receivePartialIncomeAction(r.carga)");
+    expect(hoja).toContain("sinRepetir(receivePartialIncomeAction, r.carga)");
     expect(hoja).toContain("updateIncomeSourceAction(fuente.id, r.carga)");
     expect(pagina).toContain("editables={enCurso ? fuentesEditables(view) : undefined}");
     expect(pagina).toContain("if (lineas.length !== 1) continue;");

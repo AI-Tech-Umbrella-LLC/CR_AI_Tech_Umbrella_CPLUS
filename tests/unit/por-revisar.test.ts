@@ -7,6 +7,7 @@ import {
   elMasReciente,
   MINIMO_PARA_LOTE,
   ofreceLote,
+  losQueSalieron,
   registrarSeleccion,
 } from "@/modules/financial-base/engine/por-revisar";
 
@@ -39,41 +40,24 @@ describe("las fechas y la selección múltiple", () => {
 });
 
 describe("registrar una selección", () => {
-  it("el que ya tiene sobre va con el suyo; los demás, en el lote", async () => {
-    const confirmar = vi.fn(async () => ({ ok: true }));
+  it("va en un solo pedido, y cada uno con el sobre que ya tiene", async () => {
     const enLote = vi.fn(async (ids: string[]) => ({ hechas: ids.length, fallidas: 0 }));
     const r = await registrarSeleccion(
       ["a", "b", "c"],
       (id) => (id === "b" ? { categoryId: "s" } : undefined),
-      confirmar,
       enLote,
     );
-    expect(confirmar).toHaveBeenCalledExactlyOnceWith("b", { categoryId: "s" });
-    expect(enLote).toHaveBeenCalledExactlyOnceWith(["a", "c"]);
-    expect(r).toEqual({ hechas: 3, fallidas: 0, hechos: ["b", "a", "c"] });
+    expect(enLote).toHaveBeenCalledExactlyOnceWith(["a", "b", "c"], { b: { categoryId: "s" } });
+    expect(losQueSalieron(["a", "b", "c"], r)).toEqual(["a", "b", "c"]);
   });
 
-  it("uno que se corta no esconde a los que ya quedaron", async () => {
-    const r = await registrarSeleccion(
-      ["a", "b", "c"],
-      () => ({}),
-      async (id) => {
-        if (id === "b") throw new Error("red");
-        return { ok: true };
-      },
-      async () => ({ hechas: 0, fallidas: 0 }),
-    );
-    expect(r).toEqual({ hechas: 2, fallidas: 1, hechos: ["a", "c"] });
+  it("los que fallaron o quedaron en duda siguen a la vista; los demás no", () => {
+    const r = { hechas: 2, fallidas: 0, pendientes: ["b"] };
+    expect(losQueSalieron(["a", "b", "c"], r)).toEqual(["a", "c"]);
   });
 
-  it("si algo del lote falla, ninguno de esos se da por hecho: siguen a la vista", async () => {
-    const r = await registrarSeleccion(
-      ["a", "b", "c"],
-      (id) => (id === "a" ? {} : undefined),
-      async () => ({ ok: false }),
-      async () => ({ hechas: 1, fallidas: 1 }),
-    );
-    expect(r).toEqual({ hechas: 1, fallidas: 2, hechos: [] });
+  it("si algo falló y no se sabe qué, ninguno se da por hecho", () => {
+    expect(losQueSalieron(["a", "b"], { hechas: 1, fallidas: 1 })).toEqual([]);
   });
 });
 

@@ -12,6 +12,7 @@
  * de las transacciones de ingreso confirmadas con income_source_id = la fuente.
  */
 import { useState, useTransition } from "react";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
@@ -122,7 +123,7 @@ export function IncomeSources({
               onReceive={(amount) =>
                 startTransition(async () => {
                   barra.anticipar(it.id, amount);
-                  const res = await receivePartialIncomeAction({
+                  const res = await sinRepetir(receivePartialIncomeAction, {
                     budgetItemId: it.id,
                     amount,
                     date: today(),

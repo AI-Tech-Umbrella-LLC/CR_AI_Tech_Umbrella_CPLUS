@@ -134,7 +134,7 @@ describe("la hoja y su cableado", () => {
   const datos = leer("src/app/(mobile)/m/lib/planes-metas-datos.ts");
 
   it("usa las acciones de siempre", () => {
-    expect(hoja).toContain("addGoalContributionAction(r.carga)");
+    expect(hoja).toContain("sinRepetir(addGoalContributionAction, r.carga)");
     expect(hoja).toContain("withdrawGoalAction(r.carga)");
     expect(hoja).toContain("editGoalAction(meta.id, r.carga)");
     expect(hoja).toContain('getPagoContextAction("meta", meta.id)');

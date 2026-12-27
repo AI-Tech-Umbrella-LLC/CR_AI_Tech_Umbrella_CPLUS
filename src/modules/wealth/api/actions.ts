@@ -77,6 +77,7 @@ import {
   guardarDatoDeProteccion,
 } from "@/modules/wealth/services/proteccion-perfil-service";
 import { logger } from "@/lib/logger";
+import { avisoDeRepetido } from "@/modules/financial-base";
 
 export type ActionResult = { ok: boolean; fieldErrors?: Record<string, string>; message?: string };
 
@@ -240,6 +241,13 @@ export async function payPolicyPremiumAction(raw: unknown): Promise<ActionResult
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
+    const aviso = await avisoDeRepetido(raw, {
+      kind: "gasto",
+      amount: parsed.data.amount,
+      currency: parsed.data.currency,
+      occurredOn: parsed.data.paymentDate,
+    });
+    if (aviso) return aviso;
     await payPolicyPremium(parsed.data);
     revalidarRuta("/patrimonio/proteccion");
     revalidarRuta("/gastos");
@@ -331,6 +339,13 @@ export async function contributeToHoldingAction(raw: unknown): Promise<ActionRes
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
+    const aviso = await avisoDeRepetido(raw, {
+      kind: "gasto",
+      amount: parsed.data.amount,
+      currency: parsed.data.currency,
+      occurredOn: parsed.data.occurredOn,
+    });
+    if (aviso) return aviso;
     await contributeToHolding(parsed.data);
     revalidarRuta("/patrimonio");
     return { ok: true };
@@ -354,6 +369,13 @@ export async function sellHoldingAction(raw: unknown): Promise<ActionResult> {
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
+    const aviso = await avisoDeRepetido(raw, {
+      kind: "ingreso",
+      amount: parsed.data.amount,
+      currency: parsed.data.currency,
+      occurredOn: parsed.data.saleDate,
+    });
+    if (aviso) return aviso;
     await recordHoldingSale(parsed.data);
     revalidarRuta("/patrimonio");
     revalidarRuta("/transacciones");
@@ -371,6 +393,13 @@ export async function addDividendAction(raw: unknown): Promise<ActionResult> {
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
+    const aviso = await avisoDeRepetido(raw, {
+      kind: "ingreso",
+      amount: parsed.data.amount,
+      currency: parsed.data.currency,
+      occurredOn: parsed.data.paymentDate,
+    });
+    if (aviso) return aviso;
     await createDividend(parsed.data);
     revalidarRuta("/patrimonio");
     // El dividendo también nace como transacción vinculada (Fase 1).
@@ -405,6 +434,13 @@ export async function addRentalIncomeAction(raw: unknown): Promise<ActionResult>
   if (!parsed.success) return { ok: false, fieldErrors: fieldErrors(parsed.error.issues) };
   if (!isSupabaseConfigured()) return { ok: false, message: "Conecta Supabase para guardar." };
   try {
+    const aviso = await avisoDeRepetido(raw, {
+      kind: "ingreso",
+      amount: parsed.data.amount,
+      currency: parsed.data.currency,
+      occurredOn: parsed.data.receivedOn,
+    });
+    if (aviso) return aviso;
     await createRentalPayment(parsed.data);
     revalidarRuta("/patrimonio");
     // La renta también nace como transacción vinculada (Fase 1).

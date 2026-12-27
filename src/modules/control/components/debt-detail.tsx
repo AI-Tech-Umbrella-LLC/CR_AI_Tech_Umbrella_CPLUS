@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import { Icon } from "@/components/ui/icon";
@@ -711,7 +712,7 @@ function ReportPaymentModal({
     };
     const res = editing
       ? await updateDebtPaymentAction(editing.id, payload)
-      : await reportPaymentAction(payload);
+      : await sinRepetir(reportPaymentAction, payload);
     setPending(false);
     if (res.ok) {
       toast(editing ? "Pago actualizado" : "Pago registrado");
@@ -844,7 +845,7 @@ function ExtraordinaryPaymentModal({ vm, onClose }: { vm: DebtDetailVM; onClose:
       return;
     }
     setPending(true);
-    const res = await reportPaymentAction({
+    const res = await sinRepetir(reportPaymentAction, {
       debtId: vm.id,
       paymentDate: date,
       amount: amt,

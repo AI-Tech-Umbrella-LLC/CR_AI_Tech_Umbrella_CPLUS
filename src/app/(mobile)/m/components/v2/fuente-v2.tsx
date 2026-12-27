@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useState, useTransition, type ReactNode } from "react";
 
 // Ruta directa y no el barrel: componente de cliente, y el barrel re-exporta servicios.
@@ -77,7 +78,7 @@ export function FuenteV2({
       const r = cargaDeLoRecibido(fuente, monto, fecha, hoyISO);
       if (!r.ok) return avisar(r.error, "mal");
       return guardar(
-        () => receivePartialIncomeAction(r.carga),
+        () => sinRepetir(receivePartialIncomeAction, r.carga),
         "Ingreso registrado",
         // Día de pago (H-08): lo escucha la tarjeta de repartir, que se carga aparte.
         () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useRouter } from "next/navigation";
 
 import {
@@ -491,7 +492,7 @@ export function ContributionForm({
         // Se anticipa al ENVIAR y se SUELTA si la escritura falla: la barra
         // nunca muestra un monto y después lo quita sin razón visible.
         if (amount && amount > 0) onAnticipar?.(amount);
-        const res = await addGoalContributionAction(v);
+        const res = await sinRepetir(addGoalContributionAction, v);
         if (!res.ok) onFallo?.();
         return res;
       }}

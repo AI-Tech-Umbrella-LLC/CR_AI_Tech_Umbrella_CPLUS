@@ -28,7 +28,9 @@ import {
   importeExacto,
   losQueSiguen,
   ofreceLote,
+  losQueSalieron,
   registrarSeleccion,
+  type ResultadoDeLote,
 } from "@/modules/financial-base/engine/por-revisar";
 import { origenDeLoPendiente } from "@/modules/financial-base/engine/origen-del-gasto";
 import {
@@ -155,10 +157,7 @@ export function PorRevisarCard({
   const seleccionables = visible.filter((p) => !p.possibleDuplicate || respondida(p));
   const todosMarcados = seleccionables.length > 0 && seleccionables.every((p) => sel.has(p.id));
 
-  const lote = (
-    action: (ids: string[]) => Promise<{ hechas: number; fallidas: number; hechos: string[] }>,
-    verbo: string,
-  ) => {
+  const lote = (action: (ids: string[]) => Promise<ResultadoDeLote>, verbo: string) => {
     const ids = seleccionadas.map((p) => p.id);
     if (ids.length === 0) return;
     setBusy("__lote__");
@@ -167,11 +166,12 @@ export function PorRevisarCard({
         const r = await action(ids);
         if (r.hechas > 0) {
           // Solo se ocultan los que quedaron: uno que falló sigue en la lista.
-          setHidden((prev) => new Set([...prev, ...r.hechos]));
+          setHidden((prev) => new Set([...prev, ...losQueSalieron(ids, r)]));
           setSel(new Set());
           toast(
             `${r.hechas} ${r.hechas === 1 ? "movimiento" : "movimientos"} ${verbo}${losQueSiguen(r.fallidas)}`,
           );
+          if (r.message) toast(r.message, "info");
           router.refresh();
         } else {
           toast("No pudimos completar los pagos marcados. Probá de nuevo.", "error");
@@ -405,7 +405,6 @@ export function PorRevisarCard({
                               const ov = p && datosDe(p);
                               return ov?.categoryId ? ov : undefined;
                             },
-                            confirmIngestProposalAction,
                             confirmIngestProposalsBatchAction,
                           ),
                         "registrados",
@@ -419,12 +418,7 @@ export function PorRevisarCard({
                     className="btn btn-ghost"
                     style={{ fontSize: 11, padding: "4px 10px" }}
                     disabled={pending}
-                    onClick={() =>
-                      lote(async (ids) => {
-                        const r = await discardIngestProposalsBatchAction(ids);
-                        return { ...r, hechos: r.fallidas === 0 ? ids : [] };
-                      }, "descartados")
-                    }
+                    onClick={() => lote(discardIngestProposalsBatchAction, "descartados")}
                   >
                     Descartar {seleccionadas.length}
                   </button>

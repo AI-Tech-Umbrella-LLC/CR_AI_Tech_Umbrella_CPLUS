@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useRouter } from "next/navigation";
 
 import {
@@ -468,7 +469,7 @@ export function ReceiveForm({
         // Se anticipa al ENVIAR (el hueco era la barra quieta todo el round-trip)
         // y se SUELTA si la escritura falla: nunca un número que baja sin razón.
         if (amount && amount > 0) onAnticipar?.(amount);
-        const res = await receivePartialIncomeAction(v);
+        const res = await sinRepetir(receivePartialIncomeAction, v);
         if (!res.ok) onFallo?.();
         return res;
       }}

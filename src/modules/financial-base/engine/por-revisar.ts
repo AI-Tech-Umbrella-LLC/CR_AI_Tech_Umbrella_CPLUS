@@ -32,44 +32,36 @@ export function losQueSiguen(fallidas: number): string {
     : `. ${fallidas} no se pudieron y siguen acá`;
 }
 
-type Resultado = { ok: boolean };
-type ResultadoDeLote = { hechas: number; fallidas: number };
+export type ResultadoDeLote = {
+  hechas: number;
+  fallidas: number;
+  /** Las que siguen en la bandeja: fallaron, o hay que preguntar si son el mismo pago. */
+  pendientes?: string[];
+  message?: string;
+};
 
 /**
- * Registra una selección con las acciones de siempre. El lote no lleva sobre, así que los pagos a
- * los que ya se les eligió uno van de a uno, con el suyo; el resto, en el lote. `hechos` trae solo
- * los que se sabe que quedaron: del lote, todos o ninguno, porque no dice cuáles fallaron.
+ * Registra una selección, cada pago con el sobre que ya se le eligió. Va todo en un solo pedido: el
+ * mismo pago puede estar dos veces en la bandeja (Apple Pay y el aviso del banco), y el servidor
+ * solo lo nota si los ve juntos.
  */
 export async function registrarSeleccion<O>(
   ids: string[],
   conSobre: (id: string) => O | undefined,
-  confirmar: (id: string, datos: O) => Promise<Resultado>,
-  enLote: (ids: string[]) => Promise<ResultadoDeLote>,
-): Promise<ResultadoDeLote & { hechos: string[] }> {
-  const hechos: string[] = [];
-  const sinSobre: string[] = [];
-  let hechas = 0;
-  let fallidas = 0;
+  enLote: (ids: string[], sobres: Record<string, O>) => Promise<ResultadoDeLote>,
+): Promise<ResultadoDeLote> {
+  const sobres: Record<string, O> = {};
   for (const id of ids) {
     const datos = conSobre(id);
-    if (datos === undefined) {
-      sinSobre.push(id);
-      continue;
-    }
-    // Uno que se corta no esconde a los que ya quedaron: cuenta como fallido y se sigue.
-    const r = await confirmar(id, datos).catch(() => ({ ok: false }));
-    if (r.ok) {
-      hechas += 1;
-      hechos.push(id);
-    } else fallidas += 1;
+    if (datos !== undefined) sobres[id] = datos;
   }
-  if (sinSobre.length > 0) {
-    const r = await enLote(sinSobre).catch(() => ({ hechas: 0, fallidas: sinSobre.length }));
-    hechas += r.hechas;
-    fallidas += r.fallidas;
-    if (r.fallidas === 0 && r.hechas === sinSobre.length) hechos.push(...sinSobre);
-  }
-  return { hechas, fallidas, hechos };
+  return enLote(ids, sobres);
+}
+
+/** Los que se sabe que salieron de la bandeja. Si algo falló y no se sabe qué, ninguno. */
+export function losQueSalieron(ids: string[], r: ResultadoDeLote): string[] {
+  if (r.pendientes) return ids.filter((id) => !r.pendientes!.includes(id));
+  return r.fallidas === 0 ? ids : [];
 }
 
 type Fechado = {

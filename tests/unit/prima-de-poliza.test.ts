@@ -63,7 +63,7 @@ describe("la hoja y su cableado", () => {
   const anterior = leer("src/app/(mobile)/m/(app)/proteccion/proteccion-manager.tsx");
 
   it("registra con la acción de siempre; la etiqueta es una sola para las dos pantallas", () => {
-    expect(hoja).toContain("payPolicyPremiumAction(r.carga)");
+    expect(hoja).toContain("sinRepetir(payPolicyPremiumAction, r.carga)");
     expect(marco).toContain("<FichaConPolizasV2");
     expect(anterior).toContain('import { POLICY_LABEL } from "../../lib/etiqueta-de-poliza";');
     expect(anterior).not.toContain("const POLICY_LABEL");
