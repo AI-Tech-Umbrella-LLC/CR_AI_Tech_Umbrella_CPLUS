@@ -23,7 +23,7 @@ import { getActiveHouseholdId } from "@/lib/household/active";
 import { logger } from "@/lib/logger";
 import { userToday, userHour } from "@/lib/time/user-time";
 import { lastDayOfMonth, monthPeriod } from "@/modules/financial-base/engine/period";
-import { detectarRitmo, type SenalRitmo } from "@/lib/rhythm/spend-pace";
+import { detectarRitmo, sinCuotasSaldadas, type SenalRitmo } from "@/lib/rhythm/spend-pace";
 import {
   detectarOciosos,
   OCIOSO_MESES_VENTANA,
@@ -386,7 +386,17 @@ async function _getFotoDelMes(period: Period, ctx?: AuthContext): Promise<FotoDe
     // hermanos. `expenseByKey` no lo trae.
     const padreDe = new Map(cats.map((c) => [c.id, c.parentId ?? null]));
 
-    const entradas = Object.entries(budget.expenseByKey);
+    // La campana puede calcular esto antes de que la página ponga al día las líneas derivadas: ahí la
+    // cuota de una deuda ya pagada todavía figura, y con ella cambia el peso de los demás sobres.
+    const { idsDeDeudasSaldadas } = await import("@/modules/control/services/debts-service");
+    const saldadas = budget.items.some((it) => it.sourceKind === "debt")
+      ? await idsDeDeudasSaldadas(ctx).catch(() => new Set<string>())
+      : new Set<string>();
+    const expenseByKey = sinCuotasSaldadas(budget, saldadas, (amount, from) =>
+      convertCurrency(amount, from, budget.currency, rates),
+    );
+
+    const entradas = Object.entries(expenseByKey);
     const derivadas = new Set(budget.derivedKeys ?? []);
     return {
       period,
