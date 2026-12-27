@@ -17,6 +17,15 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Migración `20261227000001_pagos_por_notificacion.sql`: aplicada en producción el 27-dic. Rama `feat/pagos-por-notificacion`.
   - Sin comprobar en un iPhone con iOS 27: el orden de las tres partes de Wallet, los nombres en español de Atajos y la vista previa oculta.
 
+## 27-dic-2026 · Fuera de etapa (EXTEND, serie Hábito H-07, pedido por David)
+
+- **Ritual de cierre de mes, apagado.**
+  - Fila «Cerrá tu mes» en Hoy · Progreso de `/m` v2, del día 28 al 5. Abre una hoja de cuatro pasos: el veredicto, hasta tres logros reales, un aprendizaje y los pendientes.
+  - Motor puro en `src/lib/cierre-ritual/engine.ts`; los datos se leen al abrir la hoja, con la sesión de la persona. Sin migración y sin IA.
+  - Bandera nueva `NEXT_PUBLIC_RITUAL_CIERRE`. Apagada, el peso de todas las rutas es idéntico al de `main`.
+  - Los pendientes se cuentan sobre el presupuesto de ese mes, no sobre las metas y deudas de hoy (`getConteosCierre`).
+  - Rama `feat/ritual-cierre-de-mes`. Evidencia: `tests/unit/cierre-ritual*.test.ts` y `tests/unit/cierre-del-mes-datos.test.ts`. Capturas en `docs/experience-2.0/evidencia/`.
+
 ## 27-dic-2026 · Fuera de etapa (REFINE, pedido por David)
 
 - **La app ya no cambia de claro a oscuro al entrar a Cuenta.**
