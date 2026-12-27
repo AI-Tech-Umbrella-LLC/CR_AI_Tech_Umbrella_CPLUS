@@ -1,6 +1,7 @@
 import "./faqs.css";
 import Link from "next/link";
 import { altasAbiertas, tiersV2Enabled } from "@/lib/flags";
+import { CORREO_PRIVACIDAD } from "@/lib/legal/version";
 import { hrefEmpezar } from "@/lib/planes/vitrina";
 import { FaqsMotion } from "./faqs-motion";
 import {
@@ -440,8 +441,8 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                   <div className="lp-r">
                     <p>
                       No. Si el aviso del banco se parece a un movimiento que ya tenés (mismo monto
-                      y moneda, misma fecha o un día de diferencia, comercio parecido), «Por
-                      revisar» te lo dice antes de confirmar y te ofrece{" "}
+                      y moneda, misma fecha o un día de diferencia, comercio parecido), «Pagos por
+                      guardar» te lo dice antes de confirmar y te ofrece{" "}
                       <strong>«Sí, es el mismo»</strong>: se unen en un solo movimiento, que gana la
                       referencia del banco y la tarjeta. Si es otro gasto igual (dos cafés el mismo
                       día), tocás «No, es otro».
@@ -1288,8 +1289,10 @@ export function Faqs({ conSesion = false }: { conSesion?: boolean }) {
                   <div className="lp-r">
                     <p>
                       Se procesan para extraer el movimiento y quedan asociados solo a tu cuenta. La
-                      dirección de ingesta es tuya y se puede rotar; si la revocás, deja de
-                      funcionar y no se le reasigna a nadie.
+                      dirección de ingesta es tuya y no se le reasigna a nadie. Si querés que deje
+                      de funcionar, escribinos a{" "}
+                      <a href={`mailto:${CORREO_PRIVACIDAD}`}>{CORREO_PRIVACIDAD}</a> y la damos de
+                      baja.
                     </p>
                   </div>
                 </details>

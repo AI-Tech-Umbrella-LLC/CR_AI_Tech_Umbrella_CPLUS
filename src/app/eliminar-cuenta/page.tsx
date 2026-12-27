@@ -70,6 +70,7 @@ export default function EliminarCuentaPage() {
         <li>Tus conversaciones con My Agent C+ y la memoria del asesor.</li>
         <li>Las fotos de recibos que hayas subido.</li>
         <li>Los correos reenviados a tu dirección de ingesta y sus propuestas de gasto.</li>
+        <li>Los pagos que llegaron desde tu teléfono y esperaban que los guardes.</li>
         <li>Tus registros de auditoría.</li>
         <li>Si tenés una suscripción activa, se cancela en el mismo paso.</li>
       </ul>
