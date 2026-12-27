@@ -95,17 +95,18 @@ export async function listMyPendingProposals(): Promise<PendingProposalView[]> {
     .select(COLS)
     .eq("status", "pending")
     .order("created_at", { ascending: true });
-  if (error || !data) return [];
-  const { data: cardRows } = await supabase
-    .from("account_cards")
-    .select("last4, label, holder_name");
-  const cards = (cardRows ?? []) as CardRow[];
+  // Lo de todos los días: no hay nada. Ni tarjetas ni comparaciones que ir a buscar.
+  if (error || !data || data.length === 0) return [];
   // Lo pendiente siempre tiene monto (check de la base); una fila sin él no se muestra acá.
-  const views = data.flatMap((r) =>
-    r.amount === null ? [] : [mapProposalRow({ ...r, amount: r.amount }, cards)],
-  );
+  const filas = data.flatMap((r) => (r.amount === null ? [] : [{ ...r, amount: r.amount }]));
+  // Las tarjetas solo ponen su nombre: no hacen falta para comparar, así que las tres van a la par.
   // Conciliador: marca las que parecen un movimiento ya registrado por otra puerta.
-  const [hints, dudas] = await Promise.all([attachDuplicateHints(views), buscarDudas(data)]);
+  const [{ data: cardRows }, hints, dudas] = await Promise.all([
+    supabase.from("account_cards").select("last4, label, holder_name"),
+    attachDuplicateHints(filas.map((r) => mapProposalRow(r, []))),
+    buscarDudas(data),
+  ]);
+  const views = filas.map((r) => mapProposalRow(r, (cardRows ?? []) as CardRow[]));
   return views.map((v) => {
     const parecido = hints.get(v.id);
     const duda = dudas.get(v.id);

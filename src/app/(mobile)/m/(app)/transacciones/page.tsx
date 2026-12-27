@@ -27,13 +27,15 @@ import {
   mAmount,
 } from "../../components/content-kit";
 
-import { MobileTxnList } from "./mobile-txn-list";
+import {
+  AccountsManager,
+  CsvImport,
+  MobileTxnList,
+  RevisionInbox,
+  RulesManager,
+  TemplatesManager,
+} from "./administrar-diferido";
 import { MonthNav } from "./month-nav";
-import { RevisionInbox } from "./revision-inbox";
-import { RulesManager } from "./rules-manager";
-import { AccountsManager } from "./accounts-manager";
-import { TemplatesManager } from "./templates-manager";
-import { CsvImport } from "./csv-import";
 import { MobileHeader } from "../../components/mobile-header";
 import { mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
@@ -89,7 +91,11 @@ export default async function MobileTransacciones({
 
 /** La pantalla anterior completa: la bandeja, las reglas, las cuentas, las plantillas y la lista. */
 async function Administrar({ periodo }: { periodo: string | undefined }) {
-  const view = await loadBaseView(periodo);
+  // Los pagos no dependen de la vista del mes: se leen a la par.
+  const [view, { proposals, sinMonto }] = await Promise.all([
+    loadBaseView(periodo),
+    leerPagosPorRevisar(),
+  ]);
 
   if (!view) {
     return (
@@ -129,18 +135,21 @@ async function Administrar({ periodo }: { periodo: string | undefined }) {
   const canGoNext =
     period.year < jarsPeriod.year ||
     (period.year === jarsPeriod.year && period.month < jarsPeriod.month);
-  const jars = await getExpenseJarsAsOf({
-    tree: view.tree,
-    period: jarsPeriod,
-    asOf: await userToday(),
-    currency,
-  });
+  const hoyISO = await userToday();
+  // Los frascos y la liquidez tampoco dependen entre sí: van juntos.
+  const [jars, lecturaDeLiquidez] = await Promise.all([
+    getExpenseJarsAsOf({ tree: view.tree, period: jarsPeriod, asOf: hoyISO, currency }),
+    Promise.all([
+      getLiquidityBalance(),
+      getLiquidityAfterByTxn(),
+      getClosingLiquidity(period),
+    ]).catch(() => null),
+  ]);
 
   // Bandeja "Por ordenar" — mismas fuentes que la web (cero consultas nuevas):
-  //  · los pagos que llegaron solos (si falla la lectura, la página no se rompe);
+  //  · los pagos que llegaron solos, ya leídos arriba (si fallan, la página no se rompe);
   //  · movimientos sin sobre + hojas de categoría seleccionables;
   //  · candidatos sin vincular + alertas plan-vs-real por entidad.
-  const { proposals, sinMonto } = await leerPagosPorRevisar();
   const uncategorized = selectUncategorized(transactions);
   const selectableCategories = selectableCategoryLeaves(view.categories);
   // Categorías de ingreso (mismas que el composer web) para exigir categoría en el ingreso manual.
@@ -157,12 +166,8 @@ async function Administrar({ periodo }: { periodo: string | undefined }) {
   let balanceAfter: Record<string, number> = {};
   // Fase C: marcador de cierre de mes (DERIVADO, no una transacción — no duplica liquidez).
   let monthMarker: MonthMarker | null = null;
-  try {
-    const [bal, series, closing] = await Promise.all([
-      getLiquidityBalance(),
-      getLiquidityAfterByTxn(),
-      getClosingLiquidity(period),
-    ]);
+  if (lecturaDeLiquidez) {
+    const [bal, series, closing] = lecturaDeLiquidez;
     liquidity = { balance: bal.balance, currency: bal.currency };
     balanceAfter = series.afterByTxn;
     monthMarker = buildMonthMarker({
@@ -171,10 +176,8 @@ async function Administrar({ periodo }: { periodo: string | undefined }) {
       liquidity: closing.balance,
       // Esto corre en el SERVIDOR (Vercel, en UTC): `todayLocalISO()` acá era UTC disfrazado
       // de "local". Es la misma zona que ya usa el `asOf` de arriba.
-      todayIso: await userToday(),
+      todayIso: hoyISO,
     });
-  } catch {
-    liquidity = null;
   }
 
   return (
