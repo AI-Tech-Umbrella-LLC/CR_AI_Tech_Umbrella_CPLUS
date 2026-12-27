@@ -23,6 +23,7 @@ import { listHoldings } from "@/modules/wealth/services/holdings-service";
 import { after } from "next/server";
 
 import { resolveAuth, type AuthContext } from "@/lib/auth/auth-context";
+import { knownUserTz } from "@/lib/time/user-time";
 import { listDividends } from "@/modules/wealth/services/dividend-service";
 import {
   computeHoldingPerformance,
@@ -31,10 +32,12 @@ import {
   computeDividendAnalytics,
   computeCryptoAnalytics,
 } from "@/modules/wealth/engine/portfolio-engine";
+import { precioConHora, precioReciente } from "@/modules/wealth/engine/precio-con-hora";
 import { getWealthSummary } from "@/modules/wealth/services/wealth-service";
 import type {
   Holding,
   HoldingNativo,
+  HoldingPerformance,
   PortfolioAnalytics,
   DividendAnalytics,
   CryptoAnalytics,
@@ -287,8 +290,18 @@ export async function fetchCachedPrices(
   rates: Record<string, number>,
   ctx?: AuthContext,
 ): Promise<Record<string, number>> {
+  return (await leerPreciosGuardados(holdings, primaryCurrency, rates, ctx)).precios;
+}
+
+/** Lo de `fetchCachedPrices`, con la hora de cada precio por `claveCache` (símbolo y tipo). */
+async function leerPreciosGuardados(
+  holdings: Holding[],
+  primaryCurrency: string,
+  rates: Record<string, number>,
+  ctx?: AuthContext,
+): Promise<{ precios: Record<string, number>; horas: Map<string, string> }> {
   const quotable = holdings.filter((h) => MARKET_TYPE[h.assetType]);
-  if (quotable.length === 0) return {};
+  if (quotable.length === 0) return { precios: {}, horas: new Map() };
 
   const { db } = await resolveAuth(ctx);
   const symbols = [...new Set(quotable.map((h) => h.symbol.toUpperCase()))];
@@ -333,7 +346,31 @@ export async function fetchCachedPrices(
       );
     }
   }
-  return prices;
+  const horas = new Map([...porClave].map(([clave, { fetchedAt }]) => [clave, fetchedAt]));
+  return { precios: prices, horas };
+}
+
+/** Zona de quien todavía no tiene una guardada. */
+const TZ_POR_DEFECTO = "America/Costa_Rica";
+
+/** A cada posición cuyo precio no es reciente le pone su hora, en la zona de la persona. */
+async function conHoraDelPrecio(
+  posiciones: HoldingPerformance[],
+  horas: Map<string, string>,
+  ctx?: AuthContext,
+): Promise<HoldingPerformance[]> {
+  const ahora = Date.now();
+  const horaVieja = (h: HoldingPerformance): string | null => {
+    const tipo = MARKET_TYPE[h.assetType];
+    const hora = tipo && h.currentPrice != null ? horas.get(claveCache(h.symbol, tipo)) : undefined;
+    return tipo && hora && !precioReciente(tipo, hora, ahora) ? hora : null;
+  };
+  if (!posiciones.some(horaVieja)) return posiciones;
+  const tz = (await knownUserTz(ctx)) ?? TZ_POR_DEFECTO;
+  return posiciones.map((h) => {
+    const hora = horaVieja(h);
+    return hora ? { ...h, precioConHora: precioConHora(hora, tz) } : h;
+  });
 }
 
 /**
@@ -394,13 +431,21 @@ export async function getPortfolioReport(ctx?: AuthContext): Promise<PortfolioRe
   // CERO red externa por render → mata el enjambre de llamadas a CoinGecko que colgaba desde
   // serverless. Lo que el store no tenga (símbolo nuevo, cron sin correr) cae a costo dentro del
   // engine, igual que cuando un proveedor fallaba. La frescura se ve en el store (fetched_at).
-  const prices = await fetchCachedPrices(holdings, currency, rates, ctx);
+  const { precios: prices, horas } = await leerPreciosGuardados(holdings, currency, rates, ctx);
   const normalizedDividends = normalizeDividendAmounts(dividends, currency, rates);
 
   const baseAnalytics = computePortfolioAnalytics(normalizedHoldings, prices);
   const growthScore = computeGrowthScore(baseAnalytics, wealthSummary.readiness);
 
-  const analytics: PortfolioAnalytics = { ...baseAnalytics, growthScore };
+  const analytics: PortfolioAnalytics = {
+    ...baseAnalytics,
+    holdingsWithPerformance: await conHoraDelPrecio(
+      baseAnalytics.holdingsWithPerformance,
+      horas,
+      ctx,
+    ),
+    growthScore,
+  };
 
   const dividendAnalytics = computeDividendAnalytics(
     normalizedDividends,

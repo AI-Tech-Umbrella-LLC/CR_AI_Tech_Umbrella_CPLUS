@@ -289,6 +289,8 @@ export type HoldingPerformance = Holding & {
    * Distinto de un activo no cotizado a propósito (inmueble/negocio, con valor manual).
    */
   priceUnavailable: boolean;
+  /** «Precio del 26 dic, 14:05», solo si el precio de mercado usado no es reciente. */
+  precioConHora?: string;
 };
 
 export type Dividend = {
