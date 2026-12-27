@@ -46,12 +46,19 @@ Cada corrida de `/api/rhythm/<job>` devuelve `porPush`: cuántos de los `sent` s
 Cuando la lectura del correo guarda un gasto, la persona dueña de ese correo recibe un aviso. Detrás de
 `pushEnabled()`: con la bandera apagada no hay consultas ni envíos.
 
-| Qué pasó | Con el detalle encendido | Sin el detalle (como viene) |
+| Qué pasó | Título | Cuerpo |
 |---|---|---|
-| Entró solo a su sobre | «₡5.600 en Comercio» / «Quedó en Comidas» | «Tenés un gasto nuevo» / «Quedó en su sobre» |
-| Espera a la persona | «₡5.600 en Comercio» / «¿A qué sobre va?» | «Tenés un gasto nuevo» / «¿A qué sobre va?» |
-| Le puso el monto a un pago de Apple Pay | «Ya tiene su monto.» y si quedó en su sobre o falta elegirlo | «Tu pago ya tiene su monto» / «Quedó en su sobre» o «¿A qué sobre va?» |
-| Cuatro o más en una misma lectura | «Tenés 5 gastos nuevos» / «A 2 les falta el sobre» | Igual |
+| Entró solo a su sobre | «Tenés un gasto nuevo» | «Quedó en su sobre» |
+| Espera a la persona | «Tenés un gasto nuevo» | «¿A qué sobre va?» |
+| Le puso el monto a un pago de Apple Pay | «Tu pago ya tiene su monto» | «Quedó en su sobre» o «¿A qué sobre va?» |
+| Cuatro o más en una misma lectura | «Tenés 5 gastos nuevos» | «Cada uno quedó en su sobre», «A 2 les falta el sobre» o «Falta elegir el sobre de cada uno» |
+| A la mañana siguiente | «Tenés un gasto nuevo de ayer», «Tenés 3 gastos nuevos de ayer y hoy» | «¿A qué sobre va?» o «Falta elegir el sobre de cada uno» |
+
+**Nunca lleva monto, comercio ni nombre del sobre** (decisión de David, 27-dic). Se lee con el teléfono
+bloqueado, pasa por Apple o Google, y la guía 4.5.4 de Apple pide no mandar información personal sensible.
+Los textos son frases cerradas en `src/lib/push/texto-de-gasto.ts`: el tipo `MensajePush` no admite otras
+para `gasto_detectado`, y el gasto que llega al envío (`GastoPorAvisar`) no tiene esos datos. El detalle se
+ve al tocarlo.
 
 **No avisan:** un correo que solo se unió a un pago de Apple Pay que ya tenía monto (Atajos ya lo dijo),
 los ingresos, los rechazos y las compras reversadas o anuladas.
@@ -80,24 +87,49 @@ recordatorio de ese día. Tampoco cuenta para el tope de un push por día del ri
   mañana reenviada a mano esta tarde sí avisa.
 - **3 sueltos.** Con cuatro o más en una lectura sale uno solo. En 5 minutos es raro juntar más de dos o tres
   compras; cuatro ya es una tanda.
-- **De 21:00 a 7:00 no suena nada**, como el resto de los avisos. No se guarda para la mañana: el gasto queda
-  en Transacciones.
 
-**Preferencias**, en `user_settings.notifications`:
+**De noche sí avisa** (21:00 a 7:00 en la zona de la persona), a diferencia de los del ritmo.
 
-- `gastoNuevo`: recibirlo. Ausente = encendido, como los canales. También hace falta el canal `push`.
-- `gastoConDetalle`: que diga monto, comercio y sobre. Ausente = **apagado**. El aviso se lee con el
-  teléfono bloqueado, y el texto pasa por Apple o Google: hasta que la persona lo encienda, ningún monto ni
-  comercio sale por ahí.
+- **iPhone:** sale con `interruption-level: passive` y sin `sound`: queda en la lista sin sonar ni prender la
+  pantalla. Nunca `time-sensitive` ni `critical`: en modo descanso o No molestar manda el sistema.
+- **Android:** suena como de día, salvo No molestar o modo descanso. Desde Android 8 el sonido es del canal y
+  no de cada aviso, y el único canal de la app («Recordatorios», importancia 3) suena. Se podría crear un
+  segundo canal sin sonido desde la web (`createChannel`), sin cambiar el binario; no está hecho.
 
-Se ven en Configuración (web), en Cuenta → Avisos (`/m` v2) y en Perfil (`/m` anterior), con la bandera
-encendida.
+### El recordatorio de la mañana
+
+`recordarGastosDeLaNoche` (`src/lib/push/recordar-gastos.ts`). Uno solo por persona y por mañana, por los
+gastos que se avisaron de noche. Lo dispara la corrida de cada hora de `/api/rhythm/diario`, después de
+contestar.
+
+**A qué hora.** A las 8:00 de la persona. Los días en que pueden salir `ventana` o `cierre` (1 al 5 y 28 al
+último) y su cron de las 14:00 UTC cae justo a esa hora, que es lo que pasa en Costa Rica, sale a las 9:00.
+Puede coincidir con un gasto nuevo que entre en ese mismo minuto.
+
+**A quién.** Hacen falta las dos cosas:
+
+1. **El gasto sigue esperando su sobre.** Los que entraron solos no se recuerdan. Si alguien del hogar ya lo
+   guardó o lo quitó, tampoco.
+2. **No hay señal de que haya abierto la app después de ese aviso:** ni un evento suyo en `product_events` ni
+   el teléfono que se vuelve a registrar al abrir (`push_devices.last_seen_at`).
+
+La segunda sola no alcanza: `dia_activo` se guarda una vez por día, así que a quien ya había abierto la app
+ayer y la dejó en segundo plano, volver a ella a las 21:30 no le deja rastro. En ese caso el recordatorio
+puede salir igual, pero lo que dice sigue siendo cierto: ese gasto espera su sobre.
+
+**«De ayer» o «de hoy»** sale de la fecha del gasto, la misma que se ve adentro: uno de las 2:00 es de hoy.
+
+**Los candados**, también en `processed_events`: `push_gasto_noche` anota el id del aviso guardado y cuándo se
+avisó, solo si llegó a algún teléfono; `push_gasto_manana` es un hash de la persona y el día, y se reclama
+antes de enviar. Si algo no se puede leer o reclamar, no sale. Lee hasta 1000 gastos por noche, el corte de
+PostgREST.
+
+**La preferencia** es `gastoNuevo`, en `user_settings.notifications`. Ausente = encendido, como los canales;
+también hace falta el canal `push`. Se ve en Configuración (web), en Cuenta → Avisos (`/m` v2) y en Perfil
+(`/m` anterior), con la bandera encendida.
 
 **El toque** lleva a `/m/transacciones` (`rutaDelAviso`). Cuando un pago puntual tenga su propio enlace, se
 arma ahí. No se registran `push_enviado` ni `push_abierto` para este aviso: esas métricas son una por día.
-
-**Android.** Usa el mismo canal que los del ritmo («Recordatorios»): quien lo silencia en los ajustes del
-sistema silencia los dos.
 
 ## Qué hay
 
@@ -166,8 +198,6 @@ armado fuera el mensaje. Eso se comprueba con un envío a un teléfono de verdad
 - **Prender la bandera.** En la app, el permiso, el registro y la fila «En este teléfono» ya están (ver la
   sección siguiente). En la web, el interruptor de push dice «Próximamente» con la bandera apagada y
   funciona con ella prendida.
-- **La política de privacidad de los avisos** (rama `docs/privacidad-push`) dice que el texto «no lleva
-  montos». Con `gastoConDetalle` deja de ser cierto: hay que corregirla antes de prender la bandera.
 
 ## La app: permiso, registro y la bandera
 
