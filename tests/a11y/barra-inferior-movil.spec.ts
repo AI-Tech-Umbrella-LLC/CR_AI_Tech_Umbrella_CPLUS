@@ -2127,6 +2127,8 @@ test("Cuenta v2 es el mockup: quién es, las preferencias, la seguridad y cerrar
     "Pedir Face ID al abrir",
     "Ocultar montos al abrir",
     "Avisos",
+    // No está en el mockup: Apple pide poder dar y retirar el permiso de la IA (5.1.2(i)).
+    "Permitir la IA de Google",
     "Invitar y referidos",
     "Exportar o importar datos",
     "Cerrar sesión",
@@ -2134,6 +2136,7 @@ test("Cuenta v2 es el mockup: quién es, las preferencias, la seguridad y cerrar
   expect(await cuenta.getByRole("heading", { level: 2 }).allTextContents()).toEqual([
     "Preferencias",
     "Seguridad",
+    "Inteligencia artificial",
   ]);
 
   // Reducir movimiento: prende, lo dice, y deja el shell sin animaciones.
