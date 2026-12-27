@@ -20,6 +20,8 @@ import {
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatNumber } from "@/lib/format";
 import {
+  SIN_PRECIO_EN_VIVO,
+  esPrecioEnVivo,
   inferDirection,
   type AlertDirection,
   type AlertKind,
@@ -146,17 +148,10 @@ export async function createInvestmentAlert(
     if (!(input.targetPrice > 0))
       return { ok: false, message: "El precio objetivo debe ser mayor a 0." };
 
-    // Dirección AUTORITATIVA: se infiere con el precio actual (no la manda el cliente). Con los
-    // proveedores caídos llega el último guardado, marcado con `asOf`: no sirve, porque si el real
-    // ya cruzó el objetivo la alerta quedaría al revés y se dispararía sola al volver.
+    // Dirección AUTORITATIVA: se infiere con el precio en vivo (no la manda el cliente).
     const { getMarketPrice } = await import("@/lib/market-data");
     const quote = await getMarketPrice(symbol, marketType);
-    if (!quote || !(quote.price > 0) || quote.asOf) {
-      return {
-        ok: false,
-        message: "No pudimos leer el precio ahora. Probá de nuevo en un momento.",
-      };
-    }
+    if (!esPrecioEnVivo(quote)) return { ok: false, message: SIN_PRECIO_EN_VIVO };
     const direction = inferDirection(input.targetPrice, quote.price);
     if (direction === null) {
       const actual = formatNumber(quote.price, { maximumFractionDigits: 8 });

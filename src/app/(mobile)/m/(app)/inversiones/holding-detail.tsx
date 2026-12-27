@@ -35,7 +35,11 @@ import {
 } from "@/modules/wealth/engine/detalle-instrumento";
 import { holdingDisplayCurrency } from "@/modules/wealth/engine/quote-currency";
 import type { PlanPeriod } from "@/modules/wealth/engine/premiums";
-import type { AlertKind } from "@/modules/wealth/engine/price-alerts";
+import {
+  SIN_PRECIO_EN_VIVO,
+  esPrecioEnVivo,
+  type AlertKind,
+} from "@/modules/wealth/engine/price-alerts";
 import type { InvestmentAlert } from "@/modules/wealth/services/price-alerts-service";
 import type {
   Dividend,
@@ -189,6 +193,7 @@ export function HoldingDetailSheet({
   const [alertDate, setAlertDate] = useState<string | undefined>(undefined);
   const [alertLive, setAlertLive] = useState<{ price: number; currency: string } | null>(null);
   const [alertLiveState, setAlertLiveState] = useState<"loading" | "ok" | "err" | "na">("na");
+  const [alertIntento, setAlertIntento] = useState(0); // «Reintentar» vuelve a leer el precio
   // Tipos disponibles según el activo: Precio (cotizable), Años (con fecha de compra), Vesting (siempre).
   const alertKinds: AlertKind[] = [
     ...(holding.symbol && QUOTED_ALERT.has(holding.assetType) ? (["price"] as const) : []),
@@ -206,13 +211,18 @@ export function HoldingDetailSheet({
     let ok = true;
     setAlertLive(null);
     setAlertLiveState("loading");
-    fetch(`/api/market-price?symbol=${encodeURIComponent(holding.symbol)}&type=${alertMarketType}`)
+    // `no-store`: la respuesta se puede guardar 30 s, y «Reintentar» recibiría la misma.
+    fetch(
+      `/api/market-price?symbol=${encodeURIComponent(holding.symbol)}&type=${alertMarketType}`,
+      { cache: "no-store" },
+    )
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("no price"))))
-      .then((d: { price: number; currency: string }) => {
-        if (ok) {
-          setAlertLive({ price: Number(d.price), currency: d.currency });
-          setAlertLiveState("ok");
-        }
+      .then((d: { price: number; currency: string; asOf?: string }) => {
+        if (!ok) return;
+        // El servidor no crea la alerta con un precio guardado: acá tampoco vale como actual.
+        if (!esPrecioEnVivo(d)) return setAlertLiveState("err");
+        setAlertLive({ price: d.price, currency: d.currency });
+        setAlertLiveState("ok");
       })
       .catch(() => {
         if (ok) setAlertLiveState("err");
@@ -220,7 +230,9 @@ export function HoldingDetailSheet({
     return () => {
       ok = false;
     };
-  }, [alertKind, holding.symbol, alertMarketType]);
+  }, [alertKind, holding.symbol, alertMarketType, alertIntento]);
+  const alertSinPrecio = alertKind === "price" && alertLiveState === "err";
+  const alertLeyendo = alertKind === "price" && alertLiveState === "loading";
   const [rentals, setRentals] = useState<RentalPayment[]>([]);
   const [history, setHistory] = useState<HistoryPoint[]>([]);
   const [loading, setLoading] = useState(true);
@@ -887,14 +899,16 @@ export function HoldingDetailSheet({
                   />
                   {/* Precio actual (live) + hint. La dirección la infiere el servidor al guardar. */}
                   <div className="muted" style={{ fontSize: 11.5, marginTop: 6, lineHeight: 1.4 }}>
-                    {alertLiveState === "loading"
-                      ? "Leyendo el precio actual…"
-                      : alertLiveState === "err"
-                        ? "No pudimos leer el precio ahora; podés crear la alerta igual."
-                        : alertLive
-                          ? `Precio actual: ${formatMoney(alertLive.price, alertLive.currency)}.`
-                          : ""}
-                    {alertTarget && alertTarget > 0
+                    <span role="status">
+                      {alertLiveState === "loading"
+                        ? "Leyendo el precio actual…"
+                        : alertSinPrecio
+                          ? SIN_PRECIO_EN_VIVO
+                          : alertLive
+                            ? `Precio actual: ${formatMoney(alertLive.price, alertLive.currency)}.`
+                            : ""}
+                    </span>
+                    {!alertSinPrecio && alertTarget && alertTarget > 0
                       ? ` Te avisaremos cuando ${holding.symbol} llegue a ${formatMoney(alertTarget, cur)}.`
                       : ""}
                   </div>
@@ -928,10 +942,10 @@ export function HoldingDetailSheet({
                 type="button"
                 className="m-btn m-btn-block m-btn-secondary"
                 style={{ marginTop: 8 }}
-                disabled={pending || !alertValid}
-                onClick={createAlert}
+                disabled={pending || alertLeyendo || (!alertSinPrecio && !alertValid)}
+                onClick={alertSinPrecio ? () => setAlertIntento((n) => n + 1) : createAlert}
               >
-                Crear alerta
+                {alertSinPrecio ? "Reintentar" : "Crear alerta"}
               </button>
 
               {alerts.length > 0 ? (
