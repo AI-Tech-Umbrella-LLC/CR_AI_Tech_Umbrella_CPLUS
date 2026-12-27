@@ -7,7 +7,8 @@
  *                 así también dispara un TOQUE que se devolvió entre dos corridas y el barrido no
  *                 gasta créditos de CoinGecko. Si Binance no trae velas, cae a getMarketPrice sin
  *                 rango. Acciones/ETF: getMarketPrice. Un precio guardado (sin proveedor) no
- *                 dispara nada.
+ *                 dispara nada. El objetivo de una inversión en otra moneda que la del precio se
+ *                 convierte antes de comparar.
  *   · time_held → hoy − holding.purchaseDate ≥ years_threshold (purchaseDate se lee del
  *                 holding en cada corrida, robusto si la fecha cambia).
  *   · vesting   → hoy ≥ trigger_date.
@@ -24,6 +25,7 @@ import { cronAuthorized } from "@/lib/security/cron-auth";
 import { escapeHtml } from "@/lib/security/escape-html";
 import { toSafeResponse, AppError } from "@/lib/errors";
 import { formatMoney } from "@/lib/format";
+import { convertCurrency } from "@/lib/fx";
 import { logger } from "@/lib/logger";
 import type { AssetType as MarketAssetType } from "@/lib/market-data";
 import type { Vela } from "@/lib/market-data/providers";
@@ -200,6 +202,7 @@ async function handle(req: Request) {
       kindsFromParam,
       rangoDesde,
       crossed,
+      monedaDelObjetivo,
     } = await import("@/modules/wealth/engine/price-alerts");
     const { getMarketPrice } = await import("@/lib/market-data");
     const { binanceVelas1m } = await import("@/lib/market-data/providers");
@@ -290,11 +293,29 @@ async function handle(req: Request) {
       if (rango) rangoByAlertId.set(a.id, rango);
     }
 
+    // Objetivo de cada alerta en la moneda de su precio (el de una inversión en colones llega en
+    // colones y el precio en dólares). Las tasas se piden solo si hace falta convertir alguno.
+    const objetivoById = new Map<string, number>();
+    let tasas: Record<string, number> | undefined;
+    for (const a of priceAlerts) {
+      const quote = priceByKey.get(priceKey(a.symbol, a.assetType));
+      if (!quote || a.targetPrice === null) continue;
+      const moneda = monedaDelObjetivo(a, quote.currency);
+      if (moneda === quote.currency) continue;
+      tasas ??= await (await import("@/lib/market-data/fx-rates")).getFxRates();
+      objetivoById.set(a.id, convertCurrency(a.targetPrice, moneda, quote.currency, tasas));
+    }
+
     const nowIso = new Date().toISOString();
     let triggered = 0;
     let tocadas = 0;
     const ctx = { nowIso, priceByKey, purchaseDateByHolding, rangoByAlertId };
-    for (const a of selectFiringAlerts(alerts, ctx)) {
+    const comparables = alerts.map((alerta) => ({
+      ...alerta,
+      targetPrice: objetivoById.get(alerta.id) ?? alerta.targetPrice,
+      alerta, // la original: el aviso muestra el objetivo como lo escribió la persona
+    }));
+    for (const { alerta: a, targetPrice: objetivo } of selectFiringAlerts(comparables, ctx)) {
       const quote =
         a.symbol && a.assetType ? priceByKey.get(priceKey(a.symbol, a.assetType)) : undefined;
       // ¿Disparó el rango y no el precio actual? Entonces el aviso cuenta el precio tocado.
@@ -304,8 +325,8 @@ async function handle(req: Request) {
         quote &&
         rango &&
         a.direction !== null &&
-        a.targetPrice !== null &&
-        !crossed(a.direction, quote.price, a.targetPrice)
+        objetivo !== null &&
+        !crossed(a.direction, quote.price, objetivo)
           ? a.direction === "above"
             ? rango.high
             : rango.low
