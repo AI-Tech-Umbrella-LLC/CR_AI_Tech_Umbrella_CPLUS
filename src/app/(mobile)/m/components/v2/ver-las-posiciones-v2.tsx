@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 
-import { HelpTip } from "@/components/shared/help-tip";
-import { AYUDA_PRECIO_CON_HORA } from "@/modules/wealth/constants";
+import { AyudaDePrecio } from "@/modules/wealth/components/nota-de-precio";
 
 import type { PosicionV2 } from "../../lib/patrimonio-inversiones-v2";
 import { HojaV2 } from "./hoja-v2";
@@ -35,7 +34,7 @@ export function VerLasPosicionesV2({
         {posiciones.some((p) => p.precioConHora) ? (
           <div className="mk-r mk-note" style={{ gap: 6 }}>
             Precios con hora
-            <HelpTip text={AYUDA_PRECIO_CON_HORA} label="Por qué hay precios con hora" />
+            <AyudaDePrecio label="Por qué hay precios con hora" />
           </div>
         ) : null}
         <div className="mk-rows">
