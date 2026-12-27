@@ -30,3 +30,14 @@ export function mercadoAbierto(ms: number): boolean {
 
 /** Minutos de mercado en un día hábil. */
 export const MINUTOS_DE_MERCADO = CIERRE_MIN - APERTURA_MIN;
+
+/** Cuánto sigue el refresco de acciones después del cierre, para que quede guardado ese precio. */
+export const MINUTOS_VENTANA_CIERRE = 20;
+
+/**
+ * ¿El mercado cerró hace menos de `MINUTOS_VENTANA_CIERRE`? Lunes a viernes, de 16:00 a 16:19 de
+ * Nueva York: está cerrado y esos minutos antes estaba abierto.
+ */
+export function enVentanaDeCierre(ms: number): boolean {
+  return !mercadoAbierto(ms) && mercadoAbierto(ms - MINUTOS_VENTANA_CIERRE * 60_000);
+}
