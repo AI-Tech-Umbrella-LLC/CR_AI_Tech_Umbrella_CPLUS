@@ -120,6 +120,12 @@ La app del banco también puede avisar por el teléfono, con un atajo de iOS 27.
 pero entra por `/api/ingest/wallet` y cuenta como un pago del teléfono: el correo que llega después se le
 une. Ver «Pagos por notificación» en `docs/wallet-atajos.md`.
 
+### El aviso en el teléfono (27 dic 2026)
+
+Con la bandera de push prendida, cada gasto que entra por acá avisa en el teléfono de la persona dueña
+del correo. Corre después de guardar y no cambia lo que se guarda. La regla, el candado y los números
+están en `docs/push.md`, «Los gastos que llegan por el correo del banco».
+
 ### Cuando el correo se queda callado (26 dic 2026)
 
 Transacciones avisa «Puede que el correo de BAC no esté llegando», una vez por banco y con un botón a

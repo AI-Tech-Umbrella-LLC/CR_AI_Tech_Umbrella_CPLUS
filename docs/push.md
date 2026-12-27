@@ -3,11 +3,14 @@
 Android sale por **FCM** (HTTP v1) e iOS directo a **APNs** (HTTP/2, ambiente de producción). Sin
 dependencias: `node:crypto`, `node:http2` y `fetch`.
 
+Hay dos clases de aviso: los del ritmo y los gastos que llegan por el correo del banco (su sección está
+[más abajo](#los-gastos-que-llegan-por-el-correo-del-banco)).
+
 Los tres crons del ritmo (ventana, cierre y recordatorio diario) mandan push a quien tiene un teléfono
 registrado y correo al resto. **La app todavía no registra teléfonos** (ver «Qué falta»): mientras la
 tabla esté vacía, todo sale por correo, igual que siempre.
 
-## Por dónde sale cada aviso
+## Por dónde sale cada aviso del ritmo
 
 Las reglas son puras y viven en `src/lib/rhythm/engine.ts` (`vigenciaDePush`, `elegirCanal`,
 `trasElPush`). Las aplica `enviarAviso`, en `src/lib/rhythm/cron-service.ts`, después del freno por
@@ -37,6 +40,64 @@ dos filas en `notification_log`, una por canal: la de `push` dice que se intent�
 > Deuda aparte: el aviso in-app del móvil (`mobile-rhythm-nudge.tsx`) todavía habla de «tú».
 
 Cada corrida de `/api/rhythm/<job>` devuelve `porPush`: cuántos de los `sent` salieron por push.
+
+## Los gastos que llegan por el correo del banco
+
+Cuando la lectura del correo guarda un gasto, la persona dueña de ese correo recibe un aviso. Detrás de
+`pushEnabled()`: con la bandera apagada no hay consultas ni envíos.
+
+| Qué pasó | Con el detalle encendido | Sin el detalle (como viene) |
+|---|---|---|
+| Entró solo a su sobre | «₡5.600 en Comercio» / «Quedó en Comidas» | «Tenés un gasto nuevo» / «Quedó en su sobre» |
+| Espera a la persona | «₡5.600 en Comercio» / «¿A qué sobre va?» | «Tenés un gasto nuevo» / «¿A qué sobre va?» |
+| Le puso el monto a un pago de Apple Pay | «Ya tiene su monto.» y si quedó en su sobre o falta elegirlo | «Tu pago ya tiene su monto» / «Quedó en su sobre» o «¿A qué sobre va?» |
+| Cuatro o más en una misma lectura | «Tenés 5 gastos nuevos» / «A 2 les falta el sobre» | Igual |
+
+**No avisan:** un correo que solo se unió a un pago de Apple Pay que ya tenía monto (Atajos ya lo dijo),
+los ingresos, los rechazos y las compras reversadas o anuladas.
+
+**El camino.** `guardarAvisos` cuenta cómo quedó cada gasto, `gastoPorAvisar`
+(`src/lib/push/gasto-detectado.ts`, puro) decide si corresponde y `avisarGastos`
+(`src/lib/push/avisar-gastos.ts`) envía. El envío corre en `after()`: el cron y «Buscar avisos ahora»
+contestan sin esperarlo, y si falla, el gasto queda igual.
+
+**Una sola vez por gasto.** El candado es la llave única `(provider, event_id)` de `processed_events`,
+con `provider = 'push_gasto'`. La clave es un hash de la persona, el correo y la posición del gasto en
+ese correo, así que leer dos veces el mismo correo da la misma, aunque el banco no mande número de
+referencia. Se inserta con `on conflict do nothing` **antes** de enviar y se avisan solo las que
+entraron: de dos corridas a la vez, gana una. Si la base no contesta, no se envía. Si el envío falla, o
+el proceso muere en el medio, se pierde ese aviso; nunca se repite. No necesita migración.
+
+No usa `notification_log`: es uno por tipo y por día, y una fila suya le quitaría a la persona el
+recordatorio de ese día. Tampoco cuenta para el tope de un push por día del ritmo.
+
+**Los números.**
+
+- **3 horas.** Lo que el banco mandó hace más no se avisa, y el aviso vence a esa misma hora si el teléfono
+  está apagado. El correo se lee cada 5 minutos: 3 horas cubren un buzón caído o un banco lento. Además,
+  la compra no puede ser de un día anterior a ese plazo: quien reenvía a mano un correo de ayer lo manda
+  con la hora de ahora. El correo no trae la hora de la compra en un dato que se guarde, así que una de esta
+  mañana reenviada a mano esta tarde sí avisa.
+- **3 sueltos.** Con cuatro o más en una lectura sale uno solo. En 5 minutos es raro juntar más de dos o tres
+  compras; cuatro ya es una tanda.
+- **De 21:00 a 7:00 no suena nada**, como el resto de los avisos. No se guarda para la mañana: el gasto queda
+  en Transacciones.
+
+**Preferencias**, en `user_settings.notifications`:
+
+- `gastoNuevo`: recibirlo. Ausente = encendido, como los canales. También hace falta el canal `push`.
+- `gastoConDetalle`: que diga monto, comercio y sobre. Ausente = **apagado**. El aviso se lee con el
+  teléfono bloqueado, y el texto pasa por Apple o Google: hasta que la persona lo encienda, ningún monto ni
+  comercio sale por ahí.
+
+Se ven en Configuración (web), en Cuenta → Avisos (`/m` v2) y en Perfil (`/m` anterior), con la bandera
+encendida.
+
+**El toque** lleva a `/m/transacciones` (`rutaDelAviso`). Cuando un pago puntual tenga su propio enlace, se
+arma ahí. No se registran `push_enviado` ni `push_abierto` para este aviso: esas métricas son una por día.
+
+**Android.** Usa el mismo canal que los del ritmo («Recordatorios»): quien lo silencia en los ajustes del
+sistema silencia los dos.
 
 ## Qué hay
 
@@ -102,9 +163,11 @@ armado fuera el mensaje. Eso se comprueba con un envío a un teléfono de verdad
 
 ## Qué falta
 
-- **El interruptor de push de la web** (Configuración), que sigue en «Próximamente». En la app, el
-  permiso, el registro y la fila «En este teléfono» ya están, detrás de su bandera (ver la sección
-  siguiente).
+- **Prender la bandera.** En la app, el permiso, el registro y la fila «En este teléfono» ya están (ver la
+  sección siguiente). En la web, el interruptor de push dice «Próximamente» con la bandera apagada y
+  funciona con ella prendida.
+- **La política de privacidad de los avisos** (rama `docs/privacidad-push`) dice que el texto «no lleva
+  montos». Con `gastoConDetalle` deja de ser cierto: hay que corregirla antes de prender la bandera.
 
 ## La app: permiso, registro y la bandera
 
@@ -121,8 +184,8 @@ compras, sin importar su npm.
 **Cuándo se pide el permiso.** Nunca al abrir la app. Dos caminos, y en los dos el diálogo del
 sistema sale recién después de que la persona dijo que sí en la app:
 
-- La invitación, después de guardar bien un **gasto** desde la hoja de registrar: «¿Te avisamos si un
-  día se te pasa?» con «Sí, avisame» y «Ahora no». Si se dice «Ahora no» (o se cierra la hoja), puede
+- La invitación, después de guardar bien un **gasto** desde la hoja de registrar: «¿Te avisamos en
+  el teléfono?» con «Sí, avisame» y «Ahora no». Si se dice «Ahora no» (o se cierra la hoja), puede
   volver a los 30 días, una sola vez más. No sale encima de otra hoja ni junto al aviso del ritmo:
   esa vez no se ofrece y no gasta el intento. La regla está en `src/app/(mobile)/m/lib/invitacion-push.ts`.
 - La fila «En este teléfono» de Cuenta → Avisos. Prenderla también prende la preferencia push de la

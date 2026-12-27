@@ -16,6 +16,12 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Configuración muestra solo el camino de cada teléfono cuando está `NEXT_PUBLIC_WALLET_SHORTCUT_27_URL`. Sin ella, ninguna pantalla cambia.
   - Migración `20261227000001_pagos_por_notificacion.sql`: aplicada en producción el 27-dic. Rama `feat/pagos-por-notificacion`.
   - Sin comprobar en un iPhone con iOS 27: el orden de las tres partes de Wallet, los nombres en español de Atajos y la vista previa oculta.
+- **Aviso en el teléfono cuando llega un gasto por el correo del banco (W-6).**
+  - Dice si quedó en su sobre o falta elegirlo. Uno por gasto, un resumen si son cuatro o más, nada de más de 3 horas ni de noche.
+  - Sin elegir nada, no muestra monto ni comercio. Dos ajustes nuevos en Configuración, Cuenta → Avisos y Perfil.
+  - Detrás de `NEXT_PUBLIC_PUSH`, apagada: ninguna pantalla cambia. Sin migración.
+  - Rama `feat/push-gasto-detectado`. Evidencia: `tests/unit/push-gasto-detectado.test.ts` y `tests/unit/avisos-de-gasto-preferencias.test.tsx`.
+  - Sin probar en un teléfono real.
 
 ## 27-dic-2026 · Fuera de etapa (REFINE, pedido por David)
 
