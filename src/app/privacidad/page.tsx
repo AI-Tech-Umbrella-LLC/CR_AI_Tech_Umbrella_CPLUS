@@ -61,7 +61,8 @@ export default function PrivacidadPage() {
         Ingresos, gastos, transacciones, presupuesto por sobres, deudas, inversiones, seguros,
         activos, metas y las cuentas con las que operás. Si registrás una tarjeta para la ingesta
         por correo, guardamos únicamente sus <strong>últimos cuatro dígitos</strong>, que sirven
-        para reconocer de qué tarjeta habla cada aviso.
+        para reconocer de qué tarjeta habla cada aviso. De los pagos que llegan desde tu teléfono
+        guardamos también el nombre de la tarjeta o del banco, tal como viene en el aviso.
       </p>
       <p>
         <strong>No pedimos ni guardamos credenciales bancarias.</strong> No hay usuario, clave ni
@@ -82,6 +83,10 @@ export default function PrivacidadPage() {
         <li>
           Los correos de tu banco o comercio que reenviés a tu dirección de ingesta, y las
           propuestas de gasto que se extraen de ellos.
+        </li>
+        <li>
+          Los pagos que llegan desde tu teléfono, con Apple Pay o con las notificaciones de las apps
+          que elegís.
         </li>
       </ul>
 
@@ -123,6 +128,10 @@ export default function PrivacidadPage() {
             </tr>
             <tr>
               <td>Leer los correos que reenviás para proponerte gastos</td>
+              <td>Tu consentimiento</td>
+            </tr>
+            <tr>
+              <td>Recibir los pagos de tu teléfono para proponerte gastos</td>
               <td>Tu consentimiento</td>
             </tr>
             <tr>
@@ -251,7 +260,9 @@ export default function PrivacidadPage() {
         <a href={`mailto:${CORREO_PRIVACIDAD}`}>{CORREO_PRIVACIDAD}</a>.
       </p>
 
-      <h2>6. Ingesta por correo</h2>
+      <h2>6. Pagos que llegan por correo o desde tu teléfono</h2>
+
+      <h3>Correos que reenviás</h3>
       <p>
         Podés reenviar los avisos de tu banco o comercio a una dirección personal que la aplicación
         genera para vos. Esos mensajes se guardan y se convierten en propuestas de gasto que vos
