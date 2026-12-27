@@ -418,7 +418,7 @@ export function WalletShortcutCard({
             {importarQue}
             <Tip text={conAvisos ? AVISOS.importar : TIP_IMPORTAR} />
           </div>
-          {!initial.planIncluye ? <div className="nd">Incluido en el plan Pro.</div> : null}
+          {!initial.planIncluye ? <div className="nd">Tu cuenta no lo incluye.</div> : null}
         </div>
         <Interruptor label={importarQue} checked={enabled} disabled={pending} onChange={importar} />
       </div>
