@@ -272,3 +272,35 @@ html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell
     600 13.5px var(--font-manrope),
     sans-serif;
 }
+
+/* ── Insignias de los núcleos (doc 22, M6 · paso 16 · PR 2) ──────────────────────────────────── */
+.m-shell .ms2-barra .ms2-item {
+  position: relative;
+}
+.m-shell .ms2-barra .ms2-insignia {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--accent);
+  /* El fondo de la app sobre el verde: claro en el tema claro y oscuro en el oscuro, donde el
+     verde se aclara. Así el número contrasta en los dos. */
+  color: var(--canvas);
+  font:
+    700 11px/18px var(--font-manrope),
+    sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+.m-shell .ms2-barra .ms2-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
