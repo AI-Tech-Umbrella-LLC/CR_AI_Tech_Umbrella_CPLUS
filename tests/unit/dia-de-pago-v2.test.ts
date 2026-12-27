@@ -173,7 +173,8 @@ describe("la hoja", () => {
 
   it("guarda con la acción de siempre, en la moneda del destino y con la fecha de hoy", () => {
     expect(hoja).toMatch(
-      /addGoalContributionAction\(\{\s*goalId: a\.id,\s*amount: a\.monto,\s*currency: a\.moneda,\s*contributionDate: datos\.hoyISO,\s*\}\)/,
+      // Con la guarda de repetidos (#1205, Tren 4).
+      /sinRepetir\(addGoalContributionAction, \{\s*goalId: a\.id,\s*amount: a\.monto,\s*currency: a\.moneda,\s*contributionDate: datos\.hoyISO,\s*\}\)/,
     );
     // Ninguna otra acción: los límites de los sobres no se tocan.
     expect(hoja).not.toMatch(/setEnvelopeBudget|receivePartialIncome|addTransaction/);
