@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { vibrar } from "@/lib/capacitor/haptica";
 import { currencySymbol } from "@/lib/format";
 // Ruta directa y no el barrel: componente de cliente, y el barrel re-exporta servicios.
 import {
@@ -119,7 +118,6 @@ export function HojaDePagoV2({
     try {
       const res = await accion();
       if (res.ok) {
-        vibrar("guardado");
         alQuedar();
         return;
       }
