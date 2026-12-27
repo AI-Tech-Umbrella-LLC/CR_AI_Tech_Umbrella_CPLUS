@@ -146,10 +146,12 @@ export async function createInvestmentAlert(
     if (!(input.targetPrice > 0))
       return { ok: false, message: "El precio objetivo debe ser mayor a 0." };
 
-    // Dirección AUTORITATIVA: se infiere con el precio actual (no la manda el cliente).
+    // Dirección AUTORITATIVA: se infiere con el precio actual (no la manda el cliente). Con los
+    // proveedores caídos llega el último guardado, marcado con `asOf`: no sirve, porque si el real
+    // ya cruzó el objetivo la alerta quedaría al revés y se dispararía sola al volver.
     const { getMarketPrice } = await import("@/lib/market-data");
     const quote = await getMarketPrice(symbol, marketType);
-    if (!quote || !(quote.price > 0)) {
+    if (!quote || !(quote.price > 0) || quote.asOf) {
       return {
         ok: false,
         message: "No pudimos leer el precio ahora. Probá de nuevo en un momento.",
