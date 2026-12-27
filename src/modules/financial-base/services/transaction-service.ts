@@ -520,23 +520,33 @@ export async function duplicateTransaction(id: string): Promise<void> {
     }
     return;
   }
-  await supabase.from("transactions").insert({
-    user_id: user.id,
-    household_id: data.household_id ?? null,
-    kind: data.kind,
-    description: data.description,
-    merchant_or_source: data.merchant_or_source ?? null,
-    amount: data.amount,
-    currency: data.currency,
-    occurred_on: data.occurred_on,
-    category_id: data.category_id,
-    account_id: data.account_id ?? null,
-    account_label: data.account_label,
-    status: data.status ?? "confirmed",
-    origin: data.origin ?? "manual",
-    source: data.source,
-    confirmed_by_user: data.confirmed_by_user,
-  });
+  // La copia de un pago de deuda o un aporte no movería la deuda ni la meta: quedaría un gasto suelto.
+  if ((data.linked_kind ?? "none") !== "none") throw new Error(LINKED_TXN_EDIT_BLOCKED);
+  const { data: copia, error } = await supabase
+    .from("transactions")
+    .insert({
+      user_id: user.id,
+      household_id: data.household_id ?? null,
+      kind: data.kind,
+      description: data.description,
+      merchant_or_source: data.merchant_or_source ?? null,
+      amount: data.amount,
+      currency: data.currency,
+      occurred_on: data.occurred_on,
+      category_id: data.category_id,
+      account_id: data.account_id ?? null,
+      account_label: data.account_label,
+      status: data.status ?? "confirmed",
+      origin: data.origin ?? "manual",
+      source: data.source,
+      confirmed_by_user: data.confirmed_by_user,
+      counts_in_budget: data.counts_in_budget ?? true,
+      income_source_id: data.income_source_id ?? null,
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  await liquidezComoElOriginal(copia.id, Number(data.amount), data);
 }
 
 export async function markReviewed(id: string): Promise<void> {
@@ -572,7 +582,13 @@ export async function splitTransaction(
   }
   if (parts.length === 0) return;
   const base = data;
-  const rows = parts.map((p) => ({
+  if ((base.linked_kind ?? "none") !== "none") throw new Error(LINKED_TXN_EDIT_BLOCKED);
+  // Las partes tienen que sumar lo mismo: si no, dividir cambiaría cuánto se gastó.
+  const suma = parts.reduce((t, p) => t + p.amount, 0);
+  if (Math.abs(suma - Number(base.amount)) > 0.009) {
+    throw new Error("Las partes tienen que sumar el monto del movimiento.");
+  }
+  const rows = parts.map((p, i) => ({
     user_id: user.id,
     household_id: base.household_id ?? null,
     kind: base.kind,
@@ -588,11 +604,55 @@ export async function splitTransaction(
     origin: base.origin,
     source: base.source,
     confirmed_by_user: base.confirmed_by_user,
+    counts_in_budget: base.counts_in_budget ?? true,
+    income_source_id: base.income_source_id ?? null,
+    // La referencia del banco queda en UNA parte: es lo que permite reconocer ese aviso si vuelve.
+    external_ref: i === 0 ? (base.external_ref ?? null) : null,
+    bank_code: i === 0 ? (base.bank_code ?? null) : null,
+    card_last4: base.card_last4 ?? null,
   }));
-  await supabase.from("transactions").insert(rows);
-  await supabase.from("transactions").delete().eq("id", id).in("user_id", scope);
+  const { data: creadas, error } = await supabase
+    .from("transactions")
+    .insert(rows)
+    .select("id,amount");
+  // Sin las partes guardadas no se borra el original: el gasto desaparecería.
+  if (error || !creadas) throw new Error("No pudimos dividir el movimiento.");
+  const { error: errorAlBorrar } = await supabase
+    .from("transactions")
+    .delete()
+    .eq("id", id)
+    .in("user_id", scope);
+  if (errorAlBorrar) {
+    // Y sin borrar el original, las partes sobran: quedaría contado dos veces.
+    await supabase
+      .from("transactions")
+      .delete()
+      .in(
+        "id",
+        creadas.map((c) => c.id),
+      );
+    throw new Error("No pudimos dividir el movimiento.");
+  }
+  // El original se llevó su fila de liquidez; cada parte necesita la suya.
+  for (const c of creadas) await liquidezComoElOriginal(c.id, Number(c.amount), base);
   // La transacción original se reemplaza por sus partes → se registra su baja.
   await logHouseholdDeletion(supabase, { userId: user.id, table: "transactions", rowId: id });
+}
+
+/** La liquidez de un movimiento que nace de otro (dividir, duplicar). */
+async function liquidezComoElOriginal(
+  transactionId: string,
+  amount: number,
+  original: Pick<TransactionRow, "kind" | "currency" | "occurred_on" | "counts_in_budget">,
+): Promise<void> {
+  await recordLiquidityDelta({
+    transactionId,
+    kind: original.kind as TxnKind,
+    amount,
+    currency: original.currency,
+    occurredOn: original.occurred_on,
+    countsInBudget: original.counts_in_budget ?? true,
+  });
 }
 
 /** Transferencia entre cuentas: una fila kind='transferencia' (neutra en agregados). */
