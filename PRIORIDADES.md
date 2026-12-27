@@ -140,4 +140,5 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
 - 27-dic-2026 · Pagos por notificación en Android (W-7): la app lee las notificaciones de las apps que la persona elige y
   manda solo las que parecen un pago. Apagado con `NEXT_PUBLIC_ANDROID_AVISOS`, PR en borrador. Sigue: mezclar W-8 antes,
   probar en un teléfono real con un pago de verdad, política de privacidad y declaraciones de Google Play **antes** de
-  subir un AAB que traiga el servicio. Bloqueo: la política de SMS de Google; el release va sin la app de mensajes.
+  subir un AAB con `-Pavisos=true`, que es el único que lo trae. Bloqueo: la política de SMS de Google; va sin la app de
+  mensajes.

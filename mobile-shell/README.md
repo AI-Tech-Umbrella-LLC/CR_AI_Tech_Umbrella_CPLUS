@@ -227,6 +227,30 @@ Después, los pasos 6 y 7 (alineamiento de 16 KB y prueba con `bundletool`) y la
 sandbox de la prueba de 14 días y de una compra. Subirlo a Play y elegir la pista es una
 decisión del dueño del proyecto.
 
+### 11. El AAB no lleva los pagos por notificación, salvo que se pida
+
+Leer notificaciones es un permiso que Google revisa en cada binario, prenda o no la bandera de la web.
+Por eso el comando del paso 10 arma un release **sin nada** de eso: ni el servicio, ni el envío, ni las
+consultas de apps, ni el plugin. La web mira si el plugin está, así que en ese binario no se ve nada.
+
+Van en **un binario propio**, cuando lo declarado en
+[Pagos por notificación](#pagos-por-notificación-android) esté listo:
+
+```bash
+ANDROID_VERSION_CODE=<el último versionCode subido a Play + 1> ./gradlew clean bundleRelease -Pavisos=true
+```
+
+Antes de subir **cualquier** AAB, mirá cuál de los dos es. Gradle lo dice al empezar («Pagos por
+notificación en el release: no»), y el AAB también:
+
+```bash
+java -jar bundletool.jar dump manifest --bundle=app/build/outputs/bundle/release/app-release.aab | grep -c BIND_NOTIFICATION_LISTENER_SERVICE
+# 0 = el de siempre; 1 o más = trae los pagos por notificación
+```
+
+El job «Android shell» revisa los dos en cada PR que toca el shell (`scripts/revisar-avisos.mjs`): falla si
+el release de siempre trae algo, o si con la propiedad falta algo.
+
 ## iOS
 
 Build 2: `MARKETING_VERSION` 1.0.1 y `CURRENT_PROJECT_VERSION` 2 en el `project.pbxproj`. La 1.0
@@ -417,7 +441,12 @@ La app puede leer las notificaciones de las apps que la persona elige (Google Wa
 mandar a CARTERA+ solo las que parecen un pago. Sin servicios de Google: usa
 `NotificationListenerService` y `JobScheduler`, que son del sistema, así que anda en un Huawei.
 
-**Apagado en todos lados:** la pantalla de `/m/perfil/avisos-de-pago` y su fila en Cuenta solo
+**No viene en el release.** El código vive en `android/app/src/avisos/` (manifiesto, Java y textos) y
+`app/build.gradle` lo suma en debug siempre, y en release solo con `-Pavisos=true` (ver
+[paso 11](#11-el-aab-no-lleva-los-pagos-por-notificación-salvo-que-se-pida)). Sin la propiedad entra
+`src/sinavisos/`, que no registra ningún plugin.
+
+**Y además, apagado:** la pantalla de `/m/perfil/avisos-de-pago` y su fila en Cuenta solo
 existen con `NEXT_PUBLIC_ANDROID_AVISOS=1`, dentro de la app de Android y con un binario que traiga
 el plugin. En un binario viejo, en el iPhone o en un navegador no se ve nada.
 
@@ -430,7 +459,7 @@ el plugin. En un binario viejo, en el iPhone o en un navegador no se ve nada.
 | `avisos/NucleoAvisos.java` | La lista, la cola, las repetidas, el vencimiento y el borrado. Sin Android, para probarlo en la JVM |
 | `avisos/AlmacenCifrado.java` | Un solo bloque cifrado con AES-GCM; la clave vive en Android Keystore y no entra en un respaldo |
 | `avisos/EnvioHttp.java`, `AvisosJob.java` | `POST /api/ingest/wallet` cuando hay red. No sigue redirecciones |
-| `avisos/AvisosPlugin.java` | El plugin `AvisosDePago`: `estado`, `aceptar`, `abrirAcceso`, `apps`, `guardarApps`, `encender`, `apagar`. Nunca devuelve la llave ni un texto leído |
+| `avisos/AvisosPlugin.java` | El plugin `AvisosDePago`: `estado`, `aceptar`, `abrirAcceso`, `apps`, `guardarApps`, `encender`, `apagar`, `cuidar`. Nunca devuelve la llave ni un texto leído |
 
 Reglas que conviene saber:
 
@@ -459,8 +488,8 @@ Reglas que conviene saber:
 
 ### Mensajes de texto: fuera del build de Google Play
 
-El debug deja elegir la app de mensajes de texto. El **release no la ofrece**, salvo que se compile con
-`-Pavisos.mensajes=true`. La política de Google dice: «You may not use alternative methods (including
+El debug deja elegir la app de mensajes de texto. El release con `-Pavisos=true` **no la ofrece**, salvo
+que se le sume `-Pavisos.mensajes=true`. La política de Google dice: «You may not use alternative methods (including
 other permissions, APIs, or third-party sources) to derive data attributed to Call Log or SMS related
 permissions» ([Permisos y API sensibles](https://support.google.com/googleplay/android-developer/answer/9888170)).
 No nombra las notificaciones, pero leer un SMS desde su notificación encaja en la frase. Existe una
@@ -537,8 +566,8 @@ marca frena la app para ahorrar batería.
   from these sources and any of these sensitive permissions are declared, Google Play Protect will
   automatically block the installation»
   ([guía de advertencias](https://developers.google.com/android/play-protect/warning-dev-guidance)). La
-  página no dice cuáles países. Le va a pasar al APK del CI, con o sin la bandera, porque el servicio ya
-  está en el manifiesto.
+  página no dice cuáles países. Le va a pasar al APK del CI, con o sin la bandera, porque es de debug y
+  lleva el servicio en el manifiesto.
 - **Ajustes restringidos** (Android 13 o posterior): el interruptor sale en gris. Se destraba en Ajustes,
   Aplicaciones, CARTERA+, los tres puntos, «Permitir configuración restringida»
   ([ayuda de Android](https://support.google.com/android/answer/12623953)).
@@ -548,9 +577,9 @@ marca frena la app para ahorrar batería.
 
 ### Antes de publicarlo: qué hay que declarar
 
-Reglas leídas en sus páginas oficiales el 27-dic-2026. **El binario ya lleva el servicio en el manifiesto
-aunque la bandera esté apagada**, así que esto se hace antes de subir el primer AAB que lo traiga, no
-antes de prender la bandera.
+Reglas leídas en sus páginas oficiales el 27-dic-2026. Esto se hace antes de subir el primer AAB armado
+con `-Pavisos=true`, no antes de prender la bandera: Google revisa el binario. Los AAB sin la propiedad no
+necesitan nada de esta lista.
 
 **Google Play**
 
