@@ -1,7 +1,8 @@
 /**
  * Orquestador de precios: cadena de proveedores con cache y fallback.
  * Stocks/ETF: cadena configurada (MARKET_PROVIDER_STOCKS; Finnhub si no se configura) →
- * AlphaVantage → Yahoo.  Cripto: CoinGecko → Binance → Coinbase.
+ * AlphaVantage → Yahoo.  Cripto: CoinGecko y Binance a la vez, Coinbase de respaldo
+ * (`cadena-cripto.ts`, con tope total).
  */
 import "server-only";
 import { priceCache, TTL } from "@/lib/market-data/cache";
@@ -10,10 +11,6 @@ import {
   configuredHighlights,
   alphaVantage,
   yahoo,
-  binance,
-  coinbase,
-  coingecko,
-  coingeckoBatch,
   yahooHistory,
   coingeckoHistory,
   binanceHistory,
@@ -22,6 +19,7 @@ import {
   type Quote,
   type Highlights,
 } from "@/lib/market-data/providers";
+import { precioCripto, preciosCriptoEnLote } from "@/lib/market-data/cadena-cripto";
 import { isValidSymbol } from "@/lib/market-data/symbol";
 import { sanitizePrice } from "@/lib/market-data/validity";
 
@@ -37,9 +35,6 @@ export type MarketPrice = Quote & {
 import { persistMarketPrice } from "@/lib/market-data/persist";
 
 const STOCK_CHAIN = [configuredStockQuote, alphaVantage, yahoo];
-const CRYPTO_CHAIN = [coingecko, binance, coinbase];
-/** Lo que el batch de CoinGecko no trajo cae acá: la cadena de cripto sin volver a CoinGecko. */
-const CRYPTO_CHAIN_SIN_COINGECKO = CRYPTO_CHAIN.filter((p) => p !== coingecko);
 /** Antigüedad máxima del store para servir cripto cuando toda la cadena falla. */
 const STORE_CRIPTO_MAX_MS = 24 * 60 * 60 * 1000;
 
@@ -85,20 +80,8 @@ export async function getCryptoPricesBatch(
   let flight = cryptoBatchInFlight.get(key);
   if (!flight) {
     flight = (async () => {
-      const quotes = await coingeckoBatch(need);
-      // Lo que CoinGecko no trajo (401, 429, timeout, o un id que no conoce) va por la cadena
-      // símbolo a símbolo, en paralelo. Antes quedaba sin precio aunque Binance o Coinbase lo
-      // tuvieran.
-      const faltan = need.filter((s) => !quotes[s]);
-      const rescatados = await Promise.all(
-        faltan.map(
-          async (s) => [s, await primeroConPrecio(s, CRYPTO_CHAIN_SIN_COINGECKO)] as const,
-        ),
-      );
-      for (const [s, q] of rescatados) {
-        if (q) quotes[s] = q;
-        else logProviderMiss(s, "crypto");
-      }
+      const quotes = await preciosCriptoEnLote(need);
+      for (const s of need) if (!quotes[s]) logProviderMiss(s, "crypto");
       const mapped: Record<string, MarketPrice> = {};
       for (const [s, q] of Object.entries(quotes)) {
         priceCache.set(`price:crypto:${s}`, q, TTL.crypto);
@@ -129,9 +112,11 @@ export async function getMarketPrice(
 
   // Miss: L2 (Redis compartido) → cadena de proveedores, con single-flight por símbolo. Si otra
   // instancia ya lo trajo, esto no vuelve a pegarle al proveedor.
-  const chain = assetType === "crypto" ? CRYPTO_CHAIN : STOCK_CHAIN;
   const quote = await priceCache.getOrFetch<Quote | null>(cacheKey, ttl, async () => {
-    const q = await primeroConPrecio(symbol, chain);
+    const q =
+      assetType === "crypto"
+        ? await precioCripto(symbol)
+        : await primeroConPrecio(symbol, STOCK_CHAIN);
     if (q) {
       // Persiste en BD para historial y acceso offline (fire-and-forget).
       persistMarketPrice(symbol, assetType, q.price, q.currency, q.provider);
