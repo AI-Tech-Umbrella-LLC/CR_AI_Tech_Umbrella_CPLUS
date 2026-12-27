@@ -4,13 +4,14 @@
  *
  *  · doble toque, dos pedidos a la vez y el mismo archivo dos veces no duplican;
  *  · un mes con más movimientos de los que la API devuelve por página no queda cortado;
- *  · en un hogar se compara contra lo de todos; otra cuenta no ve nada de eso.
+ *  · en un hogar se compara contra lo de todos; otra cuenta no ve nada de eso;
+ *  · un pago que llegó por notificación espera una sola vez, aunque hayan llegado varios avisos.
  *
  * Requiere un Supabase de PRUEBAS (ver isolation.test.ts); sin credenciales se omite.
  * Datos inventados.
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ quien: { id: "", cliente: null as unknown } }));
 
@@ -28,6 +29,9 @@ vi.mock("@/modules/financial-base/services/base-service", () => ({
   getDisplayCurrency: async () => "CRC",
 }));
 
+import type { PagoWallet } from "@/lib/ingestion/wallet/ingest";
+import { buscarPareja, type Canal } from "@/lib/ingestion/telefono/un-solo-gasto";
+import { guardarPago, pagosDelTelefono } from "@/lib/ingestion/wallet/registro";
 import {
   agregarDelArchivoAction,
   compararArchivoAction,
@@ -170,6 +174,108 @@ describe.skipIf(!ready)("comparar el archivo del banco", () => {
     expect(await comparar(heladeria)).toMatchObject({ esperando: 1, faltantes: [] });
     como(beto);
     expect(await comparar(heladeria)).toMatchObject({ esperando: 0 });
+  });
+
+  describe("los pagos que llegan por notificación", () => {
+    let n = 0;
+    /** Lo mismo que hace `/api/ingest/wallet`: mirar lo reciente, decidir y guardar. */
+    const llega = async (
+      canal: Canal,
+      over: { amount?: number | null; merchant?: string | null } = {},
+    ): Promise<string> => {
+      const pago = {
+        canal,
+        amount: 2500,
+        currency: "CRC",
+        occurredOn: "2026-07-15",
+        merchant: "Café Prueba",
+        walletCard: null,
+        cardLast4: null,
+        confidence: 0.9,
+        rawText: null,
+        externalRef: `${canal}:${carla.id}:${(n += 1)}`,
+        ...over,
+      } as PagoWallet;
+      const recientes = (await pagosDelTelefono(admin, carla.id))!;
+      const pareja = buscarPareja(pago, recientes, Date.now());
+      const g = await guardarPago(admin, carla.id, pago, {
+        vistos: recientes.map((r) => r.id),
+        ...(pareja.tipo === "misma" ? { unirA: pareja.pago.id } : {}),
+      });
+      return g.resultado;
+    };
+    const cafe = fila("2026-07-16", "CAFE PRUEBA SAN JOSE", 2500);
+
+    beforeEach(async () => {
+      como(carla);
+      await admin.from("ingest_proposals").delete().eq("user_id", carla.id);
+    });
+
+    it("el toque y la notificación de una compra son un pago que espera; la segunda compra falta", async () => {
+      expect(await llega("toque")).toBe("creado");
+      expect(await llega("notificacion:wallet")).toBe("unido");
+      expect(await llega("notificacion:app")).toBe("unido");
+      expect(await comparar([cafe])).toMatchObject({
+        esperando: 1,
+        faltantes: [],
+        puedeSer: [],
+        completa: false,
+      });
+      const dos = await comparar([cafe, cafe]);
+      expect(dos.esperando).toBe(1);
+      expect(dos.faltantes).toHaveLength(1);
+    });
+
+    it("dos compras iguales, con sus dos avisos cada una, son dos que esperan", async () => {
+      await llega("toque");
+      await llega("notificacion:wallet");
+      await llega("toque");
+      await llega("notificacion:wallet");
+      expect(await comparar([cafe, cafe])).toMatchObject({ esperando: 2, faltantes: [] });
+    });
+
+    it("al toque sin monto se lo puso la notificación: calza por el monto y no por parecido", async () => {
+      expect(await llega("toque", { amount: null })).toBe("creado");
+      expect(await comparar([cafe])).toMatchObject({ esperando: 1, puedeSer: [{}] });
+      expect(await llega("notificacion:wallet")).toBe("completado");
+      expect(await comparar([cafe])).toMatchObject({ esperando: 1, puedeSer: [], faltantes: [] });
+    });
+
+    it("una notificación sin comercio calza por el monto, y la duda no tapa otra que falta", async () => {
+      await llega("toque");
+      expect(await llega("notificacion:sms", { merchant: null })).toBe("creado");
+      const r = await comparar([cafe, fila("2026-07-16", "FARMACIA SOL", 7100)]);
+      expect(r.esperando).toBe(1);
+      expect(r.faltantes.map((f) => f.indice)).toEqual([1]);
+    });
+
+    it("ya guardado, cuenta como registrado y no como en espera", async () => {
+      await llega("notificacion:app");
+      const { data, error } = await admin
+        .from("transactions")
+        .insert({
+          user_id: carla.id,
+          kind: "gasto",
+          amount: 2500,
+          currency: "CRC",
+          occurred_on: "2026-07-15",
+          merchant_or_source: "Café Prueba",
+          description: "Café Prueba",
+          origin: "apple_wallet",
+        })
+        .select("id")
+        .single();
+      expect(error).toBeNull();
+      await admin
+        .from("ingest_proposals")
+        .update({ status: "confirmed", merged_into: data!.id })
+        .eq("user_id", carla.id);
+      expect(await comparar([cafe])).toMatchObject({
+        registradas: 1,
+        esperando: 0,
+        completa: true,
+      });
+    });
   });
 
   it("un mes con más movimientos que una página de la API no queda cortado", async () => {
