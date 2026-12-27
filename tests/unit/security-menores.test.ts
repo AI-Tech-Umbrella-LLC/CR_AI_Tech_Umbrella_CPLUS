@@ -8,6 +8,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/ai/permiso/candado", () => import("../stubs/permiso-concedido"));
 
 let rateLimitOk = true;
 const rateLimitMock = vi.fn(async (_key: string, _limits: unknown) => ({

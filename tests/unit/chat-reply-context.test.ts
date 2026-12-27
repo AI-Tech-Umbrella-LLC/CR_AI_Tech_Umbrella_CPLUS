@@ -10,6 +10,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/ai/permiso/candado", () => import("../stubs/permiso-concedido"));
 
 const financeChatWithToolsMock = vi.fn(async (_msgs: unknown, _ctx?: unknown, _tools?: unknown) => ({
   reply: "respuesta",

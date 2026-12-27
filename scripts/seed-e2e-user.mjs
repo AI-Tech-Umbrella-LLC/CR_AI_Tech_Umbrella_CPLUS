@@ -103,6 +103,22 @@ if (profileError) {
   process.exit(1);
 }
 
+// El permiso de la IA, dado: el recorrido escribe en el Asesor, y sin permiso ahí está la pantalla
+// que lo pide en vez del campo. Es una cuenta sintética; la versión se lee de la app.
+const permiso = await readFile(new URL("../src/lib/ai/permiso/version.ts", import.meta.url), "utf8");
+const PERMISO_IA_VERSION = /PERMISO_IA_VERSION = "([^"]+)"/.exec(permiso)?.[1];
+if (!PERMISO_IA_VERSION) {
+  console.error("No se pudo leer PERMISO_IA_VERSION de src/lib/ai/permiso/version.ts");
+  process.exit(1);
+}
+const { error: permisoError } = await admin
+  .from("ai_consents")
+  .insert({ user_id: userId, decision: "permitido", version: PERMISO_IA_VERSION });
+if (permisoError) {
+  console.error("No se pudo sembrar el permiso de la IA:", permisoError.message);
+  process.exit(1);
+}
+
 // Los datos financieros mínimos (un ingreso, para que el dashboard tenga datos)
 // se siembran por SQL como superusuario en el workflow: ni service_role ni
 // authenticated tienen grant de INSERT sobre income_sources en el stack local.

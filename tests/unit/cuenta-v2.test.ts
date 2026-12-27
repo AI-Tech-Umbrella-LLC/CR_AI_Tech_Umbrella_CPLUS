@@ -284,8 +284,9 @@ describe("la pantalla y su cableado", () => {
     expect(orden.every((i) => i > 0)).toBe(true);
     expect([...orden].sort((a, b) => a - b)).toEqual(orden);
     // El interruptor del mockup: `sw`, apagado con `off`, y dice si está prendido.
-    expect(ajustes).toContain('className={prendido ? "mk-sw" : "mk-sw mk-off"}');
-    expect(ajustes).toContain("aria-pressed={prendido}");
+    const fila = leer("src/app/(mobile)/m/components/v2/fila-con-interruptor-v2.tsx");
+    expect(fila).toContain('className={prendido ? "mk-sw" : "mk-sw mk-off"}');
+    expect(fila).toContain("aria-pressed={prendido}");
     expect(ajustes).toContain('<b className="mk-tn">Cerrar sesión</b>');
   });
 

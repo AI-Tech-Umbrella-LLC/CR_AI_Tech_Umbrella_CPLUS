@@ -88,6 +88,11 @@ vi.mock("@/modules/account/services/ingest-notices-service", () => ({
   EMPTY_NOTICES: {},
 }));
 vi.mock("@/components/referrals/referral-card", () => ({ ReferralCard: nada }));
+vi.mock("@/lib/ai/permiso/servicio", () => ({
+  miPermisoIAParaAjustes: async () => ({ estado: "sin_decidir", nota: "" }),
+}));
+vi.mock("@/app/(mobile)/m/components/permiso-ia-aparte", () => ({ InterruptorIA: nada, MemoryPanel: nada }));
+vi.mock("@/components/ai/permiso-ia/ajuste-permiso-ia", () => ({ AjustePermisoIA: nada }));
 vi.mock("@/components/memory/memory-panel", () => ({ MemoryPanel: nada }));
 vi.mock("@/modules/assistant", () => ({ listMyMemoryAction: async () => [] }));
 // El servicio REAL salvo la tarjeta: así `getMyReferralsList` corre contra la RPC falsa que falla.

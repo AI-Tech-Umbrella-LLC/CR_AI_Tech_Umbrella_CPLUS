@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // display=USD, el toolContext queda en USD y la deuda USD no se convierte.
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/ai/permiso/candado", () => import("../stubs/permiso-concedido"));
 vi.mock("@/lib/security/cors", () => ({
   assertTrustedOrigin: () => true,
   corsHeaders: () => ({}),

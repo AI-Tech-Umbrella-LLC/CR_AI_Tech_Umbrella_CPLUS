@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
+import { sinDatosDePersonas } from "@/lib/ai/permiso/candado";
 import { GeminiProvider } from "@/lib/ai/providers/gemini";
 import { toSafeResponse } from "@/lib/errors";
 
@@ -23,7 +24,7 @@ const chatArgs = { system: "s", messages: [{ role: "user" as const, content: "ho
 async function fallo(fetchImpl: unknown) {
   vi.stubGlobal("fetch", fetchImpl);
   try {
-    await new GeminiProvider("k", "gemini-3.5-flash").chat(chatArgs);
+    await new GeminiProvider("k", sinDatosDePersonas("prueba"), "gemini-3.5-flash").chat(chatArgs);
     throw new Error("se esperaba un fallo del proveedor");
   } catch (e) {
     return { err: e as Error & { detail?: unknown }, body: toSafeResponse(e).body };

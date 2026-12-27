@@ -10,6 +10,7 @@ vi.mock("@/lib/env", async (orig) => ({
     >,
 }));
 
+import { sinDatosDePersonas } from "@/lib/ai/permiso/candado";
 import { embedTexts } from "@/lib/ai/providers/gemini";
 
 beforeEach(() => {
@@ -25,7 +26,7 @@ describe("embedTexts", () => {
     }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const out = await embedTexts(["hola", "mundo"], "RETRIEVAL_DOCUMENT");
+    const out = await embedTexts(["hola", "mundo"], "RETRIEVAL_DOCUMENT", sinDatosDePersonas("prueba"));
     expect(out).toEqual([
       [0.1, 0.2],
       [0.3, 0.4],
@@ -44,7 +45,7 @@ describe("embedTexts", () => {
   it("lista vacía → [] sin llamar a la red", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    expect(await embedTexts([], "RETRIEVAL_QUERY")).toEqual([]);
+    expect(await embedTexts([], "RETRIEVAL_QUERY", sinDatosDePersonas("prueba"))).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -52,7 +53,7 @@ describe("embedTexts", () => {
     h.key = undefined;
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    await expect(embedTexts(["x"], "RETRIEVAL_DOCUMENT")).rejects.toThrow();
+    await expect(embedTexts(["x"], "RETRIEVAL_DOCUMENT", sinDatosDePersonas("prueba"))).rejects.toThrow();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
