@@ -37,6 +37,10 @@ describe("vercel.json crons", () => {
     expect(crons).toContainEqual({ path: "/api/market-data/dispatch", schedule: "17 * * * *" });
   });
 
+  it("refresca los precios guardados cada minuto, además del colector por hora", () => {
+    expect(crons).toContainEqual({ path: "/api/market-data/refresco-rapido", schedule: "* * * * *" });
+  });
+
   it("no repite el mismo path con el mismo schedule", () => {
     const keys = crons.map((c) => `${c.path} ${c.schedule}`);
     expect(new Set(keys).size).toBe(keys.length);
