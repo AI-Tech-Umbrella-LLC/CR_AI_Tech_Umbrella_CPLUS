@@ -14,7 +14,8 @@ export {
   deleteMemoryFactAction,
   clearMyMemoryAction,
 } from "./api/actions";
-export type { ConfirmResult, MemoryItem } from "./api/actions";
+export type { ConfirmResult } from "./api/actions";
+export type { MemoryItem } from "./services/memory-service";
 export {
   transactionInputSchema,
   priceAlertInputSchema,
