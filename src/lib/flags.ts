@@ -71,3 +71,12 @@ export function altasAbiertas(): boolean {
 export function pushEnabled(): boolean {
   return process.env.NEXT_PUBLIC_PUSH === "1";
 }
+
+/**
+ * Día de pago (serie Hábito, H-08): «Repartir este ingreso» después de guardar un ingreso y en
+ * Flujo · Ingresos de `/m` v2. Apagada no cambia nada: ni un botón, ni una consulta, ni una captura.
+ * Estricta a `"1"`.
+ */
+export function diaDePagoEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_DIA_DE_PAGO === "1";
+}
