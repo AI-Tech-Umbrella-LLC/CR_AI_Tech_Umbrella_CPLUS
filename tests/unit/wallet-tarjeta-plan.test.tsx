@@ -34,6 +34,9 @@ vi.mock("@/modules/account/api/wallet-actions", () => ({
 import { PLAN_LABEL } from "@/lib/plan";
 import { WalletShortcutCard } from "@/modules/account/components/wallet-shortcut-card";
 
+// Node 20 (el del CI) no trae `navigator`.
+vi.stubGlobal("navigator", { userAgent: "iPhone" });
+
 const tarjeta = (planIncluye: boolean) => {
   corridos.clear();
   return renderToStaticMarkup(
