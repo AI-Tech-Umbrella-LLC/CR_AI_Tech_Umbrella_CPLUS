@@ -35,6 +35,7 @@ export const BANDERAS_UI = [
   "NEXT_PUBLIC_RITUAL_CIERRE",
   "NEXT_PUBLIC_DIA_DE_PAGO",
   "NEXT_PUBLIC_CAPSULAS",
+  "NEXT_PUBLIC_RUTA",
 ] as const;
 
 /** Cómo se llama la cabecera que las transporta. */
