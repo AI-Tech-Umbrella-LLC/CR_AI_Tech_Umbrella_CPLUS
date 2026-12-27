@@ -22,9 +22,12 @@ vi.mock("@/lib/auth/session", () => ({
 
 // #655 · el precio en vivo y el gasto del mes se stubean; recordContributionPurchaseTx queda REAL
 // (es lo que escribe investment_transactions, lo que probamos acá).
+const cotizacion = vi.hoisted(() => ({
+  valor: { price: 100, currency: "USD" } as { price: number; currency: string; asOf?: string },
+}));
 vi.mock("@/lib/market-data", async (orig) => ({
   ...(await orig<typeof import("@/lib/market-data")>()),
-  getMarketPrice: async () => ({ price: 100, currency: "USD" }),
+  getMarketPrice: async () => cotizacion.valor,
 }));
 vi.mock("@/modules/wealth/services/holdings-service", async (orig) => ({
   ...(await orig<typeof import("@/modules/wealth/services/holdings-service")>()),
@@ -169,5 +172,16 @@ describe("ensureMonthlyContributions · historial DCA en investment_transactions
     await ensureMonthlyContributions({ db, userId: "u_dca_1" }); // 23505 → salta antes del merge
 
     expect(investmentTx).toHaveLength(1);
+  });
+
+  it("ETF con solo un precio guardado (asOf): no registra la compra, queda pendiente", async () => {
+    cotizacion.valor = { price: 100, currency: "USD", asOf: "2026-12-18T21:17:00Z" };
+    try {
+      const { db, investmentTx } = makeStatefulDb([{ ...HOLDING }]);
+      await ensureMonthlyContributions({ db, userId: "u_dca_1" });
+      expect(investmentTx).toHaveLength(0);
+    } finally {
+      cotizacion.valor = { price: 100, currency: "USD" };
+    }
   });
 });

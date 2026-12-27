@@ -12,6 +12,11 @@ import {
 } from "@/lib/market-data";
 import { getFxRates } from "@/lib/market-data/fx-rates";
 import { isValidPrice } from "@/lib/market-data/validity";
+import {
+  precioGuardadoVigente,
+  VIGENCIA_CRIPTO_MS,
+  VIGENCIA_MAX_ACCIONES_MS,
+} from "@/lib/market-data/vigencia";
 import { convertCurrency } from "@/lib/fx";
 import { getPrimaryCurrency } from "@/modules/financial-base";
 import { listHoldings } from "@/modules/wealth/services/holdings-service";
@@ -100,18 +105,11 @@ export async function fetchNormalizedPrices(
 }
 
 /**
- * Antigüedad máxima de un precio de market_price_cache para servirlo como respaldo en el
- * camino EN VIVO. Cubre de sobra las ventanas de fallo transitorio de un proveedor sin
- * presentar como "vigente" un precio de días: pasado esto es más honesto marcar
- * priceUnavailable que mostrar un valor viejo como actual. (Contrasta con fetchCachedPrices
- * —Inicio—, que a propósito NO descarta por viejo porque no afirma un precio en vivo.)
- */
-const FALLBACK_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-
-/**
- * De las filas de market_price_cache, arma el mapa (símbolo|tipo) → precio DESCARTANDO las
- * más viejas que `maxAgeMs`. Pura y exportada: es la regla de honestidad del respaldo en
- * vivo (no servir un precio rancio como vigente), y se fija con tests sin tocar la BD.
+ * De las filas de market_price_cache, arma el mapa (símbolo|tipo) → precio DESCARTANDO las que ya
+ * no están vigentes para su tipo (`vigencia.ts`): una cripto, a las `maxCriptoMs`; una acción o un
+ * ETF, cuando cerró una sesión de mercado posterior al precio. Pura y exportada: es la regla de
+ * honestidad del respaldo en vivo (no servir un precio rancio como vigente). Contrasta con
+ * fetchCachedPrices —Inicio—, que a propósito NO descarta por viejo.
  */
 export function pickFreshCachePrice(
   rows: {
@@ -122,12 +120,13 @@ export function pickFreshCachePrice(
     fetched_at: string;
   }[],
   now: number,
-  maxAgeMs: number,
+  maxCriptoMs: number,
 ): Map<string, { price: number; currency: string }> {
   const porClave = new Map<string, { price: number; currency: string }>();
   for (const r of rows) {
-    const age = now - Date.parse(r.fetched_at);
-    if (!Number.isFinite(age) || age > maxAgeMs) continue;
+    if (!precioGuardadoVigente(r.asset_type as MarketAssetType, r.fetched_at, now, maxCriptoMs)) {
+      continue;
+    }
     porClave.set(claveCache(r.symbol, r.asset_type), {
       price: Number(r.price),
       currency: r.currency,
@@ -152,7 +151,7 @@ async function fillMissingFromCache(
     const { db } = await resolveAuth(ctx);
     const symbols = [...new Set(missing.map((h) => h.symbol.toUpperCase()))];
     const types = [...new Set(missing.map((h) => MARKET_TYPE[h.assetType]!))];
-    const cutoff = new Date(Date.now() - FALLBACK_MAX_AGE_MS).toISOString();
+    const cutoff = new Date(Date.now() - VIGENCIA_MAX_ACCIONES_MS).toISOString();
     const { data } = await db
       .from("market_price_cache")
       .select("symbol,asset_type,price,currency,fetched_at")
@@ -160,7 +159,7 @@ async function fillMissingFromCache(
       .in("asset_type", types)
       .gte("fetched_at", cutoff);
 
-    const porClave = pickFreshCachePrice(data ?? [], Date.now(), FALLBACK_MAX_AGE_MS);
+    const porClave = pickFreshCachePrice(data ?? [], Date.now(), VIGENCIA_CRIPTO_MS);
     for (const h of missing) {
       const hit = porClave.get(claveCache(h.symbol, MARKET_TYPE[h.assetType]!));
       if (hit) {
