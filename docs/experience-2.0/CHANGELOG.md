@@ -43,6 +43,8 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 26-dic-2026 · M5
 
+- **M5 · paso 15 · PR 4 · vitrina, medición y documentación.** Vitrina interna `/m/dev/movimiento` (404 en producción): las 17 filas de la tabla 3 del doc 21 y la háptica, con repetir, cámara lenta (×0,25) y «Reducir movimiento». Su prueba en el CI (`tests/a11y/vitrina-movimiento.spec.ts`): WCAG 2.2 AA, nada a medio camino con «Reducir movimiento», ninguna propiedad de diseño animada y todo tocable mientras se mueve. Script `scripts/qa/medir-movimiento.mjs` y resultados en el doc 21 (§5.1): 59,9 cuadros por segundo en escritorio y con la CPU ×4; `rise` se queda en 0,8 s. Doc 11, la skill `cartera-motion` y la regla de movimiento, al día.
+
 - **M5 · paso 15 · PR 3 · háptica.** `vibrar("seleccion")` (empezar, cambiar y terminar, como un selector del sistema) al elegir en `SelectorV2` y en `MenuV2`, y al cruzar el umbral del renglón que se desliza; `vibrar("guardado")` también al ajustar un sobre con el «ok» del servidor. Nunca ante un error ni en botones comunes: una prueba lista cada lugar donde vibra la app. Soltar el renglón usa `--mov-arrastre-suelta` (los 0,42 s que ya tenía).
 
 - **M5 · paso 15 · PR 2 · estados de interacción.** `movimiento-v2.css` con los tokens `--mov-*`: presionar (baja en 90 ms, sube con resorte), pasar el mouse solo en escritorio, foco con fundido, validación sin temblor, el `pop` en la confirmación, fundido del esqueleto al contenido, vidrio que brilla al presionar. Menú y popover con entrada y salida (`PopoverV2` queda montado lo que dura su salida). `ExpandibleV2` nuevo. Las barras se llenan con `clip-path` y la perilla del interruptor con `transform`: nada de lo nuevo recalcula el diseño en cada cuadro.

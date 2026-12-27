@@ -1,6 +1,6 @@
 # 21 · Movimiento firma de CARTERA+ (M5 · paso 15)
 
-> Estado: **aprobado por Memo el 26-dic**: el plan de 4 PR, la validación sin temblor (150 ms, sin vibrar) y la háptica solo en selección, umbral y éxito. Memo prueba en iPhone y David en Android. Avance: PR 1 (tokens, #1188) y PR 2 (estados de interacción, #1189) mergeados; PR 3 (háptica) en curso.
+> Estado: **aprobado por Memo el 26-dic**: el plan de 4 PR, la validación sin temblor (150 ms, sin vibrar) y la háptica solo en selección, umbral y éxito. Memo prueba en iPhone y David en Android. Avance: PR 1 (tokens, #1188), PR 2 (estados de interacción, #1189) y PR 3 (háptica, #1192) mergeados; PR 4 (vitrina, medición y documentación) en curso.
 > Hace evolucionar el movimiento que ya existe, con el sistema de diseño 2.0 (doc 19 y doc 20) y el marco NeuroUX (doc 08). No crea un sistema paralelo ni migra pantallas.
 
 ## En una mirada
@@ -29,32 +29,32 @@
 
 ### 1.1 Animaciones y transiciones de `/m` v2
 
-| Pieza | Qué hace hoy | Duración y curva | Estado |
-|---|---|---|---|
-| `grow` | Barras horizontales que se llenan (`.mk-bar i`, `.mk-stk i`) | 0,9 s `--ease`, anima `width` | Se conserva el aspecto; pasa a `transform` (M-3) |
-| `rise` | Columnas que suben (`.mk-vb i`) | 0,8 s `--ease`, `scaleY` | Se conserva. El doc 11 la describe mal: no es la entrada de bloques (M-6) |
-| `pop` | Confirmación de un valor que cambió | 0,5 s `--spring` | Se conserva |
-| `inA` / `inB` | Cambio de vista desde su lado | 0,2 s `--ease` | Se conserva |
-| `rvA` / `rvB` | Trazo de líneas del ritmo | 1 s `--ease` | Se conserva |
-| Hoja `.mk-sh.mk-mv` y app detrás | Hoja inferior; la app se achica al 93 % | 0,55 s `--spring` | Se conserva (excepción justificada) |
-| Página `.pg` (`mkv-push`) | Pantalla que entra empujando | 0,42 s `--push` | Se conserva (excepción justificada) |
-| Píldora de vistas `.mk-tbi` | Se desplaza a la vista activa | 0,5 s `--spring` | Se conserva |
-| Interruptor | La perilla se corre | 0,3 s `--spring`, anima `left` | Se conserva el aspecto; pasa a `transform` (M-3) |
-| Aviso `.mk-toast` | Baja desde arriba | 0,55 s `--spring` | Se conserva |
-| Píldoras `.mk-pl` | Color al elegir | 0,2 s `--ease` | Se conserva |
-| Montos ocultos | Desenfoque | 0,3 s `--ease` | Se conserva |
-| Cifra que rueda | `@number-flow/react` | La de la librería | Se conserva; se mide (M-7) |
-| Estados 2.0 (PR 2 del paso 14) | Foco, presionado (escala 0,97), ocupado con giro | Sin transición | Se suaviza (sección 3) |
-| Popover 2.0 (`mks-asoma`) y esqueleto (`mks-late`) | Asoma y late | — | Pasan a tokens |
-| Gestos | Gráfico explorable (`ritmo-explorable-v2`, `grafico-explorable-v2`) y renglón deslizable (`lista-de-movimientos-v2`) | Directo bajo el dedo | Se conservan; se suma la háptica de umbral |
+| Pieza                                              | Qué hace hoy                                                                                                         | Duración y curva               | Estado                                                                    |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------- |
+| `grow`                                             | Barras horizontales que se llenan (`.mk-bar i`, `.mk-stk i`)                                                         | 0,9 s `--ease`, anima `width`  | Se conserva el aspecto; pasa a `transform` (M-3)                          |
+| `rise`                                             | Columnas que suben (`.mk-vb i`)                                                                                      | 0,8 s `--ease`, `scaleY`       | Se conserva. El doc 11 la describe mal: no es la entrada de bloques (M-6) |
+| `pop`                                              | Confirmación de un valor que cambió                                                                                  | 0,5 s `--spring`               | Se conserva                                                               |
+| `inA` / `inB`                                      | Cambio de vista desde su lado                                                                                        | 0,2 s `--ease`                 | Se conserva                                                               |
+| `rvA` / `rvB`                                      | Trazo de líneas del ritmo                                                                                            | 1 s `--ease`                   | Se conserva                                                               |
+| Hoja `.mk-sh.mk-mv` y app detrás                   | Hoja inferior; la app se achica al 93 %                                                                              | 0,55 s `--spring`              | Se conserva (excepción justificada)                                       |
+| Página `.pg` (`mkv-push`)                          | Pantalla que entra empujando                                                                                         | 0,42 s `--push`                | Se conserva (excepción justificada)                                       |
+| Píldora de vistas `.mk-tbi`                        | Se desplaza a la vista activa                                                                                        | 0,5 s `--spring`               | Se conserva                                                               |
+| Interruptor                                        | La perilla se corre                                                                                                  | 0,3 s `--spring`, anima `left` | Se conserva el aspecto; pasa a `transform` (M-3)                          |
+| Aviso `.mk-toast`                                  | Baja desde arriba                                                                                                    | 0,55 s `--spring`              | Se conserva                                                               |
+| Píldoras `.mk-pl`                                  | Color al elegir                                                                                                      | 0,2 s `--ease`                 | Se conserva                                                               |
+| Montos ocultos                                     | Desenfoque                                                                                                           | 0,3 s `--ease`                 | Se conserva                                                               |
+| Cifra que rueda                                    | `@number-flow/react`                                                                                                 | La de la librería              | Se conserva; se mide (M-7)                                                |
+| Estados 2.0 (PR 2 del paso 14)                     | Foco, presionado (escala 0,97), ocupado con giro                                                                     | Sin transición                 | Se suaviza (sección 3)                                                    |
+| Popover 2.0 (`mks-asoma`) y esqueleto (`mks-late`) | Asoma y late                                                                                                         | —                              | Pasan a tokens                                                            |
+| Gestos                                             | Gráfico explorable (`ritmo-explorable-v2`, `grafico-explorable-v2`) y renglón deslizable (`lista-de-movimientos-v2`) | Directo bajo el dedo           | Se conservan; se suma la háptica de umbral                                |
 
 ### 1.2 Tokens y curvas
 
-| Vocabulario | Dónde | Valores |
-|---|---|---|
-| Mockup | `cartera.css` → `mockup-v2.css` | `--ease` (0.2, 0, 0, 1), `--push` (0.2, 0.9, 0.3, 1) y `--spring`, un resorte `linear()` con 8,6 % de sobrepaso. Las duraciones van escritas en cada regla |
-| Semánticos 2.0 | `tokens-semanticos-v2.css` | `--dur-rapida` 0,15 s, `--dur-media` 0,25 s, `--dur-entrada` 0,8 s, `--curva-salida`, `--curva-resorte` |
-| Web anterior | `/dev/ui` (`--dur-micro` 120 ms … `--dur-number` 600 ms) | Solo para la web anterior |
+| Vocabulario    | Dónde                                                    | Valores                                                                                                                                                    |
+| -------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mockup         | `cartera.css` → `mockup-v2.css`                          | `--ease` (0.2, 0, 0, 1), `--push` (0.2, 0.9, 0.3, 1) y `--spring`, un resorte `linear()` con 8,6 % de sobrepaso. Las duraciones van escritas en cada regla |
+| Semánticos 2.0 | `tokens-semanticos-v2.css`                               | `--dur-rapida` 0,15 s, `--dur-media` 0,25 s, `--dur-entrada` 0,8 s, `--curva-salida`, `--curva-resorte`                                                    |
+| Web anterior   | `/dev/ui` (`--dur-micro` 120 ms … `--dur-number` 600 ms) | Solo para la web anterior                                                                                                                                  |
 
 ### 1.3 Háptica, librerías y preferencias
 
@@ -74,6 +74,7 @@
   - la perilla del interruptor anima `left`.
 
   En un teléfono de gama media eso puede dar tirones. Con `transform` (`scaleX` y `translateX`) se ve igual y corre en la GPU.
+
 - **M-4 · Las capas no tienen entrada ni salida:**
   - el menú y el globo aparecen de golpe;
   - la confirmación es la hoja, que sí se anima;
@@ -92,29 +93,30 @@ Cada token es un par duración y curva en `tokens-semanticos`, con una forma cor
 
 **Regla general:** solo `transform` y `opacity`, salvo color. Con «Reducir movimiento», ninguna duración: el estado final de una vez.
 
-| Interacción | Token | Duración | Curva | Qué se mueve | Háptica (nativo) |
-|---|---|---|---|---|---|
-| Pasar el mouse (escritorio) | `--mov-hover` | 120 ms | `--ease` | Fondo y elevación; solo con `(hover: hover)` | — |
-| Foco | `--mov-foco` | 100 ms | `--ease` | Opacidad del anillo. La posición del anillo es instantánea | — |
-| Presionar | `--mov-presion` | 90 ms al bajar y 200 ms al subir | `--ease` / `--spring` | Escala 0,97 (token del paso 14) | — |
-| Selección (píldora, vista, opción) | `--mov-seleccion` | 200 ms (la píldora de vistas conserva sus 500 ms) | `--spring` | Indicador que se corre | Selección (`selectionChanged`) |
-| Menú contextual | `--mov-menu` | 160 ms al abrir y 110 ms al cerrar | `--ease` | Opacidad y escala 0,96 → 1 desde el disparador | — |
-| Navegación | `--mov-navegacion` | 420 ms la página y 200 ms la subvista | `--push` / `--ease` | Lo actual (`.pg` y `inA`/`inB`) | — |
-| Globo de ayuda | `--mov-tooltip` | 150 ms | `--ease` | Opacidad. Sin espera al tocar; 300 ms de espera al pasar el mouse en escritorio | — |
-| Popover | `--mov-popover` | 180 ms | `--ease` | Opacidad y desplazamiento de 4 px | — |
-| Diálogo modal | `--mov-modal` | 220 ms | `--spring` | Opacidad y escala 0,98 → 1; el velo (`--mov-velo`), los 300 ms de hoy | — |
-| Hoja inferior | `--mov-hoja` | 550 ms (actual) | `--spring` | Se puede interrumpir y arrastrar | Impacto ligero al pasar el umbral de cierre |
-| Validación | `--mov-validacion` | 150 ms | `--ease` | El mensaje aparece y el borde cambia de color. Sin temblor | Ninguna (regla: no se vibra ante un error) |
-| Acción exitosa | `--mov-exito` | 500 ms (`pop` actual) | `--spring` | El valor confirmado | Éxito (`notification SUCCESS`), solo con el «ok» del servidor |
-| Cambio de una cifra | `--mov-cifra` | La de `number-flow`, medida y fijada | La de la librería | Dígitos que ruedan; el valor final es accesible al instante | — |
-| Progreso de una meta | `--mov-progreso` | 900 ms (`grow`), pasado a `scaleX` | `--ease` | La barra, solo al verse por primera vez o cuando cambia el valor | — |
-| Carga | `--mov-carga` | 200 ms del esqueleto al contenido; el pulso del esqueleto, 1,4 s | `--ease` | Opacidad cruzada sin cambiar la altura | — |
-| Contenido que se expande | `--mov-expandir` | 220 ms | `--ease` | `grid-template-rows` de 0fr a 1fr y la flecha que gira | — |
-| Arrastrar | `--mov-arrastre-suelta` | Directo bajo el dedo; al soltar, los 420 ms con `--push` que el renglón ya tenía | `--push` | El renglón que se desliza (la hoja no se arrastra hoy) | Selección al cruzar el umbral |
+| Interacción                        | Token                   | Duración                                                                         | Curva                 | Qué se mueve                                                                    | Háptica (nativo)                                              |
+| ---------------------------------- | ----------------------- | -------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Pasar el mouse (escritorio)        | `--mov-hover`           | 120 ms                                                                           | `--ease`              | Fondo y elevación; solo con `(hover: hover)`                                    | —                                                             |
+| Foco                               | `--mov-foco`            | 100 ms                                                                           | `--ease`              | Opacidad del anillo. La posición del anillo es instantánea                      | —                                                             |
+| Presionar                          | `--mov-presion`         | 90 ms al bajar y 200 ms al subir                                                 | `--ease` / `--spring` | Escala 0,97 (token del paso 14)                                                 | —                                                             |
+| Selección (píldora, vista, opción) | `--mov-seleccion`       | 200 ms (la píldora de vistas conserva sus 500 ms)                                | `--spring`            | Indicador que se corre                                                          | Selección (`selectionChanged`)                                |
+| Menú contextual                    | `--mov-menu`            | 160 ms al abrir y 110 ms al cerrar                                               | `--ease`              | Opacidad y escala 0,96 → 1 desde el disparador                                  | —                                                             |
+| Navegación                         | `--mov-navegacion`      | 420 ms la página y 200 ms la subvista                                            | `--push` / `--ease`   | Lo actual (`.pg` y `inA`/`inB`)                                                 | —                                                             |
+| Globo de ayuda                     | `--mov-tooltip`         | 150 ms                                                                           | `--ease`              | Opacidad. Sin espera al tocar; 300 ms de espera al pasar el mouse en escritorio | —                                                             |
+| Popover                            | `--mov-popover`         | 180 ms                                                                           | `--ease`              | Opacidad y desplazamiento de 4 px                                               | —                                                             |
+| Diálogo modal                      | `--mov-modal`           | 220 ms                                                                           | `--spring`            | Opacidad y escala 0,98 → 1; el velo (`--mov-velo`), los 300 ms de hoy           | —                                                             |
+| Hoja inferior                      | `--mov-hoja`            | 550 ms (actual)                                                                  | `--spring`            | Se puede interrumpir y arrastrar                                                | Impacto ligero al pasar el umbral de cierre                   |
+| Validación                         | `--mov-validacion`      | 150 ms                                                                           | `--ease`              | El mensaje aparece y el borde cambia de color. Sin temblor                      | Ninguna (regla: no se vibra ante un error)                    |
+| Acción exitosa                     | `--mov-exito`           | 500 ms (`pop` actual)                                                            | `--spring`            | El valor confirmado                                                             | Éxito (`notification SUCCESS`), solo con el «ok» del servidor |
+| Cambio de una cifra                | `--mov-cifra`           | La de `number-flow`, medida y fijada                                             | La de la librería     | Dígitos que ruedan; el valor final es accesible al instante                     | —                                                             |
+| Progreso de una meta               | `--mov-progreso`        | 900 ms (`grow`), pasado a `scaleX`                                               | `--ease`              | La barra, solo al verse por primera vez o cuando cambia el valor                | —                                                             |
+| Carga                              | `--mov-carga`           | 200 ms del esqueleto al contenido; el pulso del esqueleto, 1,4 s                 | `--ease`              | Opacidad cruzada sin cambiar la altura                                          | —                                                             |
+| Contenido que se expande           | `--mov-expandir`        | 220 ms                                                                           | `--ease`              | `grid-template-rows` de 0fr a 1fr y la flecha que gira                          | —                                                             |
+| Arrastrar                          | `--mov-arrastre-suelta` | Directo bajo el dedo; al soltar, los 420 ms con `--push` que el renglón ya tenía | `--push`              | El renglón que se desliza (la hoja no se arrastra hoy)                          | Selección al cruzar el umbral                                 |
 
 **Tokens que ya existían sueltos en el mockup y quedan con nombre:** `--mov-velo` (0,3 s), `--mov-aviso` (0,55 s), `--mov-boton-flotante` (0,25 s), `--mov-progreso-cambio` (0,7 s), `--mov-columnas` (0,8 s), `--mov-trazo` (1 s), `--mov-interruptor` (0,3 s), `--mov-color` (0,2 s) y `--mov-desenfoque` (0,3 s). Los `--dur-*` del paso 14 siguen, como alias de referencia.
 
 **Excepciones justificadas, todas mayores a 250 ms:**
+
 - la hoja, la página y la píldora de vistas: continuidad espacial; se pueden interrumpir y no frenan ninguna acción;
 - la cifra, el progreso y los trazos: cuentan un cambio;
 - el pulso del esqueleto: comunica un estado, no decora.
@@ -122,6 +124,7 @@ Cada token es un par duración y curva en `tokens-semanticos`, con una forma cor
 Ninguna animación bloquea una acción: todo se puede tocar mientras se mueve.
 
 **Vidrio líquido:**
+
 - al presionar una superficie de vidrio, su brillo superior (`--lq-h`) se intensifica 100 ms;
 - el velo y el desenfoque de la hoja acompañan su apertura;
 - con «Reducir transparencia» no hay desenfoque.
@@ -135,25 +138,44 @@ Ninguna animación bloquea una acción: todo se puede tocar mientras se mueve.
 
 ## 5. Medición de rendimiento
 
-| Dónde | Cómo | Umbral |
-|---|---|---|
-| Escritorio (el Mac) | Playwright con Chrome y traza de CDP sobre la vitrina y 3 pantallas (Hoy, Flujo y Patrimonio), cada interacción repetida 10 veces | Mediana ≥ 58 cuadros por segundo; ningún *long animation frame* > 50 ms; 0 de CLS por movimiento |
-| Teléfono emulado | Chrome con la CPU limitada ×4 y viewport de 390 px; WebKit de Playwright para el motor de iOS | Mediana ≥ 50 cuadros por segundo; ningún cuadro > 100 ms; INP < 200 ms |
-| Teléfonos reales | iPhone y Android con el build de TestFlight y de prueba interna, con una lista de verificación manual | Sin tirones a la vista; háptica en los momentos de la tabla |
+| Dónde               | Cómo                                                                                                                              | Umbral                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Escritorio (el Mac) | Playwright con Chrome y traza de CDP sobre la vitrina y 3 pantallas (Hoy, Flujo y Patrimonio), cada interacción repetida 10 veces | Mediana ≥ 58 cuadros por segundo; ningún _long animation frame_ > 50 ms; 0 de CLS por movimiento |
+| Teléfono emulado    | Chrome con la CPU limitada ×4 y viewport de 390 px; WebKit de Playwright para el motor de iOS                                     | Mediana ≥ 50 cuadros por segundo; ningún cuadro > 100 ms; INP < 200 ms                           |
+| Teléfonos reales    | iPhone y Android con el build de TestFlight y de prueba interna, con una lista de verificación manual                             | Sin tirones a la vista; háptica en los momentos de la tabla                                      |
 
 **Guarda estática:** una prueba falla si una regla nueva anima `width`, `height`, `top` o `left`.
+
+### 5.1 Resultados (PR 4, 26-dic-2026)
+
+Script: `scripts/qa/medir-movimiento.mjs`, contra un build de producción local en modo demo, con Chrome del Mac sin ventana y 10 repeticiones por escenario. Once escenarios de la vitrina y la entrada de Hoy, Flujo y Patrimonio.
+
+| Perfil                           | Cuadros por segundo (mediana)                                  | Peor cuadro                                                                                                  | _Long animation frames_                                                                                                                | CLS | INP (peor) |
+| -------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | --- | ---------- |
+| Escritorio, 1280 px              | 59,9 en los 14 escenarios                                      | 17 ms, salvo la primera apertura de la hoja (67 ms)                                                          | Ninguna, salvo la primera apertura de la hoja (52–66 ms)                                                                               | 0   | 72 ms      |
+| Teléfono emulado, 390 px, CPU ×4 | 59,9 en los 14 escenarios                                      | ≤ 33 ms en las interacciones, salvo la primera apertura de la hoja (67 ms); ≤ 50 ms al entrar a una pantalla | En la entrada de las pantallas (78–142 ms: es la carga y la hidratación, no el movimiento) y en la primera apertura de la hoja (86 ms) | 0   | 96 ms      |
+| WebKit, 390 px                   | Sin medir: el WebKit de Playwright no está instalado en el Mac |                                                                                                              |                                                                                                                                        |     |            |
+
+Lo que dicen los números:
+
+- **Todo el movimiento corre a 60 cuadros por segundo**, también con la CPU limitada ×4. Ninguna interacción pasa de 100 ms de INP.
+- **`rise` (0,8 s):** 59,9 cuadros por segundo y ningún cuadro largo en los dos perfiles. No hay razón técnica para acortarla; queda la sensación en el iPhone y el Android reales.
+- **La primera apertura de la hoja** en la sesión tiene un cuadro largo (52–66 ms en escritorio, 86 ms con la CPU ×4). Es el primer pintado del vidrio y del velo, no la animación: las aperturas siguientes no tienen ninguno. Es lo único que pasa el umbral de 50 ms en escritorio. Queda anotado para M6, cuando se porten las hojas; no se corrige en este paso.
+- **La barra que cambia de valor** sigue corriendo su ancho (`.mk-bar i`, heredado del mockup; ver §9). Medido: 59,9 cuadros por segundo y ningún cuadro largo. La prueba de la vitrina la tiene como única excepción nombrada, hasta M6.
 
 ## 6. Vitrina de movimiento
 
 `/m/dev/movimiento` tiene la misma puerta que la vitrina del sistema (404 en producción) y muestra cada fila de la tabla 3.
 
 Controles:
+
 - repetir;
 - cámara lenta (×0,25) para revisar curvas;
 - «Reducir movimiento» de la app;
 - en la app nativa, un botón de prueba por cada háptica.
 
 Una prueba en el CI recorre los estados y verifica tres cosas:
+
 - que con «Reducir movimiento» no queda nada a medio camino;
 - que ninguna animación anima propiedades de diseño;
 - que todo se puede tocar mientras se mueve.
@@ -166,12 +188,12 @@ Una prueba en el CI recorre los estados y verifica tres cosas:
 
 ## 8. Plan por PR (cada uno con su aprobación)
 
-| PR | Contenido | Cambia producción |
-|---|---|---|
-| 1 | Tokens de movimiento en `tokens-semanticos` (portador y pruebas). Las duraciones escritas del mockup pasan a tokens con los mismos valores | No: mismos valores |
-| 2 | Estados de interacción en los componentes 2.0 y el shell: hover de escritorio, foco, presionar, selección, menú, globo, popover, diálogo, validación, carga, expandir y vidrio al presionar. `grow` y el interruptor pasan a `transform` | Sí, sutil: barras e interruptor (mismo aspecto); hover en escritorio |
-| 3 | Háptica: «selección» y «umbral» en `vibrar()`, conectadas al selector, las píldoras, el menú, el deslizado y la hoja. Sin dependencias nuevas (`@capacitor/haptics` ya está) | Solo en la app nativa |
-| 4 | Vitrina `/m/dev/movimiento`, script de medición, resultados en este documento, pruebas en el CI, y la skill, la regla y el doc 11 al día | No |
+| PR  | Contenido                                                                                                                                                                                                                                | Cambia producción                                                    |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 1   | Tokens de movimiento en `tokens-semanticos` (portador y pruebas). Las duraciones escritas del mockup pasan a tokens con los mismos valores                                                                                               | No: mismos valores                                                   |
+| 2   | Estados de interacción en los componentes 2.0 y el shell: hover de escritorio, foco, presionar, selección, menú, globo, popover, diálogo, validación, carga, expandir y vidrio al presionar. `grow` y el interruptor pasan a `transform` | Sí, sutil: barras e interruptor (mismo aspecto); hover en escritorio |
+| 3   | Háptica: «selección» y «umbral» en `vibrar()`, conectadas al selector, las píldoras, el menú, el deslizado y la hoja. Sin dependencias nuevas (`@capacitor/haptics` ya está)                                                             | Solo en la app nativa                                                |
+| 4   | Vitrina `/m/dev/movimiento`, script de medición, resultados en este documento, pruebas en el CI, y la skill, la regla y el doc 11 al día                                                                                                 | No                                                                   |
 
 ## 9. Riesgos
 
