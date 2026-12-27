@@ -9,6 +9,7 @@
  * Todas devuelven en vez de lanzar: un fallo del ritmo jamás debe romper la pantalla en
  * la que aparece. Es un acompañante, no una función crítica.
  */
+import { constanciaEnabled } from "@/lib/flags";
 import { logger } from "@/lib/logger";
 import type { RhythmNotificationKind } from "@/lib/rhythm/notification-log";
 import { monthPeriod } from "@/modules/financial-base/engine/period";
@@ -112,8 +113,14 @@ export async function dismissRhythmNudgeAction(
     const { silenciarNudgeHoy } = await import("@/lib/rhythm/rhythm-service");
     await silenciarNudgeHoy(kind);
     try {
-      const { programarEventoDeSesion } = await import("@/lib/product-events");
-      programarEventoDeSesion({ kind: "aviso_respondido", aviso: kind, respuesta: r });
+      if (constanciaEnabled() && kind === "registro_diario" && r === "descartar") {
+        // «Hoy no gasté» suma un día: se escribe ya, para que el chip de Hoy lo muestre.
+        const { anotarHoyNoGaste } = await import("@/lib/constancia/hoy-no-gaste");
+        await anotarHoyNoGaste();
+      } else {
+        const { programarEventoDeSesion } = await import("@/lib/product-events");
+        programarEventoDeSesion({ kind: "aviso_respondido", aviso: kind, respuesta: r });
+      }
     } catch {
       // Best-effort: el aviso ya quedó silenciado.
     }
