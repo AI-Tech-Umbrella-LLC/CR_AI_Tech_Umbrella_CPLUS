@@ -1,0 +1,115 @@
+/* La constancia de Hoy (NEXT_PUBLIC_CONSTANCIA): el chip de la cabecera y el mes en puntos.
+
+   Archivo propio: viaja con su trozo de JS y con la bandera apagada no se baja. Todo con los tokens
+   del mockup. Cada estado del día tiene su FORMA (lleno, contorno punteado, gris, anillo): ninguno
+   se distingue solo por el color. */
+
+/* El chip va junto a los botones redondos de la cabecera: su mismo alto y su misma elevación. */
+.m-shell .mk-pl.mkv-constancia {
+  height: 44px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  box-shadow: var(--e1);
+  font-variant-numeric: tabular-nums;
+}
+.m-shell .mkv-constancia .mk-ic {
+  color: var(--accent);
+}
+/* Donde la cabecera no da para «12 días», queda el número; el nombre completo lo dice su etiqueta. */
+@media (max-width: 359px) {
+  .m-shell .mk-pl.mkv-constancia {
+    padding: 0 12px 0 10px;
+  }
+  .m-shell .mkv-constancia-unidad {
+    display: none;
+  }
+}
+
+.m-shell .mkv-mes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.m-shell .mkv-mes .mk-lb {
+  margin: 0;
+}
+.m-shell :is(.mkv-mes-semana, .mkv-mes-dias) {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+  gap: 8px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m-shell .mkv-mes-semana {
+  font: var(--nota);
+  color: var(--muted);
+}
+.m-shell .mkv-mes-dias > li {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  font: var(--etiqueta);
+  font-variant-numeric: tabular-nums;
+}
+.m-shell .mkv-mes-dias > li,
+.m-shell .mkv-mes-leyenda i {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.m-shell .mkv-mes [data-dia="al_dia"] {
+  background: var(--accent);
+  color: var(--surface);
+}
+[data-theme="dark"] .m-shell .mkv-mes [data-dia="al_dia"],
+.m-shell[data-theme="dark"] .mkv-mes [data-dia="al_dia"] {
+  color: var(--canvas);
+}
+.m-shell .mkv-mes [data-dia="comodin"] {
+  border: 1.5px dashed var(--accent);
+  color: var(--text);
+}
+.m-shell .mkv-mes [data-dia="sin_registro"] {
+  background: var(--s3);
+  border-color: var(--muted);
+}
+/* Hoy: un anillo separado, que convive con el lleno cuando el día ya cuenta. */
+.m-shell .mkv-mes [data-hoy] {
+  position: relative;
+}
+.m-shell .mkv-mes [data-hoy]::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+}
+.m-shell .mkv-mes li[data-dia="pendiente"] {
+  color: var(--text);
+}
+
+.m-shell .mkv-mes-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.m-shell .mkv-mes-leyenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.m-shell .mkv-mes-leyenda i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.m-shell .mkv-mes-leyenda i[data-hoy] {
+  width: 6px;
+  height: 6px;
+  margin: 3px;
+}
