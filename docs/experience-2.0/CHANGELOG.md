@@ -15,6 +15,14 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Rama `fix/apariencia-en-perfil`. Evidencia: `tests/a11y/barra-inferior-movil-apariencia.spec.ts` y `tests/unit/apariencia-movil.test.ts`.
   - Sin comprobar en un iPhone: si iOS avisa cambios de apariencia al preparar la imagen del selector de apps.
 
+## 27-dic-2026 · Serie Hábito (EXTEND, pedido por David)
+
+- **Día de pago (H-08), apagado.** Bandera `NEXT_PUBLIC_DIA_DE_PAGO`.
+  - Después de guardar un ingreso, y desde Flujo · Ingresos, «Repartir este ingreso» propone cuánto va a los sobres, los fondos y las metas. La persona ajusta, revisa y confirma una vez.
+  - Guarda los aportes a fondos y metas con la acción de siempre. Lo de los sobres es un plan y no se guarda. Sin migración.
+  - `/m/ingresos` baja de 342,9 a 334,8 kB: «Administrar fuentes» se carga aparte.
+  - Rama `feat/dia-de-pago`. Evidencia: `evidencia/dia-de-pago/` y `tests/unit/dia-de-pago-*.test.ts`.
+
 ## 26-dic-2026 · Fuera de etapa (EXTEND, aprobado por David)
 
 - **Pagos de Apple Wallet sin monto (W-1).**
