@@ -120,8 +120,9 @@ export function PermisoIA({
         </div>
         <p>
           Si elegís «Ahora no», todo eso se apaga y lo demás sigue igual. Si compartís un hogar y
-          otra persona la permite, sus consultas incluyen las finanzas del hogar. Podés cambiarlo
-          cuando quieras en {piel === "mk" ? "Cuenta" : "Configuración"}.
+          otra persona usa el Asesor, sus consultas incluyen las finanzas de todo el hogar, también
+          las tuyas aunque elijas «Ahora no». Podés cambiarlo cuando quieras en{" "}
+          {piel === "mk" ? "Cuenta" : "Configuración"}.
         </p>
         {/* Aparte, para no perder la foto que espera ni el lugar: leer no puede costar nada. */}
         <a href="/privacidad" target="_blank" rel="noopener">
