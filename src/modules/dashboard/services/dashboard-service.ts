@@ -8,6 +8,7 @@ import "server-only";
  * `getPortfolioReport`, `getDebtsOverview`), los normaliza a UNA moneda con un solo
  * `Conversor` y se los pasa a `buildDashboardKpis`. Ver `engine/kpis.ts` para el porqué.
  */
+import type { User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getUser, isSupabaseConfigured } from "@/lib/auth/session";
 import { getBaseSummary, getDisplayCurrency } from "@/modules/financial-base";
@@ -98,6 +99,29 @@ function conLimite<T>(p: Promise<T>): Promise<Intento<T>> {
   ]);
 }
 
+/**
+ * El nombre con el que el panel saluda. Suelto para quien solo necesita esto (la inicial de Hoy en
+ * `/m` v2) y no tiene por qué esperar los reports de abajo.
+ *
+ * Prioriza la tabla profiles (el del wizard "¿Cómo querés que te llamemos?") porque
+ * user_metadata puede venir vacío.
+ */
+export async function getNombreDelPanel(user: User | null): Promise<string> {
+  if (!user) return "tu perfil";
+  const supabase = await createSupabaseServerClient();
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("display_name")
+    .eq("id", user.id)
+    .maybeSingle();
+  return (
+    profile?.display_name ??
+    (user.user_metadata?.display_name as string | undefined) ??
+    user.email?.split("@")[0] ??
+    "tu perfil"
+  );
+}
+
 export async function getDashboardData(
   opts: { previewDemo?: boolean } = {},
 ): Promise<DashboardData> {
@@ -108,35 +132,17 @@ export async function getDashboardData(
 
   let summary: BaseSummary;
   let currency = "CRC";
-  // Nombre del perfil (el del wizard "¿Cómo querés que te llamemos?"). Prioriza
-  // la tabla profiles porque user_metadata puede venir vacío.
-  let profileName: string | null = null;
+  let name: string;
   if (configured) {
-    const profilePromise = user
-      ? (async () => {
-          const supabase = await createSupabaseServerClient();
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("display_name")
-            .eq("id", user.id)
-            .maybeSingle();
-          return profile?.display_name ?? null;
-        })()
-      : Promise.resolve(null);
-    [summary, currency, profileName] = await Promise.all([
+    [summary, currency, name] = await Promise.all([
       getBaseSummary(),
       getDisplayCurrency(),
-      profilePromise,
+      getNombreDelPanel(user),
     ]);
   } else {
     summary = buildDemoSummary();
+    name = await getNombreDelPanel(null);
   }
-
-  const name =
-    profileName ??
-    (user?.user_metadata?.display_name as string | undefined) ??
-    user?.email?.split("@")[0] ??
-    "tu perfil";
 
   // ── Reports unificados, en paralelo y best-effort ──────────────────────────
   // Los precios van desde la CACHÉ persistida: el panel es un RESUMEN y esperar a un
