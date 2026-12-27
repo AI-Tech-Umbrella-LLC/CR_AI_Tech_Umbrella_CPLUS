@@ -50,6 +50,9 @@ it("guarda cripto, acciones y ETF en la misma corrida", async () => {
     throw new Error(`llamada inesperada: ${url.hostname}`);
   }) as typeof fetch;
   vi.stubGlobal("fetch", red);
+  // Node 20 (el del CI) no trae `WebSocket`, y sin él el cliente de Supabase no se puede crear. Acá no
+  // se abre ninguno.
+  vi.stubGlobal("WebSocket", class {});
   try {
     const { refrescarPrecios } = await import("@/lib/market-data/refresco-rapido");
     const r = await refrescarPrecios({ fetch: red, ahora: () => ABIERTO, redis: null });
