@@ -24,9 +24,9 @@ import {
 import { PerformanceChart, type AreaPoint } from "@/components/charts/lazy";
 import { Icon } from "@/components/ui/icon";
 import { Modal } from "@/components/ui/modal";
-import { HelpTip } from "@/components/shared/help-tip";
 import { useToast } from "@/components/ui/toast";
 import { useCaptureToday } from "@/components/tz/timezone-context";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { formatMoney, formatCompact, formatPercent, currencySymbol } from "@/lib/format";
 import { convertCurrency } from "@/lib/fx";
@@ -39,7 +39,7 @@ import {
 } from "@/modules/wealth/engine/portfolio-engine";
 import { proximaFechaPago, esFrecuenciaPago } from "@/lib/finance/rendimiento-periodico";
 import { holdingDisplayCurrency } from "@/modules/wealth/engine/quote-currency";
-import { AYUDA_PRECIO_CON_HORA, CATEGORY_META } from "@/modules/wealth/constants";
+import { CATEGORY_META } from "@/modules/wealth/constants";
 import {
   editHoldingAction,
   removeHoldingAction,
@@ -63,6 +63,9 @@ import type {
   HoldingNativo,
 } from "@/modules/wealth/types";
 import { parseMonto } from "@/lib/parse-monto";
+
+/** Aparte: solo hace falta con un precio viejo, y este archivo viaja en el barrel del módulo. */
+const NotaDePrecioEnCelda = dynamic(() => import("./nota-de-precio"));
 
 const MONTH_ABBR = [
   "Ene",
@@ -834,12 +837,7 @@ function InvRow({
                 {periodGain >= 0 ? "+" : "−"}
                 {formatMoney(Math.abs(periodGain), rowCurrency)}
               </div>
-              {h.precioConHora ? (
-                <div className="cell-sub muted" style={{ lineHeight: 1.3 }}>
-                  <span style={{ fontStyle: "italic" }}>{h.precioConHora}</span>{" "}
-                  <HelpTip text={AYUDA_PRECIO_CON_HORA} label="Por qué el precio tiene hora" />
-                </div>
-              ) : null}
+              {h.precioConHora ? <NotaDePrecioEnCelda texto={h.precioConHora} /> : null}
             </>
           )}
         </div>
