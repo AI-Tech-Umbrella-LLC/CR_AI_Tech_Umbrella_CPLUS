@@ -154,6 +154,9 @@ export const csvTxnSchema = z.object({
   occurredOn: z.string().min(8).max(10),
   description: z.string().max(200).optional(),
   currency: z.string().length(3).optional(),
+  /** Cuántas filas iguales vienen antes en el archivo. Con ella la fila se guarda una sola vez,
+   *  aunque se pida dos veces (ver `idDeFila`). */
+  repeticion: z.number().int().min(0).optional(),
 });
 
 export const ruleInputSchema = z.object({

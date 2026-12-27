@@ -23,6 +23,7 @@ import {
   getPrimaryCurrency,
 } from "@/modules/financial-base/services/base-service";
 import { getCategoryNameMap } from "@/modules/financial-base/services/categories-service";
+import { idDeFila } from "@/modules/financial-base/services/id-de-fila";
 import { monthPeriod, previousMonthPeriod } from "@/modules/financial-base/engine/period";
 import { monthlyPlanned, type Frequency } from "@/modules/financial-base/engine/monthlyize";
 import type { RealTxnLine } from "@/modules/financial-base/engine/expense-jars";
@@ -627,7 +628,16 @@ export async function createTransfer(input: TransferInput): Promise<void> {
   });
 }
 
-/** Importación masiva (CSV): entran como pendientes de revisar. */
+/** De a cuántas filas se guarda un archivo. */
+const LOTE_DE_IMPORTACION = 500;
+
+/**
+ * Importación masiva (CSV): entran como pendientes de revisar.
+ *
+ * Con `repeticion`, cada fila lleva un id que sale de su contenido y la base ignora la que ya
+ * existe: dos toques, dos pestañas o dos personas del hogar con el mismo archivo no la duplican.
+ * Devuelve cuántas se guardaron de verdad.
+ */
 export async function importTransactions(
   rows: CsvTxnInput[],
   accountId: string | null = null,
@@ -638,7 +648,9 @@ export async function importTransactions(
   const household_id = await getActiveHouseholdId(supabase, user.id);
   // CSV: cada fila puede traer su moneda; si no, cae a la PRINCIPAL del usuario (no CRC).
   const primary = await getPrimaryCurrency();
+  const conId = rows.every((r) => r.repeticion !== undefined);
   const payload = rows.map((r) => ({
+    ...(conId ? { id: idDeFila(household_id ?? user.id, r, r.repeticion!, primary) } : {}),
     user_id: user.id,
     household_id,
     created_by: user.id,
@@ -657,8 +669,24 @@ export async function importTransactions(
     source: "manual",
     confirmed_by_user: false,
   }));
-  const { error } = await supabase.from("transactions").insert(payload);
-  return error ? 0 : payload.length;
+  if (!conId) {
+    const { error } = await supabase.from("transactions").insert(payload);
+    return error ? 0 : payload.length;
+  }
+  let guardadas = 0;
+  for (let i = 0; i < payload.length; i += LOTE_DE_IMPORTACION) {
+    const { data, error } = await supabase
+      .from("transactions")
+      .upsert(payload.slice(i, i + LOTE_DE_IMPORTACION), {
+        onConflict: "id",
+        ignoreDuplicates: true,
+      })
+      .select("id");
+    // Lo ya guardado queda: al repetir el archivo, solo se piden las que falten.
+    if (error) break;
+    guardadas += data.length;
+  }
+  return guardadas;
 }
 
 /** Genera una URL firmada temporal para ver el recibo (bucket privado). */
