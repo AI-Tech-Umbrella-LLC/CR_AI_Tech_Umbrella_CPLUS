@@ -50,9 +50,23 @@ describe("precioReciente", () => {
       "2026-12-25T21:17:00Z",
       true,
     ],
-    ["ETF anterior al último cierre", "etf", "2026-12-25T20:17:00Z", false],
+    ["ETF de 90 min antes del cierre", "etf", "2026-12-25T19:30:00Z", true],
+    ["ETF de 91 min antes del cierre", "etf", "2026-12-25T19:29:00Z", false],
   ] as const)("%s → %s", (_n, tipo, hora, esperado) => {
     expect(precioReciente(tipo, hora, t(AHORA))).toBe(esperado);
+  });
+});
+
+describe("precioReciente alrededor del cierre (16:00 en Nueva York, 21:00 UTC)", () => {
+  // Recién cerrado, el último precio es de minutos antes: no falló nada y no se dice la hora.
+  it.each(["stock", "etf"] as const)("%s de las 15:55, visto a las 16:10", (tipo) => {
+    expect(precioReciente(tipo, "2026-12-23T20:55:00Z", t("2026-12-23T21:10:00Z"))).toBe(true);
+  });
+
+  it("el cierre de ayer deja de ser reciente cuando cierra hoy", () => {
+    const ayer = "2026-12-22T21:17:00Z";
+    expect(precioReciente("stock", ayer, t("2026-12-23T20:59:00Z"))).toBe(true);
+    expect(precioReciente("stock", ayer, t("2026-12-23T21:10:00Z"))).toBe(false);
   });
 });
 
