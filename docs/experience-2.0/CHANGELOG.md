@@ -17,6 +17,12 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 
 ## 26-dic-2026 · Fuera de etapa (EXTEND, aprobado por David)
 
+- **Precios finales de los planes y Max en venta (REFINE, lista de David del 26-dic).**
+  - `plan.ts` lleva los precios finales, de lista y con código de referido. Max (`wealth`) se vende junto a los otros tres.
+  - La portada, `/empezar`, `/suscripcion` (las dos versiones), las preguntas y las pantallas de plan de `/m` se acomodan a tres o a cuatro planes.
+  - Con `NEXT_PUBLIC_TIERS_V2` apagada nada cambia: `precios-bandera-apagada.test.tsx` compara contra el HTML de `main`.
+  - Rama `feat/precios-finales-y-max`, sin mezclar. Antes de encender la bandera, Stripe y las tiendas tienen que cobrar estos montos.
+
 - **Pagos de Apple Wallet sin monto (W-1).**
   - Un pago que llega sin importe queda anotado en «Falta el monto», arriba de «Por revisar», en la web y en `/m`. Lo completa el aviso del banco o la persona.
   - Si el gasto de Wallet ya está registrado, el aviso claro del banco se une solo.

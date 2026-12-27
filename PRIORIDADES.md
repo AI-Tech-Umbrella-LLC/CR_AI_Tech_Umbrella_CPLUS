@@ -137,3 +137,6 @@ Cada sesión agrega una línea al cerrar: fecha · qué quedó hecho · PR · qu
   tapa «Cerrar sesión» en escritorio. Aviso de Dependabot #192 (`es-toolkit`, alta) abierto, sin PR automático todavía.
 - 26-dic-2026 · Las muestras de prueba pasan a datos sintéticos y la guarda de higiene revisa también los IBAN, en todo
   lo versionado. Sin cambios en la lógica de los lectores. Sigue: revisión y mezcla por David o Memo.
+- 26-dic-2026 · Precios finales de los cuatro planes nuevos y Max (`wealth`) en venta, en la rama
+  `feat/precios-finales-y-max`; con la bandera apagada, producción no cambia. Sigue: aprobación de David, y los montos
+  nuevos en Stripe, App Store, Play y RevenueCat antes de encender `NEXT_PUBLIC_TIERS_V2`.
