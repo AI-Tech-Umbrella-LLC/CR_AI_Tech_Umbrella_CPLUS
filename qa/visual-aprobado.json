@@ -1,66 +1,30 @@
 {
-  "pr": 1190,
-  "corrida": 52021804089,
+  "pr": 1196,
+  "corrida": 52056497124,
   "capturas": [
     {
-      "ruta": "/configuracion",
-      "tema": "light",
-      "ancho": 390,
-      "sha256_despues": "31e15df6923fae0216c529b32823cb316aaa99837251379124229334a6421686"
-    },
-    {
-      "ruta": "/configuracion",
-      "tema": "light",
-      "ancho": 768,
-      "sha256_despues": "591ebe284bd75b6692e672b5dab925de90800c31b05ed73f1af82e7360b6fcba"
-    },
-    {
-      "ruta": "/configuracion",
-      "tema": "light",
-      "ancho": 1280,
-      "sha256_despues": "de97079bf0918ba67a68a7307184f5a91158f21a931b1cde9f6b4fbfafd1b03f"
-    },
-    {
-      "ruta": "/configuracion",
+      "ruta": "/m/dev/movimiento",
       "tema": "dark",
       "ancho": 390,
-      "sha256_despues": "a029b9fb90bac02b9e69b4ada577d1de843b0f228fbb5ab831ed1f34501a28f2"
+      "sha256_despues": "6e3a348dd9393cd0310c20d9e558fb7565e2dceb7d7fd84cc1d4c80b3b96623b"
     },
     {
-      "ruta": "/configuracion",
+      "ruta": "/m/dev/movimiento",
       "tema": "dark",
       "ancho": 768,
-      "sha256_despues": "05e0e8c3e558535f2e3d279161046996eb0953d4aa5470fb4d49b3b485f7a9ff"
+      "sha256_despues": "d4d3065952ef7a7db9684d094a2e447401dd045c859cfa5e09b4aad09074d9a5"
     },
     {
-      "ruta": "/configuracion",
-      "tema": "dark",
-      "ancho": 1280,
-      "sha256_despues": "862521e80dcbf4801167d32683abea7bc6918b580cf2d925adea150e5a7f8a3a"
-    },
-    {
-      "ruta": "/m/perfil",
+      "ruta": "/m/dev/movimiento",
       "tema": "light",
       "ancho": 390,
-      "sha256_despues": "52cd0f4646cab0c0dae43495afa84d2aed43228ecde5e5d01b774372f8a06dcf"
+      "sha256_despues": "ebf76dad320e5a9e121dd5fdae961f25d255945c79c48094121d38634d0d43bf"
     },
     {
-      "ruta": "/m/perfil",
+      "ruta": "/m/dev/movimiento",
       "tema": "light",
       "ancho": 768,
-      "sha256_despues": "7f930dd2cd3bc34026cf059f01f619d8057c5fb07b03eaa0449f31ed565cb771"
-    },
-    {
-      "ruta": "/m/perfil",
-      "tema": "dark",
-      "ancho": 390,
-      "sha256_despues": "2177c96b7024033bbf7e833eb94710f0bdae112efb1c89e212f5bdb28974e81c"
-    },
-    {
-      "ruta": "/m/perfil",
-      "tema": "dark",
-      "ancho": 768,
-      "sha256_despues": "8b90731bbb0efdc4423c82d0d8441d02fa3705016a1f478a1e3dc9d35c4cf928"
+      "sha256_despues": "dec78cd379d7dc99d3fbb3075fb1fdbebdadd4ecbd1aa8a1a44cee8d2011def9"
     }
   ]
 }
