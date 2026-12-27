@@ -750,6 +750,7 @@ export async function sonDosPagosAction(
       parsed.data.estado,
     );
     revalidarRuta("/transacciones");
+    revalidarRuta("/dashboard"); // La hoja de Hoy también lo pregunta.
     return ok
       ? { ok }
       : { ok, message: "Ese pago ya cambió. Revisá la lista para ver cómo quedó." };
@@ -861,7 +862,7 @@ export async function completarMontoAction(
         ok: false,
         guardado: true,
         message:
-          "Guardamos el monto. Se parece a un gasto que ya tenés: decinos si es el mismo en «Por revisar».",
+          "Guardamos el monto. Se parece a un gasto que ya tenés: decinos si es el mismo en «Pagos por guardar».",
       };
     }
 
@@ -875,7 +876,7 @@ export async function completarMontoAction(
     return {
       ok: false,
       guardado: true,
-      message: "Guardamos el monto, pero falta confirmar el gasto. Está en «Por revisar».",
+      message: "Guardamos el monto, pero falta guardar el gasto. Está en «Pagos por guardar».",
     };
   } catch (err) {
     logger.error("completarMonto fallido", { message: err instanceof Error ? err.message : "?" });

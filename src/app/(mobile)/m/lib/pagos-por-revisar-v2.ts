@@ -6,6 +6,7 @@
 import type { EstadoDePago } from "@/lib/ingestion/dudas";
 import { origenDeLoPendiente } from "@/modules/financial-base/engine/origen-del-gasto";
 import { importeExacto } from "@/modules/financial-base/engine/por-revisar";
+import { ofreceRecordar } from "@/modules/financial-base/engine/recordar-comercio";
 import type {
   PagosPorRevisar,
   PendingProposalView,
@@ -54,7 +55,7 @@ export type PagoPorRevisar = {
   llego: string;
   tarjeta: string | null;
   marca: "Falta el sobre" | "Falta el monto";
-  /** Se puede recordar el comercio para la próxima (pagos de Apple Pay que dicen dónde). */
+  /** Se ofrece recordar el comercio para la próxima: la regla de las bandejas (`ofreceRecordar`). */
   recordable: boolean;
   /** El sobre que ya se usó en ese comercio, si hay. */
   sugeridoId: string | null;
@@ -204,7 +205,7 @@ export function pagosPorRevisarV2(
       llego: origenDeLoPendiente(p.sourceKind, p.bankCode),
       tarjeta: p.cardLabel,
       marca: "Falta el sobre",
-      recordable: esGasto && p.sourceKind === "apple_wallet" && Boolean(p.merchant),
+      recordable: ofreceRecordar(p, "sobre"),
       sugeridoId: esGasto && p.merchant ? sugerir(p.merchant) : null,
       montoDudoso: p.confidence < CONFIANZA_BAJA,
       dudas: [...(propias.get(p.id) ?? []), ...(desdeElAviso.get(p.id) ?? [])],
@@ -248,11 +249,10 @@ export function pagosPorRevisarV2(
     .map((x) => x.pago);
 }
 
-/** «Un pago por guardar», «3 pagos por guardar»; con gastos e ingresos mezclados, «3 por guardar». */
+/** «Un pago por guardar», «3 pagos por guardar»; solo ingresos, «2 ingresos por guardar». */
 export function cuantosEsperan(pagos: readonly Pick<PagoPorRevisar, "tipo">[]): string {
   const n = pagos.length;
-  if (pagos.some((p) => p.tipo !== pagos[0]?.tipo)) return `${n} por guardar`;
-  const que = pagos[0]?.tipo === "ingreso" ? "ingreso" : "pago";
+  const que = n > 0 && pagos.every((p) => p.tipo === "ingreso") ? "ingreso" : "pago";
   return n === 1 ? `Un ${que} por guardar` : `${n} ${que}s por guardar`;
 }
 
