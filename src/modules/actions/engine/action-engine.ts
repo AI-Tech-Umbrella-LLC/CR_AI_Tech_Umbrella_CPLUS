@@ -169,6 +169,7 @@ export type ActionEngineInput = {
   expensiveDebts: ExpensiveDebt[];
   surplus: SurplusDecisionReport;
   insights: Insight[];
+  /** Los fondos de defensa, en SU moneda (`funds.currency`, la principal), no en `currency`. */
   funds: DefenseFundsReport;
   /** Flujo libre mensual (moneda de display). Etapa 1 del camino. */
   freeCashflow: number;
@@ -194,6 +195,7 @@ export type ActionEngineInput = {
 function generarExcedente(input: ActionEngineInput): Action[] {
   const { funds, surplus, currency } = input;
   const c = (n: number) => formatMoney(n, currency);
+  const enFondos = (n: number) => formatMoney(n, funds.currency);
 
   // Precondición: sin fondos cubiertos NO hay comparación de excedente. Lo que corresponde es
   // cerrar la brecha del fondo activo — y la brecha ES el impacto.
@@ -204,7 +206,7 @@ function generarExcedente(input: ActionEngineInput): Action[] {
     const nombre = esPaz ? "paz" : "emergencia";
     const cuota =
       fondo.recommendedMonthly > 0
-        ? ` Apartando ${c(fondo.recommendedMonthly)}/mes lo cerrás en ${funds.horizonMonths} meses.`
+        ? ` Apartando ${enFondos(fondo.recommendedMonthly)}/mes lo cerrás en ${funds.horizonMonths} meses.`
         : "";
     return [
       {
@@ -212,12 +214,12 @@ function generarExcedente(input: ActionEngineInput): Action[] {
         kind: "proteger",
         source: "defense",
         title: `Completá tu fondo de ${nombre}`,
-        why: `Llevás ${c(fondo.current)} de ${c(fondo.target)}.${cuota}`,
+        why: `Llevás ${enFondos(fondo.current)} de ${enFondos(fondo.target)}.${cuota}`,
         impact: {
           kind: "brecha",
           value: fondo.gap,
-          currency,
-          label: `Brecha de ${c(fondo.gap)}`,
+          currency: funds.currency,
+          label: `Brecha de ${enFondos(fondo.gap)}`,
         },
         effort: "Definir un aporte mensual",
         route: "/patrimonio/proteccion",
@@ -272,7 +274,10 @@ function generarControl(input: ActionEngineInput): Action[] {
   for (const rec of diagnosis.goalRecs) {
     if (rec.action !== "pausar" && rec.action !== "reducir" && rec.action !== "convertir") continue;
     const goal = goals.find((g) => g.id === rec.goalId);
+    // El aporte está en la moneda de la meta o el fondo, que puede no ser la de visualización.
     const aporte = goal?.monthlyContribution ?? 0;
+    const monedaDelAporte = goal?.currency ?? currency;
+    const aporteDicho = formatMoney(aporte, monedaDelAporte);
 
     if (rec.action === "pausar") {
       // El impacto de pausar es el interés que ese aporte evita si va a la deuda cara. Sin
@@ -285,7 +290,7 @@ function generarControl(input: ActionEngineInput): Action[] {
         kind: "deuda",
         source: "control",
         title: `Pausá "${rec.goalName}" y mandá su aporte a ${cara.name}`,
-        why: `${rec.reason} Los ${c(aporte)}/mes de este objetivo adelantan la liquidación ${cmp.monthsSaved} meses.`,
+        why: `${rec.reason} Los ${aporteDicho}/mes de este objetivo adelantan la liquidación ${cmp.monthsSaved} meses.`,
         impact: {
           kind: "monto",
           value: cmp.interestSaved,
@@ -332,12 +337,12 @@ function generarControl(input: ActionEngineInput): Action[] {
       kind: "crecer",
       source: "control",
       title: `Evaluá "${rec.goalName}" como inversión`,
-      why: `${rec.reason} Hoy son ${c(aporte)}/mes en efectivo.`,
+      why: `${rec.reason} Hoy son ${aporteDicho}/mes en efectivo.`,
       impact: {
         kind: "monto",
         value: aporte,
-        currency,
-        label: `${c(aporte)}/mes hoy en efectivo`,
+        currency: monedaDelAporte,
+        label: `${aporteDicho}/mes hoy en efectivo`,
       },
       effort: "Una decisión",
       route: "/patrimonio",
@@ -419,6 +424,7 @@ function impactoInsight(
   funds: DefenseFundsReport,
 ): ActionImpact | null {
   const c = (n: number) => formatMoney(n, currency);
+  const enFondos = (n: number) => formatMoney(n, funds.currency);
   const m = ins.metric;
   switch (ins.kind) {
     case "sobre_sobregirado":
@@ -440,7 +446,14 @@ function impactoInsight(
     case "deuda_creciendo":
       return m == null ? null : { kind: "monto", value: m, currency, label: `${c(m)} con atraso` };
     case "fondo_emergencia":
-      return m == null ? null : { kind: "brecha", value: m, currency, label: `Brecha de ${c(m)}` };
+      return m == null
+        ? null
+        : {
+            kind: "brecha",
+            value: m,
+            currency: funds.currency,
+            label: `Brecha de ${enFondos(m)}`,
+          };
     // El detector del fondo de paz no publica `metric`: la brecha sale del mismo reporte de
     // fondos con el que se dimensionó el insight.
     case "fondo_paz":
@@ -448,8 +461,8 @@ function impactoInsight(
         ? {
             kind: "brecha",
             value: funds.peace.gap,
-            currency,
-            label: `Brecha de ${c(funds.peace.gap)}`,
+            currency: funds.currency,
+            label: `Brecha de ${enFondos(funds.peace.gap)}`,
           }
         : null;
     case "concentracion_inversion":
@@ -648,7 +661,9 @@ export function buildStage(input: ActionEngineInput): Stage {
     const f = esPaz ? input.funds.peace : input.funds.emergency;
     return {
       ...ETAPAS[1]!,
-      blockers: [`Falta: fondo de ${esPaz ? "paz" : "emergencia"} · ${c(f.gap)} por cerrar`],
+      blockers: [
+        `Falta: fondo de ${esPaz ? "paz" : "emergencia"} · ${formatMoney(f.gap, input.funds.currency)} por cerrar`,
+      ],
     };
   }
   // 3 · Sin deuda cara
@@ -688,6 +703,7 @@ export function buildNote(input: ActionEngineInput, priority: ActionPriority): s
   const c = (n: number) => formatMoney(n, input.currency);
   const cara = input.expensiveDebts[0] ?? null;
   const { surplus, funds } = input;
+  const enFondos = (n: number) => formatMoney(n, funds.currency);
   const liquidacion = input.payoffDate
     ? ` Hoy la liquidás el ${fechaLargaConAno(input.payoffDate)}.`
     : "";
@@ -716,7 +732,7 @@ export function buildNote(input: ActionEngineInput, priority: ActionPriority): s
     if (funds.activeFund !== "done") {
       const esPaz = funds.activeFund === "peace";
       const f = esPaz ? funds.peace : funds.emergency;
-      return `Tu red primero: te faltan ${c(f.gap)} para completar el fondo de ${esPaz ? "paz" : "emergencia"}. Sin colchón, el próximo imprevisto se convierte en deuda cara.`;
+      return `Tu red primero: te faltan ${enFondos(f.gap)} para completar el fondo de ${esPaz ? "paz" : "emergencia"}. Sin colchón, el próximo imprevisto se convierte en deuda cara.`;
     }
     return `Tus fondos de defensa están cubiertos: la protección ya no es tu cuello de botella. El orden ahora lo marca ${cara ? `${cara.name} al ${cara.apr}%` : "el destino de tu sobrante"}.`;
   }
@@ -727,7 +743,7 @@ export function buildNote(input: ActionEngineInput, priority: ActionPriority): s
   }
   if (!surplus.fundsCovered) {
     const f = funds.activeFund === "peace" ? funds.peace : funds.emergency;
-    return `Antes del mercado, el colchón: te faltan ${c(f.gap)} de fondo de defensa. Sin él, la primera emergencia te obliga a vender justo cuando no conviene.`;
+    return `Antes del mercado, el colchón: te faltan ${enFondos(f.gap)} de fondo de defensa. Sin él, la primera emergencia te obliga a vender justo cuando no conviene.`;
   }
   return `Sin deuda cara y con los fondos cubiertos, ${c(surplus.monthlySurplus)}/mes pueden ir al mercado. Lo que verás es un rango con su peor caso, no una promesa.`;
 }
