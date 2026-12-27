@@ -41,6 +41,14 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - Migración `20261226000003_correo_vigilancia.sql` (dos columnas, sin tablas nuevas): la aplica David a mano. Sin ella, la pregunta vuelve como antes y el aviso no aparece.
   - Rama `feat/correo-vigilancia`, encima de W-3.
 
+## 27-dic-2026 · M5 · cierre del gate
+
+- **Gate M5 · PR de cierre** (aprobado por Memo el 27-dic, «los 5 puntos»):
+  - vibración al elegir una píldora que no estaba elegida o una vista (`SeleccionQueVibra`, un solo oyente para `/m`; nunca en interruptores ni botones comunes);
+  - región principal: las pantallas v2 llevan `<main>` (Lighthouse lo marcaba; axe no, porque revisa la pantalla);
+  - medición con y sin la dirección C, con la app v2 encendida: el vidrio no cuesta rendimiento (doc 21 §5.1). Se corrigen las cifras de Flujo y Patrimonio del PR 4, que eran del login: sin sesión no se pueden medir, y el script ahora se detiene si una página redirige;
+  - la hoja arrastrable pasa a M6; lista para los teléfonos reales (doc 21 §5.2); doc 19 cerrado; revisión del gate en ESTADO.
+
 ## 26-dic-2026 · M5
 
 - **M5 · paso 15 · PR 4 · vitrina, medición y documentación.** Vitrina interna `/m/dev/movimiento` (404 en producción): las 17 filas de la tabla 3 del doc 21 y la háptica, con repetir, cámara lenta (×0,25) y «Reducir movimiento». Su prueba en el CI (`tests/a11y/vitrina-movimiento.spec.ts`): WCAG 2.2 AA, nada a medio camino con «Reducir movimiento», ninguna propiedad de diseño animada y todo tocable mientras se mueve. Script `scripts/qa/medir-movimiento.mjs` y resultados en el doc 21 (§5.1): 59,9 cuadros por segundo en escritorio y con la CPU ×4; `rise` se queda en 0,8 s. Doc 11, la skill `cartera-motion` y la regla de movimiento, al día.
