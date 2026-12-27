@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { FlujoGastosV2 as FlujoGastosVM } from "../../lib/flujo-gastos-v2";
 import type { SelectorDeMes } from "../../lib/flujo-resumen-v2";
@@ -24,6 +25,7 @@ export function FlujoGastosV2({
   fmt,
   hrefSobres,
   rutaDeSobre,
+  capsula,
 }: {
   vm: FlujoGastosVM;
   selector: SelectorDeMes;
@@ -32,6 +34,8 @@ export function FlujoGastosV2({
   hrefSobres: string;
   /** La ruta del detalle de un sobre; tocar una caja o un renglón lleva a `<ruta>/<id>`. */
   rutaDeSobre: string;
+  /** El chip «¿Por qué…?» de hoy, si toca (`capsulasEnabled`). */
+  capsula?: ReactNode;
 }) {
   const tono = vm.veredicto.tono;
   // «Otros» junta varios sobres y lo sin categoría no es un sobre: esos dos van a la lista.
@@ -129,6 +133,8 @@ export function FlujoGastosV2({
           ))}
         </div>
       ) : null}
+
+      {capsula}
 
       {/* Lo que el mockup no dibuja y la app ya hacía: crear un sobre, cambiarle el presupuesto,
           registrar en él. Queda a un toque, como píldora del mismo mockup. */}

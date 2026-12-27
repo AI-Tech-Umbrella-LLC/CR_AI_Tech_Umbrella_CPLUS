@@ -18,12 +18,24 @@ export default async function MobileFondos() {
   if (!mShellV2Enabled()) redirect("/m/proteccion#fondos");
 
   const [datos, inicial] = await Promise.all([getPlanesFondosV2(), inicialDeLaCuenta()]);
+  // Literal, y no `capsulasEnabled()`: apagada, el compilador descarta el import (ver next.config).
+  const capsula =
+    process.env.NEXT_PUBLIC_CAPSULAS === "1"
+      ? await import("../../components/v2/capsula-entrada-v2").then((m) =>
+          m.capsulaDe({
+            lugar: "fondos",
+            anuales: datos.anuales ?? [],
+            mesesCubiertos: datos.vm.veredicto.tono === "info" ? datos.vm.cubre : null,
+          }),
+        )
+      : undefined;
   return (
     <div className="m-scroll">
       <PlanesFondosV2
         datos={datos}
         inicial={inicial}
         hrefAdministrar="/m/proteccion?administrar=1#fondos"
+        capsula={capsula}
       />
       <HomeAddLauncher />
     </div>

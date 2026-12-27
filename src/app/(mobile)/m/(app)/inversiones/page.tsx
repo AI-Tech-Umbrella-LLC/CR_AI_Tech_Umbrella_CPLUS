@@ -55,6 +55,18 @@ export default async function MobileInversiones({
   const { administrar } = await searchParams;
   if (mShellV2Enabled() && !administrar) {
     const [datos, inicial] = await Promise.all([getPatrimonioInversionesV2(), inicialDeLaCuenta()]);
+    // Literal, y no `capsulasEnabled()`: apagada, el compilador descarta el import (ver next.config).
+    const capsula =
+      process.env.NEXT_PUBLIC_CAPSULAS === "1"
+        ? await import("../../components/v2/capsula-entrada-v2").then((m) =>
+            m.capsulaDe({
+              lugar: "inversiones",
+              posiciones: Object.keys(datos.aportables ?? {}).length,
+              valor: datos.sinPrecio ? null : datos.vm.valor,
+              moneda: datos.moneda,
+            }),
+          )
+        : undefined;
     return (
       <div className="m-scroll">
         <PatrimonioInversionesV2
@@ -62,6 +74,7 @@ export default async function MobileInversiones({
           fmt={(n) => formatMoney(n, datos.moneda, 0)}
           inicial={inicial}
           hrefAdministrar={`${RUTA}?administrar=1`}
+          capsula={capsula}
         />
         <HomeAddLauncher />
       </div>

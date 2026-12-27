@@ -47,6 +47,7 @@ export function FlujoIngresosV2({
   editables,
   hoyISO,
   repartir,
+  capsula,
 }: {
   vm: FlujoIngresosVM;
   selector: SelectorDeMes;
@@ -58,6 +59,8 @@ export function FlujoIngresosV2({
   hoyISO?: string;
   /** Día de pago: los ingresos del mes para repartir. Sin la bandera no llega nada. */
   repartir?: ReactNode;
+  /** El chip «¿Por qué…?» de hoy, si toca (`capsulasEnabled`). */
+  capsula?: ReactNode;
 }) {
   const tono = vm.veredicto.tono;
 
@@ -150,6 +153,8 @@ export function FlujoIngresosV2({
       ) : null}
 
       {repartir}
+
+      {capsula}
 
       <div className="mk-card" data-estabilidad>
         <div className="mk-r mk-sp">

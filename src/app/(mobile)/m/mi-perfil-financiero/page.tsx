@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 
 import { tieneCrecimiento } from "@/lib/auth/crecimiento";
 import { getUser } from "@/lib/auth/session";
+import { mShellV2Enabled } from "@/lib/flags";
 import { getDraft, buildDiagnosis } from "@/modules/personal-profile";
+import { RISK_DISPLAY } from "@/modules/personal-profile/constants";
 import type { ProfileDraft } from "@/modules/personal-profile/types";
 
 import { CrecimientoBloqueadoProvider } from "../components/crecimiento-context";
@@ -43,10 +45,25 @@ export default async function MobileMiPerfilFinanciero() {
   }
 
   const diagnosis = buildDiagnosis(draft);
+  // Literal, y no `capsulasEnabled()`: apagada, el compilador descarta el import (ver next.config).
+  // Esta pantalla todavía es la de siempre: el chip va con el botón de su kit, de 44 px o más.
+  const capsula =
+    process.env.NEXT_PUBLIC_CAPSULAS === "1" && mShellV2Enabled() && diagnosis.archetypeLabel
+      ? await import("../components/v2/capsula-entrada-v2").then((m) =>
+          m.capsulaDe(
+            {
+              lugar: "perfil",
+              riesgo: RISK_DISPLAY[diagnosis.riskClass],
+              arquetipo: diagnosis.archetypeLabel!,
+            },
+            "m-btn m-btn-ghost",
+          ),
+        )
+      : undefined;
   // Esta pantalla lleva el menú ☰ pero cuelga fuera de `(app)`: los candados los pone ella.
   return (
     <CrecimientoBloqueadoProvider value={!(await tieneCrecimiento())}>
-      <MobileProfileResults draft={draft} diagnosis={diagnosis} />
+      <MobileProfileResults draft={draft} diagnosis={diagnosis} capsula={capsula} />
     </CrecimientoBloqueadoProvider>
   );
 }

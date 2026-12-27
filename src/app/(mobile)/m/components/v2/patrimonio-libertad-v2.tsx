@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { PatrimonioLibertadDatos } from "../../lib/patrimonio-libertad-datos";
 import type { EstiloDeVida } from "../../lib/estilo-de-vida";
@@ -16,6 +17,7 @@ export function PatrimonioLibertadV2({
   inicial,
   hrefAdministrar,
   estilo,
+  capsula,
 }: {
   datos: PatrimonioLibertadDatos;
   /** La inicial de la persona, para el botón de cuenta. */
@@ -24,6 +26,8 @@ export function PatrimonioLibertadV2({
   hrefAdministrar: string;
   /** El estilo de vida deseado, para definirlo o editarlo desde su hoja. */
   estilo?: EstiloDeVida;
+  /** El chip «¿Por qué…?» de hoy, si toca (`capsulasEnabled`). */
+  capsula?: ReactNode;
 }) {
   const { vm } = datos;
   return (
@@ -46,6 +50,8 @@ export function PatrimonioLibertadV2({
           <span className="mk-note">{vm.vacio.nota}</span>
         </div>
       ) : null}
+
+      {capsula}
 
       {/* Lo que el mockup no dibuja y la app ya hacía: definir el estilo de vida que fija el
           objetivo (en su hoja) y los tres hitos (seguridad, independencia y libertad). Como
