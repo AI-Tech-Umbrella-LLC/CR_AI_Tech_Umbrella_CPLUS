@@ -26,7 +26,7 @@ import {
 export type { DetalleSuscripcion } from "@/lib/billing/subscription-detail-rules";
 
 /** Una lectura de Stripe por request, aunque la pidan varios componentes. */
-const leerSuscripcionStripe = cache(async (id: string) => {
+export const leerSuscripcionStripe = cache(async (id: string) => {
   const stripe = getStripe();
   if (!stripe) return null;
   return stripe.subscriptions.retrieve(id);
