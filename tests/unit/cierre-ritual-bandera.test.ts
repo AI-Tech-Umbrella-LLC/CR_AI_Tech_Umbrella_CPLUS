@@ -39,7 +39,11 @@ vi.mock("@/app/(mobile)/m/(app)/mis-acciones/acciones-manager", () => ({
 vi.mock("@/modules/actions", () => ({}));
 vi.mock("@/modules/wealth", () => ({ SurplusDecision: () => null }));
 
-vi.mock("@/lib/auth/session", () => ({ requireUser }));
+vi.mock("@/lib/auth/session", () => ({
+  requireUser,
+  // La página comprueba la sesión antes de cargar (`exigirSesionMovil`, R-3).
+  getUser: async () => ({ id: "u1" }),
+}));
 vi.mock("@/app/(mobile)/m/lib/cierre-del-mes-datos", () => ({ getRitualDeCierre }));
 vi.mock("@/lib/product-events", () => ({ programarEventoDeSesion }));
 vi.mock("@/lib/logger", () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
