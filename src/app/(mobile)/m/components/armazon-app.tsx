@@ -14,6 +14,7 @@ import { MobileRhythmNudge } from "./mobile-rhythm-nudge";
 import { PurchasesBootstrap } from "./purchases-bootstrap";
 import { PushBootstrap } from "./push-bootstrap";
 import { BarraInferiorMovil } from "./barra-inferior-movil";
+import { BuscarV2 } from "./buscar-v2";
 import { CrecimientoBloqueadoProvider } from "./crecimiento-context";
 
 /** Aparte: solo la necesita quien tiene la bandera prendida, y recién después de anotar un gasto. */
@@ -112,6 +113,9 @@ export async function ArmazonApp({
           {conBarra ? (
             <Suspense fallback={null}>
               <BarraInferiorMovil />
+              {/* «Buscar o ir a…» (doc 22, PR 1): ⌘K en todo el shell, el botón en la barra
+                  lateral del escritorio y el ícono de Hoy en el teléfono. */}
+              <BuscarV2 />
             </Suspense>
           ) : null}
         </CrecimientoBloqueadoProvider>

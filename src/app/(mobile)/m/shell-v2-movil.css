@@ -237,6 +237,11 @@ html:is([data-reducir-transparencia], [data-sistema-sin-transparencia]) .m-shell
 .m-shell .ms2-barra .ms2-marca-iso {
   display: none;
 }
+/* «Buscar» de la barra lateral (doc 22, PR 1): solo en escritorio; en el teléfono la paleta se abre
+   desde el ícono de Hoy. */
+.m-shell:has(.ms2-barra) .ms2-buscar {
+  display: none;
+}
 .m-shell .ms2-barra .ms2-marca {
   font:
     700 20px var(--font-sora),
