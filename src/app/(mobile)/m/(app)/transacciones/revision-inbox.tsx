@@ -4,7 +4,15 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 
+import { HelpTip } from "@/components/shared/help-tip";
 import { formatDayMonthTiny, formatMoney } from "@/lib/format";
+import {
+  AYUDA_POR_REVISAR,
+  importeExacto,
+  losQueSiguen,
+  ofreceLote,
+  registrarSeleccion,
+} from "@/modules/financial-base/engine/por-revisar";
 import { origenDeLoPendiente } from "@/modules/financial-base/engine/origen-del-gasto";
 import {
   completarMontoAction,
@@ -56,7 +64,7 @@ const PreguntaDelPar = dynamic(() => import("./pregunta-del-par").then((m) => m.
 /**
  * Bandeja "Por ordenar" de /m/transacciones — paridad con la web:
  *  · Falta el monto: pagos de Apple Wallet sin importe (escribirlo / no fue una compra).
- *  · Por revisar: propuestas de ingesta (confirmar / descartar).
+ *  · Por revisar: lo que llegó por Apple Pay o por el correo del banco (elegir sobre y confirmar).
  *  · Por clasificar: movimientos sin sobre (asignar categoría).
  *  · Conciliar: movimientos sin vínculo (vincular a deuda/meta/inversión/póliza/alquiler)
  *    + alertas plan-vs-real por entidad.
@@ -125,6 +133,25 @@ const AMT: React.CSSProperties = {
 /** Línea 3: acciones. */
 const ACTIONS: React.CSSProperties = { display: "flex", gap: 6, marginTop: 2 };
 
+/** La casilla con el tamaño que se ve bien, dentro de un área que se toca cómoda (44 px). */
+const CASILLA: React.CSSProperties = {
+  width: 22,
+  height: 22,
+  flex: "none",
+  margin: 0,
+  accentColor: "var(--accent)",
+};
+const AREA_DE_CASILLA: React.CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 10,
+  minHeight: 44,
+  minWidth: 44,
+  fontSize: 13,
+};
+
+const FALTA_EL_SOBRE = "Elegí el sobre antes de confirmar.";
+
 /** Etiqueta legible de un movimiento (comercio/descripción, con fallback). */
 function txnLabel(t: Transaction): string {
   return t.merchantOrSource || t.description || "Movimiento";
@@ -187,7 +214,7 @@ export function RevisionInbox({
       occurredOn: p.occurredOn,
       merchant: p.merchant ?? "",
       note: "",
-      categoryId: "",
+      categoryId: sobres[p.id] ?? "",
       recordar: true,
     });
   }
@@ -226,37 +253,53 @@ export function RevisionInbox({
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [sel, setSel] = useState<Set<string>>(() => new Set());
+  /** El sobre elegido en cada fila, a la vista antes de confirmar. */
+  const [sobres, setSobres] = useState<Record<string, string>>({});
   const todasProposals = proposals.filter((p) => !done.has(p.id));
+  // Con pocos pagos no hay fechas ni casillas, así que tampoco filtran ni quedan marcados.
+  const conLote = ofreceLote(todasProposals.length);
   const visibleProposals = todasProposals.filter(
-    (p) => (!desde || p.occurredOn >= desde) && (!hasta || p.occurredOn <= hasta),
+    (p) => !conLote || ((!desde || p.occurredOn >= desde) && (!hasta || p.occurredOn <= hasta)),
   );
-  const seleccionadas = visibleProposals.filter((p) => sel.has(p.id));
+  const seleccionadas = conLote ? visibleProposals.filter((p) => sel.has(p.id)) : [];
   const seleccionables = visibleProposals.filter((p) => !p.possibleDuplicate || respondida(p));
   const todosMarcados = seleccionables.length > 0 && seleccionables.every((p) => sel.has(p.id));
   function lote(
-    fn: (ids: string[]) => Promise<{ ok: boolean; hechas: number; fallidas: number }>,
+    fn: (ids: string[]) => Promise<{ hechas: number; fallidas: number; hechos: string[] }>,
     verbo: string,
   ) {
     const ids = seleccionadas.map((p) => p.id);
     if (ids.length === 0) return;
     startTransition(async () => {
-      const r = await fn(ids);
-      if (r.hechas > 0) {
-        setDone((prev) => {
-          const next = new Set(prev);
-          ids.forEach((id) => next.add(id));
-          return next;
-        });
-        setSel(new Set());
-        toast.show(
-          `${r.hechas} ${verbo}${r.fallidas ? ` · ${r.fallidas} no se pudieron` : ""}`,
-          "success",
-        );
-        router.refresh();
-      } else {
-        toast.show("No pudimos procesar la selección.", "error");
+      try {
+        const r = await fn(ids);
+        if (r.hechas > 0) {
+          // Solo se ocultan los que quedaron: uno que falló sigue en la lista.
+          setDone((prev) => new Set([...prev, ...r.hechos]));
+          setSel(new Set());
+          toast.show(`${r.hechas} ${verbo}${losQueSiguen(r.fallidas)}`, "success");
+          router.refresh();
+        } else {
+          toast.show("No pudimos completar los pagos marcados. Probá de nuevo.", "error");
+        }
+      } catch {
+        toast.show("No pudimos completar los pagos marcados. Revisá la conexión.", "error");
       }
     });
+  }
+  /** El sobre de la fila. Recordar el comercio se ofrece, a la vista, en «Editar». */
+  function conSuSobre(p: PendingProposalView): ProposalOverrides | undefined {
+    const categoryId = sobres[p.id];
+    return categoryId ? { categoryId } : undefined;
+  }
+  function confirmarFila(p: PendingProposalView) {
+    const datos = conSuSobre(p);
+    // Sin sobre no se registra a ciegas: el selector está arriba de los botones.
+    if (!datos) {
+      toast.show(FALTA_EL_SOBRE, "info");
+      return;
+    }
+    run(() => confirmIngestProposalAction(p.id, datos), "Movimiento confirmado", p.id);
   }
   const visibleSinMonto = sinMonto.filter((p) => !done.has(p.id));
   const visibleUncat = uncategorized.filter((t) => !done.has(t.id));
@@ -333,77 +376,104 @@ export function RevisionInbox({
 
       {/* ── Por revisar: propuestas de ingesta ─────────────────────────── */}
       {todasProposals.length > 0 && (
-        <Block
-          title="Por revisar"
-          n={todasProposals.length}
-          hint="Propuestas detectadas en tus correos del banco."
-        >
+        <Block title="Por revisar" n={todasProposals.length} ayuda={AYUDA_POR_REVISAR}>
           {/* Lote: fechas + todos + registrar/descartar la selección. */}
-          <div style={{ display: "grid", gap: 8, margin: "8px 0 4px" }}>
-            <div style={{ display: "flex", gap: 8 }}>
-              <DateField name="desde" label="Del" value={desde} onChange={setDesde} />
-              <DateField name="hasta" label="Al" value={hasta} onChange={setHasta} />
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <label
-                style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5 }}
-              >
-                <input
-                  type="checkbox"
-                  checked={todosMarcados}
-                  disabled={pending || seleccionables.length === 0}
-                  onChange={(e) =>
-                    setSel(e.target.checked ? new Set(seleccionables.map((p) => p.id)) : new Set())
-                  }
-                />
-                Todos ({visibleProposals.length})
-              </label>
-              {seleccionadas.length > 0 ? (
-                <>
-                  <button
-                    type="button"
-                    className="m-btn m-btn-primary"
-                    style={SM_BTN}
-                    disabled={pending}
-                    onClick={() => lote(confirmIngestProposalsBatchAction, "registrados")}
-                  >
-                    Registrar {seleccionadas.length}
-                  </button>
-                  <button
-                    type="button"
-                    className="m-btn m-btn-secondary"
-                    style={SM_BTN}
-                    disabled={pending}
-                    onClick={() => lote(discardIngestProposalsBatchAction, "descartados")}
-                  >
-                    Descartar {seleccionadas.length}
-                  </button>
-                </>
+          {conLote ? (
+            <div style={{ display: "grid", gap: 8, margin: "8px 0 4px" }}>
+              <div className="m-fechas">
+                <label>
+                  <DateField name="desde" label="Del" value={desde} onChange={setDesde} />
+                </label>
+                <label>
+                  <DateField name="hasta" label="Al" value={hasta} onChange={setHasta} />
+                </label>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <label style={AREA_DE_CASILLA}>
+                  <input
+                    type="checkbox"
+                    style={CASILLA}
+                    checked={todosMarcados}
+                    disabled={pending || seleccionables.length === 0}
+                    onChange={(e) =>
+                      setSel(
+                        e.target.checked ? new Set(seleccionables.map((p) => p.id)) : new Set(),
+                      )
+                    }
+                  />
+                  Todos ({visibleProposals.length})
+                </label>
+                {seleccionadas.length > 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      className="m-btn m-btn-primary"
+                      style={SM_BTN}
+                      disabled={pending}
+                      onClick={() =>
+                        lote(
+                          (ids) =>
+                            registrarSeleccion(
+                              ids,
+                              (id) => {
+                                const p = seleccionadas.find((x) => x.id === id);
+                                return p && conSuSobre(p);
+                              },
+                              confirmIngestProposalAction,
+                              confirmIngestProposalsBatchAction,
+                            ),
+                          "registrados",
+                        )
+                      }
+                    >
+                      Registrar {seleccionadas.length}
+                    </button>
+                    <button
+                      type="button"
+                      className="m-btn m-btn-secondary"
+                      style={SM_BTN}
+                      disabled={pending}
+                      onClick={() =>
+                        lote(async (ids) => {
+                          const r = await discardIngestProposalsBatchAction(ids);
+                          return { ...r, hechos: r.fallidas === 0 ? ids : [] };
+                        }, "descartados")
+                      }
+                    >
+                      Descartar {seleccionadas.length}
+                    </button>
+                  </>
+                ) : null}
+              </div>
+              {visibleProposals.length === 0 ? (
+                <div className="muted" style={{ fontSize: 12 }}>
+                  Nada entre esas fechas. Borrá el filtro para ver el resto.
+                </div>
               ) : null}
             </div>
-            {visibleProposals.length === 0 ? (
-              <div className="muted" style={{ fontSize: 12 }}>
-                Nada entre esas fechas. Borrá el filtro para ver el resto.
-              </div>
-            ) : null}
-          </div>
+          ) : null}
           {visibleProposals.map((p) => (
             <div key={p.id} data-fila tabIndex={-1} style={{ ...ROW, outline: "none" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <input
-                  type="checkbox"
-                  aria-label={`Seleccionar ${p.merchant ?? "movimiento"}`}
-                  checked={sel.has(p.id)}
-                  disabled={pending}
-                  onChange={(e) =>
-                    setSel((prev) => {
-                      const next = new Set(prev);
-                      if (e.target.checked) next.add(p.id);
-                      else next.delete(p.id);
-                      return next;
-                    })
-                  }
-                />
+                {conLote ? (
+                  <label style={AREA_DE_CASILLA}>
+                    <input
+                      type="checkbox"
+                      style={CASILLA}
+                      aria-label={`Seleccionar ${p.merchant ?? "movimiento"}`}
+                      checked={sel.has(p.id)}
+                      disabled={pending}
+                      onChange={(e) =>
+                        setSel((prev) => {
+                          const next = new Set(prev);
+                          if (e.target.checked) next.add(p.id);
+                          else next.delete(p.id);
+                          return next;
+                        })
+                      }
+                    />
+                  </label>
+                ) : null}
                 <div style={{ ...TTL, flex: 1 }}>{p.merchant || "Movimiento"}</div>
               </div>
               <div style={META}>
@@ -421,7 +491,7 @@ export function RevisionInbox({
                   {p.cardLabel ? ` · ${p.cardLabel}` : ""}
                 </span>
                 <span className={`mono ${p.kind === "ingreso" ? "pos" : "neg"}`} style={AMT}>
-                  {formatMoney(p.amount, p.currency)}
+                  {importeExacto(p.amount, p.currency)}
                 </span>
               </div>
               <div className="muted" style={{ fontSize: 11.5 }}>
@@ -440,15 +510,26 @@ export function RevisionInbox({
                   }
                 />
               ) : null}
+              <div className="m-fila-sobre">
+                <SheetSelect
+                  name={`sobre-${p.id}`}
+                  label="Sobre"
+                  value={sobres[p.id]}
+                  onChange={(v) => setSobres((prev) => ({ ...prev, [p.id]: v }))}
+                  options={categories
+                    .filter((c) => categoryMatchesKind(c.categoryType, p.kind))
+                    .map((c) => ({ value: c.id, label: c.name }))}
+                  placeholder="Elegí el sobre"
+                  sheetTitle="Sobre"
+                />
+              </div>
               <div style={ACTIONS}>
                 <button
                   type="button"
                   className="m-btn m-btn-primary"
                   style={SM_BTN}
                   disabled={pending}
-                  onClick={() =>
-                    run(() => confirmIngestProposalAction(p.id), "Movimiento confirmado", p.id)
-                  }
+                  onClick={() => confirmarFila(p)}
                 >
                   Confirmar
                 </button>
@@ -618,10 +699,10 @@ export function RevisionInbox({
       {/* Descartar propuesta (confirmación) */}
       <ConfirmDialog
         open={discard !== null}
-        title="¿Descartar la propuesta?"
+        title="¿Descartar este pago?"
         message={
           discard
-            ? `Se descartará "${discard.merchant || "el movimiento"}" por ${formatMoney(discard.amount, discard.currency)}. No se creará ninguna transacción.`
+            ? `Se descartará "${discard.merchant || "el movimiento"}" por ${importeExacto(discard.amount, discard.currency)}. No se creará ninguna transacción.`
             : undefined
         }
         confirmLabel="Descartar"
@@ -631,7 +712,7 @@ export function RevisionInbox({
         onConfirm={() => {
           const p = discard;
           setDiscard(null);
-          if (p) run(() => discardIngestProposalAction(p.id), "Propuesta descartada", p.id);
+          if (p) run(() => discardIngestProposalAction(p.id), "Pago descartado", p.id);
         }}
       />
 
@@ -647,8 +728,8 @@ export function RevisionInbox({
         {edit && draft && (
           <div style={{ display: "grid", gap: 10 }}>
             <div className="muted" style={{ fontSize: 13 }}>
-              Lo que dijo el banco: {edit.merchant || "Movimiento"} ·{" "}
-              {formatMoney(edit.amount, edit.currency)} · {shortDate(edit.occurredOn)}
+              Como llegó: {edit.merchant || "Movimiento"} ·{" "}
+              {importeExacto(edit.amount, edit.currency)} · {shortDate(edit.occurredOn)}
               {edit.cardLabel ? ` · ${edit.cardLabel}` : ""}
             </div>
             <MoneyField
@@ -695,7 +776,7 @@ export function RevisionInbox({
               options={categories
                 .filter((c) => categoryMatchesKind(c.categoryType, edit.kind))
                 .map((c) => ({ value: c.id, label: c.name }))}
-              placeholder="Elegí un sobre (opcional)"
+              placeholder="Elegí el sobre"
               sheetTitle="Sobre"
             />
             {ofreceRecordar(edit, draft.categoryId) ? (
@@ -713,6 +794,10 @@ export function RevisionInbox({
               disabled={pending}
               onClick={() => {
                 const p = edit;
+                if (!draft.categoryId) {
+                  toast.show(FALTA_EL_SOBRE, "info");
+                  return;
+                }
                 const ov = overridesDe(p);
                 setEdit(null);
                 setDraft(null);
@@ -819,22 +904,30 @@ function Block({
   title,
   n,
   hint,
+  ayuda,
   children,
 }: {
   title: string;
   n: number;
-  hint: string;
+  hint?: string;
+  /** El detalle, detrás del «?». */
+  ayuda?: string;
   children: React.ReactNode;
 }) {
   return (
     <MContentCard style={{ marginBottom: 12 }}>
       <div className="between">
-        <div style={{ fontWeight: 700, fontSize: 14 }}>{title}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ fontWeight: 700, fontSize: 14 }}>{title}</span>
+          {ayuda ? <HelpTip text={ayuda} label={`Qué es «${title}»`} /> : null}
+        </div>
         {n > 0 ? <MChip tone="warning">{n}</MChip> : null}
       </div>
-      <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-        {hint}
-      </div>
+      {hint ? (
+        <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+          {hint}
+        </div>
+      ) : null}
       {children}
     </MContentCard>
   );

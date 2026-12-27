@@ -1,9 +1,5 @@
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
-import {
-  listMisPagosSinMonto,
-  listMyPendingProposals,
-  type PendingProposalView,
-} from "@/modules/financial-base/services/ingest-proposals-view";
+import { leerPagosPorRevisar } from "@/modules/financial-base/services/ingest-proposals-view";
 import { listBancosCallados } from "@/modules/financial-base/services/correo-callado-service";
 import { listRegistradosSolos } from "@/modules/financial-base/services/registro-solo-service";
 import { BaseHeader } from "@/modules/financial-base/components/v2/base-header";
@@ -11,6 +7,7 @@ import { TransaccionesSection } from "@/modules/financial-base/components/v2/sec
 import { CorreoCalladoCard } from "@/modules/financial-base/components/v2/correo-callado-card";
 import { EntraronSolosCard } from "@/modules/financial-base/components/v2/entraron-solos-card";
 import { FaltaMontoCard } from "@/modules/financial-base/components/v2/falta-monto-card";
+import { ANCLA_POR_REVISAR } from "@/modules/financial-base/components/v2/pagos-por-revisar-aviso";
 import { PorRevisarCard } from "@/modules/financial-base/components/v2/por-revisar-card";
 import { selectableCategoryLeaves } from "@/modules/financial-base/engine/classify";
 
@@ -32,14 +29,8 @@ export default async function Page({
   }
 
   // Bandeja "Por revisar" (best-effort: si falla la lectura, no rompe la página).
-  let proposals: PendingProposalView[] = [];
-  try {
-    proposals = await listMyPendingProposals();
-  } catch {
-    proposals = [];
-  }
-  const [sinMonto, solos, callados] = await Promise.all([
-    listMisPagosSinMonto(),
+  const [{ proposals, sinMonto }, solos, callados] = await Promise.all([
+    leerPagosPorRevisar(),
     listRegistradosSolos(),
     listBancosCallados(),
   ]);
@@ -52,12 +43,17 @@ export default async function Page({
         period={view.period}
       />
       <CorreoCalladoCard bancos={callados} piel="web" />
-      <FaltaMontoCard pagos={sinMonto} />
-      <PorRevisarCard
-        proposals={proposals}
-        categories={selectableCategoryLeaves(view.categories)}
-        accounts={view.accounts}
-      />
+      {/* Solo con algo que revisar: vacío, el contenedor sumaría una separación a la grilla. */}
+      {proposals.length + sinMonto.length > 0 ? (
+        <div className="grid" id={ANCLA_POR_REVISAR} style={{ scrollMarginTop: 90 }}>
+          <FaltaMontoCard pagos={sinMonto} />
+          <PorRevisarCard
+            proposals={proposals}
+            categories={selectableCategoryLeaves(view.categories)}
+            accounts={view.accounts}
+          />
+        </div>
+      ) : null}
       <EntraronSolosCard filas={solos} />
       <TransaccionesSection view={view} />
     </div>

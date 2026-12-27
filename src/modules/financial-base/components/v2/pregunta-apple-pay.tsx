@@ -1,4 +1,5 @@
-import { formatDayMonthTiny, formatMoney } from "@/lib/format";
+import { formatDayMonthTiny } from "@/lib/format";
+import { importeExacto } from "@/modules/financial-base/engine/por-revisar";
 import type { PagoEnDuda } from "@/modules/financial-base/services/reconcile-service";
 
 /** Lo que se dice al unirlos: si el pago todavía no es un gasto, falta confirmarlo. */
@@ -28,7 +29,7 @@ export function PreguntaDeApplePay({ pago }: { pago: PagoEnDuda }) {
       ) : null}
       {pago.amount === null
         ? ` el ${fecha}, sin monto.`
-        : ` por ${formatMoney(pago.amount, pago.currency)} el ${fecha}.`}
+        : ` por ${importeExacto(pago.amount, pago.currency)} el ${fecha}.`}
     </span>
   );
 }
