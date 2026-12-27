@@ -124,6 +124,14 @@ keys and are unaffected.
 
 `src/lib/ai/provider.ts` defines the `AIProvider` interface — Gemini is the real implementation (`GEMINI_MODEL`, default `gemini-3.5-flash`; vision uses `gemini-2.5-flash`); `StubProvider` is used in tests. The orchestrator in `src/modules/assistant/` builds a Spanish-language system prompt with the user's financial context. AI responses return text + a proposed action object; actions are **never auto-executed** — they're surfaced for user confirmation.
 
+**AI consent (App Store 5.1.2(i)).** No personal data reaches Gemini without that person's explicit,
+revocable permission (`ai_consents`, append-only, latest row wins). The lock is `exigirPermisoIA` in
+`src/lib/ai/permiso/candado.ts`, called right before the only `fetch` in `providers/gemini.ts`; every
+provider call must declare whose data it sends (`DE_LA_SESION`, or `delDueno(userId, db)` without a
+session). A new Gemini caller goes in the `MAPA` of `tests/unit/permiso-ia-candado.test.ts`; if it
+sends something the consent screen (`components/ai/permiso-ia/`) doesn't mention, change the text and
+bump `PERMISO_IA_VERSION`, which asks everyone again. It is unrelated to `LEGAL_VERSION`.
+
 Four rules govern that confirmation path:
 
 - **The action lane beats every query lane.** `matchIntent` (`router.ts`) returns `null` for an
