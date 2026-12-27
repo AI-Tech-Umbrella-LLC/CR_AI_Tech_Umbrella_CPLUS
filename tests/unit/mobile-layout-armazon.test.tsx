@@ -122,7 +122,7 @@ const COMPLETO = [
   "      fondo",
   "      candado",
   "      widget",
-  '      compras {"userId":"u1"}',
+  '      compras {"userId":"u1","avisosAndroid":false}',
   '      tz-sync {"savedTz":"America/Costa_Rica"}',
   "      ritmo",
   "      pantalla",

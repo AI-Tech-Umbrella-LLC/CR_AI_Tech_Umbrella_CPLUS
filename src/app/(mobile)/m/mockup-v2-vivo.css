@@ -1090,3 +1090,62 @@ html[data-m-teclado] .m-shell .mkv-aviso,
 html[data-m-teclado] .m-shell .mk-fd {
   display: none;
 }
+
+/* ── Pagos por notificación (solo la app de Android) ──────────────────────────────────────────────────
+   No está en el mockup: usa sus tarjetas y filas. El título de cada punto es texto de la pantalla
+   en negrita, y el nombre de una app va entero, en los renglones que haga falta. */
+.m-shell .mkv-punto {
+  margin: 0;
+  color: var(--text);
+  font-weight: 700;
+}
+.m-shell .mkv-grupo-apps {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.m-shell .mkv-grupo-apps legend {
+  padding: 0 0 8px;
+}
+.m-shell .mk-row.mkv-app {
+  flex-wrap: nowrap;
+  cursor: pointer;
+}
+.m-shell .mk-row.mkv-app .mk-t {
+  flex: 1 1 0;
+}
+.m-shell .mk-row.mkv-app .mk-t b {
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.m-shell .mk-row.mkv-app input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+/* El WebView de Android agranda la letra con el ajuste del teléfono: el botón crece con ella. */
+.m-shell [data-avisos-de-pago] .mk-btn {
+  height: auto;
+  min-height: 52px;
+  padding: 12px 16px;
+  text-align: center;
+}
+.m-shell [data-avisos-de-pago] .mk-btn:disabled {
+  opacity: 0.6;
+}
+.m-shell [data-avisos-de-pago] .mkv-enlace {
+  align-self: flex-start;
+}
+.m-shell [data-avisos-de-pago] .mkv-subrayado {
+  text-decoration: underline;
+}
+/* El borde del campo del mockup no llega a 3:1 y acá no hay nada más que lo marque. */
+.m-shell [data-avisos-de-pago] .mk-fld input {
+  border-color: var(--muted);
+}
+.m-shell [data-avisos-de-pago] h2:focus {
+  outline: none;
+}

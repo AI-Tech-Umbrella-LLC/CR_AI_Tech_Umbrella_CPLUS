@@ -59,7 +59,7 @@ const ESPEJO_MOVIL: Record<string, readonly string[]> = {
   // `/m/sin-plan` va acá porque es estado de CUENTA: si el plan se reactiva, la
   // pantalla de bloqueo tiene que dejar de mostrarse sin esperar a que expire.
   // `/m/perfil/plan` también: la tarjeta «Tu plan actual» sale del perfil.
-  "/configuracion": ["/m/perfil", "/m/perfil/plan", "/m/sin-plan"],
+  "/configuracion": ["/m/perfil", "/m/perfil/plan", "/m/perfil/avisos-de-pago", "/m/sin-plan"],
 };
 
 /** Rutas móviles de la app, para que el test de cobertura sepa qué exigir. */
@@ -79,6 +79,7 @@ export const RUTAS_MOVILES_APP = [
   "/m/mis-acciones",
   "/m/patrimonio",
   "/m/perfil",
+  "/m/perfil/avisos-de-pago",
   "/m/perfil/plan",
   "/m/proteccion",
   "/m/recurrentes",

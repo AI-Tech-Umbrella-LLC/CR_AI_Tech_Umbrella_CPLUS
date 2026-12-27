@@ -5,6 +5,7 @@ import { MobileLoginForm } from "../components/mobile-login-form";
 import { MobileGoogleButton } from "../components/mobile-google-button";
 import { MobileAppleButton } from "../components/mobile-apple-button";
 import { mShellV2Enabled } from "@/lib/flags";
+import { SoltarAvisosAndroid } from "../components/soltar-avisos-android";
 import { AccesoV2 } from "../components/v2/acceso-v2";
 import { destinoDelAcceso } from "../lib/destino-del-acceso";
 
@@ -23,11 +24,20 @@ export const metadata: Metadata = { title: "Entrar · CARTERA+" };
 export default async function MobileLogin({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; salida?: string }>;
 }) {
+  const { next, salida } = await searchParams;
+  return (
+    <>
+      {salida ? <SoltarAvisosAndroid /> : null}
+      <Entrada next={next} />
+    </>
+  );
+}
+
+function Entrada({ next }: { next: string | undefined }) {
   // Shell v2 (decisión 20): la entrada es el mockup `Acceso.dc.html`. `next` llega de la web v2
   // (una pantalla pedida sin sesión, una invitación); la acción lo vuelve a validar.
-  const { next } = await searchParams;
   if (mShellV2Enabled()) return <AccesoV2 next={destinoDelAcceso(next)} />;
   return (
     <div className="m-login">

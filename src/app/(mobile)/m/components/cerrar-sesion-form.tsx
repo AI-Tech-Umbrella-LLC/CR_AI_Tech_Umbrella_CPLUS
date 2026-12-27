@@ -27,7 +27,8 @@ export function CerrarSesionForm({
         // Los avisos push de esta cuenta se olvidan mientras todavía hay sesión (tope de 3 s).
         await desactivarPush();
         await cerrarSesionCompras();
-        await signOutAction("/m/login");
+        // `salida`: la entrada borra de este teléfono los pagos por notificación (solo app de Android).
+        await signOutAction("/m/login?salida=1");
       }}
     >
       {children}

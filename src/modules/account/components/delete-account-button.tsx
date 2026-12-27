@@ -156,7 +156,7 @@ export function DeleteAccountButton({
     // Desde la app (variant "mobile") la salida es la entrada MÓVIL: la web (/login) no ofrece
     // «Continuar con Apple» (Guideline 4.8) ni usa viewport-fit=cover, y entrar desde ahí dejaba
     // el encabezado de /m debajo del reloj hasta reabrir la app.
-    router.replace(m ? "/m/login" : "/login?deleted=1");
+    router.replace(m ? "/m/login?salida=1" : "/login?deleted=1");
   };
 
   if (step === "idle") {

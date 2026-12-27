@@ -281,6 +281,47 @@ export type StatusBarPlugin = {
   setStyle(options: { style: "DARK" | "LIGHT" }): Promise<void>;
 };
 
+/** Cómo está la lectura de avisos de pago en este teléfono. Nunca trae la llave ni un texto leído. */
+export type EstadoAvisosAndroid = {
+  /** false en teléfonos con poca memoria y Android 10 o anterior: el sistema no lo permite. */
+  disponible: boolean;
+  /** Tiene el acceso a notificaciones en los ajustes del sistema. */
+  acceso: boolean;
+  /** La persona aceptó la explicación. */
+  aceptado: boolean;
+  encendido: boolean;
+  llaveId: string;
+  /** La cuenta que aceptó; vacío si nadie. */
+  cuenta: string;
+  /** Los paquetes elegidos. */
+  apps: string[];
+  /** Milisegundos; 0 = nunca. */
+  encendidoDesde: number;
+  ultimoEnvio: number;
+  ultimoResultado: string;
+  /** La última vez que se borró un aviso sin poder mandarlo (venció o no cupo). */
+  ultimaPerdida: number;
+  pendientes: number;
+  /** El binario deja elegir apps de mensajes de texto (el de Google Play no). */
+  admiteMensajes: boolean;
+};
+
+export type AppDelTelefono = { id: string; nombre: string; mensajes: boolean };
+
+/** Plugin propio del shell de Android (`avisos/AvisosPlugin.java`). */
+export type AvisosAndroidPlugin = {
+  estado(): Promise<EstadoAvisosAndroid>;
+  aceptar(options: { cuenta: string }): Promise<EstadoAvisosAndroid>;
+  abrirAcceso(): Promise<void>;
+  apps(): Promise<{ apps: AppDelTelefono[] }>;
+  guardarApps(options: { apps: string[] }): Promise<EstadoAvisosAndroid>;
+  encender(options: { llave: string; llaveId: string }): Promise<EstadoAvisosAndroid>;
+  /** Borra la llave, lo que esperaba salir, las apps y la aceptación. */
+  apagar(): Promise<EstadoAvisosAndroid>;
+  /** Al abrir la app: si lo encendió otra cuenta, o ya no está vigente, hace lo mismo que `apagar`. */
+  cuidar(options: { cuenta: string; vigente: boolean }): Promise<EstadoAvisosAndroid>;
+};
+
 type CapacitorBridge = {
   isNativePlatform?: () => boolean;
   getPlatform?: () => string;
@@ -296,6 +337,7 @@ type CapacitorBridge = {
     Haptics?: HapticsPlugin;
     AccesibilidadCartera?: AccesibilidadPlugin;
     StatusBar?: StatusBarPlugin;
+    AvisosDePago?: AvisosAndroidPlugin;
   };
 };
 
@@ -390,4 +432,10 @@ export function capacitorStatusBar(): StatusBarPlugin | null {
   if (b?.isNativePlatform?.() !== true) return null;
   if (b.isPluginAvailable && !b.isPluginAvailable("StatusBar")) return null;
   return b.Plugins?.StatusBar ?? null;
+}
+
+/** Avisos de pago. null fuera de la app de Android y en un binario que no trae el plugin. */
+export function capacitorAvisosAndroid(): AvisosAndroidPlugin | null {
+  const b = bridge();
+  return (b?.isPluginAvailable?.("AvisosDePago") && b.Plugins?.AvisosDePago) || null;
 }

@@ -1,9 +1,13 @@
 import Link from "next/link";
 
+import { androidAvisosEnabled } from "@/lib/flags";
+
+import { NOMBRE } from "../../lib/avisos-de-pago";
 import type { CuentaDatos } from "../../lib/cuenta-datos";
 import { PlanYFacturacionV2 } from "../ver-planes-navegador";
 import { DatosDeCuentaV2, PreferenciasDeCuentaV2, SeguridadDeCuentaV2 } from "./cuenta-ajustes-v2";
 import { PantallaV2 } from "./pantalla-v2";
+import { SoloConAvisosAndroid } from "./solo-con-avisos-android";
 
 /** Lo que no cabe en un renglón se corta con puntos suspensivos: un nombre o un correo largos. */
 const UN_RENGLON = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
@@ -79,6 +83,22 @@ export function CuentaV2({
       <div className="mk-card" style={{ padding: "0 16px" }}>
         <SeguridadDeCuentaV2 avisos={datos.avisos} />
       </div>
+
+      {/* Solo en la app de Android con el plugin y la bandera; en el resto no pinta nada. */}
+      {androidAvisosEnabled() ? (
+        <SoloConAvisosAndroid>
+          <div className="mk-card" style={{ padding: "0 16px" }}>
+            <Link className="mk-row" href="/m/perfil/avisos-de-pago">
+              <div className="mk-t">
+                <b>{NOMBRE}</b>
+              </div>
+              <svg className="mk-ic mk-s mk-tm" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </Link>
+          </div>
+        </SoloConAvisosAndroid>
+      ) : null}
 
       {/* La tarjeta de invitación y la lista de referidos viven en la pantalla de siempre: esta
           fila las deja a un toque en vez de dos (Cuenta → Más opciones). */}
