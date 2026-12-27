@@ -1,10 +1,13 @@
+import { Suspense } from "react";
 import Link from "next/link";
 
+import { constanciaEnabled } from "@/lib/flags";
 import { formatMoney } from "@/lib/format";
 import type { LibreParaGastar } from "@/modules/financial-base";
 
 import { hoyPanelV2 } from "../../lib/hoy-panel-v2";
 import { LIENZO_RITMO } from "../../lib/hoy-movil";
+import { ConstanciaDeHoy } from "./constancia-de-hoy";
 import { OjoDeMontos } from "./ojo-de-montos";
 import { CifraGrandeV2, IconoV2, PantallaV2 } from "./pantalla-v2";
 import { RitmoExplorableV2 } from "./ritmo-explorable-v2";
@@ -48,6 +51,11 @@ export function HoyPanelV2({
       vistas={vistasDe("hoy", "panel")}
       derecha={
         <div className="mk-r">
+          {constanciaEnabled() ? (
+            <Suspense fallback={null}>
+              <ConstanciaDeHoy />
+            </Suspense>
+          ) : null}
           <OjoDeMontos />
           <Link className="mk-ib mk-av" href="/m/perfil" aria-label="Cuenta y configuración">
             {inicial}
