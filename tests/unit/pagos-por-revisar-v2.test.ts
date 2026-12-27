@@ -56,6 +56,41 @@ const armar = (
   sugerir: (c: string) => string | null = () => null,
 ) => pagosPorRevisarV2({ proposals, sinMonto: sin }, HOY, sugerir);
 
+describe("lo que avisó una notificación del teléfono", () => {
+  const toque = conMonto({ id: "t1", llegoPor: ["toque"], creado: "2026-12-18T15:00:00Z" });
+  const aviso = conMonto({
+    id: "n1",
+    merchant: "OTRO NOMBRE",
+    llegoPor: ["notificacion:app"],
+    creado: "2026-12-18T15:02:00Z",
+  });
+  const con = (p: PendingProposalView, porNotificacion?: true) => ({
+    duda: { pagoId: p.id, estado: "pendiente" as const },
+    description: p.merchant,
+    amount: p.amount,
+    currency: p.currency,
+    occurredOn: p.occurredOn,
+    ...(porNotificacion ? { porNotificacion } : {}),
+  });
+  const preguntas = (pagos: PendingProposalView[]) =>
+    Object.fromEntries(armar(pagos).map((p) => [p.id, p.dudas.map((d) => d.pregunta)]));
+
+  it("dice cómo llegó", () => {
+    expect(armar([aviso])[0]!.llego).toBe("Notificación del teléfono");
+  });
+
+  it("pregunta desde los dos lados, y cada uno nombra a quien avisó del otro", () => {
+    expect(preguntas([toque, { ...aviso, possibleDuplicate: con(toque) }])).toEqual({
+      n1: ["Apple Pay nos avisó de uno en Café Prueba por ₡12.500, hoy."],
+      t1: ["Tu teléfono nos avisó de uno en OTRO NOMBRE por ₡12.500, hoy."],
+    });
+    expect(preguntas([aviso, { ...toque, possibleDuplicate: con(aviso, true) }])).toEqual({
+      t1: ["Tu teléfono nos avisó de uno en OTRO NOMBRE por ₡12.500, hoy."],
+      n1: ["Apple Pay nos avisó de uno en Café Prueba por ₡12.500, hoy."],
+    });
+  });
+});
+
 describe("los pagos, como se leen", () => {
   it("sin pagos no hay nada que mostrar", () => {
     expect(armar([])).toEqual([]);

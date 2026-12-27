@@ -51,7 +51,7 @@ export type PagoPorRevisar = {
   fecha: string;
   /** «Hoy», «Ayer, 3:37 p. m.», «Jue 18 dic». */
   cuando: string;
-  /** «Apple Pay», «Correo de BAC». */
+  /** «Apple Pay», «Notificación del teléfono», «Correo de BAC». */
   llego: string;
   tarjeta: string | null;
   marca: "Falta el sobre" | "Falta el monto";
@@ -131,12 +131,13 @@ function dudaDe(
   const dia = enQueDia(con.occurredOn, hoyISO);
   if (con.duda) {
     const donde = con.description ? ` en ${con.description}` : "";
+    const quien = con.porNotificacion ? "Tu teléfono" : "Apple Pay";
     return {
       clave: claveDeApplePay(p.id, con.duda.pagoId),
       pregunta:
         con.amount === null
-          ? `Apple Pay nos avisó de uno${donde} ${dia}, sin monto.`
-          : `Apple Pay nos avisó de uno${donde} por ${importeExacto(con.amount, con.currency)}, ${dia}.`,
+          ? `${quien} nos avisó de uno${donde} ${dia}, sin monto.`
+          : `${quien} nos avisó de uno${donde} por ${importeExacto(con.amount, con.currency)}, ${dia}.`,
       no: "No, son dos",
       con: {
         tipo: "apple-pay",
@@ -154,7 +155,13 @@ function dudaDe(
   };
 }
 
-/** La misma duda vista desde el pago de Apple Pay: ahí el que avisó es el banco. */
+/** Quién avisó de esto: el correo del banco, el toque de Apple Pay o una notificación. */
+function quienAviso(aviso: PendingProposalView): string {
+  if (aviso.sourceKind !== "apple_wallet") return "Tu banco";
+  return !aviso.llegoPor || aviso.llegoPor.includes("toque") ? "Apple Pay" : "Tu teléfono";
+}
+
+/** La misma duda vista desde el pago: ahí el que avisó es el otro. */
 function dudaDesdeElPago(
   aviso: PendingProposalView,
   duda: DudaDelPago,
@@ -163,7 +170,7 @@ function dudaDesdeElPago(
   const donde = aviso.merchant ? ` en ${aviso.merchant}` : "";
   return {
     ...duda,
-    pregunta: `Tu banco nos avisó de uno${donde} por ${importeExacto(aviso.amount, aviso.currency)}, ${enQueDia(aviso.occurredOn, hoyISO)}.`,
+    pregunta: `${quienAviso(aviso)} nos avisó de uno${donde} por ${importeExacto(aviso.amount, aviso.currency)}, ${enQueDia(aviso.occurredOn, hoyISO)}.`,
   };
 }
 
@@ -202,7 +209,7 @@ export function pagosPorRevisarV2(
       titulo: p.merchant?.trim() || (esGasto ? "Pago" : "Ingreso"),
       fecha: p.occurredOn,
       cuando: cuandoFue(p.occurredOn, hoyISO),
-      llego: origenDeLoPendiente(p.sourceKind, p.bankCode),
+      llego: origenDeLoPendiente(p.sourceKind, p.bankCode, p.llegoPor),
       tarjeta: p.cardLabel,
       marca: "Falta el sobre",
       recordable: ofreceRecordar(p, "sobre"),

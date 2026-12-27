@@ -14,7 +14,7 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
   - El mismo pago por varios caminos queda una vez, con garantía de la base. Dos cafés iguales siguen siendo dos.
   - «Cómo llegó» dice «Notificación del teléfono», y la pregunta «¿Es el mismo pago?» también sale entre dos avisos del teléfono.
   - Configuración muestra solo el camino de cada teléfono cuando está `NEXT_PUBLIC_WALLET_SHORTCUT_27_URL`. Sin ella, ninguna pantalla cambia.
-  - Migración `20261227000001_pagos_por_notificacion.sql`: la aplica David a mano. Rama `feat/pagos-por-notificacion`.
+  - Migración `20261227000001_pagos_por_notificacion.sql`: aplicada en producción el 27-dic. Rama `feat/pagos-por-notificacion`.
   - Sin comprobar en un iPhone con iOS 27: el orden de las tres partes de Wallet, los nombres en español de Atajos y la vista previa oculta.
 
 ## 27-dic-2026 · Fuera de etapa (REFINE, pedido por David)
