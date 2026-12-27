@@ -1,16 +1,13 @@
 /**
  * Orquestador de precios: cadena de proveedores con cache y fallback.
  * Stocks/ETF: cadena configurada (MARKET_PROVIDER_STOCKS; Finnhub si no se configura) →
- * AlphaVantage → Yahoo.  Cripto: CoinGecko y Binance a la vez, Coinbase de respaldo
+ * AlphaVantage → Yahoo (`cadena-acciones.ts`, con tope total).  Cripto: CoinGecko y Binance a la vez, Coinbase de respaldo
  * (`cadena-cripto.ts`, con tope total).
  */
 import "server-only";
 import { priceCache, TTL } from "@/lib/market-data/cache";
 import {
-  configuredStockQuote,
   configuredHighlights,
-  alphaVantage,
-  yahoo,
   yahooHistory,
   coingeckoHistory,
   binanceHistory,
@@ -19,6 +16,7 @@ import {
   type Quote,
   type Highlights,
 } from "@/lib/market-data/providers";
+import { precioAccion } from "@/lib/market-data/cadena-acciones";
 import { precioCripto, preciosCriptoEnLote } from "@/lib/market-data/cadena-cripto";
 import { guardarPrecioCripto, leerFilaCripto } from "@/lib/market-data/cripto-guardado";
 import { isValidSymbol } from "@/lib/market-data/symbol";
@@ -35,21 +33,8 @@ export type MarketPrice = Quote & {
 };
 import { persistMarketPrice } from "@/lib/market-data/persist";
 
-const STOCK_CHAIN = [configuredStockQuote, alphaVantage, yahoo];
 /** Antigüedad máxima del store para servir cripto cuando toda la cadena falla. */
 const STORE_CRIPTO_MAX_MS = 24 * 60 * 60 * 1000;
-
-/** Primer proveedor de la cadena que da precio, o null. */
-async function primeroConPrecio(
-  symbol: string,
-  chain: ((s: string) => Promise<Quote | null>)[],
-): Promise<Quote | null> {
-  for (const provider of chain) {
-    const q = await provider(symbol);
-    if (q) return q;
-  }
-  return null;
-}
 
 // Single-flight: coalesce ráfagas idénticas (mismo set de símbolos en vuelo) → un render = 1 batch,
 // no N. Clave = set ordenado; el promise se comparte y se limpia al resolver.
@@ -113,10 +98,7 @@ export async function getMarketPrice(
   // Miss: L2 (Redis compartido) → cadena de proveedores, con single-flight por símbolo. Si otra
   // instancia ya lo trajo, esto no vuelve a pegarle al proveedor.
   const quote = await priceCache.getOrFetch<Quote | null>(cacheKey, ttl, async () => {
-    const q =
-      assetType === "crypto"
-        ? await precioCripto(symbol)
-        : await primeroConPrecio(symbol, STOCK_CHAIN);
+    const q = await (assetType === "crypto" ? precioCripto(symbol) : precioAccion(symbol));
     if (q) {
       // Persiste en BD para historial y acceso offline, sin hacer esperar a quien pidió el precio.
       if (assetType === "crypto") guardarPrecioCripto(symbol, q);
