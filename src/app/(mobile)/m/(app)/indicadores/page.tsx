@@ -17,6 +17,7 @@ import {
 import { mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { PatrimonioIndicadoresV2 } from "../../components/v2/patrimonio-indicadores-v2";
+import { exigirSesionMovil } from "../../lib/exigir-sesion";
 import { inicialDeLaCuenta } from "../../lib/inicial-v2";
 import { getPatrimonioIndicadoresV2 } from "../../lib/patrimonio-indicadores-datos";
 
@@ -152,6 +153,7 @@ export default async function MobileIndicadores({
   // La pantalla anterior —todos los indicadores, con los de Estados Unidos— queda detrás de
   // «Todos los indicadores».
   const { administrar } = await searchParams;
+  await exigirSesionMovil();
   if (mShellV2Enabled() && !administrar) {
     const [datos, inicial] = await Promise.all([getPatrimonioIndicadoresV2(), inicialDeLaCuenta()]);
     return (

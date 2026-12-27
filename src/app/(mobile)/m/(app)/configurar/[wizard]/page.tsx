@@ -10,6 +10,7 @@ import {
 } from "@/modules/setup";
 import { MobileHeader } from "../../../components/mobile-header";
 import { MPanelBloqueado } from "../../../components/m-panel-bloqueado";
+import { exigirSesionMovil } from "../../../lib/exigir-sesion";
 import { tieneCrecimiento } from "@/lib/auth/crecimiento";
 
 /**
@@ -36,6 +37,7 @@ export default async function MobileConfigurarPage({
   const { wizard } = await params;
   if (!isSetupWizardId(wizard)) notFound();
 
+  await exigirSesionMovil();
   const [snapshot, conCrecimiento] = await Promise.all([getSetupSnapshot(), tieneCrecimiento()]);
   const exitHref = "/m";
 

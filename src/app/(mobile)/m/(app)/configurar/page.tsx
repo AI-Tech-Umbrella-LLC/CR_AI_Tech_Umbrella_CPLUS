@@ -1,6 +1,7 @@
 import { SetupHubFull, asistentesParaArmar, getSetupProgress, setupOverall } from "@/modules/setup";
 import { MobileHeader } from "../../components/mobile-header";
 import { MSectionHeader } from "../../components/content-kit";
+import { exigirSesionMovil } from "../../lib/exigir-sesion";
 
 /**
  * /m/configurar — índice de los cuatro asistentes (móvil).
@@ -12,6 +13,7 @@ import { MSectionHeader } from "../../components/content-kit";
 export const dynamic = "force-dynamic"; // datos por sesión
 
 export default async function MobileConfigurarIndexPage() {
+  await exigirSesionMovil();
   // Best-effort, igual que la web: llegar al asistente no puede depender de que
   // el resumen cargue.
   const progress = await getSetupProgress().catch(() => []);
