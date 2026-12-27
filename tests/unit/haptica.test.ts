@@ -153,7 +153,7 @@ describe("dónde vibra la app (doc 21: elegir, cruzar un umbral y el éxito conf
         "app/(mobile)/m/components/sistema/menu-v2.tsx · seleccion",
         "app/(mobile)/m/components/sistema/selector-v2.tsx · seleccion",
         "app/(mobile)/m/components/v2/ajustar-sobre-v2.tsx · guardado",
-        "app/(mobile)/m/components/v2/lista-de-movimientos-v2.tsx · seleccion",
+        "app/(mobile)/m/components/v2/renglon-que-se-desliza-v2.tsx · seleccion",
         "app/(mobile)/m/components/v2/registrar-v2.tsx · guardado",
         // La vitrina interna: un botón de prueba por vibración (404 en producción).
         "app/(mobile)/m/dev/movimiento/vitrina-movimiento.tsx · guardado",
@@ -167,7 +167,7 @@ describe("dónde vibra la app (doc 21: elegir, cruzar un umbral y el éxito conf
 describe("el umbral del renglón que se desliza", () => {
   it("un tercio para abrir y dos tercios para cerrar uno abierto", async () => {
     const { quedariaAbierto } =
-      await import("@/app/(mobile)/m/components/v2/lista-de-movimientos-v2");
+      await import("@/app/(mobile)/m/components/v2/renglon-que-se-desliza-v2");
     expect(quedariaAbierto(0, -47)).toBe(false);
     expect(quedariaAbierto(0, -49)).toBe(true);
     expect(quedariaAbierto(-144, -97)).toBe(true);
