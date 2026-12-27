@@ -1,54 +1,53 @@
 # 04 · Matriz de paridad web–móvil
 
-Corte `21a9fb8c`. Desde el 24-dic la web de escritorio renderiza las mismas rutas `/m` en su armazón. Por eso la paridad funcional **es por construcción**, salvo las capacidades de plataforma.
+Corte `7af3cf9b` (27-dic-2026, M6 · paso 16; la versión anterior era del corte `21a9fb8c`). Desde el 24-dic la web de escritorio renderiza las mismas rutas `/m` en su armazón. Por eso la paridad funcional **es por construcción**, salvo las capacidades de plataforma. El análisis de navegación está en el doc 22.
 
-Leyenda: ✔ igual · ◐ igual con otra forma · ✖ no está · L hecho en local, sin subir.
+Leyenda: ✔ igual · ◐ igual con otra forma · ✖ no está.
 
 ## Funcional
 
-| Función | Web escritorio | iOS | Android | Brecha |
-|---|---|---|---|---|
-| Las 22 pantallas v2 (lectura) | ✔ | ✔ | ✔ | — |
-| Edición en hojas v2 (tandas 1 y 2) | ✔ | ✔ | ✔ | — |
-| Altas de entidades (meta, deuda, inversión, póliza, fuente) | ◐ kit anterior | ◐ kit anterior | ◐ kit anterior | E-03 |
-| Reglas, cuentas, plantillas, importar CSV | ◐ kit anterior | ◐ | ◐ | E-03 |
-| Monitor de fondos | L | L | L | Subir (B-01) |
-| Adelantar cuotas | L | L | L | Subir (B-01) |
-| Moneda de visualización | L | L | L | Subir (B-01) |
-| Fusionar categorías | ✔ («Eliminar sobre · Reasignar a») | ✔ | ✔ | — |
-| Registrar con teclado | ✔ | ✔ | ✔ | — |
-| Asesor y escaneo de recibos | ✔ (archivo) | ✔ (cámara) | ✔ (cámara) | — |
-| Ingesta por correo | ✔ | ✔ | ✔ | — |
-| Registrar solas las compras del correo del banco (interruptor en Configuración o Perfil) | ✔ | ✔ | ✔ | — |
-| Entraron solos y «Deshacer» (Transacciones) | ✔ | ✔ | ✔ | — |
-| Aviso de que el correo de un banco puede no estar llegando (Transacciones) | ✔ | ✔ | ✔ | — |
-| Último aviso de cada banco (Configuración o Perfil) | ✔ | ✔ | ✔ | — |
-| Atajo de Apple Wallet | ◐ (QR para el iPhone) | ✔ | ✖ (no aplica) | — |
-| Completar un pago de Wallet sin monto | ✔ | ✔ | ✔ | El pago nace en el iPhone; el monto se completa desde cualquier plataforma, en Transacciones |
-| Ver cómo llegó un movimiento y decidir si el aviso del banco y el pago de Apple Pay son el mismo | ✔ | ✔ | ✔ | La pregunta está en Transacciones, «Por revisar». En `/m` v2 se llega con «Por revisar · N», que abre la bandeja anterior (E-03) |
-| Biometría y bloqueo de la app | ✖ (no aplica) | ✔ | ✔ | — |
-| Push | ✖ | ✔ | ✔ | [S] Avisos web: fuera de alcance |
-| Compra y cambio de plan | Stripe (`/suscripcion`, `/empezar`) | App Store (RevenueCat) | Play (RevenueCat, en borrador) | Paywall con mockup nuevo |
-| Restaurar compras | — | ✔ | ✔ | — |
-| ⌘K, buscar o ir a… | ✔ | ✖ | ✖ | [S] En el móvil lo cubren la barra y el buscador de Transacciones |
-| Configurar, perfil, plan, alta, restablecer | ◐ kit anterior | ◐ | ◐ | E-04 |
+| Función                                                           | Web escritorio                      | Web móvil            | iOS                                 | Android           | Brecha                                                       |
+| ----------------------------------------------------------------- | ----------------------------------- | -------------------- | ----------------------------------- | ----------------- | ------------------------------------------------------------ |
+| Las 22 pantallas v2 (lectura)                                     | ✔                                   | ✔                    | ✔                                   | ✔                 | —                                                            |
+| Edición rápida en hojas v2                                        | ✔                                   | ✔                    | ✔                                   | ✔                 | —                                                            |
+| Altas y edición completa (meta, deuda, inversión, póliza, fuente) | ◐ «Administrar» (kit anterior)      | ◐                    | ◐                                   | ◐                 | E-03: se portan en M6                                        |
+| Reglas, cuentas, plantillas, importar CSV                         | ◐ «Administrar»                     | ◐                    | ◐                                   | ◐                 | E-03                                                         |
+| Monitor de fondos y adelantar cuotas                              | ◐ «Administrar inversiones»         | ◐                    | ◐                                   | ◐                 | Subidos; viven en el kit anterior                            |
+| Moneda de visualización                                           | ✔                                   | ✔                    | ✔                                   | ✔                 | —                                                            |
+| Registrar con teclado (+)                                         | ✔                                   | ✔                    | ✔                                   | ✔                 | —                                                            |
+| Asesor y escaneo de recibos                                       | ✔ (archivo)                         | ✔ (archivo o cámara) | ✔ (cámara)                          | ✔ (cámara)        | H-8 (doc 22): el escaneo no chequea el plan                  |
+| Ingesta por correo, «Entraron solos» y «Deshacer»                 | ✔                                   | ✔                    | ✔                                   | ✔                 | —                                                            |
+| Correo de un banco callado y último aviso por banco               | ✔                                   | ✔                    | ✔                                   | ✔                 | —                                                            |
+| «¿Es el mismo pago?» (Apple Pay contra el aviso del banco)        | ✔                                   | ✔                    | ✔                                   | ✔                 | Se llega por «Por revisar · N», a la bandeja anterior (E-03) |
+| Atajo de Apple Wallet                                             | ◐ (QR para el iPhone)               | ◐                    | ✔                                   | ✖ (no aplica)     | —                                                            |
+| Completar un pago de Wallet sin monto                             | ✔                                   | ✔                    | ✔                                   | ✔                 | —                                                            |
+| Vibración en los tres momentos (doc 21)                           | ✖ (no aplica)                       | ✖                    | ✔                                   | ✔                 | —                                                            |
+| Reducir movimiento y transparencia (ajuste de la app)             | ✔                                   | ✔                    | ✔ (y el del sistema, por el puente) | ✔                 | —                                                            |
+| Biometría y bloqueo de la app                                     | ✖ (no aplica)                       | ✖                    | ✔                                   | ✔                 | —                                                            |
+| Push                                                              | ✖                                   | ✖                    | ✔                                   | ✔                 | [S] Avisos web: fuera de alcance                             |
+| Compra y cambio de plan                                           | Stripe (`/suscripcion`, `/empezar`) | Stripe               | App Store (RevenueCat)              | Play (RevenueCat) | —                                                            |
+| Restaurar compras                                                 | —                                   | —                    | ✔                                   | ✔                 | —                                                            |
+| Buscar o ir a… (⌘K)                                               | ✖ (perdido con el armazón v2)       | ✖                    | ✖                                   | ✖                 | **H-1 y H-2 (doc 22):** PR 1 de la propuesta                 |
+| Insignias de los núcleos (acciones, por revisar, metas en riesgo) | ✖                                   | ✖                    | ✖                                   | ✖                 | **H-3:** PR 2                                                |
+| Volver al origen y el filtro de Transacciones al volver           | ✖                                   | ✖                    | ✖                                   | ✖                 | **H-4 y H-5:** PR 3                                          |
+| Atajos de teclado                                                 | ✖ (solo Escape y flechas en menús)  | —                    | —                                   | —                 | **H-6:** PR 4                                                |
+| Configurar, perfil financiero, plan, alta, restablecer            | ◐ mockup nuevo pendiente            | ◐                    | ◐                                   | ◐                 | E-04                                                         |
 
 ## Visual
 
-| Superficie | Web escritorio | Móvil | Brecha |
-|---|---|---|---|
-| Pantallas v2 | Columnas (`escritorio-v2.css`) | 390 px, idénticas al mockup | REFINE: tooltip y hover propios de escritorio en los gráficos |
-| Kit anterior | Columna de 820 px centrada | Ancho completo | ELEVATE (E-03) |
-| Carga | Esqueleto del kit anterior | Esqueleto del kit anterior | E-06 |
-| Acceso | `/m/login` v2 a dos columnas | `/m/login` v2 | — |
-| Marketing | Landing v3 | — (la app abre en el acceso) | — |
+| Superficie                   | Web escritorio (≥ 900 px)                      | Tableta (600–899 px)                                           | Teléfono                   | Brecha                            |
+| ---------------------------- | ---------------------------------------------- | -------------------------------------------------------------- | -------------------------- | --------------------------------- |
+| Pantallas v2                 | Barra lateral y columnas (`escritorio-v2.css`) | El diseño del teléfono a todo el ancho                         | 390 px, como el mockup     | H-7: tableta (PR 4: ancho máximo) |
+| Kit anterior («Administrar») | Columna de 820 px centrada                     | Ancho completo                                                 | Ancho completo             | ELEVATE (E-03)                    |
+| Acceso                       | `/m/login` v2 a dos columnas                   | `/m/login` v2                                                  | `/m/login` v2              | —                                 |
+| App nativa                   | —                                              | iPad: la app de iPhone ampliada (`TARGETED_DEVICE_FAMILY = 1`) | iPhone y Android, vertical | Decisión 4 del doc 22             |
 
 ## Cobertura de pruebas por superficie
 
-| Superficie | Unitarias | E2E | axe | Capturas y diff |
-|---|---|---|---|---|
-| v2 móvil (`M_SHELL_V2`) | ✔ (guardas por componente) | ✔ `nav-v2` | ◐ solo specs de `nav-v2` | ✖ (E-01) |
-| v2 escritorio (`WEB_V2`) | ✔ (`escritorio-v2.test.ts`) | ✖ | ✖ | ✖ (E-01) |
-| Kit anterior | ✔ | ✔ smoke | ✔ 2 shards | ✔ 4 shards |
+| Superficie                       | Unitarias                   | E2E        | axe                            | Capturas y diff                                                    |
+| -------------------------------- | --------------------------- | ---------- | ------------------------------ | ------------------------------------------------------------------ |
+| v2 (`M_SHELL_V2`, `DIRECCION_C`) | ✔                           | ✔ `nav-v2` | ✔ vitrinas y specs de `nav-v2` | ✔ diff visual con las banderas de producción, a 390, 768 y 1280 px |
+| v2 escritorio (`WEB_V2`)         | ✔ (`escritorio-v2.test.ts`) | ◐          | ◐                              | ◐ (la bandera no está en el juego de producción de QA)             |
+| Kit anterior                     | ✔                           | ✔ smoke    | ✔ 2 shards                     | ✔                                                                  |
 
-**Conclusión:** la paridad funcional está prácticamente cerrada: faltan 3 subidas. La deuda real está en la paridad **visual** y en la **red de pruebas de lo que hoy ven las personas**.
+**Conclusión:** la paridad funcional entre superficies está cerrada. Lo que falta es igual en todas: buscar o ir a, insignias, volver con contexto y atajos (doc 22), más las altas en la interfaz nueva (E-03).

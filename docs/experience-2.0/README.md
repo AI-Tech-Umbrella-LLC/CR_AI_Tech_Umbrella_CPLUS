@@ -23,6 +23,7 @@ Programa de evolución de producto: **conservar, refinar, elevar**. No es un red
 | `18-propuestas-evolucion-visual.md` | Tres evoluciones visuales (A, B y C) comparadas en 16 aspectos y la dirección elegida: C sin serif, con vidrio líquido. Prototipos en `prototipos/m4/`. |
 | `19-sistema-de-diseno-2-0.md` | M5 · paso 14: inventario real del sistema de diseño, tokens semánticos, reglas de materiales, componentes que se refinan y que se agregan, nativo, vitrina, validación y plan por PR. |
 | `21-movimiento-firma.md` | M5 · paso 15: inventario del movimiento, hallazgos, tokens `--mov-*` por interacción, háptica, medición de rendimiento, vitrina de movimiento y plan por PR. |
+| `22-arquitectura-y-navegacion.md` | M6 · paso 16: modelo de navegación actual, mapa completo, inventario de derechos por plan, matriz de descubribilidad, hallazgos, clasificación y mejoras mínimas por PR. |
 | `20-componentes-sistema-2-0.md` | M5 · paso 14: tokens, materiales y los diez componentes nuevos con sus variantes, estados, reglas de uso y accesibilidad; la vitrina `/m/dev/sistema` y cómo se valida. |
 | `16-control-de-calidad.md` | Qué hace cumplir cada control automático (hooks, scripts y CI), cómo se probó y qué no garantiza; hallazgos de la línea base. |
 | `15-ecosistema-de-skills.md` | Las 12 skills `cartera-*` y los 7 revisores: para qué sirve cada uno, cuándo es obligatorio, los comandos y la prueba de invocación. |
