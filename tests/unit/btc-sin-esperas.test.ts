@@ -250,22 +250,32 @@ describe("cuota de CoinGecko", () => {
     expect(urls).toHaveLength(0);
   });
 
-  it("si contesta Coinbase, el precio de mercado conserva la variación del día que ya tenía", async () => {
+  it("con Binance caído, el precio espera a los 5 min y ahí entra la cadena con CoinGecko", async () => {
     red({ binance: 50_000 });
     base.fila = guardado(48_000, HORA);
     const { getBtcUsdInfo } = await instancia();
     await getBtcUsdInfo();
     await responder();
+    red({ coingecko: 50_300, coinbase: 50_200 });
     await vi.advanceTimersByTimeAsync(90_000);
-    red({ coinbase: 50_200 });
+    await getBtcUsdInfo();
+    await responder();
+    expect(de("coingecko") + de("coinbase")).toBe(0);
+    expect(await getBtcUsdInfo()).toMatchObject({ usdPrice: 50_000, stale: false });
+    await vi.advanceTimersByTimeAsync(4 * MIN);
     await getBtcUsdInfo();
     await responder();
     const { getMarketPrice } = await import("@/lib/market-data");
-    expect(await getMarketPrice("BTC", "crypto")).toMatchObject({
-      price: 50_200,
-      provider: "coinbase",
-      changePct: 2,
-    });
+    expect(await getMarketPrice("BTC", "crypto")).toMatchObject({ price: 50_300, changePct: 1 });
+  });
+
+  it("la hora guardada es la del proveedor, aunque la base se escriba después de responder", async () => {
+    red({ binance: 50_000 });
+    await instancia();
+    const { getMarketPrice } = await import("@/lib/market-data");
+    await medir(() => getMarketPrice("BTC", "crypto")); // el reloj avanza 20 s; Binance tardó 50 ms
+    await responder();
+    expect(base.fila!.fetched_at).toBe(new Date(AHORA + 50).toISOString());
   });
 });
 
