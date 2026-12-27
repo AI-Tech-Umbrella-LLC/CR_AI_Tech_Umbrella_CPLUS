@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import type { FlujoIngresosV2 as FlujoIngresosVM } from "../../lib/flujo-ingresos-v2";
 import type { SelectorDeMes } from "../../lib/flujo-resumen-v2";
+import { AyudaV2 } from "./ayuda-v2";
 import { CifraGrandeV2, IconoV2, PantallaV2 } from "./pantalla-v2";
 import { SelectorDeMesV2 } from "./selector-de-mes-v2";
 import { vistasDe } from "./vistas-v2";
@@ -152,7 +153,10 @@ export function FlujoIngresosV2({
 
       <div className="mk-card" data-estabilidad>
         <div className="mk-r mk-sp">
-          <h2 className="mk-h2">Qué tan estable es</h2>
+          <div className="mk-r">
+            <h2 className="mk-h2">Qué tan estable es</h2>
+            <AyudaV2 titulo="Qué tan estable es tu ingreso">{vm.queEsEstabilidad}</AyudaV2>
+          </div>
           <span className={`mk-chip ${CLASE_DE_CHIP[vm.estabilidad.tono]}`}>
             {vm.estabilidad.texto}
           </span>

@@ -282,6 +282,31 @@ describe("qué tan estable es", () => {
   });
 });
 
+describe("el «?» de la tarjeta", () => {
+  it("dice qué es cada barra y qué quiere decir el porcentaje del chip", () => {
+    expect(pantalla().queEsEstabilidad).toBe(
+      "Cada barra es lo que recibiste ese mes; la de diciembre va más tenue porque sigue en curso. " +
+        "«Varía ±4\u00a0%» es cuánto cambian tus ingresos de un mes a otro, sin contar diciembre: " +
+        "cuanto más bajo, más parejos. Si varían mucho, conviene planear con el más bajo de los meses con ingresos.",
+    );
+  });
+
+  it("no habla de una barra tenue si el mes cerró o si todavía no entró nada", () => {
+    const cerrado = pantalla({ mes: "2026-11", enCurso: false }).queEsEstabilidad;
+    expect(cerrado).toMatch(/^Cada barra es lo que recibiste ese mes\. /);
+    expect(cerrado).toContain("sin contar noviembre");
+    expect(pantalla({ real: 0 }).queEsEstabilidad).not.toContain("tenue");
+  });
+
+  it("sin historia no explica un porcentaje que no está: dice cuándo va a estar", () => {
+    const { queEsEstabilidad } = pantalla({
+      estabilidad: { nivel: "sin_historia", cv: null, meses: 2 },
+    });
+    expect(queEsEstabilidad).not.toContain("±");
+    expect(queEsEstabilidad).toContain("hacen falta tres meses cerrados antes de diciembre");
+  });
+});
+
 describe("la tarjeta pintada", () => {
   const tarjeta = (o: Partial<Entrada> = {}) => {
     const html = renderToStaticMarkup(
@@ -322,12 +347,13 @@ describe("la tarjeta pintada", () => {
     expect(tarjeta({ mes: "2026-11", enCurso: false })).not.toContain("opacity");
   });
 
-  it("el gráfico dice los seis meses con palabras", () => {
+  it("el gráfico dice los seis meses con palabras, y el «?» tiene nombre", () => {
     const html = tarjeta(CON_HUECOS);
     expect(html).toContain(
       'aria-label="Ingresos de julio a diciembre. julio: ₡0; agosto: ₡900.000; setiembre: ₡0; ' +
         'octubre: ₡123.456.789; noviembre: ₡1.500.001; diciembre (en curso): ₡0."',
     );
+    expect(html).toContain('aria-label="Qué tan estable es tu ingreso" aria-haspopup="dialog"');
   });
 });
 

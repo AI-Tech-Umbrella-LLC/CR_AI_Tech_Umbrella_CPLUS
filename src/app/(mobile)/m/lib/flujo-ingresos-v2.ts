@@ -113,6 +113,8 @@ export type FlujoIngresosV2 = {
   descripcionDeTramos: string;
   filas: FilaDeIngreso[];
   estabilidad: { texto: string; tono: "pos" | "warn" | "neu" };
+  /** Lo que explica el «?» de la tarjeta: qué es cada barra y qué quiere decir el porcentaje. */
+  queEsEstabilidad: string;
   /** Seis columnas; el alto es 0–100 y la del mes en curso va atenuada. */
   meses: {
     mes: string;
@@ -252,7 +254,8 @@ export function flujoIngresosV2(
 
   // ── Qué tan estable es ──────────────────────────────────────────────────────────────────
   const { nivel, cv, meses: mesesMedidos } = e.estabilidad;
-  const varia = `Varía ±${Math.round((cv ?? 0) * 100)} % en ${mesesMedidos} meses`;
+  const porcentaje = `Varía ±${Math.round((cv ?? 0) * 100)} %`;
+  const varia = `${porcentaje} en ${mesesMedidos} meses`;
   const estabilidad: FlujoIngresosV2["estabilidad"] =
     nivel === "sin_historia" || cv === null
       ? { texto: "Todavía sin historia", tono: "neu" }
@@ -271,6 +274,22 @@ export function flujoIngresosV2(
   const largo = (mes: string) => MES_LARGO[indice(mes)]!;
   const etiquetaDe = (mes: string) => MES_CORTO_DE_LA_ETIQUETA[indice(mes)]!;
 
+  // El porcentaje sale de los meses cerrados ANTERIORES al que se mira: el «?» lo dice.
+  const queEsEstabilidad = [
+    // Sin nada recibido todavía, el mes en curso no tiene barra que señalar.
+    e.enCurso && e.real > 0
+      ? `Cada barra es lo que recibiste ese mes; la de ${largo(e.mes)} va más tenue porque sigue en curso.`
+      : "Cada barra es lo que recibiste ese mes.",
+    ...(nivel === "sin_historia" || cv === null
+      ? [
+          `Para decirte cuánto varían tus ingresos hacen falta tres meses cerrados antes de ${largo(e.mes)}.`,
+        ]
+      : [
+          `«${porcentaje.replace(" %", "\u00a0%")}» es cuánto cambian tus ingresos de un mes a otro, sin contar ${largo(e.mes)}: cuanto más bajo, más parejos.`,
+          "Si varían mucho, conviene planear con el más bajo de los meses con ingresos.",
+        ]),
+  ].join(" ");
+
   return {
     ojo: e.enCurso ? `Día ${e.hoy} de ${e.diasDelMes}` : "Mes cerrado",
     etiqueta: e.esperado > 0 ? `Recibido · de ${fmt(e.esperado)} esperados` : "Recibido este mes",
@@ -281,6 +300,7 @@ export function flujoIngresosV2(
     descripcionDeTramos: tramos.map((t) => `${t.nombre} ${t.ancho} %`).join(", "),
     filas,
     estabilidad,
+    queEsEstabilidad,
     meses: columnas.map((c) => ({
       mes: c.mes,
       etiqueta: etiquetaDe(c.mes),
