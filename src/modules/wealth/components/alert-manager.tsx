@@ -13,7 +13,11 @@ import type {
   InvestmentAlert,
   CreateAlertInput,
 } from "@/modules/wealth/services/price-alerts-service";
-import type { AlertKind } from "@/modules/wealth/engine/price-alerts";
+import {
+  SIN_PRECIO_EN_VIVO,
+  esPrecioEnVivo,
+  type AlertKind,
+} from "@/modules/wealth/engine/price-alerts";
 
 /** asset_type del holding → tipo de mercado del endpoint /api/market-price. */
 const MARKET_TYPE: Record<string, string> = { etf: "etf", accion: "stock", cripto: "crypto" };
@@ -75,6 +79,7 @@ export function AlertManager({
   // Precio actual (live) para el tipo Precio: "loading" | "ok" | "err" | "na" (no aplica).
   const [live, setLive] = useState<{ price: number; currency: string } | null>(null);
   const [liveState, setLiveState] = useState<"loading" | "ok" | "err" | "na">("na");
+  const [intento, setIntento] = useState(0); // «Reintentar» vuelve a leer el precio
 
   const load = useCallback(() => {
     void listInvestmentAlertsAction(holding.id).then(setAlerts);
@@ -92,13 +97,17 @@ export function AlertManager({
     let alive = true;
     setLive(null);
     setLiveState("loading");
-    fetch(`/api/market-price?symbol=${encodeURIComponent(holding.symbol)}&type=${marketType}`)
+    // `no-store`: la respuesta se puede guardar 30 s, y «Reintentar» recibiría la misma.
+    fetch(`/api/market-price?symbol=${encodeURIComponent(holding.symbol)}&type=${marketType}`, {
+      cache: "no-store",
+    })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("no price"))))
-      .then((d: { price: number; currency: string }) => {
-        if (alive) {
-          setLive({ price: Number(d.price), currency: d.currency });
-          setLiveState("ok");
-        }
+      .then((d: { price: number; currency: string; asOf?: string }) => {
+        if (!alive) return;
+        // El servidor no crea la alerta con un precio guardado: acá tampoco vale como actual.
+        if (!esPrecioEnVivo(d)) return setLiveState("err");
+        setLive({ price: d.price, currency: d.currency });
+        setLiveState("ok");
       })
       .catch(() => {
         if (alive) setLiveState("err");
@@ -106,7 +115,9 @@ export function AlertManager({
     return () => {
       alive = false;
     };
-  }, [kind, holding.symbol, marketType]);
+  }, [kind, holding.symbol, marketType, intento]);
+  const sinPrecio = kind === "price" && liveState === "err";
+  const leyendoPrecio = kind === "price" && liveState === "loading";
 
   const inputValid =
     kind === "price"
@@ -248,27 +259,29 @@ export function AlertManager({
 
         <button
           className="btn btn-primary"
-          onClick={create}
-          disabled={busy || !inputValid}
+          onClick={sinPrecio ? () => setIntento((n) => n + 1) : create}
+          disabled={busy || leyendoPrecio || (!sinPrecio && !inputValid)}
           style={{ height: 38 }}
         >
-          {busy ? "…" : "Crear alerta"}
+          {busy ? "…" : sinPrecio ? "Reintentar" : "Crear alerta"}
         </button>
       </div>
 
       {/* Precio actual (live) + hint dinámico. La dirección la infiere el servidor al guardar. */}
       {kind === "price" ? (
         <div className="muted" style={{ fontSize: 11.5, marginTop: 6, lineHeight: 1.45 }}>
-          {liveState === "loading" ? (
-            "Leyendo el precio actual…"
-          ) : liveState === "err" ? (
-            "No pudimos leer el precio ahora; podés crear la alerta igual."
-          ) : live ? (
-            <>
-              Precio actual: <strong>{formatMoney(live.price, live.currency)}</strong>.
-            </>
-          ) : null}
-          {parseFloat(target) > 0 ? (
+          <span role="status">
+            {liveState === "loading" ? (
+              "Leyendo el precio actual…"
+            ) : sinPrecio ? (
+              SIN_PRECIO_EN_VIVO
+            ) : live ? (
+              <>
+                Precio actual: <strong>{formatMoney(live.price, live.currency)}</strong>.
+              </>
+            ) : null}
+          </span>
+          {!sinPrecio && parseFloat(target) > 0 ? (
             <>
               {" "}
               Te avisaremos cuando {holding.symbol} llegue a{" "}
