@@ -6,6 +6,7 @@ import "server-only";
  * de la lectura determinista para que cada página (ruta propia) lo reutilice.
  * Devuelve `null` si Supabase no está configurado; sin sesión, redirige antes de leer nada.
  */
+import { unstable_rethrow } from "next/navigation";
 import { isSupabaseConfigured, requireUser } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/format";
 import { getBaseSummary } from "@/modules/financial-base/services/base-service";
@@ -68,9 +69,10 @@ export async function loadBaseView(periodRaw?: string, rangeRaw?: string): Promi
   // INDICADORES (score de salud, DTI, contexto del asesor), no sólo el titular.
   //
   // Sólo el mes EN CURSO: navegar a un mes viejo no debe crear filas hacia atrás.
-  // Best-effort e idempotente; si falla, la vista se arma igual con lo que haya.
+  // Best-effort e idempotente; si falla, la vista se arma igual con lo que haya. Un redirect o un
+  // notFound no son una falla: son señales de Next y siguen de largo.
   if (period.year === actual.year && period.month === actual.month) {
-    await ensureRecurringIncome(period).catch(() => {});
+    await ensureRecurringIncome(period).catch((err: unknown) => unstable_rethrow(err));
   }
 
   // Rango del histórico/cuadros (solo lo pasa el tab de Ingresos). Sin rango se
@@ -104,6 +106,8 @@ export async function loadBaseView(periodRaw?: string, rangeRaw?: string): Promi
   try {
     if (!esPeriodoAnterior(period, actual)) await syncDerivedBudget(period);
   } catch (err) {
+    // Las señales de control de Next (redirect, notFound) no son un error del sync.
+    unstable_rethrow(err);
     // Best-effort: la vista carga igual. Pero logueamos (antes el catch vacío
     // escondió un fallo del sync durante horas).
     console.error("[loadBaseView] syncDerivedBudget falló:", err);
