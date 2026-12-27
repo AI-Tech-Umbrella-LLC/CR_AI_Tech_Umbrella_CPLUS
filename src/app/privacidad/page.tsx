@@ -115,10 +115,10 @@ export default function PrivacidadPage() {
 
       <h3>2.7 Uso de la app</h3>
       <p>
-        Qué días abrís la app, cómo respondés a los avisos (por ejemplo, «Hoy no gasté»), si te
-        enviamos un aviso al teléfono y, en los recordatorios, si lo abriste. No incluye montos,
-        descripciones ni nada de lo que escribís; no sale de nuestra base de datos y no se usa para
-        publicidad.
+        Qué días abrís la app, si terminaste el cierre del mes, cómo respondés a los avisos (por
+        ejemplo, «Hoy no gasté»), si te enviamos un aviso al teléfono y, en los recordatorios, si lo
+        abriste. No incluye montos, descripciones ni nada de lo que escribís; no sale de nuestra
+        base de datos y no se usa para publicidad.
       </p>
 
       <h3>2.8 Avisos en tu teléfono</h3>
