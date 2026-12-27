@@ -120,6 +120,20 @@ describe("notificación de Wallet", () => {
     ).toEqual({ tipo: "descartado", motivo });
   });
 
+  it.each([
+    ["Código 482913. Válido 5 minutos, no lo comparta", "codigo"],
+    ["482913. SAN JOSE, SAN JOSE", "codigo"],
+    ["Token 482913. SAN JOSE, SAN JOSE", "codigo"],
+    ["Expira en 5 minutos. Gracias, BAC", "codigo"],
+    ["Tarjeta rechazada. SAN JOSE, SAN JOSE", "rechazo"],
+  ])("«%s» no es un comercio aunque tenga su forma", (parte, motivo) => {
+    for (const app of ["", "Wallet"])
+      expect(leer({ app, titulo: "BAC", subtitulo: MONTO, texto: parte })).toEqual({
+        tipo: "descartado",
+        motivo,
+      });
+  });
+
   it("un monto con «+» es plata que vuelve", () => {
     expect(
       leer({ app: "Wallet", titulo: BANCO, subtitulo: COMERCIO, texto: "+₡12.345,00" }),
@@ -182,6 +196,28 @@ describe("app del banco y SMS", () => {
     ).toMatchObject({ canal: "notificacion:wallet" });
   });
 
+  it.each([
+    ["Compra por ₡5.000 en Super Demo con tarjeta ***4242", "Super Demo"],
+    ["Compra por ₡5.000 en DEPOSITO DEMO", "DEPOSITO DEMO"],
+    ["Compra por ₡5.000 en ABONOS AGRO DEMO", "ABONOS AGRO DEMO"],
+    ["Compra por ₡5.000 en CLAVE DEMO", "CLAVE DEMO"],
+    [
+      "Compra aprobada por ₡5.000 en CAFE PRUEBA. ¿No la reconoce? Bloquee su tarjeta",
+      "CAFE PRUEBA",
+    ],
+    ["Compra por ₡5.000 en CAFE PRUEBA. ¿No fue usted? Llame al 2200-0000", "CAFE PRUEBA"],
+    ["Compra por ₡5.000 en CAFE PRUEBA. Aut 000111. No comparta su PIN", "CAFE PRUEBA"],
+    ["Se realizó un cargo por ₡5.000 a su tarjeta terminada en 4242", null],
+  ])("%s → %s", (texto, merchant) => {
+    expect(delBanco(texto)).toMatchObject({ tipo: "pago", amount: 5000, merchant });
+  });
+
+  it("sin el nombre de la app, un SMS se reconoce por el número que lo manda", () => {
+    expect(
+      leer({ titulo: "+506 2200 0000", texto: "BCR: compra por ₡5.000 en CAFE PRUEBA" }),
+    ).toMatchObject({ canal: "notificacion:sms" });
+  });
+
   it("el saldo que viene con la compra no es el monto", () => {
     for (const texto of [
       "Saldo disponible ₡900.000,00. Compra por ₡5.000,00 en CAFE PRUEBA",
@@ -237,6 +273,16 @@ describe("lo que se descarta, solo con el motivo", () => {
     ["Aprobá en la app para autorizar la compra de ₡25.000 en CAFE PRUEBA", "por-aprobar"],
     ["¿Autorizás la compra de ₡25.000 en CAFE PRUEBA?", "por-aprobar"],
     ["Compra pendiente de aprobación por ₡25.000 en CAFE PRUEBA", "por-aprobar"],
+    ["Use 482913 para su compra en TIENDA DEMO por USD 25.00", "codigo"],
+    ["482913 para tu compra de ₡25.000 en CAFE PRUEBA", "codigo"],
+    ["Transacción no exitosa en SUPER DEMO por ₡5.000", "rechazo"],
+    ["Transferencia entre cuentas por ₡50.000,00", "no-es-gasto"],
+    ["Transferencia entre mis cuentas por ₡50.000,00", "no-es-gasto"],
+    ["LUCIA DEMO le envió ₡5.000,00 por SINPE Móvil", "no-es-gasto"],
+    ["Disposición de efectivo por ₡20.000,00", "no-es-gasto"],
+    ["Con tu tarjeta BAC paga tu compra de ₡50.000 en 3 cuotas", "promocion"],
+    ["Autorización 482913, compra de ₡25.000 en CAFE PRUEBA. No comparta este código", "codigo"],
+    ["Compra rechazada por ₡5.000 en CAFE PRUEBA. Nunca comparta su clave", "rechazo"],
     ["Compra rechazada por ₡5.000 en CAFE PRUEBA", "rechazo"],
     ["Su compra por ₡5.000 en CAFE PRUEBA no fue aprobada", "rechazo"],
     ["Fondos insuficientes: compra por ₡5.000 en CAFE PRUEBA", "rechazo"],

@@ -10,7 +10,8 @@
  *  · el comercio se parece y no hay dos tarjetas distintas.
  * Cada compra recibe un solo aviso de cada canal.
  *
- * Si calza el monto pero no el comercio o la tarjeta, no se decide acá: queda la pregunta «¿Es el mismo
+ * Si calza el monto pero no el comercio o la tarjeta, si a uno le falta el comercio o si pasaron más de
+ * 10 minutos y menos de una hora, no se decide acá: queda la pregunta «¿Es el mismo
  * pago?» (`dudas.ts`) y nada se registra solo.
  *
  * PURO. La escritura la hace `guardar_pago_del_telefono` en la base, de a uno por persona.
@@ -23,6 +24,8 @@ export type Canal = "toque" | "notificacion:wallet" | "notificacion:app" | "noti
 /** Es también el plazo de `guardar_pago_del_telefono` (migración 20261227000001). */
 export const MINUTOS_ENTRE_CANALES = 10;
 export const ENTRE_CANALES_MS = MINUTOS_ENTRE_CANALES * 60_000;
+/** Una notificación puede llegar tarde: hasta acá se pregunta, pero no se une sola. */
+export const PARA_PREGUNTAR_MS = 60 * 60_000;
 
 /** null = de antes de que hubiera otros canales: solo existía el toque. */
 export const canalesDe = (llegoPor: string[] | null | undefined): string[] => llegoPor ?? ["toque"];
@@ -69,32 +72,45 @@ export function buscarPareja(
     .filter(
       (p) =>
         !canalesDe(p.llegoPor).includes(llega.canal) &&
-        Math.abs(ahoraMs - Date.parse(p.creado)) <= ENTRE_CANALES_MS,
+        Math.abs(ahoraMs - Date.parse(p.creado)) <= PARA_PREGUNTAR_MS,
     )
     .sort((a, b) => Date.parse(a.creado) - Date.parse(b.creado));
-  const mismoMonto = (p: PagoDelTelefono, conComercio: boolean) =>
+  const faltaUnMonto = (p: PagoDelTelefono) => p.amount === null || llega.amount === null;
+  const mismoMonto = (p: PagoDelTelefono) =>
     p.amount !== null &&
     llega.amount !== null &&
     parecenElMismo(
-      {
-        ...llega,
-        id: "",
-        kind: "gasto",
-        amount: llega.amount,
-        ...(conComercio ? {} : { merchant: null }),
-      },
-      { ...p, kind: "gasto", amount: p.amount },
+      { ...llega, id: "", kind: "gasto", amount: llega.amount, merchant: null },
+      { ...p, kind: "gasto", amount: p.amount, merchant: null },
     );
-  const faltaUnMonto = (p: PagoDelTelefono) => p.amount === null || llega.amount === null;
+  /** Los dos traen comercio y se parecen: sin eso, un SINPE del mismo monto se perdería en otro pago. */
+  const claro = (p: PagoDelTelefono) =>
+    Math.abs(ahoraMs - Date.parse(p.creado)) <= ENTRE_CANALES_MS &&
+    comercioParecido(p.merchant ?? "", llega.merchant ?? "") &&
+    !otraTarjeta(p.cardLast4, llega.cardLast4);
 
   const misma =
-    libres.find((p) => mismoMonto(p, true) && !otraTarjeta(p.cardLast4, llega.cardLast4)) ??
-    libres.find(
-      (p) =>
-        faltaUnMonto(p) &&
-        comercioParecido(p.merchant ?? "", llega.merchant ?? "") &&
-        !otraTarjeta(p.cardLast4, llega.cardLast4),
-    );
+    libres.find((p) => mismoMonto(p) && claro(p)) ??
+    libres.find((p) => faltaUnMonto(p) && claro(p));
   if (misma) return { tipo: "misma", pago: misma };
-  return { tipo: libres.some((p) => faltaUnMonto(p) || mismoMonto(p, false)) ? "duda" : "nueva" };
+  return { tipo: libres.some((p) => faltaUnMonto(p) || mismoMonto(p)) ? "duda" : "nueva" };
+}
+
+/**
+ * ¿Es el mismo aviso otra vez? Para uno que no trae su hora (con ella lo dice la referencia): el mismo
+ * canal, el mismo monto y un comercio parecido en menos de un minuto.
+ */
+export function esRepetido(
+  llega: PagoQueLlega,
+  recientes: PagoDelTelefono[],
+  ahoraMs: number,
+  plazoMs = 60_000,
+): boolean {
+  return recientes.some(
+    (p) =>
+      canalesDe(p.llegoPor).includes(llega.canal) &&
+      Math.abs(ahoraMs - Date.parse(p.creado)) < plazoMs &&
+      (llega.amount === null || (p.amount === llega.amount && p.currency === llega.currency)) &&
+      (p.merchant === llega.merchant || comercioParecido(p.merchant ?? "", llega.merchant ?? "")),
+  );
 }

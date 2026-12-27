@@ -33,6 +33,7 @@ import {
 } from "@/lib/ingestion/telefono/leer-notificacion";
 import {
   buscarPareja,
+  esRepetido,
   type Canal,
   type PagoDelTelefono,
 } from "@/lib/ingestion/telefono/un-solo-gasto";
@@ -122,6 +123,8 @@ export interface PagoWallet {
   rawText: string | null;
   canal: Canal;
   confidence: number;
+  /** La notificación dijo a qué hora llegó: su referencia es exacta. */
+  horaPropia?: boolean;
 }
 
 /** Un pago que llegó con comercio pero sin importe: queda anotado hasta que se complete. */
@@ -352,14 +355,25 @@ async function guardarSinRepetir(
   userId: string,
   pago: PagoWallet | (PagoSinMonto & { amount: null }),
   deps: WalletDeps,
-  /** Corre antes de crear uno nuevo. false = no crearlo. */
-  puedeCrear: () => Promise<boolean> = async () => true,
+  {
+    puedeCrear = async () => true,
+    repetidoEnMs,
+  }: {
+    /** Corre antes de crear uno nuevo. false = no crearlo. */
+    puedeCrear?: () => Promise<boolean>;
+    /** En este plazo, otro igual por el mismo canal es el mismo aviso. */
+    repetidoEnMs?: number;
+  } = {},
 ): Promise<ConLugar | null> {
   for (let i = 0; i < INTENTOS; i += 1) {
     const recientes = await deps.pagosDelTelefono(userId);
     if (!recientes) return null;
     const vistos = recientes.map((p) => p.id);
-    const pareja = buscarPareja(pago, recientes, deps.ahora().getTime());
+    const ahora = deps.ahora().getTime();
+    if (repetidoEnMs && esRepetido(pago, recientes, ahora, repetidoEnMs)) {
+      return { tipo: "ya-estaba" };
+    }
+    const pareja = buscarPareja(pago, recientes, ahora);
     if (pareja.tipo === "misma") {
       const g = await deps.guardarPago(userId, pago, { vistos, unirA: pareja.pago.id });
       if (g.resultado === "completado") return { tipo: "completado", pago: pareja.pago };
@@ -408,8 +422,10 @@ async function anotarPagoSinMonto(
       );
     }
 
-    const guardado = await guardarSinRepetir(userId, { ...pago, amount: null }, deps);
-    // Ya estaba por una notificación, que además trae el monto.
+    const guardado = await guardarSinRepetir(userId, { ...pago, amount: null }, deps, {
+      repetidoEnMs: REPETIDO_MS,
+    });
+    // Ya estaba: por una notificación, que además trae el monto, o por este mismo toque.
     if (guardado && guardado.tipo !== "creado") return yaAnotado;
     if (!guardado && (await deps.anotarSinMonto(userId, pago)) === "duplicado") return yaAnotado;
   } catch (err) {
@@ -506,7 +522,8 @@ async function procesar(
   // 3) Cuerpo.
   const lectura = aviso ? leerNotificacion(aviso, ajustes.primaryCurrency) : null;
   if (aviso && lectura?.tipo === "pago") {
-    const cuando = fechaDelAviso(aviso.fecha, deps.ahora());
+    const ahora = deps.ahora();
+    const cuando = fechaDelAviso(aviso.fecha, ahora);
     const { amount, currency, merchant, canal } = lectura;
     return guardarPagoConMonto(
       userId,
@@ -523,6 +540,7 @@ async function procesar(
         walletCard: lectura.tarjeta,
         cardLast4: lectura.cardLast4,
         rawText: null,
+        horaPropia: cuando !== ahora,
         externalRef: referenciaDeAviso(canal, userId, merchant, amount, currency, cuando),
       },
       ajustes,
@@ -604,18 +622,30 @@ async function guardarPagoConMonto(
       "registrado",
       `${montoTxt}${donde}${regla.categoryName ? ` → ${regla.categoryName}` : ""}`,
     );
-  /** ¿Ya entró por otra puerta (correo del banco, recibo, a mano) en ±1 día? */
-  const entroPorOtraPuerta = async (p: PagoWallet) => {
+  /**
+   * ¿Ya entró por otra puerta (correo del banco, recibo, a mano) en ±1 día? Una notificación a la que le
+   * falta el comercio, o contra un movimiento sin comercio, queda en duda: se guarda y la bandeja avisa.
+   */
+  const entroPorOtraPuerta = async (p: PagoWallet): Promise<"si" | "duda" | "no"> => {
     const ventana = ventanaDeFechas([p])!;
     const existentes = await deps.movimientosDelHogar(userId, ventana.desde, ventana.hasta);
     const { amount, currency, occurredOn } = p;
-    return Boolean(
-      buscarCandidato(
-        { id: "wallet-nuevo", kind: "gasto", amount, currency, occurredOn, merchant: p.merchant },
-        existentes,
-      ),
+    const esta = {
+      id: "wallet-nuevo",
+      kind: "gasto" as const,
+      amount,
+      currency,
+      occurredOn,
+      merchant: p.merchant,
+    };
+    if (!buscarCandidato(esta, existentes)) return "no";
+    if (!leido) return "si";
+    const parecidos = existentes.filter((e) =>
+      comercioParecido(e.merchant ?? "", p.merchant ?? ""),
     );
+    return buscarCandidato(esta, parecidos) ? "si" : "duda";
   };
+  let enDuda = false;
   /** La regla con la que se puede registrar solo, o null si tiene que esperar a la persona. */
   const reglaParaRegistrar = async (comercio: string | null) => {
     if (!comercio || !ajustes.autoConfirm || (leido && !leido.exacta)) return null;
@@ -631,17 +661,21 @@ async function guardarPagoConMonto(
 
     // 5) Una sola vez, aunque el teléfono avise por varios caminos. Antes de crear uno nuevo se
     //    concilia con las otras puertas.
-    const lugar = await guardarSinRepetir(
-      userId,
-      pago,
-      deps,
-      async () => !(await entroPorOtraPuerta(pago)),
-    );
+    const lugar = await guardarSinRepetir(userId, pago, deps, {
+      puedeCrear: async () => {
+        const otra = await entroPorOtraPuerta(pago);
+        enDuda = otra === "duda";
+        return otra !== "si";
+      },
+      // Sin la hora de la notificación, el mismo aviso repetido no se reconoce por su referencia.
+      ...(leido && !pago.horaPropia ? { repetidoEnMs: 60_000 } : {}),
+    });
     if (lugar) {
       if (lugar.tipo === "ya-estaba") return yaEstaba;
       if (lugar.tipo === "creado") {
         // Guardado ya está: si algo falla de acá en más, espera a la persona.
-        const regla = lugar.duda ? null : await reglaParaRegistrar(merchant).catch(() => null);
+        const regla =
+          lugar.duda || enDuda ? null : await reglaParaRegistrar(merchant).catch(() => null);
         const solo = regla && (await deps.registrarGuardado(userId, lugar.id, pago, regla));
         return solo ? registrado(regla) : porRevisar;
       }
@@ -656,8 +690,9 @@ async function guardarPagoConMonto(
       };
       const enSuComercio = toque.merchant ? ` en ${toque.merchant}` : "";
       // Pudo haberlo anotado a mano al ver que faltaba el monto.
-      const otra = await entroPorOtraPuerta(completo).catch(() => true);
-      const regla = otra ? null : await reglaParaRegistrar(toque.merchant).catch(() => null);
+      const otra = await entroPorOtraPuerta(completo).catch(() => "duda" as const);
+      const regla =
+        otra !== "no" ? null : await reglaParaRegistrar(toque.merchant).catch(() => null);
       if (regla && (await deps.registrarGuardado(userId, toque.id, completo, regla))) {
         return registrado(regla, enSuComercio);
       }
@@ -672,7 +707,7 @@ async function guardarPagoConMonto(
     // Sin la migración 20261227000001 no hay cómo asegurar que una notificación quede una sola vez:
     // no se guarda. El toque sigue como antes.
     if (leido) return r(503, "error", MSG_ERROR);
-    if (await entroPorOtraPuerta(pago)) return yaEstaba;
+    if ((await entroPorOtraPuerta(pago)) === "si") return yaEstaba;
     const regla = await reglaParaRegistrar(merchant);
     if (regla) {
       await deps.crearTransaccion(userId, pago, regla);

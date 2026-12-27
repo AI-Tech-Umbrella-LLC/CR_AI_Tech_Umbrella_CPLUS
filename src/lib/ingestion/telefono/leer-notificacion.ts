@@ -108,14 +108,16 @@ const MONTO = `(?:${MONEDA}\\s*${NUMERO}|${NUMERO}\\s*(?:${MONEDA}(?!\\s*\\d)|co
 const HABLA_DE_CODIGO =
   /\b(?:codigos?|claves?|token|otp|pin|contrasenas?|password|passcode|code|verificacion|verification|autenticacion|cvv|cvc|dinamic[ao]|un solo uso|unico uso|one[- ]time)\b/;
 /** Pide aprobar algo que todavía no pasó. */
+const USA_ESTE_NUMERO =
+  /\b(?:use|usa|utilice|utiliza|ingrese|ingresa|digite|digita) (?:\w+ ){0,2}\d{4,}|\b\d{4,8} (?:para|es)\b/;
 const POR_APROBAR =
   /\bpara (?:\w+ ){0,2}(?:autoriz|confirm|aprob|valid|verific|complet)|\b(?:pendiente de|esperando|espera de|solicita|necesita) (?:\w+ ){0,2}(?:autoriz|confirm|aprob)|(?<!\ble )(?<!\bte )\b(?:confirma|confirme|autoriza|autorice|aprueba|apruebe|autorizas|aprobas|confirmas) (?:la|esta|tu|su|el|este|una)\b/;
 const RECHAZO =
-  /\b(?:rechaz|declin|deneg|fallid|insuficient|bloque)\w*|\bno (?:fue |se |ha sido |pudo |pudimos )?(?:\w+ )?(?:aprob|autoriz|realiz|proces|complet)/;
+  /\b(?:rechaz|declin|deneg|fallid|insuficient|bloquead)\w*|\bno (?:\w+ )?exitos|\bno (?:fue |se |ha sido |pudo |pudimos )?(?:\w+ )?(?:aprob|autoriz|realiz|proces|complet)/;
 const NO_ES_GASTO =
-  /\b(?:revers\w*|anul\w*|cancelad\w*|devol\w*|devuelt\w*|reembols\w*|reintegr\w*|refund\w*|retir\w*|withdrawal|cajeros?|atm|ath|avance de efectivo|cuentas? propias?|cuenta propia|entre (?:sus|tus) cuentas|mismo titular|pago (?:de |a )?(?:su |tu |la )?tarjeta|abon\w*|deposit\w*|recibi\w*|acredit\w*|ingreso)\b/;
+  /\b(?:revers\w*|anul\w*|cancelad\w*|devol\w*|devuelt\w*|reembols\w*|reintegr\w*|refund\w*|retir\w*|withdrawal|cajeros?|atm|ath|efectivo|desembolso|(?:le|te) (?:ha )?(?:envi|transfir|pag)\w*|cuentas? propias?|cuenta propia|entre (?:(?:sus|tus|mis) )?cuentas|mismo titular|pago (?:de |a )?(?:su |tu |la )?tarjeta|abon\w*|deposit\w*|recibi\w*|acredit\w*|ingreso)\b/;
 const PROMOCION =
-  /\b(?:promo\w*|ofertas?|descuentos?|sorteos?|rifas?|particip\w*|aprovech\w*|gana|gane|ganas|ganar|cashback|preaprobad\w*|tasa cero|sin intereses|canje\w*|beneficios?|por cada (?:compra|pago)|compras? (?:minimas?|mayor(?:es)?|superior(?:es)?|desde))\b|\d\s*%/;
+  /\b(?:promo\w*|ofertas?|descuentos?|sorteos?|rifas?|particip\w*|aprovech\w*|gana|gane|ganas|ganar|cashback|preaprobad\w*|tasa cero|sin intereses|canje\w*|beneficios?|(?:paga|pague|compre|lleva|disfrut\w*|obten\w*) (?:tu|tus|su|sus|con|hoy|ya|en)|por cada (?:compra|pago)|compras? (?:minimas?|mayor(?:es)?|superior(?:es)?|desde))\b|\d\s*%/;
 /** Cobros por venir, estados de cuenta y pedidos de dinero. */
 const POR_VENIR =
   /\b(?:pago minimo|pago de contado|estado de cuenta|fecha de (?:pago|corte)|vence\w*|vencimiento|proximo (?:pago|cobro)|solicitud|cobro pendiente|programad\w*|pendiente)\b/;
@@ -126,14 +128,15 @@ const DICE_PAGO =
  *  clave», «Si no reconoce esta compra, llame…». */
 const PIE = [
   /[^.!\n]*\b(?:nunca|jamas|no) (?:\w+ ){0,4}?(?:compart|revel|brind|entreg|solicit|pedir|pide|pida|diga)\w*[^.!\n]*/g,
+  /¿?\s*\bno (?:la |lo |le )?(?:reconoc|fue|fuiste|hiciste|hizo|realiz)\w*[^?.\n]*\?[^.!\n]*/g,
   /\b(?:si (?:usted |vos )?no|en caso de|ante cualquier|cualquier (?:duda|consulta)|para (?:reportar|anular|cancelar|bloquear))\b[^.!\n]*/g,
 ];
 const sinPie = (t: string) => PIE.reduce((s, re) => s.replace(re, " "), t);
 
-/** ¿Queda algún número suelto que pueda ser un código? Los montos, las fechas, las horas, los dígitos
- *  de la tarjeta y los teléfonos de ayuda no cuentan. */
-function traeCodigoSuelto(t: string): boolean {
-  const resto = t
+/** El texto sin los números que se sabe qué son: montos, fechas, horas, los dígitos de la tarjeta y los
+ *  teléfonos de ayuda. Lo que quede suelto puede ser un código. */
+function soloNumerosSueltos(t: string): string {
+  return t
     .replace(new RegExp(MONTO, "g"), " ")
     .replace(/\b\d{1,4}[/.-]\d{1,2}[/.-]\d{2,4}\b/g, " ")
     .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, " ")
@@ -143,16 +146,32 @@ function traeCodigoSuelto(t: string): boolean {
       /\b(?:llam\w*|tel\w*|whatsapp|comuni\w*|consult\w*)[^.\n]{0,25}?\d{4}[ -]?\d{4}\b/g,
       " ",
     );
+}
+
+function traeCodigoSuelto(t: string): boolean {
+  let resto = soloNumerosSueltos(t);
+  // «Aut. 000111» es el número de la compra, salvo que el aviso hable de un código.
+  if (!/\b(?:codigos?|token|otp|code|passcode|verificacion)\b/.test(t)) {
+    resto = resto.replace(
+      /\b(?:aut|autorizacion|ref|referencia|comprobante|documento)\b[.:# ]*(?:n[o°]?\.? )?\d+/g,
+      " ",
+    );
+  }
   return (
     /(?<!\d)\d(?:[ -]?\d){3,9}(?!\d)/.test(resto) ||
     /\b(?=[a-z]*\d)(?=\d*[a-z])[a-z0-9]{5,10}\b/.test(resto)
   );
 }
 
-/** Por qué este texto no es un pago, o null si puede serlo. `t` ya va plano. */
-function porQueNo(t: string): Motivo | null {
+/**
+ * Por qué este texto no es un pago, o null si puede serlo. Los dos van planos: `t` es el texto entero y
+ * `sinComercio`, el mismo sin el nombre del comercio, que puede decir cualquier cosa («DEPOSITO DEMO»).
+ * El código se busca siempre en el texto entero.
+ */
+function porQueNo(t: string, sinComercio: string = t): Motivo | null {
   if (HABLA_DE_CODIGO.test(t) && traeCodigoSuelto(t)) return "codigo";
-  const s = sinPie(t);
+  if (USA_ESTE_NUMERO.test(soloNumerosSueltos(t))) return "codigo";
+  const s = sinPie(sinComercio);
   if (HABLA_DE_CODIGO.test(s)) return "codigo";
   if (POR_APROBAR.test(s)) return "por-aprobar";
   if (isDeclinedNotification(s) || RECHAZO.test(s)) return "rechazo";
@@ -178,6 +197,17 @@ export function comercioSinLugar(parte: string): string | null {
   return comercio && comercio.length >= 3 ? comercio : null;
 }
 
+/** ¿Esto, que está donde va el comercio, es en realidad otra cosa? Un comercio tiene letras, y ninguno
+ *  dice cuántos minutos vale un código. */
+function noEsUnComercio(parte: string, comercio: string): Motivo | null {
+  const t = plano(parte);
+  if (HABLA_DE_CODIGO.test(t) && traeCodigoSuelto(t)) return "codigo";
+  if (!/[a-z]{3}/.test(plano(comercio)) || /\b(?:valid[oa]|expira|minutos?|compart\w*)\b/.test(t))
+    return "codigo";
+  if (isDeclinedNotification(t)) return "rechazo";
+  return null;
+}
+
 const pareceTarjeta = (parte: string) =>
   ES_TARJETA.test(plano(parte)) || detectBank(parte) !== null;
 
@@ -195,8 +225,9 @@ function leerWallet(partes: string[], esWallet: boolean, moneda: string): Lectur
   // Sin saber qué app es, solo vale la forma completa.
   if (!esWallet && !(lugar && partes.length <= 3 && otras.every(pareceTarjeta))) return null;
 
-  // El nombre del comercio puede decir cualquier cosa; el resto, no.
-  const motivo = porQueNo(plano((lugar ? otras : resto).join("\n")));
+  const motivo =
+    porQueNo(plano((lugar ? otras : resto).join("\n"))) ??
+    (lugar ? noEsUnComercio(lugar, comercioSinLugar(lugar)!) : null);
   if (motivo) return { tipo: "descartado", motivo };
   // Un «+» adelante es plata que vuelve.
   if (montos[0]!.trimStart().startsWith("+")) return { tipo: "descartado", motivo: "no-es-gasto" };
@@ -223,6 +254,25 @@ function leerWallet(partes: string[], esWallet: boolean, moneda: string): Lectur
 
 // ── App del banco o SMS ─────────────────────────────────────────────────────────────────────────
 
+/** El comercio en mayúsculas, como lo escriben los bancos. Un cajero no es un comercio. */
+const EN_COMERCIO =
+  /\ben (?!CAJERO|ATM|ATH|EFECTIVO)[A-ZÁÉÍÓÚÑ0-9&'-]+(?![a-záéíóúñ])(?:[. ]+[A-ZÁÉÍÓÚÑ0-9&'-]+(?![a-záéíóúñ]))*/g;
+/** El comercio con minúsculas: «en Super Demo por…». */
+function comercioEnMinusculas(texto: string): string | null {
+  const m = texto.match(
+    /\ben (?:el comercio )?([^.,;:?!\n]{3,60}?)(?= (?:por|con|el|a las|usando|fue)\b|[.,;:?!\n]|$)/i,
+  );
+  const c = m?.[1]?.trim() ?? "";
+  const ruido =
+    /^(?:su|tu|la|el|los|las|un|una|cuotas|linea|línea|camino|proceso|colones|d[oó]lares|costa rica)\b/i;
+  return /[a-záéíóúñ]{3}/i.test(c) && !ruido.test(c) && !/₡|\$/.test(c) ? c : null;
+}
+
+/** «Terminada en 4242» no es un comercio. */
+const conLetras = (s: string | null) => (s && /[a-záéíóúñ]{2}/i.test(s) ? s : null);
+
+/** Un SMS se reconoce por la app o, si no llegó, porque el título es el número que lo manda. */
+const ES_NUMERO = /^\+?\d[\d ()-]{2,}$/;
 const ES_SMS = /^(?:mensajes?|messages?|sms)\b|mobilesms/;
 /** El saldo que acompaña a una compra no es el monto de la compra. */
 const SALDO = new RegExp(
@@ -240,7 +290,7 @@ function leerBanco(aviso: AvisoDelTelefono): Lectura {
   const nada: Lectura = { tipo: "descartado", motivo: "sin-pago" };
   const todo = [aviso.app, aviso.titulo, aviso.subtitulo, aviso.texto].filter(Boolean).join("\n");
   const propio = [aviso.titulo, aviso.subtitulo, aviso.texto].filter(Boolean).join("\n");
-  const motivo = porQueNo(plano(propio));
+  const motivo = porQueNo(plano(propio), plano(propio.replace(EN_COMERCIO, "en #")));
   if (motivo) return { tipo: "descartado", motivo };
   if (!DICE_PAGO.test(plano(propio))) return nada;
   if (
@@ -259,7 +309,8 @@ function leerBanco(aviso: AvisoDelTelefono): Lectura {
       ? parseCrGeneric(texto, meta, SIN_NOMBRE)[0]
       : undefined;
   // Sin banco hace falta que diga dónde o con qué tarjeta fue.
-  if (!leido || (!banco && !leido.merchant && !leido.cardLast4)) return nada;
+  const comercio = leido && (conLetras(leido.merchant) ?? comercioEnMinusculas(propio));
+  if (!leido || (!banco && !comercio && !leido.cardLast4)) return nada;
   const exacta = esCompraConTarjeta(leido);
   // La red de cada banco se calibró con correos; en un texto corto lee mejor la general.
   const m = exacta ? leido : (parseCrGeneric(texto, meta, SIN_NOMBRE)[0] ?? leido);
@@ -267,10 +318,13 @@ function leerBanco(aviso: AvisoDelTelefono): Lectura {
   if (!(m.amount > 0)) return nada;
   return {
     tipo: "pago",
-    canal: ES_SMS.test(plano(aviso.app)) ? "notificacion:sms" : "notificacion:app",
+    canal:
+      ES_SMS.test(plano(aviso.app)) || (!aviso.app && ES_NUMERO.test(aviso.titulo))
+        ? "notificacion:sms"
+        : "notificacion:app",
     amount: Math.round(m.amount * 100) / 100,
     currency: m.currency,
-    merchant: m.merchant?.slice(0, 160) ?? null,
+    merchant: (conLetras(m.merchant) ?? comercio)?.slice(0, 160) ?? null,
     tarjeta: banco?.name ?? null,
     cardLast4:
       m.cardLast4 ?? findCardLast4(propio) ?? propio.match(/[•·*]{2,}\s*(\d{4})\b/)?.[1] ?? null,

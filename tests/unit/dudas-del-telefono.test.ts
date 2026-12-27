@@ -130,7 +130,7 @@ describe("se pregunta una vez por par", () => {
   it.each([
     ["otro monto", { amount: 2600 }],
     ["otra moneda", { currency: "USD" }],
-    ["más de 10 minutos", { created_at: "2026-12-27T18:11:00Z" }],
+    ["más de una hora", { created_at: "2026-12-27T19:01:00Z" }],
     ["el mismo camino", { llego_por: ["toque"] }],
     ["otra cuenta", { household_id: "hogar-2" }],
   ])("%s: no pregunta", async (_n, over) => {
@@ -161,6 +161,20 @@ describe("«Sí, es el mismo»", () => {
     if (estado !== "registrado") expect(pago.status).toBe("pending");
     // No lo confirmó el correo: el correo todavía se puede unir.
     expect(pago.bank_code).toBeNull();
+  });
+
+  it("el correo que ya se había unido al aviso sigue al pago", async () => {
+    const correo = fila({
+      id: id(5),
+      source_kind: "bank_notification",
+      bank_code: "BAC",
+      status: "merged",
+      merged_into_proposal: AVISO,
+    });
+    montar([toque(), aviso({ bank_code: "BAC" }), correo]);
+    expect(await unirAvisoConPagoAction(AVISO, TOQUE, "pendiente")).toEqual({ ok: true });
+    expect(enCola(id(5)).merged_into_proposal).toBe(TOQUE);
+    expect(enCola(TOQUE).bank_code).toBe("BAC");
   });
 
   it("si el pago cambió en el medio, el aviso vuelve", async () => {

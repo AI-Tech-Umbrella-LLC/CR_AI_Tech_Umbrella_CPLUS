@@ -347,6 +347,85 @@ describe("cuando no está claro, no se decide ni se registra solo", () => {
   });
 });
 
+describe("sin comercio no se da por el mismo", () => {
+  const SINPE = delBanco("SINPE Móvil enviado por ₡2.500,00");
+
+  it("un SINPE del mismo monto que un pago reciente se guarda aparte", async () => {
+    await mandar(TOQUE);
+    pasan(3);
+    expect((await mandar(SINPE)).body.estado).toBe("por-revisar");
+    expect(cola()).toHaveLength(2);
+  });
+
+  it("y que algo anotado a mano ayer", async () => {
+    gastos().push({
+      id: "a-mano",
+      user_id: "u-1",
+      kind: "gasto",
+      amount: 2500,
+      currency: "CRC",
+      occurred_on: "2026-12-26",
+      merchant_or_source: "Almuerzo",
+      description: null,
+      origin: "manual",
+    });
+    expect((await mandar(SINPE)).body.estado).toBe("por-revisar");
+    expect(cola()).toHaveLength(1);
+  });
+
+  it("si lo anotado a mano no tiene comercio, no se registra solo", async () => {
+    encender();
+    gastos().push({
+      id: "a-mano",
+      user_id: "u-1",
+      kind: "gasto",
+      amount: 2500,
+      currency: "CRC",
+      occurred_on: "2026-12-27",
+      merchant_or_source: null,
+      description: null,
+      origin: "manual",
+    });
+    expect((await mandar(WALLET)).body.estado).toBe("por-revisar");
+    expect(gastos()).toHaveLength(1);
+  });
+});
+
+describe("avisos que llegan tarde o repetidos", () => {
+  it("entre 10 minutos y una hora no se registra solo: lo decide la persona", async () => {
+    encender();
+    await mandar(TOQUE);
+    pasan(11);
+    expect((await mandar(WALLET)).body.estado).toBe("por-revisar");
+    expect(gastos()).toHaveLength(1);
+  });
+
+  it("sin su hora, el mismo aviso al minuto siguiente no suma otro", async () => {
+    vi.setSystemTime(new Date("2026-12-27T18:00:50Z"));
+    await mandar(WALLET);
+    vi.setSystemTime(new Date("2026-12-27T18:01:05Z"));
+    expect((await mandar(WALLET)).body.estado).toBe("duplicado");
+    expect(cola()).toHaveLength(1);
+  });
+
+  it("con su hora, dos compras del mismo minuto siguiente son dos", async () => {
+    vi.setSystemTime(new Date("2026-12-27T18:00:50Z"));
+    await mandar({ ...WALLET, fecha: "2026-12-27T18:00:50Z" });
+    vi.setSystemTime(new Date("2026-12-27T18:01:05Z"));
+    await mandar({ ...WALLET, fecha: "2026-12-27T18:01:05Z" });
+    expect(cola()).toHaveLength(2);
+  });
+
+  it("el toque sin monto que se repite después de completarse no deja un fantasma", async () => {
+    vi.setSystemTime(new Date("2026-12-27T18:00:55Z"));
+    await mandar({ comercio: "Café Prueba" });
+    await mandar(WALLET);
+    vi.setSystemTime(new Date("2026-12-27T18:01:02Z"));
+    expect((await mandar({ comercio: "Café Prueba" })).body.estado).toBe("duplicado");
+    expect(cola()).toHaveLength(1);
+  });
+});
+
 describe("el toque sin monto", () => {
   it("la notificación lo completa", async () => {
     expect((await mandar({ comercio: "Café Prueba" })).body.estado).toBe("monto-pendiente");
