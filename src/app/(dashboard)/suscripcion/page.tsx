@@ -12,6 +12,7 @@
  */
 import { requireUser } from "@/lib/auth/session";
 import { getEstadoSuscripcion } from "@/modules/account/services/subscription-service";
+import { getCobroEnPantalla } from "@/modules/account/services/cobro-en-pantalla";
 import { stripeConfigurado } from "@/lib/billing/stripe";
 import { textoDeCancelacion } from "@/lib/billing/subscription-detail-rules";
 import { PlanesPicker } from "@/modules/account/components/planes-picker";
@@ -40,7 +41,10 @@ export default async function SuscripcionPage({
   const { plan } = await searchParams;
   const user = await requireUser();
   const e = await getEstadoSuscripcion(user.id);
+  const cobro = await getCobroEnPantalla(user.id, e);
   const sinPlan = e.plan === "ninguno";
+  // La misma regla que el checkout: la prueba gratis se da una sola vez.
+  const cobraHoy = sinPlan && e.finDePrueba != null;
   const enTienda = e.origen === "store";
   // Lo pendiente es quedarse sin plan: canceló. No hay próximo cobro ni prueba que anunciar.
   const cancelo = e.planPendiente === "ninguno";
@@ -57,7 +61,9 @@ export default async function SuscripcionPage({
         </h1>
         <p className="muted" style={{ marginTop: 8, maxWidth: "46em", lineHeight: 1.6 }}>
           {preelegido
-            ? "Ya tenés tu cuenta. Falta un paso: la tarjeta. No se cobra nada durante la prueba y podés cancelar antes sin que se cobre."
+            ? cobraHoy
+              ? "Ya tenés tu cuenta. Falta un paso: la tarjeta."
+              : "Ya tenés tu cuenta. Falta un paso: la tarjeta. No se cobra nada durante la prueba y podés cancelar antes sin que se cobre."
             : sinPlan
               ? "Tu cuenta no tiene una suscripción activa. Tus datos siguen acá, intactos: elegí un plan y volvés a donde estabas. Si preferís no seguir, desde Configuración podés descargar toda tu información."
               : tiersV2Enabled()
@@ -68,7 +74,7 @@ export default async function SuscripcionPage({
 
       {preelegido ? (
         <div style={{ marginBottom: 26 }}>
-          <ContinuarPago plan={preelegido} />
+          <ContinuarPago plan={preelegido} conCodigo={cobro.conCodigo} yaUsoPrueba={cobraHoy} />
         </div>
       ) : null}
 
@@ -137,7 +143,7 @@ export default async function SuscripcionPage({
       ) : null}
 
       {enTienda ? null : stripeConfigurado() ? (
-        <PlanesPicker actual={e.plan} programado={e.planPendiente != null} />
+        <PlanesPicker actual={e.plan} programado={e.planPendiente != null} cobro={cobro} />
       ) : (
         <div className="card card-pad">
           <p style={{ margin: 0 }}>
@@ -147,7 +153,11 @@ export default async function SuscripcionPage({
         </div>
       )}
 
-      {enTienda ? null : (
+      {enTienda ? null : cobraHoy ? (
+        <p className="muted" style={{ fontSize: 12.5, marginTop: 22 }}>
+          Ya usaste la prueba gratis: el plan se cobra al confirmar el pago. Cancelás cuando querás.
+        </p>
+      ) : (
         <p className="muted" style={{ fontSize: 12.5, marginTop: 22 }}>
           {TRIAL_DAYS} días de prueba · No se cobra hasta el día {TRIAL_DAYS + 1} · Cancelás cuando
           querás
