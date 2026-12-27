@@ -108,6 +108,33 @@ body .m-shell:has(.m-rhythm-nudge) .mk-sc {
 .m-shell .mk-tmc b {
   white-space: nowrap;
 }
+/* La caja que en el teléfono no da para escribir sí puede dar en la computadora: se mide la real. */
+.m-shell .mk-tmc {
+  container-type: size;
+}
+.m-shell .mk-tmc[data-rotulo="nada"] > * {
+  display: none;
+}
+@container (min-width: 64px) and (min-height: 32px) {
+  .m-shell .mk-tmc[data-rotulo="nada"] > * {
+    display: block;
+  }
+}
+.m-shell .mk-tmc[data-rotulo="fila"] {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding-block: 0;
+}
+/* Una cifra cortada se lee como otra cifra: si no entra, queda solo el nombre. */
+@container (max-width: 44px) {
+  .m-shell .mk-tmc[data-rotulo="corto"] > b {
+    display: none;
+  }
+}
+[data-theme="dark"] .m-shell .mk-tmc[data-resto] {
+  color: #1e1c16;
+}
 
 /* ── Hoy · Acciones ───────────────────────────────────────────────────────────────────────────
    El pie de cada tarjeta lleva un chip y una píldora en un renglón. A 390 px caben como en el

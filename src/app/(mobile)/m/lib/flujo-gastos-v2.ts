@@ -47,8 +47,11 @@ export type CajaDelMapa = {
   color: string;
   /** Texto oscuro encima (colores claros). */
   oscuro: boolean;
-  /** Qué cabe escrito: nombre y monto, solo el monto corto, o nada (queda en el `aria-label`). */
-  rotulo: "completo" | "corto" | "nada";
+  /** La caja gris de lo que queda: en modo oscuro el gris es claro y pide texto oscuro. */
+  resto: boolean;
+  /** Qué cabe escrito en el lienzo del mockup. «fila»: ancha y baja, nombre y monto lado a lado. Con «nada» el texto queda en el `aria-label` y solo
+   *  se ve si la caja real es más grande (computadora): lo decide la hoja de estilo. */
+  rotulo: "completo" | "corto" | "fila" | "nada";
   /** Menos de 80 px de ancho en el lienzo del mockup: lleva el relleno chico (`8px 7px`). */
   angosta: boolean;
   /** Para quien no ve el mapa: «Vivienda: ₡420.000». */
@@ -122,6 +125,7 @@ export function repartirComoElMockup(valores: number[], ancho: number, alto: num
 
 /** Qué cabe escrito en una caja de `ancho × alto` píxeles del lienzo del mockup. */
 function rotuloDe(ancho: number, alto: number): CajaDelMapa["rotulo"] {
+  if (ancho >= 120 && alto >= 26 && alto < 40) return "fila";
   if (ancho < 44 || alto < 40) return "nada";
   return ancho < 70 ? "corto" : "completo";
 }
@@ -199,6 +203,7 @@ export function flujoGastosV2(
       alto: pct(Math.max(0, h), H),
       color,
       oscuro,
+      resto: i >= COLORES.length - 1,
       rotulo,
       // Una caja angosta lleva el relleno chico del mockup para que el nombre entre.
       angosta: w < 80,
