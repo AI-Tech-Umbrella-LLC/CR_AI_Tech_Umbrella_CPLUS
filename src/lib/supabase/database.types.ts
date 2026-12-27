@@ -431,6 +431,8 @@ export type TransactionRow = Timestamps &
     external_ref: string | null;
     card_last4: string | null;
     bank_code: string | null;
+    /** Por qué caminos del teléfono llegó (migración 20261227000001). null = no se sabe o no aplica. */
+    llego_por: string[] | null;
   };
 
 // ---------- Base Financiera V2 (presupuesto, cuentas, reglas) ----------
@@ -1277,6 +1279,10 @@ export type IngestProposalRow = Audited & {
   /** En un aviso del banco: referencias de los pagos de Apple Pay que la persona dijo que son otra
    *  compra (migración 20261226000003). null = no respondió nada. */
   pagos_distintos: string[] | null;
+  /** Pagos que llegan por el teléfono: por qué caminos ('toque', 'notificacion:wallet'…) y la
+   *  referencia de cada aviso que se sumó (migración 20261227000001). null = solo el toque. */
+  llego_por: string[] | null;
+  refs_telefono: string[] | null;
 };
 
 /** Token del atajo de Apple Wallet: solo el sha256 (migración 20261215000001).
@@ -1513,6 +1519,17 @@ export interface Database {
           p_cost?: number;
         };
         Returns: number;
+      };
+      guardar_pago_del_telefono: {
+        Args: {
+          p_pago: Record<string, unknown>;
+          p_canal: string;
+          p_vistos?: string[];
+          p_unir_a?: string | null;
+        };
+        Returns:
+          | { resultado: "creado"; id: string }
+          | { resultado: "unido" | "completado" | "repetido" | "cambio" };
       };
       resolve_referral_code: {
         Args: { p_code: string };
