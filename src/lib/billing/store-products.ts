@@ -6,12 +6,11 @@
  * lo de antes de los dos puntos y el período del base plan (`:anual` es anual). Apple no tiene
  * base plans: el anual es otro producto (`cartera_proplus_anual`).
  *
- * Los planes nuevos (Essential, Essential+, Pro y Wealth) siguen otra convención en Play: el
- * producto no lleva período (`cartera_ess`) y adentro están los base plans `mensual` y `anual`,
- * así que llega como `cartera_ess:mensual` o `cartera_ess:anual`. En Apple son dos productos,
- * `cartera_ess_mensual` y `cartera_ess_anual`. Wealth se vende en las tiendas solo mensual (las
- * dos topan en 999,99 y el anual cuesta 1.999,99); su anual de Apple queda mapeado igual, por si
- * algún día se crea.
+ * Los planes nuevos (Essential, Essential+, Pro y Max, que por dentro es `wealth`) siguen otra
+ * convención en Play: el producto no lleva período (`cartera_ess`) y adentro están los base plans
+ * `mensual` y `anual`, así que llega como `cartera_ess:mensual` o `cartera_ess:anual`. En Apple
+ * son dos productos, `cartera_ess_mensual` y `cartera_ess_anual`. Los cuatro se venden mensual y
+ * anual: el más caro, Max anual, cuesta 999,99, que es el tope de las dos tiendas.
  */
 import { isDowngrade, type PaidPlan, type Periodo } from "@/lib/plan";
 

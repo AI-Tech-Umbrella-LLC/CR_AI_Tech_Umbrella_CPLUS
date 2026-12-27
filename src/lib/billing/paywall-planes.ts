@@ -7,6 +7,7 @@
  */
 import { scanLimit } from "@/lib/ai/limits";
 import { ofertaPara } from "@/lib/planes/oferta-al-pagar";
+import { consultasAlMes } from "@/lib/planes/vitrina";
 import {
   AGENT_LEVEL,
   can,
@@ -64,9 +65,13 @@ export function tarjetaOfrecida<P>(
 export function renglonesDelPlan(plan: PaidPlan): string[] {
   const beneficios = PLAN_BENEFITS[plan];
   if (!PLANES_NUEVOS.has(plan)) return beneficios.slice(0, 2);
-  const distingue = can(plan, "crecimiento")
-    ? "Suma inversiones, protección y patrimonio"
-    : `Hasta ${PLAN_SEATS[plan]} cuentas y ${scanLimit(plan)} recibos al mes`;
+  // Max parte de Pro, que ya trae Crecimiento: lo que lo distingue es cuánto se puede usar.
+  const distingue =
+    plan === "wealth"
+      ? `Unas ${consultasAlMes(plan)} consultas y ${scanLimit(plan)} recibos al mes`
+      : can(plan, "crecimiento")
+        ? "Suma inversiones, protección y patrimonio"
+        : `Hasta ${PLAN_SEATS[plan]} cuentas y ${scanLimit(plan)} recibos al mes`;
   // El primero que «suma» dice «Todo lo de…»; Essential, que no parte de otro, dice qué trae.
   const base = beneficios.find((b) => b.startsWith("Todo lo de")) ?? beneficios.at(-1);
   return base ? [distingue, base] : [distingue];

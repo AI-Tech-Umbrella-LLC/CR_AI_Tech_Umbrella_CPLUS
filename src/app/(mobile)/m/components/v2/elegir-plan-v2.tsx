@@ -10,7 +10,8 @@ import { Icon } from "@/components/ui/icon";
 import { duracionDePrueba, renglonesDelPlan, tarjetaOfrecida } from "@/lib/billing/paywall-planes";
 import { frasePrueba, tarjetasDelPeriodo, type Tarjeta } from "@/lib/billing/store-offerings";
 import type { PaqueteOfertado } from "@/lib/capacitor/purchases";
-import { PLAN_LABEL, PLAN_PROMISE, type PaidPlan, type Periodo } from "@/lib/plan";
+import { tiersV2Enabled } from "@/lib/flags";
+import { PLAN_LABEL, PLAN_PROMISE, planesEnVenta, type PaidPlan, type Periodo } from "@/lib/plan";
 import { OFERTA_AL_PAGAR, ofertaPara } from "@/lib/planes/oferta-al-pagar";
 
 import { useCompraDeTienda } from "../../(app)/sin-plan/usar-compra-de-tienda";
@@ -153,8 +154,8 @@ export function ElegirPlanV2({
                 role="status"
                 aria-label="Cargando planes"
               >
-                {[0, 1, 2].map((i) => (
-                  <div key={i} className="m-skel" style={{ height: 122 }} aria-hidden />
+                {planesEnVenta(tiersV2Enabled()).map((p) => (
+                  <div key={p} className="m-skel" style={{ height: 122 }} aria-hidden />
                 ))}
               </div>
             ) : null}

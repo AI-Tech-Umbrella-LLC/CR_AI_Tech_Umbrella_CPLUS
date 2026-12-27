@@ -204,6 +204,16 @@ describe("checkout con código de referido", () => {
     },
   );
 
+  it.each([
+    [false, "carteraplus_wealth_anual"],
+    [true, "carteraplus_wealth_anual_ref"],
+  ])("Max anual, con código: %s → cobra %s", async (codigo, key) => {
+    vigente = codigo;
+    const r = await crearCheckout({ ...BASE, plan: "wealth", periodo: "anual" });
+    expect(r).toMatchObject({ ok: true });
+    expect(list.mock.calls.flatMap(([p]) => p.lookup_keys)).toEqual([key]);
+  });
+
   it("la atribución de la cookie corre antes de decidir el precio", async () => {
     vigente = true;
     await crearCheckout({ ...BASE, plan: "progrupo", periodo: "anual" });
@@ -230,16 +240,16 @@ describe("checkout con código de referido", () => {
 });
 
 describe("correo de bienvenida con precio de referido", () => {
-  it("dice el monto que cobra Stripe: $179.99 al año para Essential+ anual con código", async () => {
+  it("dice el monto que cobra Stripe: $224.99 al año para Essential+ anual con código", async () => {
     const r = await enviarBienvenidaUnaVez({
       sessionId: "cs_1",
       email: "vos@correo.com",
-      sub: subDe("carteraplus_essplus_anual_ref", 17999, "year"),
+      sub: subDe("carteraplus_essplus_anual_ref", 22499, "year"),
     });
     expect(r.enviado).toBe(true);
     const html = sendEmail.mock.calls[0]?.[0].html ?? "";
-    expect(html).toContain("$179.99 al año");
-    expect(html).not.toContain("199.99");
+    expect(html).toContain("$224.99 al año");
+    expect(html).not.toContain("249.99");
   });
 });
 

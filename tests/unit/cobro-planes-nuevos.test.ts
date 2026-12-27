@@ -1,5 +1,5 @@
 /**
- * M2 · Cobro de los planes nuevos (Essential, Essential+, Pro y Wealth):
+ * M2 · Cobro de los planes nuevos (Essential, Essential+, Pro y Max, que por dentro es `wealth`):
  *
  *  1. Tiendas: cada producto nuevo de Play (`cartera_ess:anual`) y de Apple (`cartera_ess_anual`)
  *     da su plan y su período; los entitlements de RevenueCat también. Los de antes no cambian.
@@ -136,7 +136,7 @@ describe("tiendas · cruces entre planes anteriores y nuevos (PLAN_RANK)", () =>
     );
   });
 
-  it("entre nuevos: Essential → Essential+ sube; Pro → Wealth sube; Wealth → Pro baja", () => {
+  it("entre nuevos: Essential → Essential+ sube; Pro → Max sube; Max → Pro baja", () => {
     expect(cambioDiferido("cartera_ess:mensual", "cartera_essplus:mensual")).toBe(false);
     expect(cambioDiferido("cartera_progrupo_mensual", "cartera_wealth_mensual")).toBe(false);
     expect(cambioDiferido("cartera_wealth:mensual", "cartera_progrupo:mensual")).toBe(true);
@@ -213,10 +213,28 @@ describe("checkout · solo lo que está a la venta", () => {
     expect(sessionsCreate).not.toHaveBeenCalled();
   });
 
-  it("Wealth no está a la venta en ninguna de las dos", async () => {
+  it("Max: con la bandera apagada no abre el pago", async () => {
     expect((await crearCheckout({ ...BASE, plan: "wealth" })).ok).toBe(false);
+    expect(sessionsCreate).not.toHaveBeenCalled();
+  });
+
+  it.each(["mensual", "anual"] as const)(
+    "Max %s: con la bandera encendida cobra su key",
+    async (periodo) => {
+      vi.stubEnv("NEXT_PUBLIC_TIERS_V2", "1");
+      const r = await crearCheckout({ ...BASE, plan: "wealth", periodo });
+      expect(r).toMatchObject({ ok: true, url: "https://pago" });
+      expect(list.mock.calls.flatMap(([p]) => p.lookup_keys)).toEqual([
+        `carteraplus_wealth_${periodo}`,
+      ]);
+    },
+  );
+
+  it("si Stripe todavía no tiene el precio de Max, no abre el pago ni cobra otro", async () => {
     vi.stubEnv("NEXT_PUBLIC_TIERS_V2", "1");
-    expect((await crearCheckout({ ...BASE, plan: "wealth" })).ok).toBe(false);
+    list.mockImplementation(async () => ({ data: [] }));
+    expect((await crearCheckout({ ...BASE, plan: "wealth", periodo: "anual" })).ok).toBe(false);
+    expect(list).toHaveBeenCalledTimes(1);
     expect(sessionsCreate).not.toHaveBeenCalled();
   });
 });

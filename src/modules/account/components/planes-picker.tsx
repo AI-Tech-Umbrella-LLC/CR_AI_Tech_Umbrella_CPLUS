@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Las tres tarjetas de plan.
+ * Las tarjetas de los planes en venta: tres o cuatro, según la bandera.
  *
  * El medidor de tres tramos es el mismo recurso de la landing: en tres segundos
  * se entiende por qué el precio sube, sin leer quince viñetas. Lo que diferencia

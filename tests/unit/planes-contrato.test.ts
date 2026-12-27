@@ -1,5 +1,5 @@
 /**
- * Contrato de los planes nuevos (Essential, Essential+, Pro y Wealth) junto a los anteriores
+ * Contrato de los planes nuevos (Essential, Essential+, Pro y Max) junto a los anteriores
  * (Esencial+, Pro+, Max+): qué permite cada uno, cuántas cuentas da, cuánto rinde y cuáles se
  * venden según la bandera.
  */
@@ -8,8 +8,11 @@ import {
   can,
   HOUSEHOLD_MEMBER_LIMITS,
   PAID_PLANS,
+  PLAN_BENEFITS,
+  PLAN_LABEL,
   PLAN_PRICE_REFERIDO,
   PLAN_PRICE_USD,
+  PLAN_PROMISE,
   PLAN_RANK,
   PLAN_SEATS,
   planesEnVenta,
@@ -18,6 +21,7 @@ import {
   PERIODOS,
   type Plan,
 } from "@/lib/plan";
+import { consultasAlMes } from "@/lib/planes/vitrina";
 import { PLAN_SCAN_LIMITS, PLAN_TOKEN_LIMITS, scanLimit } from "@/lib/ai/limits";
 
 const NUEVOS = ["ess", "essplus", "progrupo", "wealth"] as const;
@@ -112,8 +116,31 @@ describe("planesEnVenta", () => {
     expect(planesEnVenta(false)).toEqual(["esencial", "pro", "max"]);
   });
 
-  it("bandera encendida: Essential, Essential+ y Pro (Wealth no se vende)", () => {
-    expect(planesEnVenta(true)).toEqual(["ess", "essplus", "progrupo"]);
+  it("bandera encendida: Essential, Essential+, Pro y Max, en ese orden", () => {
+    expect(planesEnVenta(true)).toEqual(["ess", "essplus", "progrupo", "wealth"]);
+    expect(planesEnVenta(true).map((p) => PLAN_LABEL[p])).toEqual([
+      "Essential",
+      "Essential+",
+      "Pro",
+      "Max",
+    ]);
+  });
+
+  it("van de menor a mayor: por rango, por precio y por cupos", () => {
+    for (const v2 of [false, true]) {
+      const planes = planesEnVenta(v2);
+      for (let i = 1; i < planes.length; i++) {
+        const [abajo, arriba] = [planes[i - 1]!, planes[i]!];
+        expect(PLAN_RANK[arriba]).toBeGreaterThan(PLAN_RANK[abajo]);
+        for (const per of PERIODOS) {
+          for (const cod of [false, true]) {
+            expect(precioPara(arriba, per, cod)).toBeGreaterThan(precioPara(abajo, per, cod));
+          }
+        }
+        expect(PLAN_TOKEN_LIMITS[arriba]).toBeGreaterThan(PLAN_TOKEN_LIMITS[abajo]);
+        expect(scanLimit(arriba)).toBeGreaterThan(scanLimit(abajo));
+      }
+    }
   });
 
   it("esPlanEnVenta solo acepta lo que se vende en ese modo", () => {
@@ -121,7 +148,8 @@ describe("planesEnVenta", () => {
     expect(esPlanEnVenta("ess", false)).toBe(false);
     expect(esPlanEnVenta("ess", true)).toBe(true);
     expect(esPlanEnVenta("max", true)).toBe(false);
-    expect(esPlanEnVenta("wealth", true)).toBe(false);
+    expect(esPlanEnVenta("wealth", true)).toBe(true);
+    expect(esPlanEnVenta("wealth", false)).toBe(false);
     expect(esPlanEnVenta(undefined, false)).toBe(false);
   });
 
@@ -129,6 +157,20 @@ describe("planesEnVenta", () => {
     for (const v2 of [false, true]) {
       for (const p of planesEnVenta(v2)) expect(PAID_PLANS).toContain(p);
     }
+  });
+});
+
+describe("lo que promete Max", () => {
+  const texto = [PLAN_PROMISE.wealth, ...PLAN_BENEFITS.wealth].join("\n");
+
+  it("«el doble de consultas que en Pro» es verdad en el cupo y en el texto", () => {
+    expect(texto).toContain("Cada persona tiene el doble de consultas que en Pro");
+    expect(PLAN_TOKEN_LIMITS.wealth).toBe(2 * PLAN_TOKEN_LIMITS.progrupo);
+    expect(Number(consultasAlMes("wealth"))).toBe(2 * Number(consultasAlMes("progrupo")));
+  });
+
+  it("no promete lo que no existe: acompañamiento de una persona ni marketplace", () => {
+    expect(texto).not.toMatch(/acompañamiento|personalizad|marketplace|expert/i);
   });
 });
 
@@ -148,9 +190,15 @@ describe("PLAN_RANK", () => {
 describe("precios de los planes nuevos", () => {
   it("lista: los mismos precios que Stripe y las tiendas", () => {
     expect(PLAN_PRICE_USD.ess).toEqual({ mensual: 14.99, anual: 149.99 });
-    expect(PLAN_PRICE_USD.essplus).toEqual({ mensual: 19.99, anual: 199.99 });
-    expect(PLAN_PRICE_USD.progrupo).toEqual({ mensual: 99.99, anual: 999.99 });
-    expect(PLAN_PRICE_USD.wealth).toEqual({ mensual: 199.99, anual: 1999.99 });
+    expect(PLAN_PRICE_USD.essplus).toEqual({ mensual: 24.99, anual: 249.99 });
+    expect(PLAN_PRICE_USD.progrupo).toEqual({ mensual: 99.99, anual: 799.99 });
+    expect(PLAN_PRICE_USD.wealth).toEqual({ mensual: 169.99, anual: 999.99 });
+  });
+
+  it("ninguno pasa el tope de precio de las tiendas", () => {
+    for (const p of PAID_PLANS) {
+      for (const per of PERIODOS) expect(PLAN_PRICE_USD[p][per]).toBeLessThanOrEqual(999.99);
+    }
   });
 
   it("el anual de lista es menor que doce mensuales", () => {
@@ -174,9 +222,9 @@ describe("precios de los planes nuevos", () => {
   it("con código de referido", () => {
     expect(PLAN_PRICE_REFERIDO).toEqual({
       ess: { mensual: 13.49, anual: 134.99 },
-      essplus: { mensual: 17.99, anual: 179.99 },
-      progrupo: { mensual: 89.99, anual: 799.99 },
-      wealth: { mensual: 179.99, anual: 999.99 },
+      essplus: { mensual: 22.49, anual: 224.99 },
+      progrupo: { mensual: 89.99, anual: 719.99 },
+      wealth: { mensual: 152.99, anual: 899.99 },
     });
   });
 

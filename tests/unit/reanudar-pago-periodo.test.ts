@@ -48,12 +48,12 @@ describe("reanudarPagoAction", () => {
 
   it("bandera encendida: pasan los planes nuevos y lo demás cae al recomendado", async () => {
     vi.stubEnv("NEXT_PUBLIC_TIERS_V2", "1");
-    for (const plan of ["ess", "essplus", "progrupo"]) {
+    for (const plan of ["ess", "essplus", "progrupo", "wealth"]) {
       expect(await destino({ plan, periodo: "anual" })).toBe(
         `/empezar/pagar?plan=${plan}&periodo=anual`,
       );
     }
-    for (const plan of ["pro", "wealth", "gratis"]) {
+    for (const plan of ["pro", "max", "gratis"]) {
       expect(await destino({ plan })).toBe("/empezar/pagar?plan=essplus&periodo=mensual");
     }
   });

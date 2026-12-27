@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { tarjetasDelPeriodo } from "@/lib/billing/store-offerings";
 import { beneficiosSinResumen, resumenDelPlan } from "@/lib/billing/paywall-planes";
-import { PLAN_LABEL, type Periodo } from "@/lib/plan";
+import { tiersV2Enabled } from "@/lib/flags";
+import { PLAN_LABEL, planesEnVenta, type Periodo } from "@/lib/plan";
 import { formatDateLong } from "@/lib/format";
 import { Icon } from "@/components/ui/icon";
 import { MContentCard } from "../../components/content-kit";
@@ -118,9 +119,9 @@ export function Paywall({
     <div style={{ marginTop: 14 }}>
       {fase === "cargando" ? (
         <>
-          <div className="m-skel" style={{ height: 150, marginBottom: 12 }} aria-hidden />
-          <div className="m-skel" style={{ height: 150, marginBottom: 12 }} aria-hidden />
-          <div className="m-skel" style={{ height: 150, marginBottom: 12 }} aria-hidden />
+          {planesEnVenta(tiersV2Enabled()).map((p) => (
+            <div key={p} className="m-skel" style={{ height: 150, marginBottom: 12 }} aria-hidden />
+          ))}
         </>
       ) : fase === "sin-ofertas" ? (
         <MContentCard style={{ marginBottom: 12 }}>
