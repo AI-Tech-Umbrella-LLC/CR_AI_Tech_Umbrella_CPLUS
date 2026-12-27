@@ -8,7 +8,7 @@
  * Espera a que la hoja de registrar termine de cerrarse antes de mirar si hay otra abierta o si el
  * aviso del ritmo está a la vista. El diálogo del sistema sale únicamente después de «Sí, avisame».
  *
- * La carga `ArmazonApp` aparte (dynamic), solo con sesión y con la bandera prendida. Los estilos
+ * La carga `InvitacionPushDiferida` aparte, solo con sesión y con la bandera prendida. Los estilos
  * de la hoja ya están: el evento solo sale de RegistrarV2, que los trae.
  */
 import { useCallback, useEffect, useRef, useState } from "react";

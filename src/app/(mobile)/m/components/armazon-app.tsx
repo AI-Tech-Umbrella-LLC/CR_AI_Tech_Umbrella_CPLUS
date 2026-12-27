@@ -1,5 +1,4 @@
 import { Suspense, type ReactNode } from "react";
-import dynamic from "next/dynamic";
 import { AceptarTerminosBanner } from "@/components/legal/aceptar-terminos-banner";
 import { motivoAceptacion } from "@/lib/legal/aceptacion";
 import { getPrimaryCurrency, getDisplayCurrency } from "@/modules/financial-base";
@@ -12,12 +11,10 @@ import { AppLockOverlay } from "./app-lock-overlay";
 import { WidgetSnapshotWriter } from "./widget-snapshot-writer";
 import { MobileRhythmNudge } from "./mobile-rhythm-nudge";
 import { PurchasesBootstrap } from "./purchases-bootstrap";
+import { InvitacionPushDiferida } from "./invitacion-push-diferida";
 import { PushBootstrap } from "./push-bootstrap";
 import { BarraInferiorMovil } from "./barra-inferior-movil";
 import { CrecimientoBloqueadoProvider } from "./crecimiento-context";
-
-/** Aparte: solo la necesita quien tiene la bandera prendida, y recién después de anotar un gasto. */
-const InvitacionPush = dynamic(() => import("./invitacion-push").then((m) => m.InvitacionPush));
 
 /**
  * Lo que rodea a una pantalla con sesión: los proveedores, los avisos y la barra de los cinco
@@ -94,7 +91,7 @@ export async function ArmazonApp({
           se monta. */}
           {user && pushEnabled() ? <PushBootstrap userId={user.id} /> : null}
           {/* La invitación a los avisos push, después de anotar un gasto. Nunca al abrir. */}
-          {user && pushEnabled() ? <InvitacionPush userId={user.id} /> : null}
+          {user && pushEnabled() ? <InvitacionPushDiferida userId={user.id} /> : null}
           {/* Captura silenciosa de la zona horaria del dispositivo (una vez, si no hay guardada). */}
           <TimezoneSync savedTz={savedTz} />
           {/* Ritmo del mes: ventana de configuración, cierre y recordatorio de registro.
