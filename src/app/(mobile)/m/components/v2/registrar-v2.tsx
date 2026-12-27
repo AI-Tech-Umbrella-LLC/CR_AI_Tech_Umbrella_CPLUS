@@ -9,12 +9,15 @@ import "../../estados-v2.css";
 import "../../movimiento-v2.css";
 
 import { useEffect, useRef, useState, useId } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { dejarReciboPendiente } from "@/components/ai/recibo-pendiente";
 import { useCaptureToday } from "@/components/tz/timezone-context";
 import { vibrar } from "@/lib/capacitor/haptica";
+import { sePuedeRepartir, type IngresoARepartir } from "@/lib/dia-de-pago/reparto";
+import { diaDePagoEnabled } from "@/lib/flags";
 import { currencySymbol, formatMoney } from "@/lib/format";
 import {
   addTransactionAction,
@@ -47,6 +50,11 @@ import {
 } from "../../lib/registrar-v2";
 import { GlifoV2 } from "./glifo-v2";
 import { HojaV2, useAvisoV2 } from "./hoja-v2";
+
+/** Día de pago (H-08): solo se trae después de guardar un ingreso, con la bandera encendida. */
+const RepartirIngresoV2 = dynamic(() =>
+  import("./repartir-ingreso-v2").then((m) => m.RepartirIngresoV2),
+);
 
 /** Lo que la hoja necesita para ofrecer sobres, fuentes y cuentas. */
 export type DatosDeRegistrar = {
@@ -133,6 +141,8 @@ export function RegistrarV2({
   const [datos, setDatos] = useState<DatosDeRegistrar | null>(datosIniciales ?? null);
   const [eligiendo, setEligiendo] = useState<Eleccion | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const [porRepartir, setPorRepartir] = useState<IngresoARepartir | null>(null);
+  const [repartiendo, setRepartiendo] = useState(false);
   const [e, setE] = useState<EstadoDeRegistro>(() => {
     const porDefecto = cuentaPorDefecto(datosIniciales);
     return {
@@ -243,7 +253,17 @@ export function RegistrarV2({
           ? sobreRemainingText((res as { sobre?: SobreRemaining }).sobre, formatMoney)
           : null;
       if (r.tipo === "gasto") window.dispatchEvent(new Event("ca:gasto-anotado"));
-      avisar(queda ?? avisoDeGuardado(r.tipo));
+      if (r.tipo === "ingreso" && fuente && diaDePagoEnabled() && sePuedeRepartir(moneda)) {
+        // En vez del aviso: la hoja de repartir arranca diciendo que el ingreso quedó registrado.
+        const ingreso = {
+          nombre: fuente.nombre,
+          monto: r.carga.amount,
+          moneda,
+          fecha: r.carga.date,
+        };
+        setPorRepartir(ingreso);
+        setRepartiendo(true);
+      } else avisar(queda ?? avisoDeGuardado(r.tipo));
       cerrar();
       router.refresh();
     } catch {
@@ -494,6 +514,15 @@ export function RegistrarV2({
         )}
       </HojaV2>
 
+      {porRepartir ? (
+        <RepartirIngresoV2
+          key={vez}
+          ingreso={porRepartir}
+          primerPaso="oferta"
+          abierta={repartiendo}
+          alCerrar={() => setRepartiendo(false)}
+        />
+      ) : null}
       {aviso}
     </>
   );
