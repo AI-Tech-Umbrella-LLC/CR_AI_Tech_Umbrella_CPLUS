@@ -17,12 +17,14 @@ import { claveDeFuente } from "@/modules/financial-base/services/ingresos-inteli
 import { userToday } from "@/lib/time/user-time";
 import { convertCurrency } from "@/lib/fx";
 import { formatMoney, formatPercent } from "@/lib/format";
-import { mShellV2Enabled } from "@/lib/flags";
+import { diaDePagoEnabled, mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { FlujoIngresosV2 } from "../../components/v2/flujo-ingresos-v2";
+import { IngresosParaRepartir } from "../../components/v2/ingresos-para-repartir-aparte";
+import { getIngresosParaRepartir } from "../../lib/dia-de-pago-datos";
 import { getFlujoIngresosV2 } from "../../lib/flujo-ingresos-datos";
 import type { FuenteEditable } from "../../lib/gestion-de-fuente";
-import { IncomeManager } from "./income-manager";
+import { IncomeManager } from "./income-manager-aparte";
 
 /**
  * /m/ingresos — paridad con la web /ingresos (sistema V2). Las FUENTES son líneas
@@ -103,6 +105,11 @@ export default async function MobileIngresos({
           hrefAdministrar={`${RUTA}?administrar=1`}
           editables={enCurso ? fuentesEditables(view) : undefined}
           hoyISO={await userToday()}
+          repartir={
+            enCurso && diaDePagoEnabled() ? (
+              <IngresosParaRepartir ingresos={await getIngresosParaRepartir()} />
+            ) : undefined
+          }
         />
         <HomeAddLauncher />
       </div>
