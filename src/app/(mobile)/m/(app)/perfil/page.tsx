@@ -308,6 +308,7 @@ export default async function MobilePerfil({
           currency={acc.currency}
           timezone={savedTz}
           notifications={acc.notifications}
+          avisosDeGasto={acc.avisosDeGasto}
           ingestAddress={ingestAddress}
           registraSolo={registraSolo}
           ultimosAvisos={ultimosAvisos}

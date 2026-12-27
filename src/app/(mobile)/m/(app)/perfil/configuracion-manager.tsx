@@ -11,7 +11,8 @@
  *  - Correos del banco → dirección única (IngestAddressCard) + avisosAction
  *  - Borrar todos los datos → clearAllDataAction (confirmación de 2 pasos)
  */
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 
 import { currencySymbol } from "@/lib/format";
@@ -42,7 +43,13 @@ import {
 } from "@/modules/account/components/wallet-shortcut-card";
 import type { WalletSettingsView } from "@/modules/account/services/wallet-service";
 import type { IngestNoticesView } from "@/modules/account/services/ingest-notices-service";
-import type { NotificationChannel, NotificationPrefs } from "@/lib/notifications/preferences";
+import { pushEnabled } from "@/lib/flags";
+import type {
+  AjusteDeGasto,
+  AjustesDeGasto,
+  NotificationChannel,
+  NotificationPrefs,
+} from "@/lib/notifications/preferences";
 
 import {
   BottomSheet,
@@ -58,6 +65,9 @@ import { isNativeApp, checkBiometryAvailable, verifyIdentity } from "../../lib/a
 import { DeleteAccountButton } from "@/modules/account/components/delete-account-button";
 import { ExportDataButton } from "@/modules/account/components/export-data-button";
 
+/** Se descarga solo cuando se pinta, y solo se pinta con la bandera de push prendida. */
+const AvisosDeGasto = dynamic(() => import("./avisos-de-gasto").then((m) => m.AvisosDeGasto));
+
 type SheetId = "currency" | "timezone" | "theme" | "household" | "password" | null;
 
 /** Etiquetas del selector de apariencia. "Sistema" primero: es el valor por defecto y el
@@ -68,17 +78,23 @@ const TEMA_LABEL: Record<ThemeMode, string> = {
   dark: "Oscuro",
 };
 
-const NOTIF_ROWS: {
-  key: NotificationChannel;
+type NotifRow = {
+  key: NotificationChannel | AjusteDeGasto;
   label: string;
-  hint: string;
+  hint?: string;
+  /** El «?» junto al nombre. */
+  ayuda?: ReactNode;
   disabled?: boolean;
   badge?: string;
-}[] = [
+};
+
+const NOTIF_ROWS: (NotifRow & { key: NotificationChannel })[] = [
   { key: "inApp", label: "En la app", hint: 'Avisos del día en "Qué noté".' },
   { key: "email", label: "Correo", hint: "Resumen semanal por correo." },
-  // push se agrega cuando exista @capacitor/push-notifications. Se quita del array en vez
-  // de deshabilitarse: una fila apagada con "Próximamente" ocupa lugar y no ofrece nada.
+  // Sin la bandera, push no va: una fila apagada con "Próximamente" ocupa lugar y no ofrece nada.
+  ...(pushEnabled()
+    ? [{ key: "push" as const, label: "Avisos en el teléfono", hint: "Recordatorios y gastos." }]
+    : []),
 ];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -87,6 +103,7 @@ export function ConfiguracionManager({
   currency,
   timezone,
   notifications,
+  avisosDeGasto,
   ingestAddress,
   registraSolo,
   ultimosAvisos,
@@ -100,6 +117,7 @@ export function ConfiguracionManager({
   currency: string;
   timezone: string | null;
   notifications: NotificationPrefs;
+  avisosDeGasto: AjustesDeGasto;
   ingestAddress: string | null;
   /** Interruptor del registro automático de los correos (null = no se ofrece). */
   registraSolo: boolean | null;
@@ -198,6 +216,7 @@ export function ConfiguracionManager({
         {NOTIF_ROWS.map((r) => (
           <NotifToggle key={r.key} row={r} initial={notifications[r.key]} />
         ))}
+        {pushEnabled() && notifications.push ? <AvisosDeGasto ajustes={avisosDeGasto} /> : null}
       </MContentCard>
 
       {/* Hogar — invitar/gestionar miembros (glifo del set: icon="household"). */}
@@ -507,19 +526,7 @@ function EmailTestRow() {
 }
 
 /** Toggle de un canal de notificación (optimista; revierte si la action falla). */
-function NotifToggle({
-  row,
-  initial,
-}: {
-  row: {
-    key: NotificationChannel;
-    label: string;
-    hint: string;
-    disabled?: boolean;
-    badge?: string;
-  };
-  initial: boolean;
-}) {
+export function NotifToggle({ row, initial }: { row: NotifRow; initial: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const [on, setOn] = useState(initial);
@@ -549,8 +556,9 @@ function NotifToggle({
               {row.badge}
             </span>
           ) : null}
+          {row.ayuda ? <> {row.ayuda}</> : null}
         </div>
-        <div className="ss">{row.hint}</div>
+        {row.hint ? <div className="ss">{row.hint}</div> : null}
       </div>
       <label className="sw" aria-label={`${row.label}: ${on ? "activado" : "desactivado"}`}>
         <input

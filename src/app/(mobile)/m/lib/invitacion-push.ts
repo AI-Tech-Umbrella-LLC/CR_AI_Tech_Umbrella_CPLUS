@@ -24,8 +24,9 @@ export const CLAVE_INVITACION = "ca.push-invitacion";
 export const ESPERA_TRAS_AHORA_NO_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const INVITACION = {
-  titulo: "¿Te avisamos si un día se te pasa?",
-  texto: "Solo si no anotaste nada. Uno al día como máximo y nunca de noche.",
+  titulo: "¿Te avisamos en el teléfono?",
+  texto:
+    "Un recordatorio si un día no anotaste nada, y cada gasto que llegue del correo de tu banco. Nunca de noche.",
   si: "Sí, avisame",
   no: "Ahora no",
 } as const;

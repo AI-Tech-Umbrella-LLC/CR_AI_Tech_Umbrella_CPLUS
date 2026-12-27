@@ -150,6 +150,18 @@ describe("lo que dice cada fila", () => {
     expect(avisosALaVista({ inApp: false, email: false, push: true }, false)).toBe("Apagados");
   });
 
+  it("los gastos del banco suman solo si están prendidos y este teléfono avisa", () => {
+    const dos = { inApp: true, email: true, push: true };
+    expect(avisosALaVista({ ...dos, gastoNuevo: true }, true)).toBe("4 activos");
+    // En el navegador, o con este teléfono apagado, no llega ninguno.
+    expect(avisosALaVista({ ...dos, gastoNuevo: true })).toBe("2 activos");
+    expect(avisosALaVista({ ...dos, gastoNuevo: true }, false)).toBe("2 activos");
+    expect(avisosALaVista({ ...dos, gastoNuevo: false }, true)).toBe("3 activos");
+    expect(avisosALaVista({ ...dos, push: false, gastoNuevo: true }, true)).toBe("3 activos");
+    // El detalle no es un aviso: no cuenta.
+    expect(avisosALaVista({ ...dos, gastoConDetalle: true }, true)).toBe("3 activos");
+  });
+
   it("la biometría se llama como en el teléfono: Face ID en iPhone, huella en Android", () => {
     expect(rotuloDeBiometria("ios")).toBe("Pedir Face ID al abrir");
     expect(rotuloDeBiometria(null)).toBe("Pedir Face ID al abrir");

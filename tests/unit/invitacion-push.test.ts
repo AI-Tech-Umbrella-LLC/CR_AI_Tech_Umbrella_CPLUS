@@ -107,8 +107,9 @@ describe("lo guardado", () => {
 describe("el texto y la costura con RegistrarV2", () => {
   it("la hoja en voseo, como se pidió", () => {
     expect(INVITACION).toEqual({
-      titulo: "¿Te avisamos si un día se te pasa?",
-      texto: "Solo si no anotaste nada. Uno al día como máximo y nunca de noche.",
+      titulo: "¿Te avisamos en el teléfono?",
+      texto:
+        "Un recordatorio si un día no anotaste nada, y cada gasto que llegue del correo de tu banco. Nunca de noche.",
       si: "Sí, avisame",
       no: "Ahora no",
     });
