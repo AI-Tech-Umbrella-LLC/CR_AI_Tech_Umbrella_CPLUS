@@ -14,23 +14,25 @@
 
 export type PluginListenerHandle = { remove: () => Promise<void> };
 
+/**
+ * Lo que devuelve `addListener` por este puente. El sitio no trae `@capacitor/core`: usa los
+ * plugins que el shell inyecta en `window.Capacitor.Plugins`, y ahí `addListener` devuelve el
+ * handle DIRECTO, no una promesa (`native-bridge.js` de Capacitor 8). `await` sirve con los dos;
+ * `.then` no. Para encadenar, `escucharNativo` (`./escuchar`).
+ */
+export type HandleNativo = Promise<PluginListenerHandle> | PluginListenerHandle;
+
 type AppUrlOpenEvent = { url: string };
 
 /** `canGoBack` lo calcula Capacitor con el historial de la WebView, no el de Next. */
 type BackButtonEvent = { canGoBack: boolean };
 
 type CapacitorAppPlugin = {
-  addListener(
-    eventName: "appUrlOpen",
-    listener: (event: AppUrlOpenEvent) => void,
-  ): Promise<PluginListenerHandle>;
+  addListener(eventName: "appUrlOpen", listener: (event: AppUrlOpenEvent) => void): HandleNativo;
   /** Botón Atrás de Android. Registrar un listener DESACTIVA el comportamiento por
    *  defecto de Capacitor (history.back() o cerrar la app): a partir de ahí lo decide
    *  el listener. Solo existe en Android. */
-  addListener(
-    eventName: "backButton",
-    listener: (event: BackButtonEvent) => void,
-  ): Promise<PluginListenerHandle>;
+  addListener(eventName: "backButton", listener: (event: BackButtonEvent) => void): HandleNativo;
   /** Cierra la app. Solo Android: en iOS, salir por código es causal de rechazo. */
   exitApp(): Promise<void>;
 };
@@ -233,15 +235,15 @@ export type PushNotificationsPlugin = {
   addListener(
     eventName: "registration",
     listener: (token: { value: string }) => void,
-  ): Promise<PluginListenerHandle>;
+  ): HandleNativo;
   addListener(
     eventName: "registrationError",
     listener: (error: { error: string }) => void,
-  ): Promise<PluginListenerHandle>;
+  ): HandleNativo;
   addListener(
     eventName: "pushNotificationActionPerformed",
     listener: (accion: PushActionPerformed) => void,
-  ): Promise<PluginListenerHandle>;
+  ): HandleNativo;
 };
 
 /**
@@ -270,7 +272,7 @@ export type AccesibilidadPlugin = {
   addListener(
     eventName: "cambio",
     listener: (event: { reducirTransparencia: boolean }) => void,
-  ): Promise<PluginListenerHandle>;
+  ): HandleNativo;
 };
 
 /**
