@@ -9,7 +9,7 @@ import {
 import { getUserTimezone, knownUserTz, userCurrentPeriod } from "@/lib/time/user-time";
 import { monthParam } from "@/modules/financial-base/engine/period";
 import { TimezoneSync } from "@/components/tz/timezone-sync";
-import { RhythmNudge } from "@/components/layout/rhythm-nudge";
+import { RhythmNudge } from "@/components/layout/rhythm-nudge-perezoso";
 import { AceptarTerminosBanner } from "@/components/legal/aceptar-terminos-banner";
 import { motivoAceptacion } from "@/lib/legal/aceptacion";
 import { programarDiaActivo } from "@/lib/product-events";
