@@ -163,4 +163,18 @@ describe.each(["CRC", "USD"] as const)("con la pantalla en %s", (pantalla) => {
       expect(distinta).toEqual(igual);
     });
   });
+
+  it("«Bajá el aporte de…»: la meta en la otra moneda libera lo mismo", async () => {
+    h.recomendar = "reducir";
+    const igual = await accionDe(pantalla, pantalla, pantalla);
+    const distinta = await accionDe(pantalla, extranjera, pantalla);
+    // Aporta US$300 y pide US$200: libera US$100, dicho en la moneda de la pantalla.
+    expect(igual!.impact).toEqual({
+      kind: "monto",
+      value: en(pantalla, 100),
+      currency: pantalla,
+      label: `${formatMoney(en(pantalla, 100), pantalla)}/mes liberados`,
+    });
+    expect(distinta).toEqual(igual);
+  });
 });
