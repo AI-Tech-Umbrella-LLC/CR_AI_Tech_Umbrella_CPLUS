@@ -14,6 +14,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
+import { escucharNativo } from "@/lib/capacitor/escuchar";
 import type { PluginListenerHandle } from "@/lib/capacitor/native";
 import { fijarCuentaDelArmazon, pushDisponible, refrescarPush } from "@/lib/capacitor/push";
 import { registrarPushAbiertoAction } from "@/lib/rhythm/actions";
@@ -44,12 +45,13 @@ export function PushBootstrap({ userId }: { userId: string }) {
     // cuando ya no hay a quién avisar. `desmontado` lo retira igual.
     let handle: PluginListenerHandle | null = null;
     let desmontado = false;
-    plugin
-      .addListener("pushNotificationActionPerformed", (accion) => {
+    escucharNativo(() =>
+      plugin.addListener("pushNotificationActionPerformed", (accion) => {
         void registrarApertura(accion);
         const ruta = rutaDelToque(accion);
         if (ruta) router.push(ruta);
-      })
+      }),
+    )
       .then((h) => {
         if (desmontado) void h.remove();
         else handle = h;

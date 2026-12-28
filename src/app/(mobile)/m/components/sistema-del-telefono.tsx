@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import { escucharNativo } from "@/lib/capacitor/escuchar";
 import { capacitorAccesibilidad, capacitorStatusBar } from "@/lib/capacitor/native";
 
 import { ATRIBUTO } from "../lib/cuenta-v2";
@@ -32,12 +33,11 @@ export function SistemaDelTelefono() {
       const aplicar = ({ reducirTransparencia }: { reducirTransparencia: boolean }) => {
         if (!cerrado) html.toggleAttribute(ATRIBUTO.sistemaSinTransparencia, reducirTransparencia);
       };
-      accesibilidad
-        .estado()
+      Promise.resolve()
+        .then(() => accesibilidad.estado())
         .then(aplicar)
         .catch(() => {});
-      accesibilidad
-        .addListener("cambio", aplicar)
+      escucharNativo(() => accesibilidad.addListener("cambio", aplicar))
         .then((h) => {
           if (cerrado) void h.remove();
           else quitarOyente = h.remove;
@@ -49,7 +49,9 @@ export function SistemaDelTelefono() {
     let observador: MutationObserver | undefined;
     if (barra) {
       const pintar = () => {
-        barra.setStyle({ style: estiloDeBarra(html.getAttribute("data-theme")) }).catch(() => {});
+        Promise.resolve()
+          .then(() => barra.setStyle({ style: estiloDeBarra(html.getAttribute("data-theme")) }))
+          .catch(() => {});
       };
       pintar();
       observador = new MutationObserver(pintar);
