@@ -10,6 +10,7 @@
  * MONEDA: la de `holdingDisplayCurrency` (dólares si cotiza; si no, la registrada), y los importes
  * se CONVIERTEN a ella, igual que en el contexto de la IA (`holdings-context.ts`).
  */
+import { formatPercent } from "@/lib/format";
 import { holdingDisplayCurrency } from "@/modules/wealth/engine/quote-currency";
 import type { HoldingNativo, HoldingPerformance } from "@/modules/wealth/types";
 
@@ -72,4 +73,14 @@ export function importesDePosicion(
 
   const valor = precio !== null ? nativa.quantity * precio : manual;
   return { moneda, invertido, valor, ganancia: valor - invertido, precio, enSuMoneda };
+}
+
+/**
+ * El rendimiento como se lee, con un decimal: su signo y su color. Lo que se lee 0,0 no es ganancia
+ * ni pérdida, así que va sin signo y en neutro.
+ */
+export function rendimientoLegible(pct: number): { clase: "pos" | "neg" | "muted"; texto: string } {
+  const texto = formatPercent(Math.abs(pct), 1);
+  if (parseFloat(texto) === 0) return { clase: "muted", texto };
+  return pct > 0 ? { clase: "pos", texto: `+${texto}` } : { clase: "neg", texto: `−${texto}` };
 }
