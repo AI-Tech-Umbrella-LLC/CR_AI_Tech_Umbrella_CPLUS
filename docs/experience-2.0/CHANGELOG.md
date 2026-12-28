@@ -7,6 +7,20 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 28-dic-2026 · Flujo más liviano y la foto del mes sin ceros (Tren 11, pedido por David)
+
+- **Flujo · Resumen y Recurrentes leen solo lo que pintan.**
+  - Armaban la vista completa de la base (18 lecturas) para que el mes quedara materializado. De ella, Resumen usaba la liquidez y Recurrentes nada.
+  - Ahora `materializarMes` hace solo lo que escribe: ingresos recurrentes, líneas derivadas y la foto del mes anterior. Las demás pantallas siguen con `loadBaseView`, en el orden de siempre.
+  - En un banco local, con datos inventados y 40 ms por respuesta, Resumen baja de 1.037 a 795 ms de servidor y Recurrentes de 894 a 585 ms. El HTML y las escrituras son iguales en 15 rutas con dos cuentas.
+  - Evidencia: `tests/unit/materializar-mes.test.ts`. Falta medirlo en producción.
+
+- **La foto del mes no se pisa con ceros.**
+  - Si fallaba una lectura, la foto (`monthly_snapshots`) se guardaba con ceros, en otra moneda o sin los datos del hogar, encima de la buena. Pasaba al abrir la app y en el cron mensual.
+  - Ahora no se guarda y queda la anterior. El cron sigue con las demás personas. Se registra el mes y el código del error, sin datos de la persona.
+  - El cálculo no cambia. Las fotos que ya se guardaron mal no se corrigen solas.
+  - Evidencia: `tests/unit/foto-del-mes-sin-ceros.test.ts`, que hace fallar cada lectura.
+
 ## 28-dic-2026 · Números de cada inversión, campo de monto y navegación sin colas (Tren 10, pedido por David)
 
 Sin migraciones ni banderas: llega a la web y a las apps de las tiendas al desplegar.
