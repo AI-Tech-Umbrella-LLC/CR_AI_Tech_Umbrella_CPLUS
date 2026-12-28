@@ -29,7 +29,7 @@ import type {
   HoldingSaleInput,
   HoldingContributionInput,
 } from "@/modules/wealth/schemas";
-import { planContribution } from "@/modules/wealth/engine/holding-contribution";
+import { fechaDeCompra, planContribution } from "@/modules/wealth/engine/holding-contribution";
 import { planDeVenta, VentaRechazada } from "@/modules/wealth/engine/venta-de-posicion";
 import type { Holding, HoldingNativo, AssetType, InvestmentNature } from "@/modules/wealth/types";
 import { comoNativo } from "@/modules/wealth/types";
@@ -454,7 +454,7 @@ export async function createHolding(input: HoldingInput, ctx?: AuthContext): Pro
   // Same name → weighted-average merge; different name → separate position.
   let q = supabase
     .from("investment_holdings")
-    .select("id, quantity, average_cost, broker")
+    .select("id, quantity, average_cost, broker, purchase_date, needs_detail")
     .in("user_id", scope)
     .eq("symbol", symbol)
     .eq("asset_type", input.assetType)
@@ -510,7 +510,14 @@ export async function createHolding(input: HoldingInput, ctx?: AuthContext): Pro
         quantity: newQty,
         average_cost: newAvg,
         cost_basis: newQty * newAvg,
-        purchase_date: input.purchaseDate ?? null,
+        purchase_date: fechaDeCompra(
+          {
+            quantity: prevQty,
+            purchaseDate: existing.purchase_date,
+            needsDetail: existing.needs_detail,
+          },
+          input.purchaseDate,
+        ),
         broker: input.broker ?? existing.broker ?? null,
       })
       .eq("id", existing.id)
@@ -673,6 +680,10 @@ export async function contributeToHolding(
       last_edited_by: userId,
       // Aportar a una cerrada la vuelve a abrir.
       quantity: holding.quantity > 0 ? holding.quantity : 1,
+      purchase_date: fechaDeCompra(
+        { ...holding, purchaseDate: holding.purchaseDate ?? null },
+        occurredOn,
+      ),
       average_cost: newAvg,
       cost_basis: plan.newInvested,
       current_value_manual: plan.newValue,

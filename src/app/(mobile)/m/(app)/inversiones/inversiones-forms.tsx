@@ -44,6 +44,7 @@ import {
 import { computeRentalRoi } from "@/modules/wealth/engine/rental-roi";
 import {
   buildHoldingPayload,
+  FALTA_FECHA,
   faltaParaCotizar,
   categoryFromAssetType,
   profileForCategory,
@@ -220,7 +221,8 @@ export function HoldingWizardSheet({
     prefill?.termYears != null ? String(prefill.termYears) : "",
   );
   const todayISO = useCaptureToday();
-  const [startDate, setStartDate] = useState(prefill?.purchaseDate ?? todayISO());
+  // Vacía al dar de alta: con la de hoy puesta, «Ya la tenía» quedaba comprada hoy sin avisar.
+  const [startDate, setStartDate] = useState(prefill?.purchaseDate ?? "");
 
   // Inmueble de renta
   const [subtype, setSubtype] = useState<"alquiler" | "airbnb">(
@@ -352,7 +354,7 @@ export function HoldingWizardSheet({
   async function handleSave() {
     setErrorMsg(null);
     if (!canSave) return setErrorMsg("Completa el nombre y el monto invertido.");
-    const falta = faltaParaCotizar(buildValues());
+    const falta = faltaParaCotizar(buildValues()) ?? (!isEdit && !startDate ? FALTA_FECHA : null);
     if (falta) return setErrorMsg(falta);
     setPending(true);
     try {
@@ -388,6 +390,7 @@ export function HoldingWizardSheet({
             // Una nota de FLUJO sin cupón no tiene sentido: es lo que la
             // distingue de la de crecimiento. Arranca abierta.
             if (c === "nota_estructurada_flujo") setPagaDividendos(true);
+            if (c === "plan_inversion" && !startDate) setStartDate(todayISO());
             setStep(2);
           }}
         />
@@ -473,7 +476,10 @@ export function HoldingWizardSheet({
             region={region}
             onRegion={setRegion}
             registerExpense={registerExpense}
-            onRegisterExpense={setRegisterExpense}
+            onRegisterExpense={(v) => {
+              setRegisterExpense(v);
+              if (v && !startDate) setStartDate(todayISO());
+            }}
             isEdit={isEdit}
           />
 
@@ -817,6 +823,16 @@ function Step2Fields(p: Step2Props) {
             onChange={p.onStartDate}
           />
         </>
+      ) : null}
+
+      {/* En el plan es la «Fecha de inicio», arriba. */}
+      {p.category !== "plan_inversion" ? (
+        <DateField
+          name="startDate"
+          label="Fecha de compra"
+          value={p.startDate}
+          onChange={p.onStartDate}
+        />
       ) : null}
 
       {/* Perfil B · ingreso que genera */}
