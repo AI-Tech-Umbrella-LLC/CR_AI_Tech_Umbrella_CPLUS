@@ -11,7 +11,7 @@
 import "server-only";
 
 import { convertCurrency } from "@/lib/fx";
-import { formatMovimiento } from "@/lib/format";
+import { formatMovimiento } from "./importe-de-movimiento";
 import { userToday } from "@/lib/time/user-time";
 import { describeMoneyFlow } from "@/modules/financial-base/engine/money-flow";
 import { origenDelGasto } from "@/modules/financial-base/engine/origen-del-gasto";

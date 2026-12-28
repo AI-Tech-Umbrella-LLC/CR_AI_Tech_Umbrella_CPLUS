@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 
-import { formatMovimiento } from "@/lib/format";
+import { formatMovimiento } from "../../lib/importe-de-movimiento";
 // Ruta directa y no el barrel del módulo: éste es un componente de cliente, y el barrel
 // re-exporta servicios ("server-only").
 import {
