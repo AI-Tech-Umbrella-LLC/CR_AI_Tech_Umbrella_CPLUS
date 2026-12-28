@@ -756,10 +756,15 @@ export type BudgetTotals = {
 };
 
 /** Totales de presupuesto del periodo, normalizados a la moneda de visualización. */
-export async function getBudgetTotals(period: Period, ctx?: AuthContext): Promise<BudgetTotals> {
+/** `moneda`: la de los totales, si quien llama ya la resolvió. Sin ella, la de visualización. */
+export async function getBudgetTotals(
+  period: Period,
+  ctx?: AuthContext,
+  moneda?: string,
+): Promise<BudgetTotals> {
   const [items, currency, rates, catMap] = await Promise.all([
     listBudgetItems(period, ctx),
-    getDisplayCurrency(ctx),
+    moneda ?? getDisplayCurrency(ctx),
     getFxRates(),
     getCategoryNameMap(ctx),
   ]);
