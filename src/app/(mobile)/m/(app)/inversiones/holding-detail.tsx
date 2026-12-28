@@ -627,6 +627,7 @@ export function HoldingDetailSheet({
                 </div>
                 <MoneyField
                   name="contribPrice"
+                  precioPorUnidad
                   label="Precio unitario"
                   value={contribPrice}
                   currency={contribution.currency}
@@ -862,6 +863,7 @@ export function HoldingDetailSheet({
                 <>
                   <MoneyField
                     name="alertTarget"
+                    precioPorUnidad
                     label={`Precio objetivo (${cur})`}
                     value={alertTarget}
                     onChange={setAlertTarget}

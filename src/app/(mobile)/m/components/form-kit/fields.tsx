@@ -80,6 +80,34 @@ export function TextField({
   );
 }
 
+/**
+ * En qué campos «4,125» es 4,125 y no 4125. Un porcentaje no tiene miles: vale con coma o con punto.
+ * Un precio por unidad guarda más de dos decimales, pero su punto sigue siendo de miles («12.500»
+ * colones). En un monto manda la regla de siempre (`parseMonto`).
+ */
+const TRES_DECIMALES = {
+  porcentaje: /^[^.,]*[.,]\d{3}(?=[^.,\d]*$)/,
+  precio: /^[^.,]*,\d{3}(?=[^.,\d]*$)/,
+};
+
+/** Lo escrito, como número. Con un cero de más ya no son tres cifras, y se lee como decimal. */
+const leerCampo = (texto: string, decimales?: RegExp) =>
+  parseMonto(decimales ? texto.replace(decimales, "$&0") : texto);
+
+/**
+ * El número guardado, como texto que el campo lee igual. Casi siempre es `String(valor)`. Los que
+ * esa forma cambia van con coma: los de tres decimales («36,125»; en un monto «36,1250», para que no
+ * sean miles) y los que JavaScript escribe con exponente (1e-7).
+ */
+function textoDelValor(valor: number | undefined, decimales?: RegExp): string {
+  if (valor === undefined) return "";
+  let texto = String(valor);
+  if (parseMonto(texto) === valor) return texto;
+  if (texto.includes("e")) texto = valor.toFixed(20).replace(/0+$/, "");
+  texto = texto.replace(".", ",");
+  return !decimales && /,\d{3}$/.test(texto) ? `${texto}0` : texto;
+}
+
 /** Monto: teclado numérico + símbolo de moneda. Devuelve un número (o undefined si vacío). */
 export function MoneyField({
   name,
@@ -87,6 +115,7 @@ export function MoneyField({
   value,
   onChange,
   currency,
+  precioPorUnidad = false,
   placeholder = "0",
   hint,
   note,
@@ -95,7 +124,10 @@ export function MoneyField({
   label: string;
   value: number | undefined;
   onChange: (v: number | undefined) => void;
+  /** Símbolo del campo. Con «%», el dato es un porcentaje. */
   currency: string;
+  /** El dato es el precio de UNA unidad: tres cifras tras la coma son decimales, no miles. */
+  precioPorUnidad?: boolean;
   placeholder?: string;
   hint?: string | null;
   note?: string | null;
@@ -104,13 +136,22 @@ export function MoneyField({
   // `String(value)`, así que la coma desaparecía bajo el dedo apenas se tecleaba y
   // «1500,50» terminaba siendo 150050. Acá se conserva lo escrito y el número sale de
   // interpretarlo, no de mutilarlo.
-  const [texto, setTexto] = useState(() => (value == null ? "" : String(value)));
+  const decimales =
+    currency === "%"
+      ? TRES_DECIMALES.porcentaje
+      : precioPorUnidad
+        ? TRES_DECIMALES.precio
+        : undefined;
+  const valor = value != null && Number.isFinite(value) ? value : undefined;
+  const semilla = textoDelValor(valor, decimales);
+  const [texto, setTexto] = useState(() => semilla);
 
   // Si el valor cambia DESDE AFUERA (semilla del formulario, reinicio tras guardar), el
   // texto lo sigue. Se compara con lo que el texto SIGNIFICA, no con su forma: mientras
   // se teclea «1500,» ya significa 1500, así que el campo no se reescribe solo y le
   // arranca la coma al dedo que la acaba de poner.
-  if (parseMonto(texto) !== value) setTexto(value == null ? "" : String(value));
+  // Con la semilla ya puesta no se vuelve a poner: un campo no puede dibujarse sin fin.
+  if (texto !== semilla && leerCampo(texto, decimales) !== valor) setTexto(semilla);
 
   return (
     <Field name={name} label={label} hint={hint} note={note}>
@@ -126,7 +167,7 @@ export function MoneyField({
           value={texto}
           onChange={(e) => {
             setTexto(e.target.value);
-            onChange(parseMonto(e.target.value));
+            onChange(leerCampo(e.target.value, decimales));
           }}
           placeholder={placeholder}
         />

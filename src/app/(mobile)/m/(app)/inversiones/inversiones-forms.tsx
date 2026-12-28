@@ -756,6 +756,7 @@ function Step2Fields(p: Step2Props) {
           ) : null}
           <MoneyField
             name="unitPrice"
+            precioPorUnidad
             label="Precio de compra (por unidad)"
             value={p.unitPrice}
             onChange={p.onUnitPrice}
@@ -1668,6 +1669,7 @@ export function ContributeHoldingForm({
       {quoted ? (
         <MoneyField
           name="unitPrice"
+          precioPorUnidad
           label="Precio por unidad"
           value={unitPrice}
           onChange={setUnitPrice}
