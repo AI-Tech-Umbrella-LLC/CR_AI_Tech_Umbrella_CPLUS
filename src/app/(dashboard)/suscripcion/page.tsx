@@ -50,7 +50,7 @@ export default async function SuscripcionPage({
   // puede hacer lo sigue diciendo `e`.
   const v = await estadoEnPantalla(e);
   // Paga por la web y en la tienda, y las dos se renuevan: se dice, con dónde se cancela cada una.
-  const dos = enTienda ? await getDosSuscripciones() : null;
+  const dos = enTienda ? await getDosSuscripciones(e.plan) : null;
   const frase = dos ? fraseDeDosSuscripciones(dos) : null;
   const sinPlan = e.plan === "ninguno";
   // La misma regla que el checkout: la prueba gratis se da una sola vez.
