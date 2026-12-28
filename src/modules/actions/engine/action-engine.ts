@@ -309,7 +309,8 @@ function generarControl(input: ActionEngineInput): Action[] {
 
     if (rec.action === "reducir") {
       const requerido = rec.requiredMonthly ?? 0;
-      const liberado = Math.max(0, aporte - requerido);
+      // `requiredMonthly` ya viene en la moneda de la pantalla: la resta va en esa.
+      const liberado = Math.max(0, aPantalla(aporte, monedaDelAporte) - requerido);
       if (liberado <= 0) continue;
       out.push({
         key: `control:orden:${rec.goalId}`,
