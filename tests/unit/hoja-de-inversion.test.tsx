@@ -20,6 +20,8 @@ vi.mock("@/app/(mobile)/m/components/form-kit", () => ({
   useToast: () => ({ show: () => {} }),
 }));
 const acciones = vi.hoisted(() => ({
+  createInvestmentAlertAction: vi.fn(async () => ({ ok: true })),
+  listInvestmentAlertsAction: vi.fn(async () => []),
   getHoldingDetailAction: vi.fn(async () => ({
     alertas: [],
     compras: [],
@@ -107,5 +109,37 @@ describe("las lecturas", () => {
     expect(acciones.getHoldingDetailAction).toHaveBeenCalledTimes(1);
     await abrir(posicion("etf", { id: "h2" }));
     expect(acciones.getHoldingDetailAction).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("«Crear alerta»", () => {
+  const boton = (hoja: unknown) => {
+    const [b] = buscar(hoja, (n) => n.type === "button" && n.props.children === "Crear alerta");
+    return b!.props as { "aria-disabled": boolean; disabled: boolean; onClick: () => void };
+  };
+  it.each(["etf", "accion", "cripto"])("%s: con un precio se habilita y crea", async (tipo) => {
+    const h = posicion(tipo);
+    let hoja = await abrir(h);
+    expect(boton(hoja)["aria-disabled"]).toBe(true);
+    boton(hoja).onClick();
+    expect(acciones.createInvestmentAlertAction).not.toHaveBeenCalled();
+
+    const [campo] = buscar(hoja, (n) => n.props.name === "alertTarget");
+    (campo!.props.onChange as (v: number) => void)(110.5);
+    hoja = pintar(h);
+    expect(boton(hoja)).toMatchObject({ "aria-disabled": false, disabled: false });
+    boton(hoja).onClick();
+    expect(acciones.createInvestmentAlertAction.mock.calls).toEqual([
+      [
+        {
+          kind: "price",
+          holdingId: "h1",
+          symbol: "AAA",
+          assetType: tipo,
+          targetPrice: 110.5,
+          currency: "USD",
+        },
+      ],
+    ]);
   });
 });
