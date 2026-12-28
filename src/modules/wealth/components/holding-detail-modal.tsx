@@ -973,7 +973,6 @@ function SaleSection({
     const amt = parseFloat(amount) || 0;
     if (amt <= 0) return setError("Ingresa el monto recibido.");
     const quantitySold = !isRental ? parseFloat(qty) || 0 : 0;
-    if (!isRental && quantitySold <= 0) return setError("Escribí cuántas unidades vendiste.");
     const plan = planDeVenta(holding, { amount: amt, quantitySold });
     if (!plan.ok) return setError(plan.mensaje);
     setPending(true);
