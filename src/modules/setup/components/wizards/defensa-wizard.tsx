@@ -14,6 +14,7 @@ import {
 // Motor puro (sin `server-only`): el rango 3-6 del fondo de paz es una regla del
 // dominio, no un número suelto de esta pantalla.
 import { PEACE_MONTHS_MAX, PEACE_MONTHS_MIN } from "@/modules/wealth/engine/fund-sizing";
+import { fondoEnSuMoneda } from "@/modules/setup/engine/fondo-en-su-moneda";
 import { defensaSteps } from "@/modules/setup/engine/progress";
 import {
   SetupWizard,
@@ -68,6 +69,8 @@ export function DefensaWizard({
       done: status[0]!.done,
       render: () => (
         <FondoStep
+          // Si la moneda del fondo cambia con el paso abierto, el aporte escrito no se arrastra.
+          key={monedaDelFondo(snapshot, "defensa:fondo_emergencia")}
           snapshot={snapshot}
           fund={snapshot.emergency}
           goalType="defensa:fondo_emergencia"
@@ -143,9 +146,16 @@ function FundBar({ fund, currency }: { fund: SetupFund; currency: string }) {
 
 // ── Pasos 1 y 2 · los fondos ─────────────────────────────────────────────────
 
+const metaDelFondo = (snapshot: SetupSnapshot, goalType: string) =>
+  snapshot.goals.find((g) => g.goalType === goalType) ?? null;
+
+/** La moneda en que se guarda: la del fondo si ya existe, o la principal. */
+const monedaDelFondo = (snapshot: SetupSnapshot, goalType: string) =>
+  metaDelFondo(snapshot, goalType)?.currency ?? snapshot.currency;
+
 function FondoStep({
   snapshot,
-  fund,
+  fund: dimensionado,
   goalType,
   defaultName,
   blocked,
@@ -157,11 +167,21 @@ function FondoStep({
   /** Mensaje si el fondo está bloqueado por el hito anterior (paz tras emergencia). */
   blocked: string | null;
 }) {
-  const currency = snapshot.currency;
-  const goal = snapshot.goals.find((g) => g.goalType === goalType) ?? null;
+  const goal = metaDelFondo(snapshot, goalType);
+  const currency = monedaDelFondo(snapshot, goalType);
+  const fund = dimensionado && fondoEnSuMoneda(dimensionado, currency, snapshot);
   const [monthly, setMonthly] = useState<number | null>(
     goal ? goal.monthlyContribution || null : (fund?.recommendedMonthly ?? null),
   );
+
+  if (dimensionado && !fund) {
+    return (
+      <div className="setup-empty">
+        No pudimos convertir el objetivo a {currency}, la moneda de este fondo. Probá de nuevo en un
+        rato.
+      </div>
+    );
+  }
 
   if (!fund) {
     return (
@@ -194,7 +214,14 @@ function FondoStep({
         </div>
       ) : null}
 
-      <Field label="Aporte mensual a este fondo">
+      <Field
+        label="Aporte mensual a este fondo"
+        hint={
+          currency === snapshot.currency
+            ? undefined
+            : `Este fondo está en ${currency}. El objetivo se convierte al tipo de cambio que usa la app.`
+        }
+      >
         <MoneyInput value={monthly} onChange={setMonthly} currency={currency} />
       </Field>
 
@@ -209,7 +236,7 @@ function FondoStep({
                 targetAmount: fund.target,
                 currentAmount: goal.currentAmount,
                 monthlyContribution: monthly ?? 0,
-                currency: goal.currency,
+                currency,
                 recurrence: goal.recurrence,
               })
             : addGoalAction({
@@ -269,6 +296,7 @@ function PazStep({ snapshot }: { snapshot: SetupSnapshot }) {
       </Field>
 
       <FondoStep
+        key={monedaDelFondo(snapshot, "defensa:fondo_paz")}
         snapshot={snapshot}
         fund={pz}
         goalType="defensa:fondo_paz"
