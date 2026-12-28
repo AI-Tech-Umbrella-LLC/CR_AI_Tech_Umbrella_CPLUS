@@ -12,7 +12,6 @@ import {
   removeDividendAction,
   listHoldingValuationsAction,
   recordHoldingValuationAction,
-  getHoldingHistoryAction,
   listRentalPaymentsAction,
   addRentalIncomeAction,
   removeRentalPaymentAction,
@@ -49,7 +48,6 @@ import type {
   HoldingNativo,
 } from "@/modules/wealth/types";
 import type {
-  HistoryPoint,
   HoldingPurchase,
   HoldingValuation,
 } from "@/modules/wealth/services/holding-history-service";
@@ -178,11 +176,6 @@ export function HoldingDetailSheet({
   const nativeCostBasis = raw.quantity * raw.averageCost;
   const nativeCurrentValue = nativeCostBasis * (1 + holding.returnPct);
   const nativeProfitLoss = nativeCurrentValue - nativeCostBasis;
-  // Precio nativo por unidad = averageCost·(1+returnPct); null en no cotizados (usan valor manual).
-  const nativePrice =
-    holding.currentPrice != null && !holding.priceUnavailable
-      ? raw.averageCost * (1 + holding.returnPct)
-      : null;
 
   const [purchases, setPurchases] = useState<HoldingPurchase[]>([]);
   const [dividends, setDividends] = useState<Dividend[]>([]);
@@ -235,7 +228,6 @@ export function HoldingDetailSheet({
   const alertSinPrecio = alertKind === "price" && alertLiveState === "err";
   const alertLeyendo = alertKind === "price" && alertLiveState === "loading";
   const [rentals, setRentals] = useState<RentalPayment[]>([]);
-  const [history, setHistory] = useState<HistoryPoint[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [delDiv, setDelDiv] = useState<Dividend | null>(null);
@@ -355,9 +347,6 @@ export function HoldingDetailSheet({
         listDividendsAction(holding.id).then((d) => {
           if (alive) setDividends(d);
         }),
-        getHoldingHistoryAction(holding, nativePrice, "all").then((h) => {
-          if (alive) setHistory(h);
-        }),
       );
     }
     if (plan) {
@@ -383,7 +372,7 @@ export function HoldingDetailSheet({
     return () => {
       alive = false;
     };
-  }, [holding, quoted, plan, rental, nativePrice]);
+  }, [holding, quoted, plan, rental]);
 
   // Precio promedio acumulado tras cada compra (mismo cálculo que la web).
   let cumAmount = 0;
@@ -758,20 +747,6 @@ export function HoldingDetailSheet({
                       /mes
                     </span>
                   </span>
-                </div>
-              ) : null}
-              {quoted && history.length > 1 ? (
-                <div style={{ marginTop: 8 }}>
-                  <MScrubChart
-                    points={history.map<MPoint>((h) => ({
-                      label: dayLabel(h.date),
-                      value: h.value,
-                    }))}
-                    currency={cur}
-                  />
-                  <div className="muted" style={{ fontSize: 11, marginTop: 2 }}>
-                    Evolución del valor desde tu primera compra · arrastra para ver cada día.
-                  </div>
                 </div>
               ) : null}
             </div>
