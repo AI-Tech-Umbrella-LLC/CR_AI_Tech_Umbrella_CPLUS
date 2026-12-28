@@ -196,6 +196,7 @@ export const getActionPlan = cache(async function getActionPlan(
       states,
       currency,
       today,
+      aPantalla: (monto, de) => convertCurrency(monto, de, currency, control?.fxRates),
       compararAbono: comparador,
       payoffDate,
     },
