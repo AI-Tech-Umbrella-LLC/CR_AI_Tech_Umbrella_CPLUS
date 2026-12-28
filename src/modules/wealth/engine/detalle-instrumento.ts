@@ -24,6 +24,7 @@ import {
   proximaFechaPago,
   type Rendimiento,
 } from "@/lib/finance/rendimiento-periodico";
+import { posicionCerrada } from "@/lib/finance/posicion-cerrada";
 import { etiquetaPayout } from "@/modules/wealth/constants";
 import type { TerminosNota } from "@/modules/wealth/engine/nota-estructurada";
 import type { AssetType } from "@/modules/wealth/types";
@@ -32,6 +33,7 @@ import type { AssetType } from "@/modules/wealth/types";
 export type InstrumentoDetalle = {
   assetType?: AssetType | string | null;
   quantity?: number | null;
+  needsDetail?: boolean | null;
   averageCost?: number | null;
   currentValueManual?: number | null;
   maturityDate?: string | null;
@@ -150,7 +152,7 @@ export function filasDeNota(h: InstrumentoDetalle): FilaTermino[] {
  * que prometer, y una tarjeta en cero se leería como "no paga".
  */
 export function payoutConfigurado(h: InstrumentoDetalle, hoy: string): PayoutConfigurado | null {
-  if (!h.payoutEnabled) return null;
+  if (!h.payoutEnabled || posicionCerrada(h)) return null;
   if (!esFrecuenciaPago(h.payoutFrequency)) return null;
 
   const retencionPct = num(h.payoutWithholdingPct);

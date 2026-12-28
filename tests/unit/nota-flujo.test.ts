@@ -226,7 +226,7 @@ describe("al vencimiento: un pago, no un flujo", () => {
 describe("la tabla de frecuencias de renta", () => {
   // Un valor ausente caía en el `?? 1` y trataba el pago como MENSUAL.
   const renta = (rentalFrequency: RentalFrequency) =>
-    monthlyIncomeOf({ quantity: 0, averageCost: 0, rentalIncome: 600, rentalFrequency });
+    monthlyIncomeOf({ quantity: 1, averageCost: 0, rentalIncome: 600, rentalFrequency });
 
   it("cubre TODAS las frecuencias de renta que el tipo permite", () => {
     // Este es el test que importa: si mañana se agrega una frecuencia al tipo y

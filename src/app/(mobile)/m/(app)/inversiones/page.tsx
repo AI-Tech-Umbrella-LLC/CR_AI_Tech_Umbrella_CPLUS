@@ -1,3 +1,4 @@
+import { posicionCerrada } from "@/lib/finance/posicion-cerrada";
 import { getPortfolioReport } from "@/modules/wealth";
 import { allocationByNature } from "@/modules/wealth/engine/portfolio-engine";
 import {
@@ -189,7 +190,7 @@ export default async function MobileInversiones({
               />
               <MMetricCard
                 label="Posiciones"
-                value={String(holdings.length)}
+                value={String(holdings.filter((h) => !posicionCerrada(h)).length)}
                 sub={
                   // #98: cuenta las NATURALEZAS presentes (mismo `slices` que la dona), no el
                   // bucket coarse de clase de activo cuyo "Acciones" era un cajón de sastre.

@@ -10,6 +10,7 @@
  * MONEDA: la de `holdingDisplayCurrency` (dólares si cotiza; si no, la registrada), y los importes
  * se CONVIERTEN a ella, igual que en el contexto de la IA (`holdings-context.ts`).
  */
+import { posicionCerrada } from "@/lib/finance/posicion-cerrada";
 import { formatPercent } from "@/lib/format";
 import { holdingDisplayCurrency } from "@/modules/wealth/engine/quote-currency";
 import type { HoldingNativo, HoldingPerformance } from "@/modules/wealth/types";
@@ -54,8 +55,9 @@ export function importesDePosicion(
   const conPrecio = posicion.currentPrice != null && !posicion.priceUnavailable;
   const precio = conPrecio ? enSuMoneda(posicion.currentPrice!, primaria) : null;
   const invertido = enSuMoneda(nativa.quantity * nativa.averageCost, registrada);
+  // Vendida entera: nada, aunque le haya quedado un valor escrito a mano (igual que en los totales).
   const manual =
-    nativa.currentValueManual == null
+    nativa.currentValueManual == null || posicionCerrada(nativa)
       ? invertido
       : enSuMoneda(nativa.currentValueManual, registrada);
 
