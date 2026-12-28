@@ -26,6 +26,14 @@ export type QuienPaga =
   | { tipo: "info"; texto: string }
   | null;
 
+/**
+ * ¿Cuenta lleva a `/suscripcion`? Quien paga por la web o en la tienda: ahí se ve qué paga y dónde se
+ * cancela. La fila solo se pinta en un navegador (`ver-planes-navegador.tsx`).
+ */
+export function tieneFacturacion(paga: QuienPaga): boolean {
+  return paga?.tipo === "web" || paga?.tipo === "tienda";
+}
+
 export async function quienPaga(): Promise<QuienPaga> {
   if (!isSupabaseConfigured()) return null;
   try {

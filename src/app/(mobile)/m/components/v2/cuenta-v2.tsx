@@ -16,11 +16,11 @@ const UN_RENGLON = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "
  */
 export function CuentaV2({
   datos,
-  pagaPorLaWeb,
+  conFacturacion,
 }: {
   datos: CuentaDatos;
-  /** No paga en la tienda ni hereda el plan: en un navegador ve «Plan y facturación». */
-  pagaPorLaWeb: boolean;
+  /** No hereda el plan: en un navegador ve «Plan y facturación». */
+  conFacturacion: boolean;
 }) {
   const { vm } = datos;
   return (
@@ -62,7 +62,7 @@ export function CuentaV2({
 
       {vm.cancelacion ? <p className="mk-sub">{vm.cancelacion}</p> : null}
 
-      {pagaPorLaWeb ? <PlanYFacturacionV2 /> : null}
+      {conFacturacion ? <PlanYFacturacionV2 /> : null}
 
       <h2 className="mk-ey" style={{ margin: "4px 0 0" }}>
         Preferencias
