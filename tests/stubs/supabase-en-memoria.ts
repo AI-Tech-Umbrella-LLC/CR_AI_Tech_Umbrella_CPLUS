@@ -33,6 +33,7 @@ export function supabaseEnMemoria(inicial: Record<string, Fila[]>, usuario: { id
     let tope: [number, number] | null = null;
     let accion: { verbo: string; valor?: Fila | Fila[]; conflicto?: string } = { verbo: "select" };
     let contar = false;
+    let lanza = false;
 
     const con = (p: (f: Fila) => boolean) => (filtros.push(p), q);
     const cmp = (c: string, prueba: (n: number) => boolean) => (v: string | number) =>
@@ -45,7 +46,7 @@ export function supabaseEnMemoria(inicial: Record<string, Fila[]>, usuario: { id
       if (verbo === "select") {
         lecturas.push(tabla);
         const falla = fallas.lectura(tabla, dichos);
-        if (falla === "lanza") throw new Error(`base caída: ${tabla}`);
+        if (falla === "lanza" || (falla && lanza)) throw new Error(`base caída: ${tabla}`);
         if (falla) return { data: null, error: { message: `base caída: ${tabla}` }, count: null };
         let r = halladas();
         for (const [c, asc] of [...orden].reverse())
@@ -91,6 +92,7 @@ export function supabaseEnMemoria(inicial: Record<string, Fila[]>, usuario: { id
 
     const q: Record<string, unknown> = {
       select: (_c?: string, o?: { count?: string }) => ((contar ||= Boolean(o?.count)), q),
+      throwOnError: () => ((lanza = true), q),
       eq: (c: string, v: unknown) => (dichos.push(`${c}=${v}`), con((f) => f[c] === v)),
       neq: (c: string, v: unknown) => con((f) => f[c] !== v),
       in: (c: string, v: unknown[]) => con((f) => v.includes(f[c])),
