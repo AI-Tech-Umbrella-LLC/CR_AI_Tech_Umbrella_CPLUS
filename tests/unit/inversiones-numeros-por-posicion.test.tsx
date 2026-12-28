@@ -288,3 +288,12 @@ describe("los precios por unidad llevan sus decimales; los montos totales, no", 
     expect(formularios).toContain("precioPorUnidad(p.livePrice, p.livePriceCurrency)");
   });
 });
+
+describe("el centro del anillo dice lo que muestra", () => {
+  it("«valor actual», que es la cifra que lleva, y no «invertido»", () => {
+    const pagina = readFileSync("src/app/(mobile)/m/(app)/inversiones/page.tsx", "utf8");
+    expect(pagina).toMatch(
+      /centerValue=\{formatCompact\(a\.totalPortfolioValue, currency\)\}\s+centerLabel="valor actual"/,
+    );
+  });
+});
