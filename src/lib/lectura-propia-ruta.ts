@@ -28,7 +28,7 @@ export async function responderLecturaPropia(
     if (req.headers.get(CABECERA_PROPIA) !== "1") throw new AppError("FORBIDDEN");
     const user = isSupabaseConfigured() ? await getUser() : null;
     if (!user) throw new AppError("UNAUTHORIZED");
-    const cupo = await rateLimit(`${nombre}:${user.id}`, RATE_LIMITS.default);
+    const cupo = await rateLimit(`${nombre}:${user.id}`, RATE_LIMITS.lecturaPropia);
     if (!cupo.ok) throw new AppError("RATE_LIMITED");
     return NextResponse.json(await leer(user), { headers: SIN_GUARDAR });
   } catch (err) {

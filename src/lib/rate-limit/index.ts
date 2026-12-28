@@ -110,6 +110,9 @@ export type RateLimitConfig = { limit: number; windowMs: number };
 
 export const RATE_LIMITS = {
   default: { limit: 60, windowMs: 60_000 },
+  // Lo que cada pantalla pide sola al abrirse (`lectura-propia-ruta.ts`): navegar rápido no puede
+  // agotarlo.
+  lecturaPropia: { limit: 600, windowMs: 60_000 },
   auth: { limit: 10, windowMs: 60_000 },
   passwordReset: { limit: 5, windowMs: 15 * 60_000 },
   aiChat: { limit: 20, windowMs: 60_000 },

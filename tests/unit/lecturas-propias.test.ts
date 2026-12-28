@@ -108,6 +108,22 @@ describe.each(RUTAS)("GET %s", (ruta, GET) => {
   });
 });
 
+describe("cuando la ruta contesta que no", () => {
+  it("se lee igual: un cuerpo sin leer deja el pedido abierto en el navegador", async () => {
+    const no = Response.json({ error: "RATE_LIMITED" }, { status: 429 });
+    vi.stubGlobal("fetch", async () => no);
+    expect(await leerPropio("/api/ritmo")).toBeNull();
+    expect(no.bodyUsed).toBe(true);
+  });
+
+  it("abrir muchas pantallas en un minuto no agota el cupo", async () => {
+    f.usuario = { id: "usuario-que-navega-mucho" };
+    const estados = new Set<number>();
+    for (let i = 0; i < 200; i++) estados.add((await insignias(pedir("/api/insignias"))).status);
+    expect([...estados]).toEqual([200]);
+  });
+});
+
 describe("lo que contesta cada una", () => {
   it("las insignias: los tres números", async () => {
     f.usuario = { id: "usuario-sintetico" };

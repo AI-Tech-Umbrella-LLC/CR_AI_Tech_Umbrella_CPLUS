@@ -9,7 +9,10 @@ export const CABECERA_PROPIA = "x-cartera";
 
 /**
  * Pide una ruta propia. `null` si contestó que no (sesión vencida, error): quien llama se queda sin
- * ese dato y la pantalla sigue. Sin red, rechaza, igual que una acción.
+ * ese dato y la pantalla sigue. Sin red, o si lo que llegó no es JSON, rechaza. El «no»
+ * también se lee: sin eso el navegador deja el pedido abierto.
  */
 export const leerPropio = <T>(ruta: string): Promise<T | null> =>
-  fetch(ruta, { headers: { [CABECERA_PROPIA]: "1" } }).then((r) => (r.ok ? r.json() : null));
+  fetch(ruta, { headers: { [CABECERA_PROPIA]: "1" } }).then((r) =>
+    r.json().then((j) => (r.ok ? j : null)),
+  );
