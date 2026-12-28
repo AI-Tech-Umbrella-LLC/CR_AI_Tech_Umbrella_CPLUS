@@ -181,7 +181,9 @@ export type ActionEngineInput = {
   currency: string;
   /** Hoy en la zona del perfil (ISO). */
   today: string;
-  /** compareExtra ya atado a la deuda cara por el servicio. */
+  /** De la moneda en que está guardado un monto a `currency`, con las tasas del resumen de control. */
+  aPantalla: (monto: number, de: string) => number;
+  /** compareExtra ya atado a la deuda cara por el servicio: el abono va en `currency`. */
   compararAbono?: (extraMensual: number) => { interestSaved: number; monthsSaved: number } | null;
   /** Fecha de liquidación proyectada de la deuda cara, si el servicio la pudo calcular. */
   payoffDate?: string | null;
@@ -266,7 +268,7 @@ function generarExcedente(input: ActionEngineInput): Action[] {
 
 /** Recomendaciones del Motor de Prioridad sobre los objetivos (pausar / reducir / convertir). */
 function generarControl(input: ActionEngineInput): Action[] {
-  const { diagnosis, goals, currency, compararAbono, expensiveDebts } = input;
+  const { diagnosis, goals, currency, aPantalla, compararAbono, expensiveDebts } = input;
   const c = (n: number) => formatMoney(n, currency);
   const cara = expensiveDebts[0] ?? null;
   const out: Action[] = [];
@@ -283,7 +285,7 @@ function generarControl(input: ActionEngineInput): Action[] {
       // El impacto de pausar es el interés que ese aporte evita si va a la deuda cara. Sin
       // deuda cara no hay cifra que sostenga la acción, así que la acción no existe.
       if (!cara || !compararAbono || aporte <= 0) continue;
-      const cmp = compararAbono(aporte);
+      const cmp = compararAbono(aPantalla(aporte, monedaDelAporte));
       if (!cmp || cmp.interestSaved <= 0) continue;
       out.push({
         key: `control:deuda:${rec.goalId}`,

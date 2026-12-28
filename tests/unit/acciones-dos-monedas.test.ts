@@ -1,0 +1,166 @@
+/**
+ * Las acciones y las metas con dos monedas. La regla: la misma situación dice los mismos números
+ * esté la meta (o la deuda) guardada en la moneda de la pantalla o en la otra. Corre la cadena real
+ * (filas → `getControlSummary` → diagnóstico → acciones) sobre una base simulada, a ₡500 por dólar.
+ * Todo inventado.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+type Moneda = "CRC" | "USD";
+const h = vi.hoisted(() => ({
+  pantalla: "CRC" as "CRC" | "USD",
+  tablas: {} as Record<string, unknown[]>,
+  /** Cambia la recomendación del motor: hoy ninguna regla emite «reducir». */
+  recomendar: null as string | null,
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/logger", () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock("@/lib/time/user-time", () => ({ userToday: async () => "2026-12-27" }));
+vi.mock("@/lib/insights", () => ({ getActiveInsights: async () => [] }));
+vi.mock("@/lib/market-data/fx-rates", () => ({ getFxRates: async () => ({ USD: 1, CRC: 500 }) }));
+vi.mock("@/lib/household/active", async (orig) => ({
+  ...(await orig<typeof import("@/lib/household/active")>()),
+  householdMemberIds: async () => ["u1"],
+}));
+vi.mock("@/lib/auth/auth-context", () => ({
+  resolveAuth: async () => ({
+    userId: "u1",
+    db: {
+      from: (tabla: string) => {
+        const q = {
+          select: () => q,
+          in: () => q,
+          eq: () => q,
+          order: () => q,
+          maybeSingle: async () => ({ data: null, error: null }),
+          then: (r: (v: unknown) => unknown) => r({ data: h.tablas[tabla] ?? [], error: null }),
+        };
+        return q;
+      },
+    },
+  }),
+}));
+const base = vi.hoisted(() => ({
+  getBaseSummary: async () => ({ indicators: { freeCashflow: 100 } }),
+  getDisplayCurrency: async () => h.pantalla,
+  getPrimaryCurrency: async () => h.pantalla,
+}));
+vi.mock("@/modules/financial-base", () => base);
+vi.mock("@/modules/financial-base/services/base-service", () => base);
+vi.mock("@/modules/personal-profile", () => ({ getDraft: async () => ({}) }));
+vi.mock("@/modules/control/services/index-rates", async (orig) => ({
+  ...(await orig<typeof import("@/modules/control/services/index-rates")>()),
+  getIndexRates: async () => ({}),
+}));
+vi.mock("@/modules/control/engine/priority-engine", async (orig) => {
+  const real = await orig<typeof import("@/modules/control/engine/priority-engine")>();
+  return {
+    ...real,
+    buildControlDiagnosis: (...a: Parameters<typeof real.buildControlDiagnosis>) => {
+      const d = real.buildControlDiagnosis(...a);
+      return h.recomendar
+        ? { ...d, goalRecs: d.goalRecs.map((r) => ({ ...r, action: h.recomendar })) }
+        : d;
+    },
+  };
+});
+// Sin el barrel: re-exporta componentes con gráficos.
+vi.mock("@/modules/control", async () => ({
+  ...(await vi.importActual<object>("@/modules/control/services/control-service")),
+  ...(await vi.importActual<object>("@/modules/control/services/debts-service")),
+  ...(await vi.importActual<object>("@/modules/control/engine/amortization")),
+  ...(await vi.importActual<object>("@/modules/control/engine/debt-strategy")),
+}));
+vi.mock("@/modules/wealth", () => ({
+  getSurplusDecision: async () => null,
+  getDefenseFundsReport: async () => null,
+  listHoldings: async () => [],
+  DEBT_INVEST_THRESHOLD: 0.12,
+}));
+
+import { getActionPlan } from "@/modules/actions/services/actions-service";
+import { formatMoney } from "@/lib/format";
+
+const POR_DOLAR = 500;
+/** Un monto pensado en dólares, escrito en la moneda que se pida. */
+const en = (moneda: Moneda, usd: number) => (moneda === "USD" ? usd : usd * POR_DOLAR);
+const otra = (m: Moneda): Moneda => (m === "CRC" ? "USD" : "CRC");
+
+/** Meta de US$2.400 a doce meses con US$300 al mes: para llegar pide US$200. */
+const meta = (moneda: Moneda, aporteUsd = 300) => ({
+  id: "g1",
+  name: "Viaje",
+  goal_type: null,
+  kind: "meta",
+  target_amount: en(moneda, 2_400),
+  current_amount: 0,
+  monthly_contribution: en(moneda, aporteUsd),
+  currency: moneda,
+  target_date: "2027-12-15",
+  priority: "baja",
+  status: "revisar",
+  recurrence: "ninguna",
+  period_amount: null,
+});
+/** Deuda de US$4.000 al 45 %. */
+const deuda = (moneda: Moneda) => ({
+  id: "d1",
+  name: "Tarjeta",
+  created_at: "2026-01-01T00:00:00Z",
+  balance: en(moneda, 4_000),
+  min_payment: en(moneda, 200),
+  current_payment: en(moneda, 200),
+  apr: 45,
+  currency: moneda,
+  is_current: true,
+  delinquency: "no",
+  original_amount: null,
+  insurance: null,
+  rate_spread: null,
+  extra_monthly: null,
+  intro_apr: null,
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2026-12-27T18:00:00Z"), toFake: ["Date"] });
+  h.tablas = {};
+  h.recomendar = null;
+});
+afterEach(() => vi.useRealTimers());
+
+const accionDe = async (pantalla: Moneda, monedaMeta: Moneda, monedaDeuda: Moneda) => {
+  h.pantalla = pantalla;
+  h.tablas = { savings_goals: [meta(monedaMeta)], debts: [deuda(monedaDeuda)] };
+  const plan = await getActionPlan();
+  return [plan.hero, ...plan.now, ...plan.later].find((a) => a?.source === "control");
+};
+
+describe.each(["CRC", "USD"] as const)("con la pantalla en %s", (pantalla) => {
+  const extranjera = otra(pantalla);
+
+  describe("«Pausá…»", () => {
+    it("la meta en la otra moneda evita el mismo interés", async () => {
+      const igual = await accionDe(pantalla, pantalla, pantalla);
+      const distinta = await accionDe(pantalla, extranjera, pantalla);
+      expect(igual!.title).toBe('Pausá "Viaje" y mandá su aporte a Tarjeta');
+      expect(igual!.impact.label).toBe(
+        `${pantalla === "CRC" ? "₡1.342.960" : "$2.686"} de interés que no pagás`,
+      );
+      expect(distinta!.impact).toEqual(igual!.impact);
+      // El aporte se dice en la moneda de la meta; los meses que adelanta son los mismos.
+      expect(distinta!.why).toBe(
+        igual!.why.replace(
+          formatMoney(en(pantalla, 300), pantalla),
+          formatMoney(en(extranjera, 300), extranjera),
+        ),
+      );
+    });
+
+    it("la deuda en la otra moneda evita el mismo interés", async () => {
+      const igual = await accionDe(pantalla, pantalla, pantalla);
+      const distinta = await accionDe(pantalla, pantalla, extranjera);
+      expect(distinta).toEqual(igual);
+    });
+  });
+});

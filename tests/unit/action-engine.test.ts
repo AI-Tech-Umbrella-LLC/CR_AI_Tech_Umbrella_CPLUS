@@ -141,6 +141,7 @@ function input(over: Partial<ActionEngineInput> = {}): ActionEngineInput {
     states: [],
     currency: MONEDA,
     today: HOY,
+    aPantalla: (monto) => monto,
     compararAbono: (extra) => ({
       interestSaved: Math.round(extra * 4),
       monthsSaved: Math.round(extra / 10_000),
