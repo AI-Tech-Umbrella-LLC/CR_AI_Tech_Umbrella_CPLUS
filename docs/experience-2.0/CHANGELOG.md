@@ -7,6 +7,19 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 27-dic-2026 · Hoy sin cargas de más y fondos con su moneda (Tren 7, pedido por David)
+
+- **Hoy v2 espera solo lo que pinta.**
+  - Con la interfaz nueva, `/m` esperaba también lo de la pantalla anterior: el panel completo, las 9 fichas, los movimientos recientes, la liquidez, los frascos y la configuración.
+  - Ahora pide «libre para gastar», los pagos por revisar, el nombre, la vista del mes y la próxima acción. La configuración, solo en una cuenta sin datos.
+  - La vista del mes se queda porque materializa el mes. Lo que se ve no cambia, y con la interfaz anterior se pide lo de siempre.
+  - Evidencia: `tests/unit/hoy-v2-cargas.test.ts`. Falta medir el tiempo de carga en producción.
+
+- **Cada fondo lleva el símbolo de su moneda.**
+  - Los fondos se calculan en la moneda principal, y el plan de acciones y la fila «Fondo» de Hoy · Progreso los rotulaban con la de visualización. Lo mismo pasaba con el aporte de una meta o un fondo anual en «Pausá…» y «Evaluá… como inversión».
+  - Es solo el rótulo: no se convierte ningún monto ni cambian los cálculos, el orden o las reglas. Con una sola moneda no cambia nada.
+  - Evidencia: `tests/unit/fondos-moneda.test.tsx` y `tests/unit/hoy-progreso-v2.test.ts`.
+
 ## 27-dic-2026 · Esqueleto sin campana, ingresos claros, cápsulas y ruta (Tren 6, pedido por David)
 
 - **Al cambiar de pantalla ya no aparece la campana.**
