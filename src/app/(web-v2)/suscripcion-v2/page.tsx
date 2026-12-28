@@ -10,11 +10,13 @@ import { CerrarSesionForm } from "@/app/(mobile)/m/components/cerrar-sesion-form
 import { PantallaV2 } from "@/app/(mobile)/m/components/v2/pantalla-v2";
 import { requireUser } from "@/lib/auth/session";
 import { stripeConfigurado } from "@/lib/billing/stripe";
+import { fraseDeDosSuscripciones, type DosSuscripciones } from "@/lib/billing/dos-suscripciones";
 import { textoDeCancelacion } from "@/lib/billing/subscription-detail-rules";
 import { altasAbiertas, tiersV2Enabled, webV2Enabled } from "@/lib/flags";
 import { formatDateLong } from "@/lib/format";
 import { esPlanEnVenta, PLAN_LABEL, TRIAL_DAYS } from "@/lib/plan";
 import { getCobroEnPantalla } from "@/modules/account/services/cobro-en-pantalla";
+import { getDosSuscripciones } from "@/modules/account/services/dos-suscripciones";
 import { estadoEnPantalla } from "@/modules/account/services/renovacion-en-pantalla";
 import {
   getEstadoSuscripcion,
@@ -50,6 +52,8 @@ export default async function SuscripcionV2Page({
   // Lo que se cuenta del plan: con la tienda y Stripe a la vez, la renovación del que cobra. Qué se
   // puede hacer lo sigue diciendo `e`.
   const visto = await estadoEnPantalla(e);
+  // Paga por la web y en la tienda, y las dos se renuevan: se dice, con dónde se cancela cada una.
+  const dos = enTienda ? await getDosSuscripciones() : null;
   // La misma regla que el checkout: la prueba gratis se da una sola vez.
   const cobraHoy = sinPlan && e.finDePrueba != null;
   // Ya paga por la web: subir de plan se cobra hoy, así que no se le promete la prueba.
@@ -91,7 +95,7 @@ export default async function SuscripcionV2Page({
         <ContinuarPagoV2 plan={preelegido} conCodigo={cobro.conCodigo} yaUsoPrueba={cobraHoy} />
       ) : null}
 
-      {enTienda || !sinPlan ? <EstadoDeCuenta e={visto} conDeshacer={!enTienda} /> : null}
+      {enTienda || !sinPlan ? <EstadoDeCuenta e={visto} conDeshacer={!enTienda} dos={dos} /> : null}
 
       {enTienda ? null : stripeConfigurado() ? (
         <TarjetasDePlanV2 actual={e.plan} programado={e.planPendiente != null} cobro={cobro} />
@@ -129,14 +133,30 @@ export default async function SuscripcionV2Page({
 }
 
 /** «Estás en Essential · próximo cobro el…», el cambio programado y la facturación. */
-function EstadoDeCuenta({ e, conDeshacer }: { e: EstadoSuscripcion; conDeshacer: boolean }) {
+function EstadoDeCuenta({
+  e,
+  conDeshacer,
+  dos,
+}: {
+  e: EstadoSuscripcion;
+  conDeshacer: boolean;
+  dos: DosSuscripciones | null;
+}) {
+  const frase = dos ? fraseDeDosSuscripciones(dos) : null;
   const enTienda = e.origen === "store";
   // Lo pendiente es quedarse sin plan: canceló. No hay próximo cobro ni prueba que anunciar.
   const cancelo = e.planPendiente === "ninguno";
   return (
     <section aria-label="Estado de tu suscripción">
       <div className="mk-card">
-        {enTienda ? (
+        {enTienda && frase ? (
+          <p>
+            Estás en <strong>{PLAN_LABEL[e.plan]}</strong>
+            {e.tienda?.finDePeriodo
+              ? ` · se renueva el ${formatDateLong(e.tienda.finDePeriodo)}`
+              : ""}
+          </p>
+        ) : enTienda ? (
           <>
             <p>Tu suscripción se gestiona desde la app (App Store / Google Play).</p>
             <p className="mk-sub">
@@ -179,7 +199,12 @@ function EstadoDeCuenta({ e, conDeshacer }: { e: EstadoSuscripcion; conDeshacer:
             {formatDateLong(e.cambiaEl)}. Hasta entonces conservás todo lo de tu plan actual.
           </p>
         ) : null}
-        {enTienda ? null : (
+        {frase ? (
+          <p className="mk-sub" style={{ color: "var(--text)" }}>
+            {frase.antes}«Facturación y método de pago»{frase.despues}
+          </p>
+        ) : null}
+        {enTienda && !frase ? null : (
           <div className="sus2-botones">
             {cancelo || !conDeshacer ? null : (
               <SeguirEnPlanV2 actual={e.plan} programado={e.planPendiente != null} />
