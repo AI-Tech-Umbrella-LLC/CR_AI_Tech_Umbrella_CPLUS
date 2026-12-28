@@ -19,8 +19,9 @@
 import { getUser } from "@/lib/auth/session";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { logger } from "@/lib/logger";
-import { isDowngrade } from "@/lib/plan";
+import { isDowngrade, type Plan } from "@/lib/plan";
 import { cambioDiferido, productoDeTienda } from "@/lib/billing/store-products";
+import { planConLoDeStripe } from "@/modules/account/services/store-fulfillment";
 import {
   getEstadoSuscripcion,
   programarBajada,
@@ -62,18 +63,30 @@ export async function registrarCambioDiferido(productoNuevo: string): Promise<{ 
   // Bajar de plan, además, se programa para cuando vence lo pagado: lo cobra la tienda recién
   // al renovar, igual que en el webhook. El mismo plan con otro período no toca el plan. Va
   // primero: si no hay fecha de fin, no se anota nada.
-  if (isDowngrade(estado.plan, nuevo.plan)) {
+  // Si además paga por la web, ese día queda el mayor de los dos.
+  let queda: Plan | null = nuevo.plan;
+  if (estado.stripeSubscriptionId) {
+    // Sin saber qué paga por la web no se programa la bajada; el cambio se anota igual, y el plan lo
+    // resuelve la renovación de la tienda.
+    queda = await planConLoDeStripe(user.id, nuevo.plan).catch((err: unknown) => {
+      logger.warn("cambio diferido: no se pudo leer Stripe", {
+        message: err instanceof Error ? err.message : "?",
+      });
+      return null;
+    });
+  }
+  if (queda && isDowngrade(estado.plan, queda)) {
     // Solo el fin del período de la tienda. Sin él no se programa: `programarBajada` caería a
     // las fechas de Stripe (`period_end`, `trial_ends_at`), que no saben cuándo vence lo pagado
     // en la tienda.
     const fin = estado.tienda?.finDePeriodo ?? null;
     if (!fin) {
-      logger.warn("cambio diferido: bajada sin fin de período de la tienda", { a: nuevo.plan });
+      logger.warn("cambio diferido: bajada sin fin de período de la tienda", { a: queda });
       return { ok: false };
     }
-    const r = await programarBajada(user.id, nuevo.plan, fin);
+    const r = await programarBajada(user.id, queda, fin);
     if (!r.ok) {
-      logger.warn("cambio diferido: no se pudo programar la bajada", { a: nuevo.plan });
+      logger.warn("cambio diferido: no se pudo programar la bajada", { a: queda });
       return { ok: false };
     }
   }

@@ -9,6 +9,7 @@
  */
 import { isDowngrade, type PaidPlan, type Plan } from "@/lib/plan";
 import { planDeProducto } from "@/lib/billing/store-products";
+import { planMayor } from "@/lib/billing/plan-entre-canales";
 import { pendienteEsDeLaTienda } from "@/lib/billing/subscription-source";
 
 export type FilaDeCobro = {
@@ -29,10 +30,10 @@ export type StripeLeida =
   | null;
 
 export type Renovacion =
-  /** La de la tienda. `cuando` viene solo si lo pendiente entra en otra fecha que su fin. */
-  | { manda: "tienda"; pendiente: Plan | null; cuando: string | null }
+  /** La de la tienda, con lo que tiene pendiente. */
+  | { manda: "tienda"; pendiente: Plan | null }
   /** La de Stripe: es la que cobra el plan que tiene la cuenta. */
-  | { manda: "stripe" }
+  | { manda: "stripe"; pendiente: Plan | null }
   /** El plan de hoy no se renueva: ese día queda el de la tienda. */
   | { manda: "cambio"; a: PaidPlan; cuando: string | null }
   /** No se sabe qué se renueva (Stripe no contestó, o cobra otro plan): no se anuncia nada. */
@@ -57,20 +58,35 @@ export function hayQueLeerStripe(f: FilaDeCobro, ahora = Date.now()): boolean {
   return otroPlanEnTienda(f) !== null || vencio(f.store_period_end, ahora);
 }
 
-/** La renovación de la tienda, con lo pendiente que de verdad va a pasar. */
+/**
+ * La renovación de la tienda. Una bajada que quedó de Stripe no se anuncia: el plan lo da la tienda, y
+ * con las dos vivas queda el mayor.
+ */
 function laDeLaTienda(f: FilaDeCobro): Renovacion {
   const deStripe =
     f.stripe_subscription_id !== null &&
-    f.plan_pending !== null &&
     f.plan_pending !== "ninguno" &&
     f.plan_effective_at !== null &&
     f.store_period_end !== null &&
     !pendienteEsDeLaTienda(f);
-  if (!deStripe) return { manda: "tienda", pendiente: f.plan_pending, cuando: null };
-  // Una bajada que quedó de Stripe entra en su fecha, salvo que la tienda renueve antes y la borre.
-  return Date.parse(f.plan_effective_at!) < Date.parse(f.store_period_end!)
-    ? { manda: "tienda", pendiente: f.plan_pending, cuando: f.plan_effective_at }
-    : { manda: "tienda", pendiente: null, cuando: null };
+  return { manda: "tienda", pendiente: deStripe ? null : f.plan_pending };
+}
+
+/**
+ * La de Stripe. Si pidió bajar ahí, ese día queda el mayor entre ese plan y el de la tienda. Si la
+ * tienda tiene que renovar antes, no se sabe: pudo cancelarla, y la fila no siempre lo dice.
+ */
+function laDeStripe(f: FilaDeCobro, tiendaVencida: boolean): Renovacion {
+  if (!f.plan_pending) return { manda: "stripe", pendiente: null };
+  const queda = tiendaVencida
+    ? f.plan_pending
+    : planMayor(f.plan_pending, planDeProducto(f.store_product_id));
+  const llega =
+    !!f.store_period_end &&
+    !!f.plan_effective_at &&
+    Date.parse(f.store_period_end) > Date.parse(f.plan_effective_at);
+  if (queda !== f.plan_pending && !llega) return { manda: "nadie" };
+  return { manda: "stripe", pendiente: queda === f.plan ? null : queda };
 }
 
 /** Con la tienda activa, qué se anuncia. `stripe` solo se mira si `hayQueLeerStripe`. */
@@ -89,7 +105,10 @@ export function renovacionQueCobra(
   const pagado = f.plan_pending === stripe.plan ? f.plan : stripe.plan;
   // Sin baja, se anuncia lo que Stripe cobra por el plan de hoy. Aunque en la tienda haya uno mayor:
   // si lo canceló allá, la fila no lo dice, y anunciar que entra sería prometerlo.
-  if (!stripe.baja) return pagado === f.plan ? { manda: "stripe" } : { manda: "nadie" };
+  if (!stripe.baja)
+    return pagado === f.plan
+      ? laDeStripe(f, vencio(f.store_period_end, ahora))
+      : { manda: "nadie" };
   if (!enTienda) return laDeLaTienda(f);
 
   // Stripe termina y queda la tienda. Si en Stripe se paga un plan mayor, el de la tienda espera a
