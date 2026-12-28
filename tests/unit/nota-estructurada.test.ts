@@ -17,6 +17,18 @@ describe("el capital", () => {
     expect(r.puntos[0]).toContain("al vencimiento");
   });
 
+  it("la barrera es un nivel: al 65 %, el riesgo empieza en una caída de más del 35 %", () => {
+    const texto = (barreraPct: number) =>
+      lecturaDeRiesgo({ barreraPct, subyacente: "S&P 500" }).puntos[0];
+    expect(texto(65)).toBe(
+      "Barrera al 65% del valor inicial: si S&P 500 cae más del 35%, tu capital queda expuesto a la caída.",
+    );
+    expect(texto(62.5)).toContain("cae más del 37.5%");
+    expect(texto(100)).toBe(
+      "Barrera al 100% del valor inicial: con cualquier caída de S&P 500, tu capital queda expuesto.",
+    );
+  });
+
   it("con barrera → condicionado, y nombra el subyacente", () => {
     const r = lecturaDeRiesgo({ barreraPct: 70, subyacente: "S&P 500" });
     expect(r.nivel).toBe("condicionado");
