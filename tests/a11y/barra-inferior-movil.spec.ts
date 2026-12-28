@@ -122,9 +122,10 @@ test("los cinco núcleos, todos dentro de /m", async ({ browser }) => {
     "Patrimonio",
     "Asesor",
   ]);
+  // Después de la etiqueta solo puede venir la insignia («Hoy, 1 acción pendiente»).
   for (const nombre of ["Hoy", "Flujo", "Planes", "Patrimonio", "Asesor"])
     await expect(
-      page.locator(BARRA).getByRole("link", { name: nombre, exact: true }),
+      page.locator(BARRA).getByRole("link", { name: new RegExp(`^${nombre}( ?, \\d.*)?$`) }),
       `el lector no anuncia «${nombre}» a secas`,
     ).toHaveCount(1);
   const hrefs = await enlaces.evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""));
