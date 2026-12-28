@@ -10,6 +10,7 @@ import {
   removeDebtAction,
   removeGoalAction,
 } from "@/modules/control/api/actions";
+import { loQueNoSeEdita } from "@/modules/setup/engine/meta-sin-perder";
 import { controlSteps } from "@/modules/setup/engine/progress";
 import { budgetBalance, suggestGoalMonthly } from "@/modules/setup/engine/suggestions";
 import {
@@ -323,6 +324,10 @@ function AporteEditor({ goal }: { goal: SetupSnapshot["goals"][number] }) {
         submitLabel="Guardar"
         onSubmit={() =>
           editGoalAction(goal.id, {
+            ...loQueNoSeEdita(goal),
+            defaultCategoryId: goal.defaultCategoryId,
+            // Sin esto, el plan del período se achicaba a lo que falta después del arrastre.
+            periodAmount: goal.periodAmount ?? undefined,
             name: goal.name,
             kind: goal.kind,
             goalType: goal.goalType ?? undefined,

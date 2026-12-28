@@ -180,6 +180,13 @@ async function _getSetupSnapshot(): Promise<SetupSnapshot> {
       monthlyContribution: g.monthlyContribution,
       recurrence: g.recurrence ?? "ninguna",
       currency: g.currency,
+      targetDate: g.targetDate,
+      priority: g.priority,
+      storedIn: g.storedIn,
+      policyId: g.policyId,
+      isEssential: g.isEssential,
+      periodAmount: g.periodAmount,
+      defaultCategoryId: g.defaultCategoryId,
     })),
 
     emergency: em ? { ...em, registered: Boolean(defense?.emergencyRegistered) } : null,
