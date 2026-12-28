@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { useRouter } from "next/navigation";
 
-import { currencySymbol, formatDecimal, formatMoney } from "@/lib/format";
+import { currencySymbol, formatDecimal, formatMoney, formatNumber } from "@/lib/format";
 // Motor compartido: mismo cálculo que la web y que la proyección de ingreso pasivo.
 import {
   calcularRendimiento,
@@ -1482,6 +1482,9 @@ export function SellHoldingForm({
   );
 }
 
+/** Sin separador de miles: es lo que se escribe en el campo, con la coma decimal. */
+const TODAS_LAS_CIFRAS = { maximumFractionDigits: 8, useGrouping: false } as const;
+
 /**
  * Unidades vendidas. Guarda el texto tal cual: no es un monto, así que no lleva símbolo de moneda ni
  * pasa por `MoneyField`, que lee «8.585» como ocho mil. Debajo dice cuántas quedan.
@@ -1502,7 +1505,7 @@ function UnitsField({
   return (
     <div className="m-qfield">
       <label className="m-qlabel" htmlFor="venta-unidades">
-        Unidades vendidas (opcional)
+        Unidades vendidas
       </label>
       <input
         id="venta-unidades"
@@ -1516,6 +1519,16 @@ function UnitsField({
         aria-describedby="venta-unidades-nota"
         placeholder="0"
       />
+      {disponibles > 0 ? (
+        <button
+          type="button"
+          className="m-chip"
+          style={{ marginTop: 6 }}
+          onClick={() => onChange(formatNumber(disponibles, TODAS_LAS_CIFRAS))}
+        >
+          Vendí todas
+        </button>
+      ) : null}
       <div id="venta-unidades-nota">
         {quedan != null && vendidas ? (
           <div className="m-field-hint">

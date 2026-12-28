@@ -8,6 +8,7 @@ import type { Holding } from "@/modules/wealth/types";
 
 /** Lo que una cantidad con 8 decimales puede perder al sumar y restar. */
 const POLVO = 1e-8;
+const SIN_UNIDADES = "Esta posición ya no tiene unidades para vender.";
 
 type Posicion = Pick<Holding, "assetType" | "quantity" | "averageCost" | "currentValueManual">;
 
@@ -30,7 +31,17 @@ export function planDeVenta(
   h: Posicion,
   venta: { amount: number; quantitySold?: number },
 ): PlanDeVenta {
-  if (isQuotedType(h.assetType) && venta.quantitySold && venta.quantitySold > 0) {
+  if (isQuotedType(h.assetType)) {
+    if (!venta.quantitySold || venta.quantitySold <= 0) {
+      return {
+        ok: false,
+        campo: "quantitySold",
+        mensaje:
+          h.quantity > 0
+            ? `Escribí cuántas unidades vendiste. Tenés ${unidades(h.quantity)}.`
+            : SIN_UNIDADES,
+      };
+    }
     if (venta.quantitySold > h.quantity + POLVO) {
       return {
         ok: false,
@@ -38,7 +49,7 @@ export function planDeVenta(
         mensaje:
           h.quantity > 0
             ? `Tenés ${unidades(h.quantity)}. Vendé esa cantidad o menos.`
-            : "Esta posición ya no tiene unidades para vender.",
+            : SIN_UNIDADES,
       };
     }
     const resto = h.quantity - venta.quantitySold;

@@ -121,6 +121,25 @@ describe("no se puede vender más de lo que hay", () => {
   });
 });
 
+describe("vender una cotizada pide las unidades", () => {
+  it.each(["accion", "etf", "cripto"])("%s: sin unidades no hay venta ni ingreso", async (tipo) => {
+    b.fila = { ...FILA, asset_type: tipo };
+    const r = await vender({ amount: 800 });
+    expect(r.ok).toBe(false);
+    expect(r.fieldErrors?.quantitySold).toBe(
+      "Escribí cuántas unidades vendiste. Tenés 11 unidades.",
+    );
+    expect(b.ingresos).not.toHaveBeenCalled();
+    expect(b.cambios).toEqual([]);
+  });
+
+  it("el campo no dice «opcional» y ofrece venderlas todas", () => {
+    const html = formulario(FILA);
+    expect(html).not.toContain("opcional");
+    expect(html).toContain("Vendí todas");
+  });
+});
+
 describe("las unidades como se escriben", () => {
   it.each([
     ["4", 11, 4],
@@ -142,6 +161,6 @@ describe("las unidades como se escriben", () => {
     expect(html).toContain("Tenés 11 unidades.");
     const campo = html.slice(html.indexOf("Unidades vendidas"), html.indexOf("Fecha de la venta"));
     expect(campo).not.toContain("m-money");
-    expect(campo).not.toContain("todas");
+    expect(campo).not.toContain('placeholder="todas"');
   });
 });
