@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { formatDayMonthTiny, formatMoney, formatMonthYear, formatPercent } from "@/lib/format";
 import { useCaptureToday } from "@/components/tz/timezone-context";
 import {
-  listHoldingPurchasesAction,
   listDividendsAction,
   removeDividendAction,
   listHoldingValuationsAction,
@@ -16,7 +15,7 @@ import {
   addRentalIncomeAction,
   removeRentalPaymentAction,
   adjustContributionPriceAction,
-  getPlanPaidUntilAction,
+  getHoldingDetailAction,
   listInvestmentAlertsAction,
   createInvestmentAlertAction,
   updateInvestmentAlertAction,
@@ -330,49 +329,27 @@ export function HoldingDetailSheet({
   };
 
   // Carga perezosa: solo al abrir el detalle (este componente se monta con el holding elegido).
+  // Una sola acción: Next las corre de a una, y varias juntas demoran la navegación que les sigue.
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    const jobs: Promise<unknown>[] = [
-      // Las alertas aplican a CUALQUIER holding (vesting/años, no solo cotizados).
-      listInvestmentAlertsAction(holding.id).then((a) => {
-        if (alive) setAlerts(a);
-      }),
-    ];
-    if (quoted) {
-      jobs.push(
-        listHoldingPurchasesAction(holding.id).then((p) => {
-          if (alive) setPurchases(p);
-        }),
-        listDividendsAction(holding.id).then((d) => {
-          if (alive) setDividends(d);
-        }),
-      );
-    }
-    if (plan) {
-      jobs.push(
-        listHoldingValuationsAction(holding.id).then((v) => {
-          if (alive) setValuations(v);
-        }),
-        getPlanPaidUntilAction(holding.id).then((p) => {
-          if (alive) setPaidUntil(p);
-        }),
-      );
-    }
-    if (rental) {
-      jobs.push(
-        listRentalPaymentsAction(holding.id).then((r) => {
-          if (alive) setRentals(r);
-        }),
-      );
-    }
-    void Promise.all(jobs).finally(() => {
-      if (alive) setLoading(false);
-    });
+    void getHoldingDetailAction(holding.id, { cotizada: quoted, plan, renta: rental })
+      .then((d) => {
+        if (!alive) return;
+        setAlerts(d.alertas);
+        setPurchases(d.compras);
+        setDividends(d.dividendos);
+        setValuations(d.valuaciones);
+        setPaidUntil(d.alDiaHasta);
+        setRentals(d.rentas);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
     return () => {
       alive = false;
     };
-  }, [holding, quoted, plan, rental]);
+  }, [holding.id, quoted, plan, rental]);
 
   // Precio promedio acumulado tras cada compra (mismo cálculo que la web).
   let cumAmount = 0;

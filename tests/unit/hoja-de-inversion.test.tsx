@@ -20,19 +20,17 @@ vi.mock("@/app/(mobile)/m/components/form-kit", () => ({
   useToast: () => ({ show: () => {} }),
 }));
 const acciones = vi.hoisted(() => ({
-  listHoldingPurchasesAction: vi.fn(async () => []),
-  listDividendsAction: vi.fn(async () => []),
-  listHoldingValuationsAction: vi.fn(async () => [
-    { id: "v1", asOf: "2026-10-01", value: 900, currency: "USD" },
-    { id: "v2", asOf: "2026-11-01", value: 950, currency: "USD" },
-  ]),
-  listRentalPaymentsAction: vi.fn(async () => []),
-  getPlanPaidUntilAction: vi.fn(async () => null),
-  listInvestmentAlertsAction: vi.fn(async () => []),
-  getHoldingHistoryAction: vi.fn(async () => [
-    { date: "2026-12-01", value: 250_000_000 },
-    { date: "2026-12-02", value: 100_000 },
-  ]),
+  getHoldingDetailAction: vi.fn(async () => ({
+    alertas: [],
+    compras: [],
+    dividendos: [],
+    valuaciones: [
+      { id: "v1", asOf: "2026-10-01", value: 900, currency: "USD" },
+      { id: "v2", asOf: "2026-11-01", value: 950, currency: "USD" },
+    ],
+    alDiaHasta: null,
+    rentas: [],
+  })),
 }));
 vi.mock("@/modules/wealth/api/actions", () => acciones);
 
@@ -84,12 +82,30 @@ describe("el gráfico", () => {
     // Lo que hay guardado es de toda la cartera: no es la evolución de esta posición.
     const hoja = await abrir(posicion(tipo));
     expect(buscar(hoja, (n) => n.type === "grafico")).toEqual([]);
-    expect(acciones.getHoldingHistoryAction).not.toHaveBeenCalled();
   });
 
   it("un plan conserva el suyo: son los valores de su estado de cuenta", async () => {
     const hoja = await abrir(posicion("fondo", { category: "plan_inversion" }));
     const [grafico] = buscar(hoja, (n) => n.type === "grafico");
     expect((grafico!.props.points as { value: number }[]).map((p) => p.value)).toEqual([900, 950]);
+  });
+});
+
+describe("las lecturas", () => {
+  it.each([
+    ["etf", {}, { cotizada: true, plan: false, renta: false }],
+    ["fondo", { category: "plan_inversion" }, { cotizada: false, plan: true, renta: false }],
+    ["inmueble", {}, { cotizada: false, plan: false, renta: true }],
+  ])("%s: una sola llamada, con lo que esa hoja muestra", async (tipo, mas, pide) => {
+    await abrir(posicion(tipo, mas));
+    expect(acciones.getHoldingDetailAction.mock.calls).toEqual([["h1", pide]]);
+  });
+
+  it("no se repiten cuando solo cambió el precio; sí al abrir otra posición", async () => {
+    await abrir(posicion("etf"));
+    await abrir(posicion("etf", { returnPct: 0.12, currentPrice: 100.8 }));
+    expect(acciones.getHoldingDetailAction).toHaveBeenCalledTimes(1);
+    await abrir(posicion("etf", { id: "h2" }));
+    expect(acciones.getHoldingDetailAction).toHaveBeenCalledTimes(2);
   });
 });

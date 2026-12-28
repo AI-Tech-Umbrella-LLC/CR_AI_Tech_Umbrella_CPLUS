@@ -64,6 +64,9 @@ export function BottomSheet({
   if (!open) return null;
 
   const onPointerDown = (e: React.PointerEvent) => {
+    // La X vive dentro de la barra. Capturar el puntero ahí le roba el clic del mouse: el
+    // navegador se lo manda a la barra y la hoja no se cierra.
+    if ((e.target as Element).closest("button")) return;
     startY.current = e.clientY;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };

@@ -514,6 +514,36 @@ export async function getHoldingHistoryAction(
   }
 }
 
+/**
+ * Todo lo que lee la hoja de una posición al abrirse, en una sola acción: el navegador las manda de
+ * a una, así que una por lista se esperaban entre sí. Cada lectura que falla queda vacía, sin
+ * llevarse a las demás.
+ */
+export async function getHoldingDetailAction(
+  holdingId: string,
+  pide: { cotizada: boolean; plan: boolean; renta: boolean },
+) {
+  await exigirCrecimiento();
+  const conBase = isSupabaseConfigured();
+  const leer = async <T>(hace: boolean, lectura: () => Promise<T>, vacio: T): Promise<T> => {
+    if (!conBase || !hace) return vacio;
+    try {
+      return await lectura();
+    } catch {
+      return vacio;
+    }
+  };
+  const [alertas, compras, dividendos, valuaciones, alDiaHasta, rentas] = await Promise.all([
+    leer(true, () => listInvestmentAlerts(holdingId), []),
+    leer(pide.cotizada, () => listHoldingPurchases(holdingId), []),
+    leer(pide.cotizada, () => listDividends(holdingId), []),
+    leer(pide.plan, () => listHoldingValuations(holdingId), []),
+    leer(pide.plan, () => getPlanPaidUntil(holdingId), null),
+    leer(pide.renta, () => listRentalPayments(holdingId), []),
+  ]);
+  return { alertas, compras, dividendos, valuaciones, alDiaHasta, rentas };
+}
+
 /** Dividendos de una posición. */
 export async function listDividendsAction(
   holdingId: string,
