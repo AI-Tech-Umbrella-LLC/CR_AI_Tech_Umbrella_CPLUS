@@ -153,7 +153,11 @@ for (const guardada of ["light", "dark", "system"] as const) {
         await expect(fila).toContainText(guardada === "system" ? "Sistema" : NOMBRE[guardada]);
         await expect(tema(page)).toHaveAttribute("data-theme", esperado);
 
-        await page.locator(BARRA).getByRole("link", { name: "Hoy", exact: true }).click();
+        // Con pendientes se llama «Hoy, 1 acción pendiente»: la insignia llega cuando llega.
+        await page
+          .locator(BARRA)
+          .getByRole("link", { name: /^Hoy\b/ })
+          .click();
         await page.waitForURL(/\/m$/);
         await expect(fila).toHaveCount(0);
 
