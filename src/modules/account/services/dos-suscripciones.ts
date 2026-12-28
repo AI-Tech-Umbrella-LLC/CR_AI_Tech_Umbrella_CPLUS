@@ -5,6 +5,8 @@ import "server-only";
  * RevenueCat confirman, en vivo, que las dos se renuevan. Con una baja, un cobro que falla o
  * alguien que no contesta, `null`: la pantalla queda como siempre.
  *
+ * `plan` es el propio, el que la pantalla ya leyó.
+ *
  * Sin las dos anotadas en la cuenta no se consulta a nadie: ni a Stripe ni a RevenueCat.
  */
 import { cache } from "react";
@@ -17,11 +19,11 @@ import { planDeProducto } from "@/lib/billing/store-products";
 import { planDeSuscripcion } from "@/lib/billing/stripe";
 import { pendienteEsDeLaTienda } from "@/lib/billing/subscription-source";
 import { logger } from "@/lib/logger";
-import { isPaidPlan } from "@/lib/plan";
+import { isPaidPlan, type Plan } from "@/lib/plan";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { leerSuscripcionStripe } from "@/modules/account/services/subscription-detail";
 
-export const getDosSuscripciones = cache(async (): Promise<DosSuscripciones | null> => {
+export const getDosSuscripciones = cache(async (plan: Plan): Promise<DosSuscripciones | null> => {
   if (!isSupabaseConfigured()) return null;
   try {
     const user = await getUser();
@@ -30,7 +32,7 @@ export const getDosSuscripciones = cache(async (): Promise<DosSuscripciones | nu
     const { data } = await supabase
       .from("profiles")
       .select(
-        "plan, plan_pending, plan_effective_at, stripe_subscription_id, store_subscription_active, store_platform, store_product_id, store_period_end, revenuecat_app_user_id",
+        "plan_pending, plan_effective_at, stripe_subscription_id, store_subscription_active, store_platform, store_product_id, store_period_end, revenuecat_app_user_id",
       )
       .eq("id", user.id)
       .maybeSingle();
@@ -48,7 +50,7 @@ export const getDosSuscripciones = cache(async (): Promise<DosSuscripciones | nu
     // Una pedida en la tienda no dice nada de lo que se paga por la web.
     const enStripe = planDeSuscripcion(sub);
     const bajaDePlan = enStripe === data.plan_pending && !pendienteEsDeLaTienda(data);
-    const web = enStripe && bajaDePlan ? data.plan : enStripe;
+    const web = enStripe && bajaDePlan ? plan : enStripe;
     if (!web || !isPaidPlan(web)) return null;
 
     const enLaTienda = await renovacionEnLaTienda({

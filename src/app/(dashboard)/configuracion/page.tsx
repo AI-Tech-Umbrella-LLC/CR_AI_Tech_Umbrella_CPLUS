@@ -88,7 +88,7 @@ export default async function Page() {
   const detalle = await getDetalleSuscripcion(acc);
   const renovacion = detalle ? lineaDeRenovacion(detalle) : null;
   // Paga por la web y en la tienda, y las dos se renuevan.
-  const dos = await getDosSuscripciones();
+  const dos = await getDosSuscripciones(acc.plan);
   const frase = dos ? fraseDeDosSuscripciones(dos) : null;
   const savedTz = isSupabaseConfigured() ? await getUserTimezone().catch(() => null) : null;
   const ayudaUso = ayudaDelUso(acc.planEfectivo);
