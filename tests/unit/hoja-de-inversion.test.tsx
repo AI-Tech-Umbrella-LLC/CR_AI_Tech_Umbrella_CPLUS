@@ -57,6 +57,7 @@ const pintar = (h: object, crudo: object = h) =>
     holding: h as never,
     raw: crudo as never,
     currency: "USD",
+    tasas: { USD: 1 },
     contribution: null,
     onClose: () => {},
     onEdit: () => {},

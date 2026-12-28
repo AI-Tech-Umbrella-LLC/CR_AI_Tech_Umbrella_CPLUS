@@ -77,6 +77,7 @@ const formularios: Record<string, () => ReactNode> = {
       holding={inversion as never}
       raw={inversion as never}
       currency="USD"
+      tasas={{ USD: 1 }}
       contribution={null}
       onClose={() => {}}
       onEdit={() => {}}

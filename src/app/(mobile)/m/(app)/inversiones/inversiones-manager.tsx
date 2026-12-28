@@ -16,6 +16,7 @@ import { useCaptureToday } from "@/components/tz/timezone-context";
 import { monthlyIncomeOf } from "@/modules/wealth/engine/portfolio-engine";
 import { proximaFechaPago, esFrecuenciaPago } from "@/lib/finance/rendimiento-periodico";
 import { removeHoldingAction } from "@/modules/wealth/api/actions";
+import { importesDePosicion } from "@/modules/wealth/engine/importes-de-posicion";
 import { holdingDisplayCurrency } from "@/modules/wealth/engine/quote-currency";
 import type { HoldingNativo, HoldingPerformance } from "@/modules/wealth/types";
 import type { OpenContribution } from "@/modules/wealth/services/contribution-service";
@@ -43,6 +44,7 @@ export function InversionesManager({
   holdings,
   rawHoldings,
   currency,
+  tasas,
   openContributions,
 }: {
   holdings: HoldingPerformance[];
@@ -50,6 +52,8 @@ export function InversionesManager({
    *  `holdings` trae los montos en la moneda principal con la etiqueta nativa. */
   rawHoldings: HoldingNativo[];
   currency: string;
+  /** Unidades de cada moneda por dólar: el precio de mercado vuelve con ellas a la de la posición. */
+  tasas: Record<string, number>;
   openContributions: OpenContribution[];
 }) {
   const router = useRouter();
@@ -107,12 +111,11 @@ export function InversionesManager({
             const badge = h.symbol ? h.symbol.slice(0, 4).toUpperCase() : null;
             // 0 no es ni ganancia ni pérdida: sin signo, en neutro (no verde).
             const dir = h.returnPct > 0 ? 1 : h.returnPct < 0 ? -1 : 0;
-            // Valor en la moneda NATIVA del holding (de `raw`): h.currentValue viene en la
-            // primaria; el nativo = costo nativo·(1+returnPct) (returnPct invariante a la moneda).
+            // Valor en la moneda NATIVA del holding: h.currentValue viene en la primaria.
             const rw = rawById.get(h.id);
             // Cotizados (etf/accion/cripto) → USD (cotizan en dólares); el resto en su moneda registrada.
             const rowCurrency = holdingDisplayCurrency(h.assetType, rw?.currency ?? currency);
-            const rowValue = rw ? rw.quantity * rw.averageCost * (1 + h.returnPct) : h.currentValue;
+            const rowValue = rw ? importesDePosicion(h, rw, currency, tasas).valor : h.currentValue;
             // Activo de FLUJO: lo que importa en la lista no es su naturaleza
             // (que ya se deduce) sino cuánto genera y cuándo cobra. Mismo motor
             // y mismos datos que la fila de la web.
@@ -266,6 +269,8 @@ export function InversionesManager({
         open={picking}
         holdings={holdings}
         rawById={rawById}
+        currency={currency}
+        tasas={tasas}
         onPick={(raw) => {
           setPicking(false);
           setContributeTo(raw);
@@ -320,6 +325,7 @@ export function InversionesManager({
           holding={movH}
           raw={rawById.get(movH.id) as HoldingNativo}
           currency={currency}
+          tasas={tasas}
           contribution={contribByHolding.get(movH.id) ?? null}
           onClose={() => setMovH(null)}
           onEdit={() => {

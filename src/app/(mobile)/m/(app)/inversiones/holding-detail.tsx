@@ -32,6 +32,7 @@ import {
   terminosDeNota,
   payoutConfigurado,
 } from "@/modules/wealth/engine/detalle-instrumento";
+import { importesDePosicion } from "@/modules/wealth/engine/importes-de-posicion";
 import { holdingDisplayCurrency } from "@/modules/wealth/engine/quote-currency";
 import type { PlanPeriod } from "@/modules/wealth/engine/premiums";
 import {
@@ -121,6 +122,7 @@ function dayLabel(iso: string): string {
 export function HoldingDetailSheet({
   holding,
   currency,
+  tasas,
   contribution,
   onClose,
   raw,
@@ -133,6 +135,7 @@ export function HoldingDetailSheet({
    *  con la etiqueta nativa, así que todo lo que precargue un importe sale de aquí. */
   raw: HoldingNativo;
   currency: string;
+  tasas: Record<string, number>;
   /** Aporte del mes pendiente (brecha DCA), o null si no hay. */
   contribution: OpenContribution | null;
   onClose: () => void;
@@ -169,12 +172,12 @@ export function HoldingDetailSheet({
   const cur = holdingDisplayCurrency(holding.assetType, holding.currency || currency);
   const name = holding.label || holding.symbol || "Inversión";
 
-  // Importes en la moneda NATIVA del holding (de `raw`), derivados del retorno del engine
-  // (invariante a la moneda) — sin reconvertir. `holding.costBasis/currentValue/profitLoss`
-  // vienen en la moneda principal; el detalle de UN holding se muestra en SU moneda.
-  const nativeCostBasis = raw.quantity * raw.averageCost;
-  const nativeCurrentValue = nativeCostBasis * (1 + holding.returnPct);
-  const nativeProfitLoss = nativeCurrentValue - nativeCostBasis;
+  // `holding.costBasis/currentValue/profitLoss` vienen en la moneda principal; el detalle de UN
+  // holding se muestra en SU moneda.
+  const importes = importesDePosicion(holding, raw, currency, tasas);
+  const nativeCostBasis = importes.invertido;
+  const nativeCurrentValue = importes.valor;
+  const nativeProfitLoss = importes.ganancia;
 
   const [purchases, setPurchases] = useState<HoldingPurchase[]>([]);
   const [dividends, setDividends] = useState<Dividend[]>([]);
