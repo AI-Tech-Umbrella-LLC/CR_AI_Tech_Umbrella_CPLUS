@@ -212,7 +212,7 @@ export default async function MobileInversiones({
             <MDonut
               slices={slices}
               centerValue={formatCompact(a.totalPortfolioValue, currency)}
-              centerLabel="invertido"
+              centerLabel="valor actual"
               currency={currency}
             />
           </div>
