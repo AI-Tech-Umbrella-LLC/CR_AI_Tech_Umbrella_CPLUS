@@ -3,6 +3,8 @@
  * de la lista, el selector de «Aportar» y la hoja. Se dibujan las tres con el mismo motor de la
  * pantalla (`normalizeHoldings` + `computePortfolioAnalytics`) y datos sintéticos.
  */
+import { readFileSync } from "node:fs";
+
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -216,7 +218,7 @@ describe("una cotizada registrada en otra moneda se convierte a la moneda en que
     expect(v.lista).toContain("$10/mes");
     expect(v.hoja).toContain("$10 neto · mensual");
     expect(v.hoja).toContain("$120 al año");
-    expect(v.hoja).toContain("Precio promedio $25");
+    expect(v.hoja).toContain("Precio promedio $25,00");
     expect(v.hoja).toMatch(/Dividendos cobrados \$20 /);
     // Cada movimiento sigue en la moneda en que se registró.
     expect(v.hoja).toContain("₡125.000");
@@ -245,5 +247,44 @@ describe("una cotizada registrada en otra moneda se convierte a la moneda en que
       valor: 150_000,
       precio: 15_000,
     });
+  });
+});
+
+describe("los precios por unidad llevan sus decimales; los montos totales, no", () => {
+  it("la hoja: precio promedio, cada compra y su promedio", () => {
+    h.compras = [
+      { id: "c1", occurredOn: "2026-01-05", amount: 360, quantity: 10, currency: "USD" },
+      { id: "c2", occurredOn: "2026-02-05", amount: 325, quantity: 10, currency: "USD" },
+    ];
+    const v = vistas({ quantity: 20, averageCost: 34.25 }, 28.1);
+    expect(v.hoja).toContain("Precio promedio $34,25 · 2 compras");
+    expect(v.hoja).toContain("10 @ $36,00");
+    expect(v.hoja).toContain("10 @ $32,50");
+    expect(v.hoja).toContain("prom. $34,25");
+    // Totales sin cambio: siguen enteros.
+    expect(v.hoja).toContain("$562 Invertido $685 · −$123");
+    expect(v.hoja).toContain("$360 ");
+  });
+
+  it("una moneda que vale centavos no sale en $0", () => {
+    h.compras = [
+      { id: "c1", occurredOn: "2026-01-05", amount: 1_495, quantity: 10_000, currency: "USD" },
+    ];
+    const v = vistas({ assetType: "cripto", quantity: 10_000, averageCost: 0.15 }, 0.1495);
+    expect(v.hoja).toContain("@ $0,1495");
+    expect(v.hoja).toContain("prom. $0,1495");
+    expect(v.hoja).toContain("Precio promedio $0,1495");
+  });
+
+  // El precio actual, el objetivo y las alertas viven en estado que solo llena la red: se fija que
+  // cada uno pase por el formateador de precio y no por el de montos.
+  it("el precio actual, el objetivo, las alertas y «en vivo» usan el mismo formateador", () => {
+    const dir = "src/app/(mobile)/m/(app)/inversiones";
+    const detalle = readFileSync(`${dir}/holding-detail.tsx`, "utf8");
+    const formularios = readFileSync(`${dir}/inversiones-forms.tsx`, "utf8");
+    expect(detalle).toContain("precioPorUnidad(alertLive.price, alertLive.currency)");
+    expect(detalle).toContain("precioPorUnidad(alertTarget, cur)");
+    expect(detalle).toMatch(/precioPorUnidad\(a\.targetPrice \?\? 0, a\.currency \?\? ""\)/);
+    expect(formularios).toContain("precioPorUnidad(p.livePrice, p.livePriceCurrency)");
   });
 });

@@ -61,6 +61,7 @@ import type {
 } from "@/modules/wealth/types";
 import { isQuotedType } from "@/modules/wealth/engine/holding-contribution";
 import { importesDePosicion } from "@/modules/wealth/engine/importes-de-posicion";
+import { precioPorUnidad } from "@/modules/wealth/engine/precio-por-unidad";
 
 import {
   BottomSheet,
@@ -739,7 +740,7 @@ function Step2Fields(p: Step2Props) {
             </div>
           ) : p.priceState === "ok" && p.livePrice != null ? (
             <div style={{ fontSize: 11.5, marginTop: -6, marginBottom: 8, color: "var(--accent)" }}>
-              {formatMoney(p.livePrice, p.livePriceCurrency)} en vivo
+              {precioPorUnidad(p.livePrice, p.livePriceCurrency)} en vivo
               {p.livePriceCurrency !== cur ? (
                 <span style={{ color: "var(--warn)", display: "block" }}>
                   El precio está en {p.livePriceCurrency} y tu moneda es {cur}; ingresa el monto en{" "}
