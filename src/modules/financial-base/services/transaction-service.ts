@@ -795,10 +795,15 @@ export type RealTotals = {
 };
 
 /** Totales reales del periodo (desde transactions), normalizados a la moneda de visualización. */
-export async function getRealTotals(period: Period, ctx?: AuthContext): Promise<RealTotals> {
+/** `moneda`: la de los totales, si quien llama ya la resolvió. Sin ella, la de visualización. */
+export async function getRealTotals(
+  period: Period,
+  ctx?: AuthContext,
+  moneda?: string,
+): Promise<RealTotals> {
   const [txns, currency, rates, catMap] = await Promise.all([
     listTransactions(period, {}, undefined, ctx),
-    getDisplayCurrency(ctx),
+    moneda ?? getDisplayCurrency(ctx),
     getFxRates(),
     getCategoryNameMap(ctx),
   ]);

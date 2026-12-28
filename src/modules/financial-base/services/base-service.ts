@@ -454,6 +454,11 @@ export const DISPLAY_CURRENCY_COOKIE = "ca_display_currency";
 async function _getDisplayCurrency(ctx?: AuthContext): Promise<string> {
   // Sin sesión (cron): no hay cookie de override → se usa la moneda primaria.
   if (ctx) return getPrimaryCurrency(ctx);
+  return (await monedaDelSwitch()) ?? getPrimaryCurrency();
+}
+
+/** La moneda elegida en el switch rápido, o null si no hay ninguna. */
+export async function monedaDelSwitch(): Promise<string | null> {
   // El switch rápido vive en la cookie del request. `cookies()` lanza FUERA de un
   // request scope (headless/test bajo la ALS); ahí no hay override que aplicar → se
   // cae a la moneda primaria (misma rama default que con ctx; getPrimaryCurrency ya
@@ -468,7 +473,7 @@ async function _getDisplayCurrency(ctx?: AuthContext): Promise<string> {
   } catch {
     // Sin request scope: sin cookie de override → moneda primaria.
   }
-  return getPrimaryCurrency();
+  return null;
 }
 
 /** Dedup por request (React cache): se llamaba getBaseSummary varias veces por render. */
