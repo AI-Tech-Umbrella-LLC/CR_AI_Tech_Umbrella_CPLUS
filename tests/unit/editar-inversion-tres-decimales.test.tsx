@@ -63,6 +63,7 @@ describe("abrir «Editar» cuando el monto o el precio dan tres decimales", () =
     const html = renderToStaticMarkup(
       <ContributeHoldingForm
         holding={posicion({ quantity: 2, averageCost: 36.125 })}
+        posicion={null}
         currency="USD"
         onSuccess={() => {}}
       />,

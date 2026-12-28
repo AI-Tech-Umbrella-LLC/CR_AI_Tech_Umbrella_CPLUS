@@ -10,7 +10,7 @@
  * principal sea CRC. Convertir aquí sería el bug que la auditoría de moneda ya cerró.
  */
 import { posicionCerrada } from "@/lib/finance/posicion-cerrada";
-import type { AssetType } from "@/modules/wealth/types";
+import type { AssetType, Holding, HoldingPerformance } from "@/modules/wealth/types";
 
 /** Cotizados: aportar promedia el costo unitario (más unidades). Manuales/flujo (certificado,
  *  inmueble, bono, fondo, pensión…): aportar sube el valor invertido y el valor actual. */
@@ -18,6 +18,38 @@ const QUOTED_TYPES = new Set<AssetType>(["etf", "accion", "cripto"]);
 
 export function isQuotedType(assetType: AssetType): boolean {
   return QUOTED_TYPES.has(assetType);
+}
+
+/**
+ * Con qué precio se abre el aporte a una cotizada, en la moneda de la posición: el de mercado y, si
+ * no hay, el promedio. Aceptar el promedio compraba unidades que nadie vendió a ese precio.
+ *
+ * Nunca con tres decimales después de un entero («681.123»): el campo de monto los lee como miles.
+ */
+export function precioSugerido(
+  nativa: Pick<Holding, "averageCost" | "currency">,
+  /** La misma posición, con sus importes en la moneda principal. */
+  posicion: Pick<HoldingPerformance, "averageCost" | "currentPrice" | "priceUnavailable"> | null,
+  principal: string,
+): { precio: number | undefined; esActual: boolean } {
+  const mercado = posicion?.priceUnavailable ? null : posicion?.currentPrice;
+  // El promedio está en las dos monedas: de ahí sale el tipo de cambio con que se convirtió.
+  const cambio =
+    nativa.currency === principal
+      ? 1
+      : posicion && posicion.averageCost > 0 && nativa.averageCost > 0
+        ? nativa.averageCost / posicion.averageCost
+        : null;
+  if (mercado != null && mercado > 0 && cambio != null) {
+    const precio = comoSeEscribe(mercado * cambio);
+    if (precio !== undefined) return { precio, esActual: true };
+  }
+  return { precio: comoSeEscribe(nativa.averageCost), esActual: false };
+}
+
+function comoSeEscribe(p: number): number | undefined {
+  if (p >= 1) return Number(p.toFixed(2));
+  return p >= 1e-6 ? Number(p.toFixed(8)) : undefined;
 }
 
 /** Sin símbolo no hay precio que buscar, y el nombre no sirve: «Meta» se valoraba como META. */
