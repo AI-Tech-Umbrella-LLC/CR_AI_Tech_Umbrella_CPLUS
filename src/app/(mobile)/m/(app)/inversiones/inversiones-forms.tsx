@@ -1568,7 +1568,7 @@ function UnitsField({
   const quedan = vendidas != null && vendidas <= disponibles ? disponibles - vendidas : null;
   return (
     <div className="m-qfield">
-      <label className="m-qlabel" htmlFor="venta-unidades">
+      <label className="m-qlabel" htmlFor="venta-unidades" style={{ display: "block" }}>
         Unidades vendidas
       </label>
       <input
