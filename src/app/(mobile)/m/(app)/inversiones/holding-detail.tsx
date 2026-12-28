@@ -1178,7 +1178,7 @@ export function HoldingDetailSheet({
                   style={{ marginTop: 8 }}
                   disabled={pending}
                   onClick={() => {
-                    setRentAmount(holding.rentalIncome ?? undefined);
+                    setRentAmount(raw.rentalIncome ?? undefined);
                     setRentDate(todayISO());
                     setRentFreq(holding.rentalFrequency ?? "mensual");
                     setRentError(null);
