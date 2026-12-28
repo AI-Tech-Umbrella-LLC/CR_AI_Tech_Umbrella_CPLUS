@@ -79,7 +79,7 @@ vi.mock("@/modules/wealth", () => ({
   DEBT_INVEST_THRESHOLD: 0.12,
 }));
 
-import { getActionPlan } from "@/modules/actions/services/actions-service";
+import { getActionPlan, getActionProgress } from "@/modules/actions/services/actions-service";
 import { formatMoney } from "@/lib/format";
 
 const POR_DOLAR = 500;
@@ -176,5 +176,31 @@ describe.each(["CRC", "USD"] as const)("con la pantalla en %s", (pantalla) => {
       label: `${formatMoney(en(pantalla, 100), pantalla)}/mes liberados`,
     });
     expect(distinta).toEqual(igual);
+  });
+
+  it("«Intereses evitados»: cada acción hecha suma en la moneda de la pantalla", async () => {
+    h.pantalla = pantalla;
+    const hecha = (id: string, currency?: Moneda) => ({
+      id,
+      action_key: id,
+      status: "hecha",
+      snooze_until: null,
+      impact: {
+        kind: "monto",
+        value: en(currency ?? pantalla, 100),
+        ...(currency ? { currency } : {}),
+        label: "",
+      },
+      created_at: "2026-12-01",
+      updated_at: "2026-12-01",
+    });
+    const sumar = async (...filas: ReturnType<typeof hecha>[]) => {
+      h.tablas = { user_action_states: filas };
+      return (await getActionProgress()).interestAvoided;
+    };
+    expect(await sumar(hecha("a", pantalla), hecha("b", pantalla))).toBe(en(pantalla, 200));
+    expect(await sumar(hecha("a", pantalla), hecha("b", extranjera))).toBe(en(pantalla, 200));
+    // Una fila vieja sin moneda cuenta como antes: en la de la pantalla.
+    expect(await sumar(hecha("a"))).toBe(en(pantalla, 100));
   });
 });

@@ -291,13 +291,16 @@ export async function getActionProgress(ctx?: AuthContext): Promise<ActionProgre
   ]);
   const currency = control?.currency ?? "CRC";
   const done = states.filter((s) => s.status === "hecha");
+  // Cada impacto quedó congelado en su moneda: para sumarlos van todos a la de la pantalla.
+  const monto = ({ value, currency: de }: ActionImpact) =>
+    convertCurrency(value ?? 0, de ?? currency, currency, control?.fxRates);
   return {
     done: [...done].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)),
     snoozed: states.filter((s) => s.status === "pospuesta"),
     dismissed: states.filter((s) => s.status === "descartada"),
     interestAvoided: done.reduce(
       (s, a) =>
-        s + (a.impact?.kind === "monto" || a.impact?.kind === "brecha" ? (a.impact.value ?? 0) : 0),
+        s + (a.impact?.kind === "monto" || a.impact?.kind === "brecha" ? monto(a.impact) : 0),
       0,
     ),
     monthsGained: done.reduce(
