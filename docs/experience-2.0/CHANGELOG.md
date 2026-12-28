@@ -1,11 +1,39 @@
 # Changelog · CARTERA+ Experience 2.0
 
 Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
+
 - la fecha;
 - la etapa;
 - qué cambió;
 - PR o rama;
 - la evidencia.
+
+## 28-dic-2026 · Hoja de una inversión y navegación sin colas (#1236, Tren 9, pedido por David)
+
+- **La hoja de una inversión no muestra un gráfico ajeno.**
+  - En acciones, ETF y cripto dibujaba el total de la cartera de cada miembro del hogar, sin convertir moneda. Sin esos datos, una recta entre el costo y el valor de hoy.
+  - No hay una serie guardada por posición, así que el gráfico no se dibuja y nada lo reemplaza. El de los planes, con los valores de su estado de cuenta, sigue.
+  - Pendiente: la web clásica usa la misma serie en el detalle y en «Historial de valoración».
+  - Evidencia: `tests/unit/hoja-de-inversion.test.tsx`.
+
+- **La X de las hojas cierra con el mouse.**
+  - La barra que se arrastra capturaba el puntero al tocar la X y se quedaba con el clic. Vale para todas las hojas de `BottomSheet`.
+  - Evidencia: `tests/unit/hoja-inferior-cierre.test.ts` y Chromium: antes no cerraba, ahora cierra en 4 ms. Falta probarla en teléfonos reales.
+
+- **La hoja de una inversión se lee de una vez.**
+  - Una posición cotizada lanzaba cuatro acciones de servidor al abrirse, y Next las corre de a una. Ahora es una sola, `getHoldingDetailAction`, y se repite solo al abrir otra posición.
+  - Evidencia: `tests/unit/hoja-de-inversion.test.tsx`.
+
+- **«Registrar renta» propone la renta en la moneda del activo.**
+  - Proponía el monto convertido a la moneda principal y lo guardaba con la moneda del activo: US$800 salían como US$400.000.
+  - **No se corrige solo:** una renta que ya se guardó con el monto convertido hay que borrarla y registrarla de nuevo.
+  - Evidencia: `tests/unit/hoja-de-inversion.test.tsx`.
+
+- **La navegación de `/m` no hace cola detrás de una lectura.**
+  - Las insignias de la barra, el aviso del ritmo y la foto del widget eran acciones de servidor, que comparten la cola de la navegación. Con una en vuelo, una ficha de Protección no respondía al toque y entrar a Cuenta dejaba «Hoy» marcado.
+  - Van por `GET /api/insignias`, `/api/ritmo` y `/api/widget`, con el mismo contenido. Piden sesión (401) y una cabecera propia (403), y contestan privado y sin guardar.
+  - Era también la causa de los rojos de E2E nav-v2 en `main`.
+  - Evidencia: `tests/unit/lecturas-propias.test.ts` y las pruebas de Protección y de Cuenta en `tests/a11y/barra-inferior-movil.spec.ts`. Falta ver el widget en un teléfono.
 
 ## 27-dic-2026 · Hoy liviano, dos monedas, Configurar y avisos (#1234, Tren 7, pedido por David)
 
