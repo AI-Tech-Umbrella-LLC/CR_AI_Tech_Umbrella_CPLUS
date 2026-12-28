@@ -454,6 +454,7 @@ export function HomeAddLauncher() {
         {contribHolding ? (
           <ContributeHoldingForm
             holding={contribHolding.holding}
+            posicion={invData?.holdings.find((h) => h.id === contribHolding.holding.id) ?? null}
             currency={contribHolding.currency}
             onSuccess={guardado}
           />

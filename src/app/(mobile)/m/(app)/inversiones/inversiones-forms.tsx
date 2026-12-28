@@ -60,7 +60,7 @@ import type {
   HoldingPerformance,
   InvestmentCategory,
 } from "@/modules/wealth/types";
-import { isQuotedType } from "@/modules/wealth/engine/holding-contribution";
+import { isQuotedType, precioSugerido } from "@/modules/wealth/engine/holding-contribution";
 import {
   leerUnidades,
   planDeVenta,
@@ -1711,18 +1711,22 @@ export function HoldingPickerSheet({
 // guardado va por contributeToHoldingAction (merge/valor + gasto + historial, atómico).
 export function ContributeHoldingForm({
   holding,
+  posicion,
   currency,
   onSuccess,
 }: {
   holding: HoldingNativo;
+  /** La misma posición con su precio de mercado, para sugerirlo; sin ella se sugiere el promedio. */
+  posicion: HoldingPerformance | null;
   currency: string;
   onSuccess: () => void;
 }) {
   const cur = holding.currency || currency;
   const quoted = isQuotedType(holding.assetType);
   const [amount, setAmount] = useState<number | undefined>(undefined);
+  const [sugerido] = useState(() => precioSugerido(holding, posicion, currency));
   const [unitPrice, setUnitPrice] = useState<number | undefined>(
-    quoted ? holding.averageCost : undefined,
+    quoted ? sugerido.precio : undefined,
   );
   const todayISO = useCaptureToday();
   const [date, setDate] = useState(todayISO());
@@ -1775,6 +1779,13 @@ export function ContributeHoldingForm({
           value={unitPrice}
           onChange={setUnitPrice}
           currency={cur}
+          hint={
+            sugerido.esActual
+              ? `${posicion?.precioConHora ?? "Es el precio actual"}. Cambialo si compraste a otro.`
+              : sugerido.precio !== undefined
+                ? "Es tu precio promedio: no tenemos el actual. Poné el de esta compra."
+                : "No tenemos el precio actual. Poné el de esta compra."
+          }
         />
       ) : null}
       <DateField name="occurredOn" label="Fecha del aporte" value={date} onChange={setDate} />
