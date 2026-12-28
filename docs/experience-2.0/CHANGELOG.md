@@ -7,6 +7,41 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 28-dic-2026 · Números de cada inversión, campo de monto y navegación sin colas (Tren 10, pedido por David)
+
+Sin migraciones ni banderas: llega a la web y a las apps de las tiendas al desplegar.
+
+- **Cada posición de «Administrar inversiones» muestra su valor real.**
+  - La fila, el selector de «Aportar» y la hoja calculan cantidad × precio, o el valor manual. Antes pasaban por el rendimiento, y una posición de costo cero salía en $0.
+  - Una acción, un ETF o una cripto registrados en colones se convierten a dólares. Antes salía el monto en colones con «$».
+  - Los precios por unidad llevan sus decimales («$28,10», «$0,1495»). Los totales siguen enteros.
+  - El centro del anillo dice «valor actual», y un rendimiento de 0,0 % va en neutro.
+  - Evidencia: `tests/unit/inversiones-numeros-por-posicion.test.tsx`, `tests/unit/precio-por-unidad.test.ts` y `tests/unit/importes-de-posicion.test.ts` (400 posiciones normales sin cambios).
+
+- **Lo invertido es lo que se pagó.**
+  - Salía de cantidad × un promedio guardado con dos decimales. Ahora ese promedio se recupera de `cost_basis` cuando la diferencia es solo ese redondeo. Con `cost_basis` en 0 o sin dato, queda como estaba.
+  - Las compras sucesivas, el aporte del mes, la venta y el ajuste de precio dejan de acumular el error.
+  - **Cambia totales:** «Invertido», ganancia y rendimiento de las posiciones con ese redondeo, también en la web y en Patrimonio. Las fotos diarias ya guardadas no se tocan.
+  - Evidencia: `tests/unit/lo-invertido-es-lo-pagado.test.ts` y `tests/unit/editar-inversion-tres-decimales.test.tsx`.
+
+- **El campo de monto abre con cualquier número guardado.**
+  - Con tres decimales se dibujaba sin fin y la hoja no abría: «Editar» se caía con un dividendo del 4,125 %.
+  - En porcentajes, precios por unidad y «Unidades vendidas», «4,125» vale 4,125. En un monto, la lectura no cambia.
+  - Evidencia: `tests/unit/campo-de-monto.test.tsx`.
+
+- **Las insignias, el aviso del ritmo y la foto del widget ya no frenan la navegación.**
+  - Eran acciones de servidor, que esperan en la misma cola que la navegación. Ahora se piden por GET (`/api/insignias`, `/api/ritmo` y `/api/widget`), con sesión obligatoria, cabecera propia y respuesta sin guardar.
+  - Evidencia: `tests/unit/lecturas-propias.test.ts`.
+
+## 28-dic-2026 · La hoja de una inversión (#1236, Tren 9, pedido por David)
+
+- **No muestra un gráfico ajeno.** En acciones, ETF y cripto dibujaba el total de la cartera, no esa posición. El de los planes, con los valores de su estado de cuenta, sigue.
+- **La X cierra con el mouse**, en todas las hojas del kit anterior.
+- **Se lee de una vez.** Al abrir pide una sola acción, `getHoldingDetailAction`, en lugar de cuatro en una posición cotizada.
+- **«Registrar renta» propone el monto en la moneda del activo.** Antes proponía el convertido a la moneda principal.
+- Evidencia: `tests/unit/hoja-de-inversion.test.tsx` y `tests/unit/hoja-inferior-cierre.test.ts`.
+- Pendiente: la web clásica usa la misma serie en el detalle y en «Historial de valoración».
+
 ## 27-dic-2026 · Hoy liviano, dos monedas, Configurar y avisos (#1234, Tren 7, pedido por David)
 
 - **Hoy v2 espera solo lo que pinta.**
