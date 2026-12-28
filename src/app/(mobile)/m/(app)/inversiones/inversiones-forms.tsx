@@ -1467,6 +1467,7 @@ export function SellHoldingForm({
       />
       <MoneyField
         name="quantitySold"
+        cantidad
         label="Unidades vendidas (opcional)"
         value={quantitySold}
         onChange={setQuantitySold}
