@@ -93,3 +93,36 @@ export type RichLifeSnapshot = {
   assetsByClass: { label: string; value: number; color: string }[];
   liabilitiesByClass: { label: string; value: number; color: string }[];
 };
+
+/**
+ * Snapshot mínimo que la app escribe para el widget de "Patrimonio neto". REUSA los mismos
+ * valores que muestra el hero del dashboard/patrimonio, sin recalcular nada:
+ *  - `patrimonioNeto`/`trendPct`: getRichLifeSummary (patrimonio neto + Δ mensual).
+ *  - `incomeMonthly`/`expenseMonthly`/`freeCashflow`: aggregateNetWorth → base.indicators.*
+ *    (idénticos a la fila Ingresos·Gastos·Flujo del dashboard). `null` si no están a mano.
+ *  - `budgetExpense`/`realExpense`: getExpenseRangeView '1m' (calca el headline del tab de Gastos:
+ *    Gasto planificado vs Gasto real, % ejecución), para el widget "Presupuesto del mes". `null`
+ *    si no hay presupuesto/gastos este mes.
+ *  - `nextDebt*`: próximo pago de deuda (getDebtsOverview → DebtVM.nextDue), para el widget
+ *    "Próximo pago de deuda". `null` si no hay deudas con fecha de pago.
+ *  - `indicator*`: indicador macro destacado (lib economic-indicators; global, sin sesión), para
+ *    el widget "Indicador económico". `indicatorValue` ya viene formateado. `null` si no hay dato.
+ */
+export type WidgetSnapshot = {
+  patrimonioNeto: number;
+  currency: string;
+  trendPct: number | null;
+  incomeMonthly: number | null;
+  expenseMonthly: number | null;
+  freeCashflow: number | null;
+  budgetExpense: number | null;
+  realExpense: number | null;
+  nextDebtName: string | null;
+  nextDebtAmount: number | null;
+  nextDebtDue: string | null; // yyyy-mm-dd
+  indicatorName: string | null;
+  indicatorValue: string | null; // ya formateado, p.ej. "₡512,30" o "3,80%"
+  indicatorChange: number | null; // variación % (▲/▼ + color)
+  indicatorUnit: string | null;
+  updatedAt: string; // ISO
+};

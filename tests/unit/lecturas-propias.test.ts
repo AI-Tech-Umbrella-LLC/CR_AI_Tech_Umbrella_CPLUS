@@ -1,10 +1,11 @@
 /**
- * Las insignias de la barra y el aviso del ritmo se piden por GET y no con acciones de servidor.
+ * Las insignias de la barra, el aviso del ritmo y la foto del widget se piden por GET y no con
+ * acciones de servidor.
  *
  * El defecto que fija: Next pone las acciones en la cola de la navegación. Con la de las insignias en
- * vuelo, una ficha de Protección no respondía al toque; con la del aviso, entrar a Cuenta dejaba
- * «Hoy» marcado en la barra. El comportamiento en un navegador lo cubren «Protección v2…» y
- * «Cuenta v2…» de `tests/a11y/barra-inferior-movil.spec.ts`.
+ * vuelo, una ficha de Protección no respondía al toque; con la del aviso, o la de la foto (que solo
+ * pide la app nativa), entrar a Cuenta dejaba «Hoy» marcado en la barra. El comportamiento en un
+ * navegador lo cubren «Protección v2…» y «Cuenta v2…» de `tests/a11y/barra-inferior-movil.spec.ts`.
  *
  * Las rutas corren con sus lectores de verdad: lo único falso es la frontera (Supabase y `fetch`).
  */
@@ -48,12 +49,14 @@ vi.mock("@/lib/product-events", async (real) => ({
 
 import { GET as insignias } from "@/app/api/insignias/route";
 import { GET as ritmo } from "@/app/api/ritmo/route";
+import { GET as widget } from "@/app/api/widget/route";
 import { contarInsignias } from "@/app/(mobile)/m/lib/insignias";
 import { CABECERA_PROPIA, leerPropio } from "@/lib/lectura-propia";
 
 const RUTAS = [
   ["/api/insignias", insignias],
   ["/api/ritmo", ritmo],
+  ["/api/widget", widget],
 ] as const;
 
 const pedir = (ruta: string, propia = true) =>
@@ -133,6 +136,65 @@ describe("lo que contesta cada una", () => {
   });
 });
 
+describe("la foto del widget lleva el patrimonio", () => {
+  const PATRIMONIO = 987_654_321;
+
+  /** Todo lo que se escribió en los registros, con sus argumentos. */
+  const registros = () =>
+    JSON.stringify(
+      (["error", "warn", "log", "info", "debug"] as const).flatMap(
+        (m) => (vi.isMockFunction(console[m]) ? vi.mocked(console[m]).mock.calls : []) as unknown[],
+      ),
+    );
+
+  beforeEach(() => {
+    for (const m of ["info", "debug"] as const) vi.spyOn(console, m).mockImplementation(() => {});
+    vi.doMock("@/modules/rich-life/services/rich-life-service", () => ({
+      getRichLifeSummary: async () => ({
+        currency: "CRC",
+        snapshot: { indicators: { netWorth: PATRIMONIO, wealthVelocity: null } },
+      }),
+      aggregateNetWorth: async () => {
+        throw new Error("sin base");
+      },
+    }));
+    vi.resetModules();
+  });
+  afterEach(() => {
+    vi.doUnmock("@/modules/rich-life/services/rich-life-service");
+    vi.resetModules();
+  });
+  const abrir = async (propia = true) =>
+    (await import("@/app/api/widget/route")).GET(pedir("/api/widget", propia));
+
+  it("con sesión la devuelve, sin caché, y no la escribe en los registros", async () => {
+    f.usuario = { id: "usuario-sintetico" };
+    const r = await abrir();
+    expect(await r.json()).toMatchObject({ patrimonioNeto: PATRIMONIO, currency: "CRC" });
+    expect(r.headers.get("cache-control")).toBe("private, no-store");
+    // Hubo algo que registrar (una lectura falló), y el monto no está ahí.
+    expect(registros()).toContain("sin base");
+    expect(registros()).not.toContain(String(PATRIMONIO));
+  });
+
+  it("sin sesión, o pedida desde otro sitio, no devuelve ni un dato", async () => {
+    for (const [usuario, propia] of [
+      [null, true],
+      [{ id: "usuario-sintetico" }, false],
+    ] as const) {
+      f.usuario = usuario;
+      const cuerpo = await (await abrir(propia)).text();
+      expect(Object.keys(JSON.parse(cuerpo))).toEqual(["error"]);
+      expect(cuerpo).not.toContain(String(PATRIMONIO));
+      expect(f.trabajo).toEqual([]);
+    }
+  });
+
+  it("ya no hay una acción de servidor que la entregue", async () => {
+    expect(readFileSync("src/modules/rich-life/api/actions.ts", "utf8")).not.toMatch(/widget/i);
+  });
+});
+
 describe("del lado de la pantalla", () => {
   it("con la sesión vencida o un error, no hay insignias y nada falla", async () => {
     for (const status of [401, 429, 500]) {
@@ -174,11 +236,12 @@ describe("del lado de la pantalla", () => {
     expect(await contarInsignias()).toEqual({ acciones: 2 });
   });
 
-  it("ni la barra ni el aviso piden nada con una acción de servidor al pintarse", () => {
+  it("ni la barra, ni el aviso, ni el widget piden nada con una acción al pintarse", () => {
     const barra = readFileSync("src/app/(mobile)/m/components/barra-inferior-movil.tsx", "utf8");
     const aviso = readFileSync("src/lib/rhythm/use-aviso-ritmo.ts", "utf8");
     const insigniasDelCliente = readFileSync("src/app/(mobile)/m/lib/insignias.ts", "utf8");
-    for (const src of [barra, aviso, insigniasDelCliente]) {
+    const foto = readFileSync("src/app/(mobile)/m/components/widget-snapshot-writer.tsx", "utf8");
+    for (const src of [barra, aviso, insigniasDelCliente, foto]) {
       expect(src).not.toMatch(/^"use server"/m);
       // Los tipos se borran al compilar; un valor importado de ahí sería una acción.
       expect(src).not.toMatch(/import \{(?! *type)[^}]*\} from "[^"]*(\/actions|-accion(es)?)"/);
