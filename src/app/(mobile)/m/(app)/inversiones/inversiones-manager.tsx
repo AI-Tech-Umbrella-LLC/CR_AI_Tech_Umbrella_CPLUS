@@ -17,7 +17,6 @@ import { monthlyIncomeOf } from "@/modules/wealth/engine/portfolio-engine";
 import { proximaFechaPago, esFrecuenciaPago } from "@/lib/finance/rendimiento-periodico";
 import { removeHoldingAction } from "@/modules/wealth/api/actions";
 import { importesDePosicion } from "@/modules/wealth/engine/importes-de-posicion";
-import { holdingDisplayCurrency } from "@/modules/wealth/engine/quote-currency";
 import type { HoldingNativo, HoldingPerformance } from "@/modules/wealth/types";
 import type { OpenContribution } from "@/modules/wealth/services/contribution-service";
 
@@ -111,15 +110,17 @@ export function InversionesManager({
             const badge = h.symbol ? h.symbol.slice(0, 4).toUpperCase() : null;
             // 0 no es ni ganancia ni pérdida: sin signo, en neutro (no verde).
             const dir = h.returnPct > 0 ? 1 : h.returnPct < 0 ? -1 : 0;
-            // Valor en la moneda NATIVA del holding: h.currentValue viene en la primaria.
             const rw = rawById.get(h.id);
-            // Cotizados (etf/accion/cripto) → USD (cotizan en dólares); el resto en su moneda registrada.
-            const rowCurrency = holdingDisplayCurrency(h.assetType, rw?.currency ?? currency);
-            const rowValue = rw ? importesDePosicion(h, rw, currency, tasas).valor : h.currentValue;
+            // Cotizados (etf/accion/cripto) → USD (cotizan en dólares); el resto en su moneda
+            // registrada. h.currentValue viene en la primaria.
+            const importes = rw ? importesDePosicion(h, rw, currency, tasas) : null;
+            const rowCurrency = importes?.moneda ?? currency;
+            const rowValue = importes?.valor ?? h.currentValue;
             // Activo de FLUJO: lo que importa en la lista no es su naturaleza
             // (que ya se deduce) sino cuánto genera y cuándo cobra. Mismo motor
             // y mismos datos que la fila de la web.
-            const ingresoMensual = rw ? monthlyIncomeOf(rw) : 0;
+            const ingresoMensual =
+              rw && importes ? (importes.enSuMoneda(monthlyIncomeOf(rw), rw.currency) ?? 0) : 0;
             const proximoCobro = esFrecuenciaPago(rw?.payoutFrequency)
               ? proximaFechaPago(rw?.payoutNextDate, rw.payoutFrequency, hoy)
               : null;
