@@ -1,4 +1,6 @@
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
+import { getLiquidityBalance } from "@/modules/financial-base/services/liquidity-service";
+import { materializarMes } from "@/modules/financial-base/services/materializar-mes";
 import { computeV2Totals } from "@/modules/financial-base/engine/base-v2";
 import type { FinancialPressure } from "@/modules/financial-base/types";
 import { NUCLEOS } from "@/lib/constants/nav-v2";
@@ -72,15 +74,15 @@ export default async function MobileMiBase({
 }: {
   searchParams: Promise<{ mes?: string; administrar?: string }>;
 }) {
-  // La carga de siempre va primero también con el shell v2: es la que materializa el mes (ingresos
-  // recurrentes y líneas derivadas), y los servicios de lectura de la pantalla nueva cuentan con eso.
-  const view = await loadBaseView();
-
-  // Shell v2 (decisión 20): Flujo · Resumen ES el mockup `Flujo-Resumen.dc.html`. Una cuenta sin
-  // base todavía sigue viendo la pantalla que la lleva a registrar.
+  // Shell v2 (decisión 20): Flujo · Resumen ES el mockup `Flujo-Resumen.dc.html`. Primero se
+  // materializa el mes (ingresos recurrentes y líneas derivadas), porque lo que se lee después
+  // cuenta con eso. De la vista completa solo usaba la liquidez: la pide sola.
   const { mes, administrar } = await searchParams;
-  if (view && mShellV2Enabled() && !administrar) {
-    const { vm, selector, moneda } = await getFlujoResumenV2(mes, RUTA);
+  if (mShellV2Enabled() && !administrar && (await materializarMes())) {
+    const [{ vm, selector, moneda }, liquidez] = await Promise.all([
+      getFlujoResumenV2(mes, RUTA),
+      getLiquidityBalance(),
+    ]);
     const recurrentes = NUCLEOS.find((n) => n.id === "flujo")?.tabs.find(
       (t) => t.id === "recurrentes",
     );
@@ -93,9 +95,9 @@ export default async function MobileMiBase({
           hrefRecurrentes={recurrentes?.hrefM ?? null}
           hrefAdministrar={`${RUTA}?administrar=1`}
           liquidez={{
-            saldo: view.liquidity.balance,
-            moneda: view.liquidity.currency,
-            conSaldoInicial: view.liquidity.hasOpening,
+            saldo: liquidez.balance,
+            moneda: liquidez.currency,
+            conSaldoInicial: liquidez.hasOpening,
           }}
           semana={await filaTuSemana(vm.compromisos !== null)}
         />
@@ -104,6 +106,8 @@ export default async function MobileMiBase({
     );
   }
 
+  // La pantalla anterior, que también es la de «Administrar». Sin base, lleva a registrar.
+  const view = await loadBaseView();
   if (!view) {
     return (
       <div className="m-scroll">

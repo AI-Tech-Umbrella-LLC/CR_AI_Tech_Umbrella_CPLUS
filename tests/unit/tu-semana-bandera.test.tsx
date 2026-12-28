@@ -15,10 +15,11 @@ const h = vi.hoisted(() => ({
   usuario: { id: "u1" } as { id: string } | null,
 }));
 
-vi.mock("@/modules/financial-base/services/base-view", () => ({
-  loadBaseView: async () => ({
-    liquidity: { balance: 1_000, currency: "CRC", hasOpening: true },
-  }),
+vi.mock("@/modules/financial-base/services/materializar-mes", () => ({
+  materializarMes: async () => true,
+}));
+vi.mock("@/modules/financial-base/services/liquidity-service", () => ({
+  getLiquidityBalance: async () => ({ balance: 1_000, currency: "CRC", hasOpening: true }),
 }));
 vi.mock("../../src/app/(mobile)/m/lib/flujo-resumen-datos", async () => {
   const { flujoResumenV2, selectorDeMes } =

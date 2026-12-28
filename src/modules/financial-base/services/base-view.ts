@@ -6,16 +6,17 @@ import "server-only";
  * de la lectura determinista para que cada página (ruta propia) lo reutilice.
  * Devuelve `null` si Supabase no está configurado; sin sesión, redirige antes de leer nada.
  */
-import { unstable_rethrow } from "next/navigation";
-import { isSupabaseConfigured, requireUser } from "@/lib/auth/session";
+import { isSupabaseConfigured } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/format";
 import { getBaseSummary } from "@/modules/financial-base/services/base-service";
 import { getLiquidityBalance } from "@/modules/financial-base/services/liquidity-service";
 import { filterConfiguredSobreTree } from "@/modules/financial-base/engine/classify";
+import { getBudgetTotals } from "@/modules/financial-base/services/budget-service";
 import {
-  getBudgetTotals,
-  ensureRecurringIncome,
-} from "@/modules/financial-base/services/budget-service";
+  exigirSesion,
+  materializarDerivadas,
+  materializarIngresos,
+} from "@/modules/financial-base/services/materializar-mes";
 import { getMonthFlow } from "@/modules/financial-base/services/month-flow-service";
 import {
   getRealTotals,
@@ -35,11 +36,9 @@ import { listRules } from "@/modules/financial-base/services/rules-service";
 import { buildSuggestionIndex } from "@/modules/financial-base/services/suggestion-service";
 import { listTemplates } from "@/modules/financial-base/services/templates-service";
 import { listLinkableEntities } from "@/modules/financial-base/services/linkable-entities-service";
-import { syncDerivedBudget } from "@/modules/financial-base/services/derived-budget-service";
 import { getExpenseJars } from "@/modules/financial-base/services/expense-jars-service";
 import { TRANSACTIONS_LIST_CAP } from "@/modules/financial-base/constants";
 import {
-  esPeriodoAnterior,
   parseMonthParam,
   parseRangeParam,
   previousMonthPeriod,
@@ -54,26 +53,12 @@ import type { V2View } from "@/modules/financial-base/components/v2/sections";
 
 export async function loadBaseView(periodRaw?: string, rangeRaw?: string): Promise<V2View | null> {
   if (!isSupabaseConfigured()) return null;
-  // La sesión, ANTES que nada: Next renderiza el layout y la página a la vez, así que el redirect
-  // del layout de `/m` no frena esta carga. Sin esto, una visita sin sesión lanzaba igual todas las
-  // consultas y las tasas de cambio, con la respuesta ya enviada. El modo demo de `/m` (sin sesión
-  // a propósito) pasa como siempre: la misma bandera que mira su layout.
-  if (process.env.MOBILE_DEMO_PREVIEW !== "1") await requireUser();
+  await exigirSesion();
 
   const actual = await userCurrentPeriod();
   const period = parseMonthParam(periodRaw, actual);
 
-  // Agenda de cobros (puerta 1 de 2 — la otra es el cron de `ventana`): materializa
-  // las fuentes recurrentes a las que les toca pago ESTE mes, antes de leer nada.
-  // Sin esto el mes recién abierto se lee a medias y de ese presupuesto salen los
-  // INDICADORES (score de salud, DTI, contexto del asesor), no sólo el titular.
-  //
-  // Sólo el mes EN CURSO: navegar a un mes viejo no debe crear filas hacia atrás.
-  // Best-effort e idempotente; si falla, la vista se arma igual con lo que haya. Un redirect o un
-  // notFound no son una falla: son señales de Next y siguen de largo.
-  if (period.year === actual.year && period.month === actual.month) {
-    await ensureRecurringIncome(period).catch((err: unknown) => unstable_rethrow(err));
-  }
+  await materializarIngresos(period, actual);
 
   // Rango del histórico/cuadros (solo lo pasa el tab de Ingresos). Sin rango se
   // conserva la ventana de 6 meses que usan Mi Base, Gastos y Transacciones.
@@ -94,24 +79,7 @@ export async function loadBaseView(periodRaw?: string, rangeRaw?: string): Promi
     }
   }
 
-  // Plan derivado (Fase 3): sincroniza las líneas que nacen de entidades
-  // ANTES de leer el presupuesto, para que el periodo refleje deudas/metas/
-  // pólizas/recurrentes/dividendos al día. Best-effort: si falla, la vista
-  // carga igual con lo que haya.
-  // El guard va en ESTE caller y no dentro de syncDerivedBudget: una LECTURA no debe
-  // escribir, pero rental-service y dividend-service sí la llaman a propósito con el mes
-  // del pago —que puede ser pasado— y necesitan el id de la línea que materializa.
-  // Mismo criterio que `ensureRecurringIncome` arriba; acá el mes en curso Y los futuros
-  // sí sincronizan, porque un presupuesto por venir todavía se puede planificar.
-  try {
-    if (!esPeriodoAnterior(period, actual)) await syncDerivedBudget(period);
-  } catch (err) {
-    // Las señales de control de Next (redirect, notFound) no son un error del sync.
-    unstable_rethrow(err);
-    // Best-effort: la vista carga igual. Pero logueamos (antes el catch vacío
-    // escondió un fallo del sync durante horas).
-    console.error("[loadBaseView] syncDerivedBudget falló:", err);
-  }
+  await materializarDerivadas(period, actual);
 
   const [
     budget,
