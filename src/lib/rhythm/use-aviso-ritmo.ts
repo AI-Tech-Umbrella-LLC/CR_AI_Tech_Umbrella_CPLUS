@@ -11,11 +11,14 @@
  * la misma regla —la primera que llega consume la salida—, así que un regreso que dispara las dos
  * consulta una sola vez. Con una consulta en vuelo no sale otra.
  *
- * Sin temporizadores ni consultas al navegar. Si la consulta falla (sin red, o un despliegue nuevo
- * invalidó la acción) queda lo que había en pantalla: sin log y sin reintento.
+ * Sin temporizadores ni consultas al navegar. Si la consulta falla (sin red) queda lo que había en
+ * pantalla: sin log y sin reintento.
+ *
+ * Va por GET y no por una acción de servidor: ver `lectura-propia.ts`.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getRhythmStateAction, type RhythmSnapshot } from "@/lib/rhythm/actions";
+import { leerPropio } from "@/lib/lectura-propia";
+import type { RhythmSnapshot } from "@/lib/rhythm/actions";
 import { debeReevaluar, sePuedePintar } from "@/lib/rhythm/reanudar";
 
 /** Suscribe la salida y el regreso de la app nativa. Devuelve cómo desuscribirse. */
@@ -47,18 +50,19 @@ export function useAvisoRitmo<T>(opts: {
   const ocultoDesde = useRef<number | null>(null);
   const enVuelo = useRef(false);
 
-  // `alVolver`: la consulta de un regreso lleva la superficie (cuenta como día activo); la de
-  // montaje no, porque ese día ya lo registró el layout.
+  // `regreso`: la consulta de un regreso lleva la superficie (cuenta como día activo); la de
+  // montaje va vacía, porque ese día ya lo registró el layout.
   const consultar = useCallback(
-    (alVolver: boolean) => {
+    (regreso: string) => {
       if (enVuelo.current) return;
       enVuelo.current = true;
       const inicio = ++reloj.current;
       const enVueloAlIniciar = silenciosEnVuelo.current;
-      (alVolver ? getRhythmStateAction(superficie) : getRhythmStateAction())
+      leerPropio<RhythmSnapshot>("/api/ritmo" + regreso)
         .then((snap) => {
           if (!vivo.current) return;
-          const siguiente = elegir(snap);
+          // Sin estado (sesión vencida, error) no hay aviso que pintar.
+          const siguiente = snap && elegir(snap);
           const pintable = sePuedePintar({
             hayAviso: siguiente !== null,
             consultaIniciada: inicio,
@@ -74,12 +78,12 @@ export function useAvisoRitmo<T>(opts: {
           enVuelo.current = false;
         });
     },
-    [elegir, superficie],
+    [elegir],
   );
 
   useEffect(() => {
     vivo.current = true;
-    consultar(false);
+    consultar("");
 
     // La primera señal de salida fija el momento; la primera de regreso lo consume.
     const alSalir = () => {
@@ -88,7 +92,7 @@ export function useAvisoRitmo<T>(opts: {
     const alVolver = () => {
       const desde = ocultoDesde.current;
       ocultoDesde.current = null;
-      if (debeReevaluar(desde, Date.now())) consultar(true);
+      if (debeReevaluar(desde, Date.now())) consultar("?desde=" + superficie);
     };
     const alCambiarVisibilidad = () => {
       if (document.visibilityState === "hidden") alSalir();
@@ -102,7 +106,7 @@ export function useAvisoRitmo<T>(opts: {
       document.removeEventListener("visibilitychange", alCambiarVisibilidad);
       quitarNativo?.();
     };
-  }, [consultar, cicloNativo]);
+  }, [consultar, cicloNativo, superficie]);
 
   const responder = useCallback(<R>(silenciar: () => Promise<R>): Promise<R> => {
     ultimaRespuesta.current = ++reloj.current;

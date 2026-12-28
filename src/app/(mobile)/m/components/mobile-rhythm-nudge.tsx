@@ -6,8 +6,8 @@
  * aviso a la vez. Lo que cambia es la voz —es-MX de "tú", no voseo— y la forma: acá es
  * una tarjeta anclada abajo, sobre el Fab, en vez de una flotante de escritorio.
  *
- * Consume EXACTAMENTE las mismas Server Actions que la web
- * (getRhythmStateAction / dismissRhythmNudgeAction): cero backend nuevo. Descartarlo en
+ * Consume EXACTAMENTE lo mismo que la web (GET /api/ritmo y dismissRhythmNudgeAction): cero
+ * backend nuevo. Descartarlo en
  * el teléfono también lo silencia en la web, porque el silencio vive en
  * `notification_log`, no en el dispositivo.
  *
