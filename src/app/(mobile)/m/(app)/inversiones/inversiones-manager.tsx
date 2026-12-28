@@ -289,6 +289,7 @@ export function InversionesManager({
         {contributeTo ? (
           <ContributeHoldingForm
             holding={contributeTo}
+            posicion={holdings.find((h) => h.id === contributeTo.id) ?? null}
             currency={currency}
             onSuccess={() => {
               setContributeTo(null);
