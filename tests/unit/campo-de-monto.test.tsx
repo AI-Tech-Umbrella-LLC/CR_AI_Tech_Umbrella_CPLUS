@@ -85,7 +85,6 @@ const TIPOS: [string, Partial<Props>][] = [
   ["monto", {}],
   ["porcentaje", { currency: "%" }],
   ["precio por unidad", { precioPorUnidad: true }],
-  ["cantidad", { cantidad: true }],
 ];
 
 beforeEach(() => {
@@ -237,23 +236,5 @@ describe("«Editar» una inversión abre con lo que tenga guardado", () => {
     expect(precios).toHaveLength(4);
     for (const c of precios) expect(c).toMatch(/\sprecioPorUnidad\s/);
     expect(campos.filter((c) => /\sprecioPorUnidad\s/.test(c))).toHaveLength(4);
-  });
-});
-
-describe("«Unidades vendidas» lee una cantidad, no un monto", () => {
-  it("«1,125» son una unidad y fracción, no mil ciento veinticinco", () => {
-    expect(montar(undefined, { cantidad: true }).teclear("1,125").valor).toBe(1.125);
-    expect(montar(undefined, { cantidad: true }).teclear("0,00000125").valor).toBe(0.00000125);
-    expect(montar(undefined, { cantidad: true }).teclear("1.500").valor).toBe(1500);
-  });
-
-  it("el campo de la venta lo declara", () => {
-    const fuente = readFileSync(
-      "src/app/(mobile)/m/(app)/inversiones/inversiones-forms.tsx",
-      "utf8",
-    );
-    const campos = fuente.match(/<MoneyField[\s\S]*?\/>/g)!;
-    for (const c of campos.filter((x) => x.includes('name="quantitySold"')))
-      expect(c).toMatch(/\scantidad\s/);
   });
 });

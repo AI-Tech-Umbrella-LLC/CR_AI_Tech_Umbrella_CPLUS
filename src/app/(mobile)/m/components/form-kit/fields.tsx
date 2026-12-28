@@ -116,7 +116,6 @@ export function MoneyField({
   onChange,
   currency,
   precioPorUnidad = false,
-  cantidad = false,
   placeholder = "0",
   hint,
   note,
@@ -129,8 +128,6 @@ export function MoneyField({
   currency: string;
   /** El dato es el precio de UNA unidad: tres cifras tras la coma son decimales, no miles. */
   precioPorUnidad?: boolean;
-  /** El dato es una cantidad de unidades: guarda hasta ocho decimales y se lee como un precio. */
-  cantidad?: boolean;
   placeholder?: string;
   hint?: string | null;
   note?: string | null;
@@ -142,7 +139,7 @@ export function MoneyField({
   const decimales =
     currency === "%"
       ? TRES_DECIMALES.porcentaje
-      : precioPorUnidad || cantidad
+      : precioPorUnidad
         ? TRES_DECIMALES.precio
         : undefined;
   const valor = value != null && Number.isFinite(value) ? value : undefined;
