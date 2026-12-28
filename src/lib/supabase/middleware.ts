@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/supabase/database.types";
+import { leerUsuario } from "@/lib/auth/leer-usuario";
 import { readEffectivePlan } from "@/lib/auth/effective-plan";
 import { isValidReferralCode, normalizeReferralCode } from "@/lib/referrals/code";
 import { REFERRAL_COOKIE, referralCookieOptions } from "@/lib/referrals/cookie";
@@ -145,10 +146,9 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     },
   });
 
-  // IMPORTANTE: getUser() revalida el token con el servidor de Auth.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // IMPORTANTE: revalida el token con el servidor de Auth (getUser), y reintenta una vez si ese
+  // servidor no pudo contestar, para no tratar una falla pasajera como «sin sesión».
+  const user = await leerUsuario(supabase.auth);
 
   const { pathname } = request.nextUrl;
 
