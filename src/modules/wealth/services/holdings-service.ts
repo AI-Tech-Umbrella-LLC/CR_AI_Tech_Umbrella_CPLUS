@@ -295,11 +295,13 @@ function debtColumns(input: HoldingInput) {
 /**
  * Símbolo a persistir. La columna sigue NOT NULL; las categorías no cotizadas
  * pueden venir sin símbolo, así que se rellena un placeholder derivado del
- * nombre (label, ≤12 chars) o 'MANUAL'.
+ * nombre (label, ≤12 chars) o 'MANUAL'. En una cotizada el símbolo es con lo que se
+ * busca el precio: sin él se falla, nunca se usa el nombre.
  */
 function resolveSymbol(input: HoldingInput): string {
   const explicit = input.symbol?.trim().toUpperCase();
   if (explicit) return explicit;
+  if (QUOTED_TYPES.has(input.assetType)) throw new Error("Una inversión cotizada sin símbolo.");
   const fromLabel = input.label?.trim().slice(0, 12).toUpperCase();
   return fromLabel || "MANUAL";
 }

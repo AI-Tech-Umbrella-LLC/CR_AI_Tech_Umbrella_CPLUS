@@ -46,6 +46,7 @@ import { computeRentalRoi } from "@/modules/wealth/engine/rental-roi";
 import {
   buildHoldingPayload,
   semillaDeEdicion,
+  faltaParaCotizar,
   categoryFromAssetType,
   perPaymentFromRate,
   derivedMonths,
@@ -516,6 +517,8 @@ export function AddHoldingModal({
       setErrorMsg("Completa el nombre y el monto invertido.");
       return;
     }
+    const falta = faltaParaCotizar(buildValues());
+    if (falta) return setErrorMsg(falta);
     setPending(true);
     try {
       const payload = buildHoldingPayload(buildValues(), editId ? prefill : undefined);
@@ -956,8 +959,8 @@ function Step2Fields(props: {
           <div className="fld-2">
             <div className="fld">
               <label className="fld-label">
-                Símbolo (opcional){" "}
-                <HelpTip text="Si lo das, buscamos el precio en vivo y calculamos el valor con tu cantidad. Si lo dejas vacío, se usa el monto invertido." />
+                Símbolo{" "}
+                <HelpTip text="Con el símbolo buscamos el precio y calculamos cuánto vale tu cantidad." />
               </label>
               <input
                 className="inp"
@@ -1007,7 +1010,7 @@ function Step2Fields(props: {
             </div>
           </div>
           <div className="fld">
-            <label className="fld-label">Cantidad (opcional)</label>
+            <label className="fld-label">Cantidad (si no sabés el precio)</label>
             <input
               className="inp"
               type="number"

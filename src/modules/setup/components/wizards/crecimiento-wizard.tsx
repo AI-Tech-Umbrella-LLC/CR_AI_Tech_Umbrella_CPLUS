@@ -186,7 +186,7 @@ function InversionesStep({ snapshot }: { snapshot: SetupSnapshot }) {
         </Field>
         <InlineForm
           submitLabel="Agregar posición"
-          disabled={!quantity || quantity <= 0}
+          disabled={!quantity || quantity <= 0 || (cotizable && !symbol.trim())}
           onSubmit={() =>
             addHoldingAction({
               symbol: cotizable ? symbol.trim() || undefined : undefined,
