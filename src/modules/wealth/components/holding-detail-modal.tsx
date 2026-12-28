@@ -29,6 +29,7 @@ import {
 import { HelpTip } from "@/components/shared/help-tip";
 import { EditHoldingButton } from "@/modules/wealth/components/add-holding-wizard";
 import { CATEGORY_META, etiquetaPayout } from "@/modules/wealth/constants";
+import { planDeVenta } from "@/modules/wealth/engine/venta-de-posicion";
 import { lecturaDeRiesgo } from "@/modules/wealth/engine/nota-estructurada";
 // Motor compartido con el detalle móvil: los términos, la lectura de riesgo y
 // el cupón configurado se arman una sola vez.
@@ -972,9 +973,9 @@ function SaleSection({
     const amt = parseFloat(amount) || 0;
     if (amt <= 0) return setError("Ingresa el monto recibido.");
     const quantitySold = !isRental ? parseFloat(qty) || 0 : 0;
-    if (!isRental && (quantitySold <= 0 || quantitySold > holding.quantity)) {
-      return setError(`Cantidad inválida (tienes ${holding.quantity}).`);
-    }
+    if (!isRental && quantitySold <= 0) return setError("Escribí cuántas unidades vendiste.");
+    const plan = planDeVenta(holding, { amount: amt, quantitySold });
+    if (!plan.ok) return setError(plan.mensaje);
     setPending(true);
     setError(null);
     const res = await sinRepetir(sellHoldingAction, {
