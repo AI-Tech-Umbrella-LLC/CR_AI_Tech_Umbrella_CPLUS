@@ -59,6 +59,7 @@ import {
   advancePremiums,
   getPlanPaidUntil,
 } from "@/modules/wealth/services/contribution-service";
+import { VentaRechazada } from "@/modules/wealth/engine/venta-de-posicion";
 import type { PlanPeriod } from "@/modules/wealth/engine/premiums";
 import {
   listInvestmentAlerts,
@@ -382,6 +383,9 @@ export async function sellHoldingAction(raw: unknown): Promise<ActionResult> {
     revalidarRuta("/mi-base-financiera");
     return { ok: true };
   } catch (err) {
+    if (err instanceof VentaRechazada) {
+      return { ok: false, fieldErrors: { [err.campo]: err.message }, message: err.message };
+    }
     logger.error("sellHolding fallido", { message: err instanceof Error ? err.message : "?" });
     return { ok: false, message: "No pudimos registrar la venta." };
   }

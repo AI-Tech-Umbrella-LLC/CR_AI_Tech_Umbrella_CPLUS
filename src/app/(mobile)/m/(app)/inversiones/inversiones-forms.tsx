@@ -60,6 +60,7 @@ import type {
   InvestmentCategory,
 } from "@/modules/wealth/types";
 import { isQuotedType } from "@/modules/wealth/engine/holding-contribution";
+import { leerUnidades, planDeVenta, unidades } from "@/modules/wealth/engine/venta-de-posicion";
 
 import {
   BottomSheet,
@@ -69,6 +70,7 @@ import {
   SheetSelect,
   Segmented,
   Toggle,
+  useFormError,
   useToast,
   type ActionResult,
   type Opt,
@@ -1424,10 +1426,11 @@ export function SellHoldingForm({
   onSuccess: () => void;
 }) {
   const [amount, setAmount] = useState<number | undefined>(undefined);
-  const [quantitySold, setQuantitySold] = useState<number | undefined>(undefined);
+  const [cantidad, setCantidad] = useState("");
   const todayISO = useCaptureToday();
   const [date, setDate] = useState(todayISO());
   const cur = holding.currency || currency;
+  const quantitySold = leerUnidades(cantidad, holding.quantity);
 
   const action = (v: {
     amount: number | undefined;
@@ -1442,17 +1445,24 @@ export function SellHoldingForm({
       quantitySold: v.quantitySold,
     });
 
+  // La misma regla del servidor, antes de enviar.
+  const validate = () => {
+    const plan = planDeVenta(holding, { amount: amount ?? 0, quantitySold });
+    return plan.ok ? null : { [plan.campo]: plan.mensaje };
+  };
+
   return (
     <FormShell
       action={action}
       values={{ amount, quantitySold, saleDate: date }}
+      validate={validate}
       submitLabel="Registrar venta"
       successMessage="Venta registrada"
       onSuccess={onSuccess}
     >
       <div className="muted" style={{ fontSize: 12.5, lineHeight: 1.5 }}>
-        Se registra un <strong>ingreso vinculado</strong> y se reduce la posición. Tienes{" "}
-        {holding.quantity} unidad{holding.quantity === 1 ? "" : "es"}.
+        Se registra un <strong>ingreso vinculado</strong> y se reduce la posición. Tenés{" "}
+        {unidades(holding.quantity)}.
       </div>
       <MoneyField
         name="amount"
@@ -1461,16 +1471,60 @@ export function SellHoldingForm({
         onChange={setAmount}
         currency={cur}
       />
-      <MoneyField
-        name="quantitySold"
-        label="Unidades vendidas (opcional)"
-        value={quantitySold}
-        onChange={setQuantitySold}
-        currency={cur}
-        placeholder="todas"
+      <UnitsField
+        value={cantidad}
+        onChange={setCantidad}
+        disponibles={holding.quantity}
+        vendidas={quantitySold}
       />
       <DateField name="saleDate" label="Fecha de la venta" value={date} onChange={setDate} />
     </FormShell>
+  );
+}
+
+/**
+ * Unidades vendidas. Guarda el texto tal cual: no es un monto, así que no lleva símbolo de moneda ni
+ * pasa por `MoneyField`, que lee «8.585» como ocho mil. Debajo dice cuántas quedan.
+ */
+function UnitsField({
+  value,
+  onChange,
+  disponibles,
+  vendidas,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  disponibles: number;
+  vendidas: number | undefined;
+}) {
+  const error = useFormError("quantitySold");
+  const quedan = vendidas != null && vendidas <= disponibles ? disponibles - vendidas : null;
+  return (
+    <div className="m-qfield">
+      <label className="m-qlabel" htmlFor="venta-unidades">
+        Unidades vendidas (opcional)
+      </label>
+      <input
+        id="venta-unidades"
+        className="m-inp"
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby="venta-unidades-nota"
+        placeholder="0"
+      />
+      <div id="venta-unidades-nota">
+        {quedan != null && vendidas ? (
+          <div className="m-field-hint">
+            Vendés {unidades(vendidas)}. Te quedan {unidades(quedan)}.
+          </div>
+        ) : null}
+        {error ? <div className="m-field-err">{error}</div> : null}
+      </div>
+    </div>
   );
 }
 

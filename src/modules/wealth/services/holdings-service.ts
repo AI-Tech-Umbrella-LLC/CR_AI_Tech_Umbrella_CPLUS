@@ -30,6 +30,7 @@ import type {
   HoldingContributionInput,
 } from "@/modules/wealth/schemas";
 import { planContribution } from "@/modules/wealth/engine/holding-contribution";
+import { planDeVenta, VentaRechazada } from "@/modules/wealth/engine/venta-de-posicion";
 import type { Holding, HoldingNativo, AssetType, InvestmentNature } from "@/modules/wealth/types";
 import { comoNativo } from "@/modules/wealth/types";
 import { natureOfCategory } from "@/modules/wealth/constants";
@@ -908,6 +909,11 @@ export async function recordHoldingSale(input: HoldingSaleInput): Promise<void> 
     );
   }
 
+  // Se decide antes de escribir: una venta que no cabe en la posición no deja un ingreso suelto.
+  const plan = planDeVenta(holding, input);
+  if (!plan.ok) throw new VentaRechazada(plan.campo, plan.mensaje);
+  const patch = plan.cambio;
+
   const txnId = await registerLinkedTransaction(
     holdingSaleToTxn({
       holdingId: holding.id,
@@ -918,15 +924,6 @@ export async function recordHoldingSale(input: HoldingSaleInput): Promise<void> 
       categoryId: await getSystemCategoryId("inc_venta"),
     }),
   );
-
-  // Disminución en la entidad: cantidad (cotizados) o valor manual (renta).
-  let patch: { quantity?: number; cost_basis?: number; current_value_manual?: number } = {};
-  if (input.quantitySold && input.quantitySold > 0) {
-    const newQty = Math.max(0, holding.quantity - input.quantitySold);
-    patch = { quantity: newQty, cost_basis: newQty * holding.averageCost };
-  } else if (holding.currentValueManual != null) {
-    patch = { current_value_manual: Math.max(0, holding.currentValueManual - input.amount) };
-  }
 
   if (Object.keys(patch).length > 0) {
     const { error } = await supabase
