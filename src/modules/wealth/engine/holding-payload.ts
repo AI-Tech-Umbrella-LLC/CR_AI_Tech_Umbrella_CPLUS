@@ -14,7 +14,7 @@ import type { HoldingInput } from "@/modules/wealth/schemas";
 import { FALTA_SIMBOLO } from "@/modules/wealth/engine/holding-contribution";
 // Motor compartido en `lib/`: la validación de la grafía de frecuencia vive
 // junto al cálculo, no duplicada acá.
-import { esFrecuenciaPago } from "@/lib/finance/rendimiento-periodico";
+import { esFrecuenciaPago, esPagoAlVencimiento } from "@/lib/finance/rendimiento-periodico";
 
 export type HoldingFrequency =
   "semanal" | "mensual" | "trimestral" | "semestral" | "anual" | "al_vencimiento";
@@ -325,7 +325,8 @@ function dividendoPayload(v: HoldingFormValues) {
     payoutMode: v.dividendoModo,
     payoutRatePct: v.dividendoModo === "yield" ? num(v.dividendoYieldPct) : undefined,
     payoutAmount: v.dividendoModo === "manual" ? num(v.dividendoMonto) : undefined,
-    payoutFrequency: (esFrecuenciaPago(v.dividendoFrecuencia)
+    payoutFrequency: (esFrecuenciaPago(v.dividendoFrecuencia) ||
+    esPagoAlVencimiento(v.dividendoFrecuencia)
       ? v.dividendoFrecuencia
       : "trimestral") as HoldingInput["payoutFrequency"],
     payoutWithholdingPct: num(v.dividendoRetencionPct) ?? 0,
@@ -354,5 +355,7 @@ function notaPayloadForm(v: HoldingFormValues) {
     noteAutocallDate: v.notaAutocall ? v.notaAutocallFecha || undefined : undefined,
     noteParticipationPct: num(v.notaParticipacion),
     noteIsin: v.notaIsin.trim() || undefined,
+    // Sin esta fecha, un pago «al vencimiento» no se sabe en qué mes llega.
+    maturityDate: v.maturityDate ? `${v.maturityDate}-01` : undefined,
   };
 }
