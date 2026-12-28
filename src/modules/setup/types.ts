@@ -13,6 +13,8 @@
  * viceversa, siempre, sin sincronización. Y por eso no hace falta migración.
  */
 
+import type { SavingsGoal } from "@/modules/control/types";
+
 export type SetupWizardId = "presupuesto" | "control" | "defensa" | "crecimiento";
 
 /** Una fuente de ingreso, ya mensualizada por el motor de financial-base. */
@@ -74,7 +76,17 @@ export type SetupGoal = {
   monthlyContribution: number;
   recurrence: string;
   currency: string;
-};
+  /** Lo que los asistentes no editan: lo traen para devolverlo al guardar (ver `loQueNoSeEdita`). */
+} & Pick<
+  SavingsGoal,
+  | "targetDate"
+  | "priority"
+  | "storedIn"
+  | "policyId"
+  | "isEssential"
+  | "periodAmount"
+  | "defaultCategoryId"
+>;
 
 export type SetupPolicy = {
   id: string;
