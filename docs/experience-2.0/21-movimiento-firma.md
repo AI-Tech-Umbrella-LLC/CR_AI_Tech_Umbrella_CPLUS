@@ -203,6 +203,14 @@ Memo en iPhone (TestFlight) y David en Android (prueba interna), con el build qu
 - [ ] iPhone › «Reducir transparencia»: el vidrio pasa a superficie opaca.
 - [ ] La barra de estado sigue al tema (claro y oscuro) al cambiarlo en la app.
 
+### 5.3 Resultado en iPhone (Memo, 28-dic)
+
+Build 1.0.1 (3) de TestFlight, con la guía paso a paso. **Háptica: los 12 puntos en «sí»**: el tic al cambiar de tipo, al elegir un sobre, al cambiar de pestaña y al deslizar un movimiento; los dos golpecitos al guardar; y nada al cancelar, al cerrar, ante un error ni con un interruptor.
+
+Observación de Memo: la vibración casi no se siente. Se sube un punto: «seleccion» pasa del tic de selector del sistema a un impacto suave, y «toque» de suave a medio. «Guardado» (la notificación de éxito) se queda igual. No hace falta un binario nuevo: el cambio es de la web.
+
+Quedan: movimiento y «Reducir movimiento» (§5.2), «Reducir transparencia» y barra de estado (necesitan el build 4) y la prueba de David en Android.
+
 ## 6. Vitrina de movimiento
 
 `/m/dev/movimiento` tiene la misma puerta que la vitrina del sistema (404 en producción) y muestra cada fila de la tabla 3.
