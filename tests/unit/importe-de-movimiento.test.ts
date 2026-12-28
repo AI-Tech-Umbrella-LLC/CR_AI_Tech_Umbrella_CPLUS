@@ -1,7 +1,7 @@
 /** Lo que apareció al recorrer la app con otras cuentas: en dólares, vacía y en computadora. */
 import { describe, expect, it } from "vitest";
 
-import { formatMovimiento } from "@/lib/format";
+import { formatMovimiento } from "@/app/(mobile)/m/lib/importe-de-movimiento";
 
 describe("importe de un movimiento", () => {
   it.each([
