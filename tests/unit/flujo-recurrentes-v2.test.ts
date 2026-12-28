@@ -351,9 +351,9 @@ describe("la pantalla y su cableado", () => {
 
   it("sin el shell v2 la ruta no existe: vuelve al resumen; con él, primero materializa el mes", () => {
     expect(pagina).toContain('if (!mShellV2Enabled()) redirect("/m/mi-base-financiera");');
-    expect(pagina.indexOf("await loadBaseView()")).toBeLessThan(
-      pagina.indexOf("getFlujoRecurrentesV2("),
-    );
+    const primero = pagina.indexOf("await materializarMes()");
+    expect(primero).toBeGreaterThan(0);
+    expect(primero).toBeLessThan(pagina.indexOf("getFlujoRecurrentesV2("));
   });
 
   it("la vista existe solo en el shell v2: tiene ruta de teléfono y sigue «nueva»", () => {

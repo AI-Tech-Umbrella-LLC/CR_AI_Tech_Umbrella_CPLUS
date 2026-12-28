@@ -39,7 +39,7 @@ describe("la hoja y su cableado", () => {
     expect(hoja).toContain("setOpeningBalanceAction(r.monto, moneda)");
     expect(hoja).toContain("reconcileBalanceAction(r.monto)");
     expect(marco).toContain("<AjustarLiquidezV2 liquidez={liquidez} />");
-    expect(pagina).toContain("conSaldoInicial: view.liquidity.hasOpening");
+    expect(pagina).toContain("conSaldoInicial: liquidez.hasOpening");
   });
   it("toda clase es del mockup portado (`mk-`) o de su hoja de diferencias (`mkv-`)", () => {
     expect(hoja).not.toMatch(/className="(?!mkv?-)/);

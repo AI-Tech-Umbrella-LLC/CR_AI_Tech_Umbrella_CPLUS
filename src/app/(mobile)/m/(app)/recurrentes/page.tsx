@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 
 import { mShellV2Enabled } from "@/lib/flags";
 import { formatMoney } from "@/lib/format";
-import { loadBaseView } from "@/modules/financial-base/services/base-view";
+import { materializarMes } from "@/modules/financial-base/services/materializar-mes";
 
 import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { FlujoRecurrentesV2 } from "../../components/v2/flujo-recurrentes-v2";
@@ -24,10 +24,9 @@ export default async function MobileRecurrentes({
 }) {
   if (!mShellV2Enabled()) redirect("/m/mi-base-financiera");
 
-  // La carga de siempre va primero: es la que materializa el mes (ingresos recurrentes y líneas
-  // derivadas), y los compromisos se leen de esas líneas. Una cuenta sin base va a registrarla.
-  const view = await loadBaseView();
-  if (!view) redirect("/m/mi-base-financiera");
+  // Primero se materializa el mes (ingresos recurrentes y líneas derivadas): los compromisos se leen
+  // de esas líneas. La vista completa no hace falta acá.
+  if (!(await materializarMes())) redirect("/m/mi-base-financiera");
 
   const { mes } = await searchParams;
   const datos = await getFlujoRecurrentesV2(mes, RUTA);
