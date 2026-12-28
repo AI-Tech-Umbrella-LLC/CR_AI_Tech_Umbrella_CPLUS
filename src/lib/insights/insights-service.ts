@@ -23,6 +23,7 @@ import {
   detectReturnBelowInflation,
   KINDS_DETECTORES,
 } from "@/lib/insights/detectors";
+import { anotarPasadaVacia, huboPasadaVacia } from "@/lib/insights/marca-de-pasada";
 import type { Debt } from "@/modules/control/types";
 import type { UserInsightRow } from "@/lib/supabase/database.types";
 import type {
@@ -91,6 +92,9 @@ export async function refreshInsights(ctx?: AuthContext): Promise<void> {
   try {
     const last = await getInsightsFreshness(ctx);
     if (!isStale(last)) return; // guardia de frescura
+    // Sin filas frescas puede ser que no haya corrido, o que haya corrido sin nada que escribir.
+    const { userId } = await resolveAuth(ctx);
+    if (await huboPasadaVacia(userId)) return;
     // Import dinámico para no acoplar lib/insights con el módulo control.
     const { listGoals, listDebts, deriveDebtsForEngine } =
       await import("@/modules/control/services/control-service");
@@ -219,7 +223,8 @@ export async function refreshInsights(ctx?: AuthContext): Promise<void> {
       // best-effort: sin salud del feed, el resto de los insights sale igual.
     }
 
-    await syncInsights(detected, ctx);
+    const escribio = await syncInsights(detected, ctx);
+    if (escribio === "nada") await anotarPasadaVacia(userId);
   } catch (err) {
     logger.warn("refreshInsights fallido", { message: err instanceof Error ? err.message : "?" });
   }
@@ -717,10 +722,17 @@ export async function getInsightsFreshness(ctx?: AuthContext): Promise<Date | nu
 /**
  * Sincroniza los insights detectados: upsert por (user_id, kind, related_id) y
  * marca 'resuelto' los activos cuyo (kind, related_id) ya no aparece en `detected`.
+ *
+ * Devuelve `"nada"` si salió bien y no hubo ni una fila que escribir: esa pasada no deja rastro en
+ * la tabla y quien llama la anota aparte. `"filas"` en cualquier otro caso, también si algo falló.
  */
-export async function syncInsights(detected: DetectedInsight[], ctx?: AuthContext): Promise<void> {
+export async function syncInsights(
+  detected: DetectedInsight[],
+  ctx?: AuthContext,
+): Promise<"filas" | "nada"> {
   const { db: supabase, userId } = await resolveAuth(ctx);
   const household_id = await getActiveHouseholdId(supabase, userId);
+  let escribio = false;
 
   if (detected.length > 0) {
     // El upsert fija status 'activo': si incluyera keys descartadas las
@@ -747,6 +759,7 @@ export async function syncInsights(detected: DetectedInsight[], ctx?: AuthContex
         status: "activo" as const,
       }));
     if (rows.length > 0) {
+      escribio = true;
       // El error se MIRA. Es un upsert en lote: una sola fila inválida aborta el statement
       // completo y el usuario se queda sin ningún insight de la pasada. Tragarlo en silencio fue
       // exactamente lo que dejó vivo el bug de related_kind='holding' — sin este log, la única
@@ -764,7 +777,7 @@ export async function syncInsights(detected: DetectedInsight[], ctx?: AuthContex
   }
 
   // Cierra los activos que ya no detecta ninguna pasada (se consideran resueltos).
-  const { data: actives } = await supabase
+  const { data: actives, error: errorDeActivos } = await supabase
     .from("user_insights")
     .select("id, kind, related_id")
     .eq("user_id", userId)
@@ -777,7 +790,9 @@ export async function syncInsights(detected: DetectedInsight[], ctx?: AuthContex
     .map((a) => a.id);
   if (toResolve.length > 0) {
     await supabase.from("user_insights").update({ status: "resuelto" }).in("id", toResolve);
+    escribio = true;
   }
+  return escribio || errorDeActivos ? "filas" : "nada";
 }
 
 /** Descarta un insight (lo oculta sin marcarlo resuelto). Para la 4d. */
