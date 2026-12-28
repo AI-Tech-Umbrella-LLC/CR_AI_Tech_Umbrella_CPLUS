@@ -25,10 +25,12 @@ import { userCurrentPeriod } from "@/lib/time/user-time";
 import { getDisplayCurrency } from "@/modules/financial-base/services/base-service";
 import { listIncomeLinesBetween } from "@/modules/financial-base/services/budget-service";
 import { listTransactions } from "@/modules/financial-base/services/transaction-service";
+import { empezoAMitadDe } from "@/modules/financial-base/services/inicio-de-uso";
 import { diaHabitual } from "@/modules/financial-base/engine/fechas-de-compromisos";
 import { previousMonthPeriod } from "@/modules/financial-base/engine/period";
 import { monthlyPlanned, type Frequency } from "@/modules/financial-base/engine/monthlyize";
 import {
+  INGRESO,
   leerIngresos,
   type FuenteDeIngreso,
   type InteligenciaDeIngreso,
@@ -162,6 +164,15 @@ export async function getInteligenciaDeIngreso(
     p = previousMonthPeriod(p);
   }
 
+  // El mes en que empezó a usar la app, si está incompleto, no entra en la estabilidad. Con menos
+  // meses que el mínimo no hay nada que descartar.
+  const mesParcial =
+    primero &&
+    historia.length >= INGRESO.minMesesEstabilidad &&
+    (await empezoAMitadDe(primero, ctx))
+      ? primero
+      : null;
+
   // Cuándo se espera cada fuente: el día agendado manda; si no, el día en que suele entrar.
   const diasDelMes = Number(periodo.to.slice(8, 10));
   for (const f of delMes.values()) {
@@ -174,7 +185,7 @@ export async function getInteligenciaDeIngreso(
   }
 
   return {
-    ...leerIngresos({ mes, fuentes: [...delMes.values()], sinFuente, historia }),
+    ...leerIngresos({ mes, fuentes: [...delMes.values()], sinFuente, historia, mesParcial }),
     moneda,
     mes,
     meses: historia

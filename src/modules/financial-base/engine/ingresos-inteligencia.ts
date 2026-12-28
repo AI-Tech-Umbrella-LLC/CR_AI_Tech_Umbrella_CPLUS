@@ -12,7 +12,8 @@
  *    propio promedio (hacen falta al menos dos meses de historia de esa fuente para compararla).
  *  - **Estabilidad**: el coeficiente de variación (σ/μ) del ingreso total de los últimos 6 a 12
  *    meses CERRADOS: menos de 0,10 es `estable`, menos de 0,25 `variable`, más es `irregular`.
- *    Con menos de tres meses no se opina: `sin_historia`.
+ *    Con menos de tres meses no se opina: `sin_historia`. El primer mes no cuenta si la persona
+ *    empezó a usar la app cuando ya había arrancado: está incompleto.
  *  - **Concentración**: la parte del ingreso real que trae la fuente principal.
  *  - **Próximo mes**: lo recurrente agendado más la media móvil de tres meses de lo variable. Es
  *    una ESTIMACIÓN y quien la pinta lo tiene que decir.
@@ -120,6 +121,7 @@ export function leerIngresos({
   fuentes,
   sinFuente = 0,
   historia,
+  mesParcial = null,
 }: {
   /** El mes que se lee, `YYYY-MM`. */
   mes: string;
@@ -128,6 +130,8 @@ export function leerIngresos({
   sinFuente?: number;
   /** Meses de historia, en cualquier orden. El mes leído y los posteriores se ignoran. */
   historia: MesDeIngreso[];
+  /** El mes en que la persona empezó a usar la app, si no lo tiene entero. Solo sale de la estabilidad. */
+  mesParcial?: string | null;
 }): InteligenciaDeIngreso {
   const cerrados = historia.filter((h) => h.mes < mes).sort((a, b) => a.mes.localeCompare(b.mes));
   const libre = Math.max(0, sinFuente);
@@ -200,7 +204,7 @@ export function leerIngresos({
       principal: principal ? { nombre: principal.nombre, parte: principal.parte } : null,
     },
     promedio6: seis.length >= INGRESO.minMesesEstabilidad ? round2(suma(seis) / seis.length) : null,
-    estabilidad: estabilidadDe(totales),
+    estabilidad: estabilidadDe(cerrados.filter((h) => h.mes !== mesParcial).map((h) => h.total)),
     proximoMes: {
       estimado: round2(recurrenteAgendado + variableEstimado),
       recurrente: round2(recurrenteAgendado),
