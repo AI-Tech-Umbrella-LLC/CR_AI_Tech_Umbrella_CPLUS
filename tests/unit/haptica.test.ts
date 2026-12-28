@@ -35,17 +35,12 @@ afterEach(() => {
 });
 
 describe("qué se siente", () => {
-  it("«seleccion» es el tic de un selector: empezar, cambiar y terminar, en ese orden", async () => {
+  it("«seleccion» es un impacto suave, una vez (el tic de selector casi no se sentía)", () => {
     const plugin = crearPlugin();
     instalar(plugin);
-    const orden: string[] = [];
-    plugin.selectionStart.mockImplementation(async () => void orden.push("start"));
-    plugin.selectionChanged.mockImplementation(async () => void orden.push("changed"));
-    plugin.selectionEnd.mockImplementation(async () => void orden.push("end"));
     expect(vibrar("seleccion")).toBeUndefined();
-    await new Promise((r) => setTimeout(r, 0));
-    expect(orden).toEqual(["start", "changed", "end"]);
-    expect(plugin.impact).not.toHaveBeenCalled();
+    expect(plugin.impact.mock.calls).toEqual([[{ style: "LIGHT" }]]);
+    expect(plugin.selectionChanged).not.toHaveBeenCalled();
     expect(plugin.notification).not.toHaveBeenCalled();
   });
 
@@ -57,11 +52,11 @@ describe("qué se siente", () => {
     expect(plugin.impact).not.toHaveBeenCalled();
   });
 
-  it("«toque» es un impacto suave, una vez", () => {
+  it("«toque» es un impacto medio, una vez", () => {
     const plugin = crearPlugin();
     instalar(plugin);
     expect(vibrar("toque")).toBeUndefined();
-    expect(plugin.impact.mock.calls).toEqual([[{ style: "LIGHT" }]]);
+    expect(plugin.impact.mock.calls).toEqual([[{ style: "MEDIUM" }]]);
     expect(plugin.notification).not.toHaveBeenCalled();
   });
 });
