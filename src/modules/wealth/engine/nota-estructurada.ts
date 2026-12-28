@@ -55,8 +55,12 @@ export function lecturaDeRiesgo(t: TerminosNota): LecturaRiesgo {
   } else if (barrera != null) {
     nivel = "condicionado";
     puntos.push(
-      `Barrera al ${pct(barrera)}: si ${t.subyacente ?? "el subyacente"} cae más que eso, ` +
-        `tu capital queda expuesto a la caída.`,
+      // La barrera es un NIVEL del valor inicial, no el tamaño de la caída: 65 % es caer más de 35 %.
+      barrera < 100
+        ? `Barrera al ${pct(barrera)} del valor inicial: si ${t.subyacente ?? "el subyacente"} cae más ` +
+            `del ${pct(100 - barrera)}, tu capital queda expuesto a la caída.`
+        : `Barrera al ${pct(barrera)} del valor inicial: con cualquier caída de ` +
+            `${t.subyacente ?? "el subyacente"}, tu capital queda expuesto.`,
     );
     if (proteccion != null && proteccion > 0) {
       puntos.push(`Por encima de la barrera, tenés ${pct(proteccion)} del capital protegido.`);
