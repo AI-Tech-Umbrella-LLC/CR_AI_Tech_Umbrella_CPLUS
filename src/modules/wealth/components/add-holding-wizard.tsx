@@ -46,6 +46,7 @@ import { computeRentalRoi } from "@/modules/wealth/engine/rental-roi";
 import {
   buildHoldingPayload,
   semillaDeEdicion,
+  FALTA_FECHA,
   faltaParaCotizar,
   categoryFromAssetType,
   perPaymentFromRate,
@@ -361,7 +362,9 @@ export function AddHoldingModal({
     prefill?.termYears != null ? String(prefill.termYears) : "",
   );
   const today = useCaptureToday();
-  const [startDate, setStartDate] = useState(prefill?.purchaseDate ?? today());
+  // Vacía al dar de alta: con la de hoy puesta, «Ya la tenía» quedaba comprada hoy sin avisar. Una
+  // compra más de algo que ya está es de hoy, no de la fecha de la primera.
+  const [startDate, setStartDate] = useState(isPurchase ? today() : (prefill?.purchaseDate ?? ""));
 
   // ── Inmueble de renta (propiedad_alquiler): subtipo + costos operativos ──
   const [subtype, setSubtype] = useState<"alquiler" | "airbnb">(
@@ -459,6 +462,7 @@ export function AddHoldingModal({
     // de crecimiento. Arranca abierta; en la de crecimiento el cupón es opcional
     // y queda cerrado.
     if (c === "nota_estructurada_flujo") setPagaDividendos(true);
+    if (c === "plan_inversion" && !startDate) setStartDate(today());
     setStep(2);
   }
 
@@ -517,7 +521,7 @@ export function AddHoldingModal({
       setErrorMsg("Completa el nombre y el monto invertido.");
       return;
     }
-    const falta = faltaParaCotizar(buildValues());
+    const falta = faltaParaCotizar(buildValues()) ?? (!isEdit && !startDate ? FALTA_FECHA : null);
     if (falta) return setErrorMsg(falta);
     setPending(true);
     try {
@@ -634,7 +638,10 @@ export function AddHoldingModal({
             region={region}
             onRegion={setRegion}
             registerExpense={registerExpense}
-            onRegisterExpense={setRegisterExpense}
+            onRegisterExpense={(v) => {
+              setRegisterExpense(v);
+              if (v && !startDate) setStartDate(today());
+            }}
             isEdit={isEdit}
           />
         )}
@@ -1638,6 +1645,19 @@ function Step2Fields(props: {
           ))}
         </div>
       </div>
+
+      {/* En el plan es la «Fecha de inicio», arriba. */}
+      {props.category !== "plan_inversion" ? (
+        <div className="fld" style={{ marginTop: 12 }}>
+          <label className="fld-label">Fecha de compra</label>
+          <input
+            className="inp"
+            type="date"
+            value={props.startDate}
+            onChange={(e) => props.onStartDate(e.target.value)}
+          />
+        </div>
+      ) : null}
 
       {/* Al crear: radio nueva/existente. Al editar: check de aporte real. */}
       {props.isEdit ? (

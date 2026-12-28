@@ -52,6 +52,19 @@ function comoSeEscribe(p: number): number | undefined {
   return p >= 1e-6 ? Number(p.toFixed(8)) : undefined;
 }
 
+/**
+ * La fecha de compra después de sumar a una posición: la primera, no la de este aporte. Si estaba
+ * vendida entera, empieza de nuevo. Una que nunca la tuvo sigue sin ella: no se inventa.
+ */
+export function fechaDeCompra(
+  previa: { quantity: number; purchaseDate: string | null; needsDetail?: boolean | null },
+  nueva: string | undefined,
+): string | null {
+  if (posicionCerrada(previa)) return nueva ?? null;
+  if (!previa.purchaseDate || !nueva) return previa.purchaseDate;
+  return nueva < previa.purchaseDate ? nueva : previa.purchaseDate;
+}
+
 /** Sin símbolo no hay precio que buscar, y el nombre no sirve: «Meta» se valoraba como META. */
 export const FALTA_SIMBOLO = "Escribí el símbolo con el que cotiza. Por ejemplo: VOO, AAPL o BTC.";
 
