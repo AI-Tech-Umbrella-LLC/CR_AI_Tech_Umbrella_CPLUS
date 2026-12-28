@@ -11,12 +11,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { formatMoney, formatPercent } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { useCaptureToday } from "@/components/tz/timezone-context";
 import { monthlyIncomeOf } from "@/modules/wealth/engine/portfolio-engine";
 import { proximaFechaPago, esFrecuenciaPago } from "@/lib/finance/rendimiento-periodico";
 import { removeHoldingAction } from "@/modules/wealth/api/actions";
-import { importesDePosicion } from "@/modules/wealth/engine/importes-de-posicion";
+import {
+  importesDePosicion,
+  rendimientoLegible,
+} from "@/modules/wealth/engine/importes-de-posicion";
 import type { HoldingNativo, HoldingPerformance } from "@/modules/wealth/types";
 import type { OpenContribution } from "@/modules/wealth/services/contribution-service";
 
@@ -108,8 +111,7 @@ export function InversionesManager({
             // Badge SOLO si hay símbolo real. Antes caía al nombre y una cuenta de ahorro
             // salía como ticker "CUEN", que parece una acción que no existe.
             const badge = h.symbol ? h.symbol.slice(0, 4).toUpperCase() : null;
-            // 0 no es ni ganancia ni pérdida: sin signo, en neutro (no verde).
-            const dir = h.returnPct > 0 ? 1 : h.returnPct < 0 ? -1 : 0;
+            const rendimiento = rendimientoLegible(h.returnPct);
             const rw = rawById.get(h.id);
             // Cotizados (etf/accion/cripto) → USD (cotizan en dólares); el resto en su moneda
             // registrada. h.currentValue viene en la primaria.
@@ -201,12 +203,8 @@ export function InversionesManager({
                         }}
                       >
                         <span>{mAmount(rowValue, rowCurrency, 10)}</span>
-                        <span
-                          className={dir > 0 ? "pos" : dir < 0 ? "neg" : "muted"}
-                          style={{ fontSize: 11 }}
-                        >
-                          {dir > 0 ? "+" : dir < 0 ? "−" : ""}
-                          {formatPercent(Math.abs(h.returnPct), 1)}
+                        <span className={rendimiento.clase} style={{ fontSize: 11 }}>
+                          {rendimiento.texto}
                         </span>
                         {h.precioConHora ? (
                           <span

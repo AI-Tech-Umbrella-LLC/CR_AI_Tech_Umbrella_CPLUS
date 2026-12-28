@@ -32,7 +32,10 @@ import {
   terminosDeNota,
   payoutConfigurado,
 } from "@/modules/wealth/engine/detalle-instrumento";
-import { importesDePosicion } from "@/modules/wealth/engine/importes-de-posicion";
+import {
+  importesDePosicion,
+  rendimientoLegible,
+} from "@/modules/wealth/engine/importes-de-posicion";
 import { precioPorUnidad } from "@/modules/wealth/engine/precio-por-unidad";
 import { holdingDisplayCurrency } from "@/modules/wealth/engine/quote-currency";
 import type { PlanPeriod } from "@/modules/wealth/engine/premiums";
@@ -179,6 +182,7 @@ export function HoldingDetailSheet({
   const nativeCostBasis = importes.invertido;
   const nativeCurrentValue = importes.valor;
   const nativeProfitLoss = importes.ganancia;
+  const rendimiento = rendimientoLegible(holding.returnPct);
   /** Un importe registrado en `de`, escrito en la moneda de la posición (o en la suya, sin tasa). */
   const enMoneda = (monto: number, de: string, formato = formatMoney) => {
     const n = importes.enSuMoneda(monto, de);
@@ -676,11 +680,10 @@ export function HoldingDetailSheet({
                 <div className="ov">Valor actual</div>
                 {holding.priceUnavailable ? null : (
                   <div
-                    className={`mono ${holding.returnPct >= 0 ? "pos" : "neg"}`}
+                    className={`mono ${rendimiento.clase}`}
                     style={{ fontSize: 12, fontWeight: 700 }}
                   >
-                    {holding.returnPct >= 0 ? "+" : ""}
-                    {formatPercent(holding.returnPct, 1)}
+                    {rendimiento.texto}
                   </div>
                 )}
               </div>

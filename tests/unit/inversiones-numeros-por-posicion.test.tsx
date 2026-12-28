@@ -297,3 +297,28 @@ describe("el centro del anillo dice lo que muestra", () => {
     );
   });
 });
+
+describe("un rendimiento de 0,0 % no es ganancia ni pérdida, en la lista y en la hoja", () => {
+  /** Clase y texto del porcentaje en la hoja. */
+  const enLaHoja = (precio: number, costo = 25) => {
+    const html = vistas({ averageCost: costo }, precio).hojaHtml();
+    const m = html.match(/class="mono (pos|neg|muted)"[^>]*>([^<]*(?:<!-- -->[^<]*)*%)/);
+    return m && { clase: m[1], texto: m[2]!.replace(/<!-- -->/g, "") };
+  };
+
+  it("en neutro y sin signo cuando vale lo que costó", () => {
+    expect(enLaHoja(25)).toEqual({ clase: "muted", texto: "0.0%" });
+  });
+
+  it("también cuando la diferencia es tan chica que se lee 0,0", () => {
+    expect(enLaHoja(25.001)).toEqual({ clase: "muted", texto: "0.0%" });
+    expect(enLaHoja(24.999)).toEqual({ clase: "muted", texto: "0.0%" });
+    expect(vistas({}, 25.001).lista).toMatch(/\$250 0\.0%/);
+  });
+
+  it("con ganancia o pérdida, los colores y signos de la lista", () => {
+    expect(enLaHoja(30)).toEqual({ clase: "pos", texto: "+20.0%" });
+    expect(enLaHoja(20)).toEqual({ clase: "neg", texto: "−20.0%" });
+    expect(vistas({}, 20).lista).toContain("−20.0%");
+  });
+});
