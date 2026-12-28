@@ -63,10 +63,14 @@ describe("holdingInputSchema", () => {
     expectFailAt(holdingInputSchema, { ...valid, investmentId: "no-es-uuid" }, ["investmentId"]);
   });
 
-  it("acepta símbolo ausente o vacío (categorías no cotizadas) y rechaza >12", () => {
-    // symbol pasó a opcional: ausente o vacío es válido (el servicio rellena placeholder).
-    expect(holdingInputSchema.safeParse({ ...valid, symbol: undefined }).success).toBe(true);
-    expect(holdingInputSchema.safeParse({ ...valid, symbol: "  " }).success).toBe(true);
+  it("el símbolo es opcional si no cotiza, obligatorio si cotiza, y nunca pasa de 12", () => {
+    const manual = { ...valid, assetType: "bono" };
+    expect(holdingInputSchema.safeParse({ ...manual, symbol: undefined }).success).toBe(true);
+    expect(holdingInputSchema.safeParse({ ...manual, symbol: "  " }).success).toBe(true);
+    for (const assetType of ["etf", "accion", "cripto"]) {
+      expectFailAt(holdingInputSchema, { ...valid, assetType, symbol: undefined }, ["symbol"]);
+      expectFailAt(holdingInputSchema, { ...valid, assetType, symbol: "  " }, ["symbol"]);
+    }
     // demasiado largo sigue rechazado.
     expectFailAt(holdingInputSchema, { ...valid, symbol: "A".repeat(13) }, ["symbol"]);
   });
@@ -283,7 +287,13 @@ describe("validación de fechas no futuras", () => {
   });
 
   it("compra de holding: rechaza purchaseDate futura", () => {
-    const base = { assetType: "etf", quantity: 1, averageCost: 100, currency: "USD" };
+    const base = {
+      symbol: "VOO",
+      assetType: "etf",
+      quantity: 1,
+      averageCost: 100,
+      currency: "USD",
+    };
     expect(holdingInputSchema.safeParse({ ...base, purchaseDate: isoPast }).success).toBe(true);
     expectFailAt(holdingInputSchema, { ...base, purchaseDate: isoFuture }, ["purchaseDate"]);
   });
