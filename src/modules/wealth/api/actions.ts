@@ -24,6 +24,7 @@ import {
   payPolicyPremium,
   listPolicies,
 } from "@/modules/wealth/services/wealth-service";
+import { getFxRates } from "@/lib/market-data/fx-rates";
 import { getPortfolioReport } from "@/modules/wealth/services/portfolio-service";
 import type { HoldingPerformance, HoldingNativo, InsurancePolicy } from "@/modules/wealth/types";
 import {
@@ -746,13 +747,14 @@ export async function getHoldingContribTargetsAction(): Promise<{
   holdings: HoldingPerformance[];
   rawHoldings: HoldingNativo[];
   currency: string;
+  tasas: Record<string, number>;
 }> {
   await exigirCrecimiento();
-  const report = await getPortfolioReport();
+  const [report, tasas] = await Promise.all([getPortfolioReport(), getFxRates()]);
   const holdings = [...report.analytics.holdingsWithPerformance].sort(
     (a, b) => b.currentValue - a.currentValue,
   );
-  return { holdings, rawHoldings: report.holdings, currency: report.currency };
+  return { holdings, rawHoldings: report.holdings, currency: report.currency, tasas };
 }
 
 /** Pólizas para el picker de "pagar una prima". */

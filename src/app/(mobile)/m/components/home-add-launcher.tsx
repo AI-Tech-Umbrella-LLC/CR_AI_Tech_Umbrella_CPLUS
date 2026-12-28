@@ -89,7 +89,12 @@ type SpendData = { jars: Jar[]; accounts: Account[]; currency: string };
 type IncomeData = { sources: BudgetItem[]; received: Record<string, number>; currency: string };
 type DebtData = { debts: DebtVM[]; raw: Debt[]; currency: string };
 type GoalData = { goals: SavingsGoal[] };
-type InvData = { holdings: HoldingPerformance[]; rawHoldings: HoldingNativo[]; currency: string };
+type InvData = {
+  holdings: HoldingPerformance[];
+  rawHoldings: HoldingNativo[];
+  currency: string;
+  tasas: Record<string, number>;
+};
 type PolData = { policies: InsurancePolicy[] };
 
 const Abriendo = () => (
@@ -442,6 +447,8 @@ export function HomeAddLauncher() {
           open={!contribHolding}
           holdings={invData.holdings}
           rawById={new Map(invData.rawHoldings.map((h) => [h.id, h]))}
+          currency={invData.currency}
+          tasas={invData.tasas}
           onPick={(raw) => setContribHolding({ holding: raw, currency: invData.currency })}
           onClose={cerrarInversion}
         />

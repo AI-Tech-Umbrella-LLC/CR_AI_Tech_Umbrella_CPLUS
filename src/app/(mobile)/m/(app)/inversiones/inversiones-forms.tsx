@@ -60,6 +60,7 @@ import type {
   InvestmentCategory,
 } from "@/modules/wealth/types";
 import { isQuotedType } from "@/modules/wealth/engine/holding-contribution";
+import { importesDePosicion } from "@/modules/wealth/engine/importes-de-posicion";
 
 import {
   BottomSheet,
@@ -1548,12 +1549,17 @@ export function HoldingPickerSheet({
   open,
   holdings,
   rawById,
+  currency,
+  tasas,
   onPick,
   onClose,
 }: {
   open: boolean;
   holdings: HoldingPerformance[];
   rawById: Map<string, HoldingNativo>;
+  /** Moneda principal: en la que vienen los importes de `holdings`. */
+  currency: string;
+  tasas: Record<string, number>;
   onPick: (raw: HoldingNativo) => void;
   onClose: () => void;
 }) {
@@ -1569,8 +1575,8 @@ export function HoldingPickerSheet({
             const raw = rawById.get(h.id);
             if (!raw) return null;
             const name = h.label || h.symbol || "Inversión";
-            // Valor en la moneda NATIVA del holding (igual que la fila de la lista).
-            const value = raw.quantity * raw.averageCost * (1 + h.returnPct);
+            // Valor en la moneda del holding (el mismo cálculo que la fila de la lista).
+            const { valor, moneda } = importesDePosicion(h, raw, currency, tasas);
             return (
               <button
                 key={h.id}
@@ -1583,7 +1589,7 @@ export function HoldingPickerSheet({
               >
                 <span>
                   <span className="m-opt-t">{name}</span>
-                  <span className="m-opt-d">{formatMoney(value, raw.currency)}</span>
+                  <span className="m-opt-d">{formatMoney(valor, moneda)}</span>
                 </span>
               </button>
             );

@@ -4,6 +4,7 @@ import {
   ensureMonthlyContributions,
   listOpenContributions,
 } from "@/modules/wealth/services/contribution-service";
+import { getFxRates } from "@/lib/market-data/fx-rates";
 import { formatMoney, formatCompact, formatPercent, currencySymbol } from "@/lib/format";
 import { MDonut, type MSlice } from "../../components/m-donut";
 import { MobileHeader } from "../../components/mobile-header";
@@ -85,9 +86,10 @@ export default async function MobileInversiones({
   // idempotente). Mismo patrón que la web /patrimonio — sin esto, un usuario solo-móvil
   // nunca vería el aporte pendiente. Luego se leen los aportes abiertos para el banner.
   await ensureMonthlyContributions().catch(() => {});
-  const [report, openContributions] = await Promise.all([
+  const [report, openContributions, tasas] = await Promise.all([
     getPortfolioReport(),
     listOpenContributions(),
+    getFxRates(), // las mismas de la petición con las que se armó el reporte
   ]);
   const a = report.analytics;
   const currency = report.currency;
@@ -231,6 +233,7 @@ export default async function MobileInversiones({
           holdings={holdings}
           rawHoldings={rawHoldings}
           currency={currency}
+          tasas={tasas}
           openContributions={openContributions}
         />
       </div>
