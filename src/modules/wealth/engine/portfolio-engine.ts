@@ -18,6 +18,7 @@ import type {
   InvestmentNature,
   InvestmentCategory,
 } from "@/modules/wealth/types";
+import { posicionCerrada } from "@/lib/finance/posicion-cerrada";
 import { CATEGORY_META } from "@/modules/wealth/constants";
 import { holdingDisplayCurrency } from "@/modules/wealth/engine/quote-currency";
 // Motor compartido del rendimiento periódico: el mismo que usan la vista previa
@@ -87,6 +88,18 @@ export function computeHoldingPerformance(
   holding: Holding,
   currentPrice?: number,
 ): HoldingPerformance {
+  // Vendida entera: ni valor (aunque le quede uno escrito a mano) ni costo.
+  if (posicionCerrada(holding)) {
+    return {
+      ...holding,
+      currentPrice,
+      currentValue: 0,
+      costBasis: 0,
+      profitLoss: 0,
+      returnPct: 0,
+      priceUnavailable: false,
+    };
+  }
   const costBasis = holding.quantity * holding.averageCost;
   const priceUnavailable =
     currentPrice === undefined &&
@@ -573,6 +586,7 @@ export type ConIngreso = Pick<
   | "payoutAmount"
   | "payoutFrequency"
   | "payoutWithholdingPct"
+  | "needsDetail"
 >;
 
 /**
@@ -581,6 +595,7 @@ export type ConIngreso = Pick<
  * moneda en la que esa fila muestra todo lo demás.
  */
 export function monthlyIncomeOf(h: ConIngreso): number {
+  if (posicionCerrada(h)) return 0;
   let mensual = 0;
 
   if (h.rentalIncome && h.rentalIncome > 0 && !esPagoAlVencimiento(h.rentalFrequency)) {

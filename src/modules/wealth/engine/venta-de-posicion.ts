@@ -2,6 +2,7 @@
  * Qué queda de una posición después de vender. Puro: lo usan el servicio, que es quien manda, y los
  * formularios, que avisan lo mismo antes de enviar.
  */
+import { posicionCerrada } from "@/lib/finance/posicion-cerrada";
 import { formatNumber } from "@/lib/format";
 import { isQuotedType } from "@/modules/wealth/engine/holding-contribution";
 import type { Holding } from "@/modules/wealth/types";
@@ -61,7 +62,7 @@ export function planDeVenta(
   }
   // Manual: no tiene unidades, se retira un monto. Unas unidades que lleguen de una pantalla vieja
   // no cuentan: con ellas la fila quedaba en cero y el valor seguía entero en el total.
-  if (!(h.quantity > 0) && !h.needsDetail) {
+  if (posicionCerrada(h)) {
     return { ok: false, campo: "amount", mensaje: "Esta posición ya está cerrada." };
   }
   const resto = valorManual(h) - venta.amount;

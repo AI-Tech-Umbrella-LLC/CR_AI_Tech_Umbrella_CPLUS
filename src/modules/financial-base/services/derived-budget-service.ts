@@ -15,6 +15,7 @@ import "server-only";
  * linkable-entities-service para no acoplar módulos). El diff es puro
  * (engine/derived-budget) y el índice único 0023 hace el sync idempotente.
  */
+import { posicionCerrada } from "@/lib/finance/posicion-cerrada";
 import { resolveAuth, type AuthContext } from "@/lib/auth/auth-context";
 import { logger } from "@/lib/logger";
 import { getActiveHouseholdId } from "@/lib/household/active";
@@ -101,7 +102,7 @@ export async function ingresoPasivoDerivadoPromedio(
 
   // Los literales van INLINE: el cliente tipado sólo infiere la fila desde un
   // string literal (con una variable devuelve GenericStringError).
-  const [configurados, rentas, historial] = await Promise.all([
+  const [configurados, rentas, historial, sinUnidades] = await Promise.all([
     supabase
       .from("investment_holdings")
       .select(
@@ -119,13 +120,21 @@ export async function ingresoPasivoDerivadoPromedio(
       .select("holding_id,amount,currency")
       .eq("user_id", user.id)
       .gte("payment_date", hace12Meses),
+    supabase
+      .from("investment_holdings")
+      .select("id,quantity,needs_detail")
+      .eq("user_id", user.id)
+      .eq("quantity", 0),
   ]);
+  // Las vendidas enteras: ya no pagan, aunque les quede la configuración o el historial.
+  const cerradas = new Set((sinUnidades.data ?? []).filter(cerrada).map((h) => h.id));
 
   const porHolding = new Map<string, IngresoPasivoPromedio>();
 
   for (const h of configurados.data ?? []) {
     const monthly = promedioMensualPayout(h);
-    if (monthly > 0) porHolding.set(h.id, { sourceId: h.id, monthly, currency: h.currency });
+    if (monthly > 0 && !cerradas.has(h.id))
+      porHolding.set(h.id, { sourceId: h.id, monthly, currency: h.currency });
   }
 
   // El historial sólo entra si NO hay configuración: la config manda, igual que
@@ -137,7 +146,7 @@ export async function ingresoPasivoDerivadoPromedio(
     totalHistorial.set(d.holding_id, acc);
   }
   for (const [id, acc] of totalHistorial) {
-    if (porHolding.has(id)) continue;
+    if (porHolding.has(id) || cerradas.has(id)) continue;
     const monthly = promedioMensualHistorial(acc.total);
     if (monthly > 0) porHolding.set(id, { sourceId: id, monthly, currency: acc.currency });
   }
@@ -146,7 +155,7 @@ export async function ingresoPasivoDerivadoPromedio(
   // se suma, que es lo honesto.
   for (const h of rentas.data ?? []) {
     const monthly = promedioMensualRenta(h);
-    if (monthly <= 0) continue;
+    if (monthly <= 0 || cerradas.has(h.id)) continue;
     const previo = porHolding.get(h.id);
     porHolding.set(h.id, {
       sourceId: h.id,
@@ -157,6 +166,10 @@ export async function ingresoPasivoDerivadoPromedio(
 
   return [...porHolding.values()];
 }
+
+/** La fila de una posición vendida entera. */
+const cerrada = (h: { quantity: number | null; needs_detail: boolean | null }) =>
+  posicionCerrada({ quantity: h.quantity, needsDetail: h.needs_detail });
 
 /** Qué hizo (o qué haría, en simulacro) una corrida del sync para UN usuario y UN periodo. */
 export type ResumenSync = {
@@ -331,7 +344,7 @@ export async function syncDerivedBudget(
   const configurados = await supabase
     .from("investment_holdings")
     .select(
-      "id,label,symbol,currency,asset_type,quantity,average_cost,current_value_manual,payout_enabled,payout_mode,payout_rate_pct,payout_amount,payout_frequency,payout_withholding_pct,payout_next_date,maturity_date",
+      "id,label,symbol,currency,asset_type,quantity,average_cost,current_value_manual,payout_enabled,payout_mode,payout_rate_pct,payout_amount,payout_frequency,payout_withholding_pct,payout_next_date,maturity_date,needs_detail",
     )
     .eq("user_id", user.id)
     .eq("payout_enabled", true);
@@ -340,7 +353,7 @@ export async function syncDerivedBudget(
       ? await supabase
           .from("investment_holdings")
           .select(
-            "id,label,symbol,currency,asset_type,quantity,average_cost,current_value_manual,payout_enabled,payout_mode,payout_rate_pct,payout_amount,payout_frequency,payout_withholding_pct,payout_next_date,maturity_date",
+            "id,label,symbol,currency,asset_type,quantity,average_cost,current_value_manual,payout_enabled,payout_mode,payout_rate_pct,payout_amount,payout_frequency,payout_withholding_pct,payout_next_date,maturity_date,needs_detail",
           )
           .eq("user_id", user.id)
           .in("id", idsConHistorial)
@@ -352,6 +365,7 @@ export async function syncDerivedBudget(
   for (const h of conHistorial.data ?? []) if (!divHoldings.has(h.id)) divHoldings.set(h.id, h);
 
   for (const h of divHoldings.values()) {
+    if (cerrada(h)) continue;
     const nombre = h.label ?? h.symbol ?? "posición";
     // Cómo se llama el pago de este activo: "Dividendos" o "Cupones".
     // El tipo del parámetro se deriva de la propia función: `AssetType` vive en
@@ -443,11 +457,12 @@ export async function syncDerivedBudget(
   const { data: rentalHoldings } = await supabase
     .from("investment_holdings")
     .select(
-      "id,label,symbol,currency,category,rental_income,rental_frequency,income_month,vacancy_pct,mgmt_pct,maintenance_monthly,hoa_monthly,property_tax_annual,insurance_annual,services_monthly,maturity_date",
+      "id,label,symbol,currency,category,rental_income,rental_frequency,income_month,vacancy_pct,mgmt_pct,maintenance_monthly,hoa_monthly,property_tax_annual,insurance_annual,services_monthly,maturity_date,quantity,needs_detail",
     )
     .eq("user_id", user.id)
     .gt("rental_income", 0);
   for (const h of rentalHoldings ?? []) {
+    if (cerrada(h)) continue;
     // Inmueble de renta → ingreso recurrente MENSUAL, monto NETO operativo
     // (renta − vacancia − administración − costos fijos). Cae todos los meses.
     if (h.category === "propiedad_alquiler") {

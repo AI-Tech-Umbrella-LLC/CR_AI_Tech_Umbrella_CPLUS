@@ -11,6 +11,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { posicionCerrada } from "@/lib/finance/posicion-cerrada";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { useCaptureToday } from "@/components/tz/timezone-context";
 import { monthlyIncomeOf } from "@/modules/wealth/engine/portfolio-engine";
@@ -130,7 +131,9 @@ export function InversionesManager({
                   ]
                     .filter(Boolean)
                     .join(" · ")
-                : nature;
+                : posicionCerrada(h)
+                  ? "Vendida entera"
+                  : nature;
             return (
               <SwipeRow
                 key={h.id}

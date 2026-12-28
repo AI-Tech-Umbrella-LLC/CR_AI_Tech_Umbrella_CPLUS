@@ -1,4 +1,5 @@
 import "server-only";
+import { posicionCerrada } from "@/lib/finance/posicion-cerrada";
 import { monedaDelMovimientoEsCoherente } from "@/modules/wealth/engine/portfolio-engine";
 
 /**
@@ -244,14 +245,18 @@ export async function listDividendosPorCobrar(
   const { db: supabase, userId } = await resolveAuth(ctx);
   const memberIds = await householdMemberIds(supabase, userId);
 
-  const { data: holdings } = await supabase
+  const { data: filas } = await supabase
     .from("investment_holdings")
     .select(
-      "id,label,symbol,asset_type,currency,quantity,average_cost,current_value_manual,payout_enabled,payout_mode,payout_rate_pct,payout_amount,payout_frequency,payout_withholding_pct,payout_next_date",
+      "id,label,symbol,asset_type,currency,quantity,average_cost,current_value_manual,payout_enabled,payout_mode,payout_rate_pct,payout_amount,payout_frequency,payout_withholding_pct,payout_next_date,needs_detail",
     )
     .in("user_id", memberIds)
     .eq("payout_enabled", true);
-  if (!holdings || holdings.length === 0) return [];
+  // De una vendida entera no hay cobro que esperar.
+  const holdings = (filas ?? []).filter(
+    (h) => !posicionCerrada({ quantity: h.quantity, needsDetail: h.needs_detail }),
+  );
+  if (holdings.length === 0) return [];
 
   // Último pago registrado por posición, en UNA consulta: N+1 acá costaría una
   // query por holding en cada refresh de insights.
