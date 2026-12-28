@@ -313,6 +313,10 @@ test("las flechas envuelven y la opción activa se anuncia", async ({ browser })
   // `aria-activedescendant` es lo que hace que el lector lea la opción sin mover el foco.
   await expect(input).toHaveAttribute("aria-activedescendant", (await primera.getAttribute("id"))!);
 
+  // Las flechas las atiende el campo, y `Modal` lo enfoca en un efecto DESPUÉS de pintar la lista.
+  // Ver las opciones no alcanza: una flecha en ese hueco le llega al botón del topbar y se pierde.
+  await expect(input).toBeFocused();
+
   await page.keyboard.press("ArrowUp"); // desde la primera, envuelve a la última
   await expect(ultima).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowDown"); // y vuelve a la primera
