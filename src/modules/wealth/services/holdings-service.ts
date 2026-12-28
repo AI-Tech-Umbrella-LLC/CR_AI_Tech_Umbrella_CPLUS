@@ -29,6 +29,7 @@ import type {
   HoldingSaleInput,
   HoldingContributionInput,
 } from "@/modules/wealth/schemas";
+import { costoPromedioReal } from "@/modules/wealth/engine/costo-promedio";
 import { planContribution } from "@/modules/wealth/engine/holding-contribution";
 import type { Holding, HoldingNativo, AssetType, InvestmentNature } from "@/modules/wealth/types";
 import { comoNativo } from "@/modules/wealth/types";
@@ -43,6 +44,8 @@ export function rowToHolding(r: {
   asset_type: string;
   quantity: number;
   average_cost: number;
+  /** Lo pagado por lo que queda de la posición. */
+  cost_basis?: number | null;
   purchase_date: string | null;
   broker: string | null;
   currency: string;
@@ -94,7 +97,7 @@ export function rowToHolding(r: {
     symbol: r.symbol,
     assetType: r.asset_type as AssetType,
     quantity: Number(r.quantity),
-    averageCost: Number(r.average_cost),
+    averageCost: costoPromedioReal(Number(r.quantity), Number(r.average_cost), r.cost_basis),
     purchaseDate: r.purchase_date,
     broker: r.broker,
     currency: r.currency,
@@ -145,7 +148,7 @@ export function rowToHolding(r: {
 }
 
 export const HOLDING_COLS =
-  "id,investment_id,symbol,asset_type,quantity,average_cost,purchase_date,broker,currency,label,updated_at,current_value_manual,rental_income,rental_frequency,rental_subtype,needs_detail,nature,category,income_month,region,is_recurring,monthly_contribution,purchase_price,closing_costs,vacancy_pct,mgmt_pct,maintenance_monthly,hoa_monthly,property_tax_annual,insurance_annual,services_monthly,debt_id,annual_rate_pct,maturity_date,term_years,payout_enabled,payout_mode,payout_rate_pct,payout_amount,payout_frequency,payout_withholding_pct,payout_next_date,note_issuer,note_underlying,note_capital_protection_pct,note_barrier_pct,note_autocall,note_autocall_date,note_participation_pct,note_isin";
+  "id,investment_id,symbol,asset_type,quantity,average_cost,cost_basis,purchase_date,broker,currency,label,updated_at,current_value_manual,rental_income,rental_frequency,rental_subtype,needs_detail,nature,category,income_month,region,is_recurring,monthly_contribution,purchase_price,closing_costs,vacancy_pct,mgmt_pct,maintenance_monthly,hoa_monthly,property_tax_annual,insurance_annual,services_monthly,debt_id,annual_rate_pct,maturity_date,term_years,payout_enabled,payout_mode,payout_rate_pct,payout_amount,payout_frequency,payout_withholding_pct,payout_next_date,note_issuer,note_underlying,note_capital_protection_pct,note_barrier_pct,note_autocall,note_autocall_date,note_participation_pct,note_isin";
 
 const QUOTED_TYPES = new Set(["etf", "accion", "cripto"]);
 
@@ -451,7 +454,7 @@ export async function createHolding(input: HoldingInput, ctx?: AuthContext): Pro
   // Same name → weighted-average merge; different name → separate position.
   let q = supabase
     .from("investment_holdings")
-    .select("id, quantity, average_cost, broker")
+    .select("id, quantity, average_cost, cost_basis, broker")
     .in("user_id", scope)
     .eq("symbol", symbol)
     .eq("asset_type", input.assetType)
@@ -494,7 +497,11 @@ export async function createHolding(input: HoldingInput, ctx?: AuthContext): Pro
     }
 
     const prevQty = Number(existing.quantity ?? 0);
-    const prevAvg = Number(existing.average_cost ?? 0);
+    const prevAvg = costoPromedioReal(
+      prevQty,
+      Number(existing.average_cost ?? 0),
+      existing.cost_basis,
+    );
     const newQty = prevQty + input.quantity;
     const newAvg =
       newQty > 0

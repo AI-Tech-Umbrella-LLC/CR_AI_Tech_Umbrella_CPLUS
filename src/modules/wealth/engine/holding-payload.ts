@@ -9,7 +9,7 @@
  *   C = crecimiento manual (valor)           · plan_inversion / propiedad_alquiler: extras
  */
 import { CATEGORY_META } from "@/modules/wealth/constants";
-import type { AssetType, InvestmentCategory } from "@/modules/wealth/types";
+import type { AssetType, Holding, InvestmentCategory } from "@/modules/wealth/types";
 import type { HoldingInput } from "@/modules/wealth/schemas";
 // Motor compartido en `lib/`: la validación de la grafía de frecuencia vive
 // junto al cálculo, no duplicada acá.
@@ -161,12 +161,44 @@ export function derivedMonths(freq: string, anchor: number): number[] {
 }
 
 /**
+ * Con qué se precargan «Monto invertido» y «Precio de compra» al editar una cotizada o al aportarle.
+ * Nunca con tres decimales después de un entero («36.125»): el campo de monto los lee como miles.
+ */
+export function semillaDeEdicion(h: Pick<Holding, "quantity" | "averageCost">): {
+  invertido?: number;
+  precio?: number;
+} {
+  if (!(h.quantity > 0)) return {};
+  const redondear = (n: number, decimales: number) => Number(n.toFixed(decimales));
+  const p = h.averageCost;
+  return {
+    invertido: Math.round(h.quantity * p * 100) / 100,
+    precio: p >= 1 ? redondear(p, 2) : p >= 1e-6 ? redondear(p, 8) : undefined,
+  };
+}
+
+/** ¿El formulario sigue diciendo lo mismo con lo que se abrió? */
+function montosSinTocar(v: HoldingFormValues, previa: Holding): boolean {
+  const semilla = semillaDeEdicion(previa);
+  const numero = (t: string) => (t === "" ? undefined : parseFloat(t));
+  return (
+    previa.quantity > 0 &&
+    numero(v.invested) === semilla.invertido &&
+    numero(v.unitPrice) === semilla.precio &&
+    numero(v.quantity) === previa.quantity
+  );
+}
+
+/**
  * Arma el HoldingInput desde los valores del formulario. Réplica exacta del
  * `buildPayload` del wizard web (comportamiento idéntico). Cotizado con precio →
  * cantidad derivada (monto ÷ precio); cotizado con cantidad → costo = monto ÷ cantidad;
  * resto → 1 "unidad" cuyo costo ES el monto invertido.
+ *
+ * `previa`: la posición que se edita. Si es cotizada y nadie tocó monto, precio ni cantidad, se
+ * conservan los suyos: recalcularlos desde lo que se ve, ya redondeado, la cambiaría sin avisar.
  */
-export function buildHoldingPayload(v: HoldingFormValues): HoldingInput {
+export function buildHoldingPayload(v: HoldingFormValues, previa?: Holding): HoldingInput {
   const cat = v.category;
   const m = CATEGORY_META[cat];
 
@@ -179,7 +211,10 @@ export function buildHoldingPayload(v: HoldingFormValues): HoldingInput {
 
   let finalQty = 1;
   let finalAvg = investedNum;
-  if (m.quoted && priceNum > 0) {
+  if (m.quoted && previa && montosSinTocar(v, previa)) {
+    finalQty = previa.quantity;
+    finalAvg = previa.averageCost;
+  } else if (m.quoted && priceNum > 0) {
     finalAvg = priceNum;
     finalQty = investedNum > 0 ? investedNum / priceNum : qtyNum || 0;
   } else if (m.quoted && qtyNum > 0) {

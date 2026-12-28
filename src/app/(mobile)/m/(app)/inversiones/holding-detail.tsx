@@ -184,9 +184,9 @@ export function HoldingDetailSheet({
   const nativeProfitLoss = importes.ganancia;
   const rendimiento = rendimientoLegible(holding.returnPct);
   /** Un importe registrado en `de`, escrito en la moneda de la posición (o en la suya, sin tasa). */
-  const enMoneda = (monto: number, de: string, formato = formatMoney) => {
+  const enMoneda = (monto: number, de: string) => {
     const n = importes.enSuMoneda(monto, de);
-    return n === null ? formato(monto, de) : formato(n, importes.moneda);
+    return n === null ? formatMoney(monto, de) : formatMoney(n, importes.moneda);
   };
 
   const [purchases, setPurchases] = useState<HoldingPurchase[]>([]);
@@ -376,7 +376,7 @@ export function HoldingDetailSheet({
       avgAfter: cumQty > 0 ? cumAmount / cumQty : 0,
     };
   });
-  const avgFinal = cumQty > 0 ? cumAmount / cumQty : 0;
+  const precioPromedio = raw.quantity > 0 ? importes.invertido / raw.quantity : 0;
   // En la moneda de la posición. Si a alguno le falta la tasa no hay total: cada pago sigue abajo.
   const dividendosEnMoneda = dividends.map((d) => importes.enSuMoneda(d.amount, d.currency));
   const totalDividends = dividendosEnMoneda.includes(null)
@@ -986,7 +986,7 @@ export function HoldingDetailSheet({
                 ) : (
                   <>
                     <div className="muted" style={{ fontSize: 11.5, marginBottom: 6 }}>
-                      Precio promedio {enMoneda(avgFinal, raw.currency, precioPorUnidad)} ·{" "}
+                      Precio promedio {precioPorUnidad(precioPromedio, importes.moneda)} ·{" "}
                       {purchaseRows.length === 1 ? "1 compra" : `${purchaseRows.length} compras`}
                     </div>
                     <div className="card" style={{ padding: 0 }}>
