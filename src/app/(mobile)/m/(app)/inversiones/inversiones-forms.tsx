@@ -60,7 +60,12 @@ import type {
   InvestmentCategory,
 } from "@/modules/wealth/types";
 import { isQuotedType } from "@/modules/wealth/engine/holding-contribution";
-import { leerUnidades, planDeVenta, unidades } from "@/modules/wealth/engine/venta-de-posicion";
+import {
+  leerUnidades,
+  planDeVenta,
+  unidades,
+  valorManual,
+} from "@/modules/wealth/engine/venta-de-posicion";
 
 import {
   BottomSheet,
@@ -1421,20 +1426,26 @@ export function SellHoldingForm({
   currency,
   onSuccess,
 }: {
-  holding: Holding;
+  /** La posición SIN convertir: su valor se muestra en su moneda. */
+  holding: HoldingNativo;
   currency: string;
   onSuccess: () => void;
 }) {
   const [amount, setAmount] = useState<number | undefined>(undefined);
   const [cantidad, setCantidad] = useState("");
+  const [soldAll, setSoldAll] = useState(false);
   const todayISO = useCaptureToday();
   const [date, setDate] = useState(todayISO());
   const cur = holding.currency || currency;
-  const quantitySold = leerUnidades(cantidad, holding.quantity);
+  // Una manual no tiene unidades: se retira un monto.
+  const cotizada = isQuotedType(holding.assetType);
+  const quantitySold = cotizada ? leerUnidades(cantidad, holding.quantity) : undefined;
+  const valor = valorManual(holding);
 
   const action = (v: {
     amount: number | undefined;
     quantitySold: number | undefined;
+    soldAll: boolean | undefined;
     saleDate: string;
   }): Promise<ActionResult> =>
     sinRepetir(sellHoldingAction, {
@@ -1443,26 +1454,27 @@ export function SellHoldingForm({
       amount: v.amount,
       currency: cur,
       quantitySold: v.quantitySold,
+      soldAll: v.soldAll,
     });
 
   // La misma regla del servidor, antes de enviar.
   const validate = () => {
-    const plan = planDeVenta(holding, { amount: amount ?? 0, quantitySold });
+    const plan = planDeVenta(holding, { amount: amount ?? 0, quantitySold, soldAll });
     return plan.ok ? null : { [plan.campo]: plan.mensaje };
   };
 
   return (
     <FormShell
       action={action}
-      values={{ amount, quantitySold, saleDate: date }}
+      values={{ amount, quantitySold, soldAll: cotizada ? undefined : soldAll, saleDate: date }}
       validate={validate}
-      submitLabel="Registrar venta"
-      successMessage="Venta registrada"
+      submitLabel={cotizada ? "Registrar venta" : "Registrar retiro"}
+      successMessage={cotizada ? "Venta registrada" : "Retiro registrado"}
       onSuccess={onSuccess}
     >
       <div className="muted" style={{ fontSize: 12.5, lineHeight: 1.5 }}>
-        Se registra un <strong>ingreso vinculado</strong> y se reduce la posición. Tenés{" "}
-        {unidades(holding.quantity)}.
+        Se registra un <strong>ingreso vinculado</strong> y se reduce la posición.{" "}
+        {cotizada ? `Tenés ${unidades(holding.quantity)}.` : `Hoy vale ${formatMoney(valor, cur)}.`}
       </div>
       <MoneyField
         name="amount"
@@ -1470,14 +1482,34 @@ export function SellHoldingForm({
         value={amount}
         onChange={setAmount}
         currency={cur}
+        note={
+          !cotizada && !soldAll && amount != null && amount > 0 && amount < valor
+            ? `Te quedan ${formatMoney(valor - amount, cur)}.`
+            : null
+        }
       />
-      <UnitsField
-        value={cantidad}
-        onChange={setCantidad}
-        disponibles={holding.quantity}
-        vendidas={quantitySold}
+      {cotizada ? (
+        <UnitsField
+          value={cantidad}
+          onChange={setCantidad}
+          disponibles={holding.quantity}
+          vendidas={quantitySold}
+        />
+      ) : (
+        <Toggle
+          name="soldAll"
+          label="Vendí o retiré todo"
+          value={soldAll}
+          onChange={setSoldAll}
+          hint="La posición queda en cero, aunque hayas recibido otro monto. No se borra."
+        />
+      )}
+      <DateField
+        name="saleDate"
+        label={cotizada ? "Fecha de la venta" : "Fecha del retiro"}
+        value={date}
+        onChange={setDate}
       />
-      <DateField name="saleDate" label="Fecha de la venta" value={date} onChange={setDate} />
     </FormShell>
   );
 }

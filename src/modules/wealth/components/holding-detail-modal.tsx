@@ -964,6 +964,7 @@ function SaleSection({
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [qty, setQty] = useState("");
+  const [soldAll, setSoldAll] = useState(false);
   const today = useCaptureToday();
   const [saleDate, setSaleDate] = useState(() => today());
   const [pending, setPending] = useState(false);
@@ -973,7 +974,7 @@ function SaleSection({
     const amt = parseFloat(amount) || 0;
     if (amt <= 0) return setError("Ingresa el monto recibido.");
     const quantitySold = !isRental ? parseFloat(qty) || 0 : 0;
-    const plan = planDeVenta(holding, { amount: amt, quantitySold });
+    const plan = planDeVenta(holding, { amount: amt, quantitySold, soldAll });
     if (!plan.ok) return setError(plan.mensaje);
     setPending(true);
     setError(null);
@@ -983,6 +984,7 @@ function SaleSection({
       amount: amt,
       currency: holding.currency,
       quantitySold: quantitySold > 0 ? quantitySold : undefined,
+      soldAll: isRental ? soldAll : undefined,
     });
     setPending(false);
     if (res.ok) onSold();
@@ -1068,6 +1070,24 @@ function SaleSection({
               />
             </div>
           </div>
+          {isRental ? (
+            <label
+              style={{
+                display: "flex",
+                gap: 8,
+                alignItems: "center",
+                marginTop: 10,
+                fontSize: 12.5,
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={soldAll}
+                onChange={(e) => setSoldAll(e.target.checked)}
+              />
+              Vendí o retiré todo: la posición queda en cero, sin borrarse.
+            </label>
+          ) : null}
           <button
             type="button"
             className="btn btn-primary"

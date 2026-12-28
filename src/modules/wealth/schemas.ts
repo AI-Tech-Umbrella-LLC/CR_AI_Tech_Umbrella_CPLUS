@@ -176,6 +176,8 @@ export const holdingSaleInputSchema = z.object({
   amount: z.number().positive("El monto debe ser mayor a 0"),
   currency: z.string().length(3),
   quantitySold: z.number().positive().optional(),
+  // Posición manual que se vendió o se retiró entera: se cierra aunque lo recibido no sea su valor.
+  soldAll: z.boolean().optional(),
 });
 
 // Aporte/compra a una posición EXISTENTE (el "+" contextual de Inversiones). El importe va

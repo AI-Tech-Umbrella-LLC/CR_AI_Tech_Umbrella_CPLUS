@@ -343,8 +343,12 @@ export function InversionesManager({
 
       {/* Vender */}
       <BottomSheet open={!!sellH} onClose={() => setSellH(null)} title="Vender / retirar">
-        {sellH ? (
-          <SellHoldingForm holding={sellH} currency={currency} onSuccess={() => setSellH(null)} />
+        {sellH && rawById.has(sellH.id) ? (
+          <SellHoldingForm
+            holding={rawById.get(sellH.id) as HoldingNativo}
+            currency={currency}
+            onSuccess={() => setSellH(null)}
+          />
         ) : null}
       </BottomSheet>
 

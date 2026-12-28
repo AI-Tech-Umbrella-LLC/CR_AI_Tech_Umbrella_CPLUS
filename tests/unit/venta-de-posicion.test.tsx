@@ -31,6 +31,7 @@ vi.mock("@/lib/supabase/server", () => ({
       const q: Record<string, unknown> = { error: null };
       for (const m of ["select", "eq", "in"]) q[m] = () => q;
       q.maybeSingle = async () => ({ data: b.fila, error: null });
+      q.insert = async () => ({ error: null });
       q.update = (c: Record<string, unknown>) => (b.cambios.push(c), q);
       return q;
     },
@@ -45,9 +46,12 @@ vi.mock("@/modules/financial-base", async (orig) => ({
 
 import { SellHoldingForm } from "@/app/(mobile)/m/(app)/inversiones/inversiones-forms";
 import { ToastProvider } from "@/app/(mobile)/m/components/form-kit";
-import { sellHoldingAction } from "@/modules/wealth/api/actions";
+import { contributeToHoldingAction, sellHoldingAction } from "@/modules/wealth/api/actions";
+import { planContribution } from "@/modules/wealth/engine/holding-contribution";
+import { computePortfolioAnalytics } from "@/modules/wealth/engine/portfolio-engine";
 import { leerUnidades } from "@/modules/wealth/engine/venta-de-posicion";
 import { rowToHolding } from "@/modules/wealth/services/holdings-service";
+import { comoNativo } from "@/modules/wealth/types";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const FILA = {
@@ -79,7 +83,11 @@ const vender = (v: Record<string, unknown>) =>
 const formulario = (fila: typeof FILA) =>
   renderToStaticMarkup(
     <ToastProvider>
-      <SellHoldingForm holding={rowToHolding(fila)} currency="USD" onSuccess={() => {}} />
+      <SellHoldingForm
+        holding={comoNativo(rowToHolding(fila))}
+        currency="USD"
+        onSuccess={() => {}}
+      />
     </ToastProvider>,
   );
 
@@ -137,6 +145,77 @@ describe("vender una cotizada pide las unidades", () => {
     const html = formulario(FILA);
     expect(html).not.toContain("opcional");
     expect(html).toContain("Vendí todas");
+  });
+});
+
+describe("de una posición manual se retira un monto", () => {
+  const CERRADA = { quantity: 0, cost_basis: 0, current_value_manual: 0 };
+  beforeEach(() => {
+    b.fila = { ...MANUAL };
+  });
+
+  /** Fila, hoja, total y pantalla nueva salen de esta cuenta. */
+  const despues = () =>
+    computePortfolioAnalytics([rowToHolding({ ...MANUAL, ...b.cambios[0] })], {});
+
+  it("retirar una parte baja el valor", async () => {
+    expect((await vender({ amount: 300 })).ok).toBe(true);
+    expect(b.cambios).toEqual([{ current_value_manual: 700 }]);
+    expect(despues().totalPortfolioValue).toBe(700);
+  });
+
+  it("sin valor escrito, baja de lo invertido", async () => {
+    b.fila = { ...MANUAL, current_value_manual: null };
+    await vender({ amount: 300 });
+    expect(b.cambios).toEqual([{ current_value_manual: 700 }]);
+  });
+
+  it.each([
+    ["por el valor entero", { amount: 1000 }],
+    ["por más de lo que decía valer", { amount: 1200 }],
+    ["por menos, marcada como vendida entera", { amount: 900, soldAll: true }],
+  ])("%s, la posición y el total quedan en cero", async (_caso, venta) => {
+    expect((await vender(venta)).ok).toBe(true);
+    expect(b.cambios).toEqual([CERRADA]);
+    expect(despues()).toMatchObject({ totalPortfolioValue: 0, totalCostBasis: 0 });
+  });
+
+  it("las unidades de una pantalla vieja no dejan un valor fantasma", async () => {
+    await vender({ amount: 1000, quantitySold: 1 });
+    expect(despues().totalPortfolioValue).toBe(0);
+    b.cambios = [];
+    await vender({ amount: 300, quantitySold: 1 });
+    expect(b.cambios).toEqual([{ current_value_manual: 700 }]);
+  });
+
+  it("de una cerrada no se retira más", async () => {
+    b.fila = { ...MANUAL, ...CERRADA };
+    expect(await vender({ amount: 10 })).toMatchObject({ ok: false });
+    expect(b.ingresos).not.toHaveBeenCalled();
+  });
+
+  it("el formulario no pide unidades: dice cuánto vale", () => {
+    const html = formulario(MANUAL);
+    expect(html).not.toMatch(/unidad/i);
+    expect(html).toContain("Hoy vale $1.000.");
+    expect(html).toContain("Vendí o retiré todo");
+  });
+
+  it("aportar a una cerrada la vuelve a abrir desde cero", async () => {
+    b.fila = { ...MANUAL, ...CERRADA };
+    const r = await contributeToHoldingAction({
+      holdingId: ID,
+      amount: 400,
+      currency: "USD",
+      occurredOn: "2026-01-20",
+    });
+    expect(r.ok).toBe(true);
+    expect(b.cambios).toContainEqual(
+      expect.objectContaining({ quantity: 1, average_cost: 400, current_value_manual: 400 }),
+    );
+    // Una que quedó cerrada con un valor viejo no lo recupera.
+    const h = rowToHolding({ ...MANUAL, quantity: 0, current_value_manual: 5000 });
+    expect(planContribution(h, { amount: 400 })).toMatchObject({ newInvested: 400, newValue: 400 });
   });
 });
 
