@@ -127,7 +127,15 @@ export const holdingInputSchema = z
     payoutRatePct: z.number().nonnegative().max(100).optional(),
     payoutAmount: z.number().nonnegative().optional(),
     payoutFrequency: z
-      .enum(["mensual", "bimensual", "trimestral", "cuatrimestral", "semestral", "anual"])
+      .enum([
+        "mensual",
+        "bimensual",
+        "trimestral",
+        "cuatrimestral",
+        "semestral",
+        "anual",
+        "al_vencimiento", // la nota que paga una sola vez, al final
+      ])
       .optional(),
     // Retención acotada igual que en la BD: fuera de [0,100] daría un neto
     // negativo o mayor al bruto.

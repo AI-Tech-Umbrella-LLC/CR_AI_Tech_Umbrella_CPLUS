@@ -1066,12 +1066,21 @@ function Step2Fields(p: Step2Props) {
                 hint="Muchos brókers retienen impuesto en origen (p. ej. 30% en acciones de EE. UU. para no residentes, o menos con tratado). Poné el % que ves en tu estado de cuenta."
                 note={vistaPreviaDividendo}
               />
-              <DateField
-                name="dividendoProximaFecha"
-                label="Próximo pago"
-                value={p.dividendoProximaFecha}
-                onChange={p.onDividendoProximaFecha}
-              />
+              {esPagoAlVencimiento(p.dividendoFrecuencia) ? (
+                <MonthInput
+                  name="maturityDate"
+                  label="Fecha de vencimiento"
+                  value={p.maturityDate}
+                  onChange={p.onMaturityDate}
+                />
+              ) : (
+                <DateField
+                  name="dividendoProximaFecha"
+                  label="Próximo pago"
+                  value={p.dividendoProximaFecha}
+                  onChange={p.onDividendoProximaFecha}
+                />
+              )}
             </>
           ) : null}
         </>

@@ -1583,18 +1583,33 @@ function Step2Fields(props: {
                     />
                   </div>
                 </div>
-                <div className="fld">
-                  <label className="fld-label">
-                    Próximo pago{" "}
-                    <HelpTip text="Fecha del próximo dividendo. Fija el calendario: de ahí salen los siguientes según la frecuencia." />
-                  </label>
-                  <input
-                    className="inp"
-                    type="date"
-                    value={props.dividendoProximaFecha}
-                    onChange={(e) => props.onDividendoProximaFecha(e.target.value)}
-                  />
-                </div>
+                {esPagoAlVencimiento(props.dividendoFrecuencia) ? (
+                  <div className="fld">
+                    <label className="fld-label">
+                      Fecha de vencimiento{" "}
+                      <HelpTip text="Mes y año en que recibís el pago único. El ingreso aparece solo en ese mes." />
+                    </label>
+                    <input
+                      className="inp"
+                      type="month"
+                      value={props.maturityDate}
+                      onChange={(e) => props.onMaturityDate(e.target.value)}
+                    />
+                  </div>
+                ) : (
+                  <div className="fld">
+                    <label className="fld-label">
+                      Próximo pago{" "}
+                      <HelpTip text="Fecha del próximo dividendo. Fija el calendario: de ahí salen los siguientes según la frecuencia." />
+                    </label>
+                    <input
+                      className="inp"
+                      type="date"
+                      value={props.dividendoProximaFecha}
+                      onChange={(e) => props.onDividendoProximaFecha(e.target.value)}
+                    />
+                  </div>
+                )}
               </div>
 
               {vistaPreviaDividendo ? (
