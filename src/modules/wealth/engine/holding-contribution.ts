@@ -36,6 +36,7 @@ export function planContribution(
     quantity: number;
     averageCost: number;
     currentValueManual?: number | null;
+    needsDetail?: boolean;
   },
   input: { amount: number; unitPrice?: number },
 ): ContributionPlan {
@@ -54,7 +55,9 @@ export function planContribution(
   }
   // Manual: el valor de referencia es el manual si existe; si no, el invertido (cantidad×costo).
   const oldInvested = holding.quantity * holding.averageCost;
-  const oldValue = holding.currentValueManual ?? oldInvested;
+  // Una cerrada (se retiró entera) vuelve a empezar de cero: no arrastra un valor viejo.
+  const cerrada = !(holding.quantity > 0) && !holding.needsDetail;
+  const oldValue = cerrada ? 0 : (holding.currentValueManual ?? oldInvested);
   return {
     kind: "manual",
     addedAmount: input.amount,

@@ -10,7 +10,10 @@ import type { Holding } from "@/modules/wealth/types";
 const POLVO = 1e-8;
 const SIN_UNIDADES = "Esta posición ya no tiene unidades para vender.";
 
-type Posicion = Pick<Holding, "assetType" | "quantity" | "averageCost" | "currentValueManual">;
+type Posicion = Pick<
+  Holding,
+  "assetType" | "quantity" | "averageCost" | "currentValueManual" | "needsDetail"
+>;
 
 export type CambioPorVenta = {
   quantity?: number;
@@ -29,7 +32,7 @@ export function unidades(n: number): string {
 
 export function planDeVenta(
   h: Posicion,
-  venta: { amount: number; quantitySold?: number },
+  venta: { amount: number; quantitySold?: number; soldAll?: boolean },
 ): PlanDeVenta {
   if (isQuotedType(h.assetType)) {
     if (!venta.quantitySold || venta.quantitySold <= 0) {
@@ -56,17 +59,24 @@ export function planDeVenta(
     const quantity = resto <= POLVO ? 0 : resto;
     return { ok: true, cambio: { quantity, cost_basis: quantity * h.averageCost } };
   }
-  if (venta.quantitySold && venta.quantitySold > 0) {
-    const quantity = Math.max(0, h.quantity - venta.quantitySold);
-    return { ok: true, cambio: { quantity, cost_basis: quantity * h.averageCost } };
+  // Manual: no tiene unidades, se retira un monto. Unas unidades que lleguen de una pantalla vieja
+  // no cuentan: con ellas la fila quedaba en cero y el valor seguía entero en el total.
+  if (!(h.quantity > 0) && !h.needsDetail) {
+    return { ok: false, campo: "amount", mensaje: "Esta posición ya está cerrada." };
   }
-  if (h.currentValueManual != null) {
-    return {
-      ok: true,
-      cambio: { current_value_manual: Math.max(0, h.currentValueManual - venta.amount) },
-    };
+  const resto = valorManual(h) - venta.amount;
+  // Menos de medio centavo no es saldo: es el redondeo de la columna.
+  if (venta.soldAll || resto < 0.005) {
+    return { ok: true, cambio: { quantity: 0, cost_basis: 0, current_value_manual: 0 } };
   }
-  return { ok: true, cambio: {} };
+  return { ok: true, cambio: { current_value_manual: resto } };
+}
+
+/** Lo que vale hoy una posición manual: su valor escrito a mano o, si no lo tiene, lo invertido. */
+export function valorManual(
+  h: Pick<Holding, "quantity" | "averageCost" | "currentValueManual">,
+): number {
+  return h.currentValueManual ?? h.quantity * h.averageCost;
 }
 
 /** La venta no se puede registrar así: el servicio la rechaza antes de escribir nada. */
