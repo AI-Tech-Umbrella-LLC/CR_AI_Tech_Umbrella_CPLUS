@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 type Moneda = "CRC" | "USD";
 const h = vi.hoisted(() => ({
   pantalla: "CRC" as "CRC" | "USD",
+  tasas: { USD: 1, CRC: 500 } as Record<string, number>,
   tablas: {} as Record<string, unknown[]>,
   /** Cambia la recomendación del motor: hoy ninguna regla emite «reducir». */
   recomendar: null as string | null,
@@ -18,7 +19,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/logger", () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("@/lib/time/user-time", () => ({ userToday: async () => "2026-12-27" }));
 vi.mock("@/lib/insights", () => ({ getActiveInsights: async () => [] }));
-vi.mock("@/lib/market-data/fx-rates", () => ({ getFxRates: async () => ({ USD: 1, CRC: 500 }) }));
+vi.mock("@/lib/market-data/fx-rates", () => ({ getFxRates: async () => h.tasas }));
 vi.mock("@/lib/household/active", async (orig) => ({
   ...(await orig<typeof import("@/lib/household/active")>()),
   householdMemberIds: async () => ["u1"],
@@ -79,6 +80,7 @@ vi.mock("@/modules/wealth", () => ({
   DEBT_INVEST_THRESHOLD: 0.12,
 }));
 
+import { getPlanesMetasV2 } from "@/app/(mobile)/m/lib/planes-metas-datos";
 import { getActionPlan, getActionProgress } from "@/modules/actions/services/actions-service";
 import { formatMoney } from "@/lib/format";
 
@@ -126,6 +128,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-12-27T18:00:00Z"), toFake: ["Date"] });
   h.tablas = {};
   h.recomendar = null;
+  h.tasas = { USD: 1, CRC: POR_DOLAR };
 });
 afterEach(() => vi.useRealTimers());
 
@@ -203,4 +206,54 @@ describe.each(["CRC", "USD"] as const)("con la pantalla en %s", (pantalla) => {
     // Una fila vieja sin moneda cuenta como antes: en la de la pantalla.
     expect(await sumar(hecha("a"))).toBe(en(pantalla, 100));
   });
+
+  it.each([
+    ["va a tiempo", 300],
+    ["va tarde", 150],
+  ])("Planes · Metas: la meta en la otra moneda dice lo mismo si %s", async (_, aporte) => {
+    h.pantalla = pantalla;
+    const leer = async (moneda: Moneda) => {
+      h.tablas = { savings_goals: [meta(moneda, aporte)] };
+      const { vm } = await getPlanesMetasV2((m) => (n) => formatMoney(n, m, 0));
+      return { veredicto: vm.veredicto, nota: vm.metas[0]!.nota };
+    };
+    const igual = await leer(pantalla);
+    expect(igual.nota).toContain(
+      aporte === 150
+        ? `necesita ${formatMoney(en(pantalla, 200), pantalla, 0)} al mes`
+        : "llega en",
+    );
+    expect(await leer(extranjera)).toEqual(igual);
+  });
+});
+
+describe("Planes · Metas con el aporte justo y un cambio que no es redondo", () => {
+  // El motor redondea hacia arriba lo que pide la meta. Ese redondeo va en la moneda de la meta: en
+  // la de la pantalla, ₡100.000 (US$202,02) contra US$203 se leía como un atraso.
+  it.each([
+    ["USD", "CRC", 1_200_000, 100_000, 495],
+    ["CRC", "USD", 2_400, 200, 495.137],
+  ] as const)(
+    "pantalla en %s, meta en %s: va a tiempo",
+    async (pantalla, moneda, objetivo, aporte, cambio) => {
+      h.pantalla = pantalla;
+      h.tasas = { USD: 1, CRC: cambio };
+      h.tablas = {
+        savings_goals: [
+          { ...meta(moneda), target_amount: objetivo, monthly_contribution: aporte },
+          {
+            ...meta(moneda),
+            id: "g2",
+            target_amount: objetivo,
+            monthly_contribution: aporte * 0.99,
+          },
+        ],
+      };
+      const { vm } = await getPlanesMetasV2((m) => (n) => formatMoney(n, m, 0));
+      expect(vm.metas[0]!.nota).toContain("al mes · llega en");
+      // Con un 1 % menos sí le falta: la tolerancia no tapa un atraso de verdad.
+      expect(vm.metas[1]!.nota).toContain("necesita");
+      expect(vm.veredicto.texto).toBe("1 de 2 necesita más aporte");
+    },
+  );
 });

@@ -2,7 +2,7 @@
  * Planes · Metas de `/m` v2 — de dónde sale cada dato. Solo composición:
  *
  *  - las metas (sin los fondos, que tienen su vista), con lo que el motor de prioridades dice que hay que aportar para llegar en fecha
- *    (`requiredMonthly`): el mismo resumen de control de la pantalla anterior;
+ *    (`requiredMonthly`): el mismo motor de la pantalla anterior;
  *  - la meta del simulador: la más rezagada de las que todavía faltan (`rankSavingsGoalsByLag`).
  *
  * Cada meta guarda SU moneda: todo se convierte a la de la cuenta con las tasas del mismo resumen.
@@ -13,6 +13,7 @@ import { convertCurrency } from "@/lib/fx";
 import { userToday } from "@/lib/time/user-time";
 // Rutas directas y NO los barrels: el de control re-exporta componentes con gráficos.
 import { rankSavingsGoalsByLag } from "@/modules/control/engine/goal-lag";
+import { buildControlDiagnosis } from "@/modules/control/engine/priority-engine";
 import { getControlSummary } from "@/modules/control/services/control-service";
 import { getDisplayCurrency } from "@/modules/financial-base/services/base-service";
 
@@ -38,8 +39,13 @@ export async function getPlanesMetasV2(
   ]);
   const convertir = (monto: number, de: string) =>
     convertCurrency(monto, de, moneda, resumen.fxRates);
+  // Lo que pide cada meta, en SU moneda. El diagnóstico del resumen lo trae en la de la cuenta y ya
+  // redondeado hacia arriba: con el cambio de por medio, una meta con el aporte justo salía atrasada.
   const requerido = new Map(
-    resumen.diagnosis.goalRecs.map((r) => [r.goalId, r.requiredMonthly] as const),
+    buildControlDiagnosis(resumen.goals, [], {
+      freeCashflow: 0,
+      hasEmergencyFund: false,
+    }).goalRecs.map((r) => [r.goalId, r.requiredMonthly] as const),
   );
 
   // Los fondos (emergencia, paz y los frascos que se reinician) van en su propia vista.
