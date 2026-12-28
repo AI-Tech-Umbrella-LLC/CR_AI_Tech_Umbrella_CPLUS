@@ -676,6 +676,8 @@ export async function contributeToHolding(
     .from("investment_holdings")
     .update({
       last_edited_by: userId,
+      // Aportar a una cerrada la vuelve a abrir.
+      quantity: holding.quantity > 0 ? holding.quantity : 1,
       average_cost: newAvg,
       cost_basis: plan.newInvested,
       current_value_manual: plan.newValue,
