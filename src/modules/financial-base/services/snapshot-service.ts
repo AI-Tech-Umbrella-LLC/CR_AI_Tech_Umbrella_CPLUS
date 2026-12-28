@@ -13,6 +13,11 @@ import { getRealTotals } from "@/modules/financial-base/services/transaction-ser
 import { getBudgetTotals } from "@/modules/financial-base/services/budget-service";
 import { convertCurrency } from "@/lib/fx";
 import { getFxRates } from "@/lib/market-data/fx-rates";
+import { logger } from "@/lib/logger";
+import {
+  getPrimaryCurrency,
+  monedaDelSwitch,
+} from "@/modules/financial-base/services/base-service";
 import type { Database } from "@/lib/supabase/database.types";
 import type { Period } from "@/modules/financial-base/types";
 import { monthlyPlanned, type Frequency } from "@/modules/financial-base/engine/monthlyize";
@@ -21,18 +26,63 @@ function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
 
+type Db = SupabaseClient<Database>;
+
+/**
+ * El mismo cliente, solo para leer, y donde una lectura que falla LANZA.
+ *
+ * Supabase no lanza: devuelve `{ data: null, error }`, también si se cae la red, y los servicios de
+ * lectura siguen con `data ?? []`. En pantalla eso es una lista vacía; en la foto del mes eran ceros
+ * guardados encima de los datos buenos.
+ */
+function lecturasQueLanzan(db: Db): Db {
+  return {
+    from: (tabla: "transactions") => ({
+      select: (columnas: string) => db.from(tabla).select(columnas).throwOnError(),
+    }),
+  } as unknown as Db;
+}
+
+/** Sin el mensaje ni el detalle del error: pueden traer datos de la fila. */
+function registrarFotoNoGuardada(period: Period, err: unknown): void {
+  logger.error("foto del mes: falló una lectura, no se guarda", {
+    periodo: `${period.year}-${pad(period.month)}`,
+    codigo: (err as { code?: unknown } | null)?.code || "sin código",
+  });
+}
+
+/**
+ * Todo lo que lee la foto. Con su propio ctx vuelve a leer también lo que React guarda por request
+ * (la moneda, el hogar): si a la pantalla le falló esa lectura, la foto no hereda el valor por
+ * defecto. `conSwitch`: hay sesión, así que vale la moneda del switch rápido, como siempre.
+ */
+async function leerFoto(period: Period, auth: AuthContext, conSwitch: boolean) {
+  const lee: AuthContext = { db: lecturasQueLanzan(auth.db), userId: auth.userId };
+  const moneda = (conSwitch ? await monedaDelSwitch() : null) ?? (await getPrimaryCurrency(lee));
+  const [real, budget] = await Promise.all([
+    getRealTotals(period, lee, moneda),
+    getBudgetTotals(period, lee, moneda),
+  ]);
+  return { real, budget };
+}
+
 /**
  * Calcula y persiste (upsert) el snapshot del periodo dado para el usuario activo.
  * Con `ctx` (cron/headless bajo la ALS): usa el cliente/usuario del ctx y lo threadea
  * a los totales — así ninguna rama cae al `cookies()` crudo de `getDisplayCurrency`.
  * Sin `ctx` (request scope): `resolveAuth` se comporta byte-idéntico (requireUser + cookies).
+ *
+ * Si falla CUALQUIERA de sus lecturas no escribe nada: queda la foto que ya estaba. Lo registra y
+ * lanza.
  */
 export async function generateMonthlySnapshot(period: Period, ctx?: AuthContext): Promise<void> {
   const { db: supabase, userId } = await resolveAuth(ctx);
-  const [real, budget] = await Promise.all([
-    getRealTotals(period, ctx),
-    getBudgetTotals(period, ctx),
-  ]);
+  const { real, budget } = await leerFoto(period, { db: supabase, userId }, !ctx).catch(
+    (err: unknown) => {
+      registrarFotoNoGuardada(period, err);
+      throw err;
+    },
+  );
 
   await supabase.from("monthly_snapshots").upsert(
     {
@@ -57,7 +107,7 @@ export async function tryGenerateMonthlySnapshot(period: Period): Promise<void> 
   try {
     await generateMonthlySnapshot(period);
   } catch {
-    // Sin datos o sin sesión: se ignora.
+    // Sin sesión, o falló una lectura (ya quedó registrada): se ignora.
   }
 }
 
@@ -75,7 +125,12 @@ export async function generateSnapshotsForAllUsers(
   const { data: users } = await admin.from("profiles").select("id");
   let written = 0;
   for (const u of users ?? []) {
-    if (await snapshotUserAdmin(admin, u.id, period, rates)) written += 1;
+    try {
+      if (await snapshotUserAdmin(admin, u.id, period, rates)) written += 1;
+    } catch (err) {
+      // Queda la foto que ya tenía, y sigue con los demás.
+      registrarFotoNoGuardada(period, err);
+    }
   }
   return { users: users?.length ?? 0, written };
 }
@@ -86,7 +141,8 @@ async function snapshotUserAdmin(
   period: Period,
   rates: Record<string, number>,
 ): Promise<boolean> {
-  const { data: settings } = await admin
+  const lee = lecturasQueLanzan(admin);
+  const { data: settings } = await lee
     .from("user_settings")
     .select("primary_currency")
     .eq("user_id", userId)
@@ -94,13 +150,13 @@ async function snapshotUserAdmin(
   const currency = settings?.primary_currency ?? "CRC";
 
   const [bi, tx] = await Promise.all([
-    admin
+    lee
       .from("budget_items")
       .select("type,amount,currency,frequency")
       .eq("user_id", userId)
       .eq("period_month", period.month)
       .eq("period_year", period.year),
-    admin
+    lee
       .from("transactions")
       .select("kind,amount,currency,counts_in_budget")
       .eq("user_id", userId)
