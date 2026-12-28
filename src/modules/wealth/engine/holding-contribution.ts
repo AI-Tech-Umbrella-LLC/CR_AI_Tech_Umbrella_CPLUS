@@ -19,6 +19,9 @@ export function isQuotedType(assetType: AssetType): boolean {
   return QUOTED_TYPES.has(assetType);
 }
 
+/** Sin símbolo no hay precio que buscar, y el nombre no sirve: «Meta» se valoraba como META. */
+export const FALTA_SIMBOLO = "Escribí el símbolo con el que cotiza. Por ejemplo: VOO, AAPL o BTC.";
+
 export type ContributionPlan =
   | { kind: "quoted"; quantity: number; unitPrice: number; currency: string }
   | {

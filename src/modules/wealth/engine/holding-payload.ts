@@ -11,6 +11,7 @@
 import { CATEGORY_META } from "@/modules/wealth/constants";
 import type { AssetType, InvestmentCategory } from "@/modules/wealth/types";
 import type { HoldingInput } from "@/modules/wealth/schemas";
+import { FALTA_SIMBOLO } from "@/modules/wealth/engine/holding-contribution";
 // Motor compartido en `lib/`: la validación de la grafía de frecuencia vive
 // junto al cálculo, no duplicada acá.
 import { esFrecuenciaPago } from "@/lib/finance/rendimiento-periodico";
@@ -160,24 +161,45 @@ export function derivedMonths(freq: string, anchor: number): number[] {
   return [];
 }
 
+/** La coma es decimal: sin esto, «0,125» se leía como cero. Un punto solo, también. */
+function cantidadEscrita(texto: string): number {
+  return parseFloat(texto.includes(",") ? texto.replace(/\./g, "").replace(",", ".") : texto) || 0;
+}
+
+/**
+ * Lo que le falta a una inversión que cotiza para poder valorarla, dicho para el formulario; `null`
+ * si no falta nada o no cotiza. El servidor exige lo mismo (`holdingInputSchema`).
+ */
+export function faltaParaCotizar(
+  v: Pick<HoldingFormValues, "category" | "symbol" | "unitPrice" | "quantity">,
+): string | null {
+  if (!CATEGORY_META[v.category].quoted) return null;
+  if (!v.symbol.trim()) return FALTA_SIMBOLO;
+  if (!(parseFloat(v.unitPrice) > 0) && !(cantidadEscrita(v.quantity) > 0)) {
+    return "Escribí el precio de compra o la cantidad de unidades.";
+  }
+  return null;
+}
+
 /**
  * Arma el HoldingInput desde los valores del formulario. Réplica exacta del
  * `buildPayload` del wizard web (comportamiento idéntico). Cotizado con precio →
  * cantidad derivada (monto ÷ precio); cotizado con cantidad → costo = monto ÷ cantidad;
- * resto → 1 "unidad" cuyo costo ES el monto invertido.
+ * manual → 1 "unidad" cuyo costo ES el monto invertido. Cotizado sin precio ni cantidad → 0
+ * unidades, que el servidor rechaza: inventarle 1 la valoraba al precio de una sola acción.
  */
 export function buildHoldingPayload(v: HoldingFormValues): HoldingInput {
   const cat = v.category;
   const m = CATEGORY_META[cat];
 
   const investedNum = parseFloat(v.invested) || 0;
-  const qtyNum = parseFloat(v.quantity) || 0;
+  const qtyNum = cantidadEscrita(v.quantity);
   const priceNum = parseFloat(v.unitPrice) || 0;
   // El precio en vivo solo se usa como costo si su moneda coincide con la elegida.
   const liveMatchesCur = v.livePriceCurrency === v.cur;
   const liveForCost = liveMatchesCur ? (v.livePrice ?? 0) : 0;
 
-  let finalQty = 1;
+  let finalQty = m.quoted ? 0 : 1;
   let finalAvg = investedNum;
   if (m.quoted && priceNum > 0) {
     finalAvg = priceNum;

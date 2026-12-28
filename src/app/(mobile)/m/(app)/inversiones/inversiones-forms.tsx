@@ -44,6 +44,7 @@ import {
 import { computeRentalRoi } from "@/modules/wealth/engine/rental-roi";
 import {
   buildHoldingPayload,
+  faltaParaCotizar,
   categoryFromAssetType,
   profileForCategory,
   perPaymentFromRate,
@@ -351,6 +352,8 @@ export function HoldingWizardSheet({
   async function handleSave() {
     setErrorMsg(null);
     if (!canSave) return setErrorMsg("Completa el nombre y el monto invertido.");
+    const falta = faltaParaCotizar(buildValues());
+    if (falta) return setErrorMsg(falta);
     setPending(true);
     try {
       const payload = buildHoldingPayload(buildValues());
@@ -734,7 +737,7 @@ function Step2Fields(p: Step2Props) {
         <>
           <TextInput
             name="symbol"
-            label="Símbolo (opcional)"
+            label="Símbolo"
             value={p.symbol}
             onChange={(v) => p.onSymbol(v.toUpperCase().slice(0, 12))}
             placeholder="Ej. VOO, BTC"
@@ -767,7 +770,7 @@ function Step2Fields(p: Step2Props) {
           />
           <TextInput
             name="quantity"
-            label="Cantidad (opcional)"
+            label="Cantidad (si no sabés el precio)"
             value={
               (p.unitPrice ?? 0) > 0 && (p.invested ?? 0) > 0
                 ? String(+((p.invested ?? 0) / (p.unitPrice ?? 1)).toFixed(8))
