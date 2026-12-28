@@ -33,6 +33,7 @@ import {
   payoutConfigurado,
 } from "@/modules/wealth/engine/detalle-instrumento";
 import { importesDePosicion } from "@/modules/wealth/engine/importes-de-posicion";
+import { precioPorUnidad } from "@/modules/wealth/engine/precio-por-unidad";
 import { holdingDisplayCurrency } from "@/modules/wealth/engine/quote-currency";
 import type { PlanPeriod } from "@/modules/wealth/engine/premiums";
 import {
@@ -179,9 +180,9 @@ export function HoldingDetailSheet({
   const nativeCurrentValue = importes.valor;
   const nativeProfitLoss = importes.ganancia;
   /** Un importe registrado en `de`, escrito en la moneda de la posición (o en la suya, sin tasa). */
-  const enMoneda = (monto: number, de: string) => {
+  const enMoneda = (monto: number, de: string, formato = formatMoney) => {
     const n = importes.enSuMoneda(monto, de);
-    return n === null ? formatMoney(monto, de) : formatMoney(n, importes.moneda);
+    return n === null ? formato(monto, de) : formato(n, importes.moneda);
   };
 
   const [purchases, setPurchases] = useState<HoldingPurchase[]>([]);
@@ -317,7 +318,7 @@ export function HoldingDetailSheet({
   const describeAlert = (a: InvestmentAlert): string => {
     if (a.kind === "time_held") return `A los ${a.yearsThreshold} años invertido`;
     if (a.kind === "vesting") return `El ${a.triggerDate}`;
-    return `${a.direction === "above" ? "Sube a" : "Baja a"} ${formatMoney(a.targetPrice ?? 0, a.currency ?? "")}`;
+    return `${a.direction === "above" ? "Sube a" : "Baja a"} ${precioPorUnidad(a.targetPrice ?? 0, a.currency ?? "")}`;
   };
 
   const removeAlert = (id: string) => {
@@ -871,11 +872,11 @@ export function HoldingDetailSheet({
                         : alertSinPrecio
                           ? SIN_PRECIO_EN_VIVO
                           : alertLive
-                            ? `Precio actual: ${formatMoney(alertLive.price, alertLive.currency)}.`
+                            ? `Precio actual: ${precioPorUnidad(alertLive.price, alertLive.currency)}.`
                             : ""}
                     </span>
                     {!alertSinPrecio && alertTarget && alertTarget > 0
-                      ? ` Te avisaremos cuando ${holding.symbol} llegue a ${formatMoney(alertTarget, cur)}.`
+                      ? ` Te avisaremos cuando ${holding.symbol} llegue a ${precioPorUnidad(alertTarget, cur)}.`
                       : ""}
                   </div>
                 </>
@@ -982,7 +983,7 @@ export function HoldingDetailSheet({
                 ) : (
                   <>
                     <div className="muted" style={{ fontSize: 11.5, marginBottom: 6 }}>
-                      Precio promedio {enMoneda(avgFinal, raw.currency)} ·{" "}
+                      Precio promedio {enMoneda(avgFinal, raw.currency, precioPorUnidad)} ·{" "}
                       {purchaseRows.length === 1 ? "1 compra" : `${purchaseRows.length} compras`}
                     </div>
                     <div className="card" style={{ padding: 0 }}>
@@ -995,14 +996,14 @@ export function HoldingDetailSheet({
                           <div style={{ minWidth: 0 }}>
                             <div style={{ fontSize: 13 }}>{formatMoney(p.amount, p.currency)}</div>
                             <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
-                              {p.occurredOn} · {p.quantity} @ {formatMoney(p.price, p.currency)}
+                              {p.occurredOn} · {p.quantity} @ {precioPorUnidad(p.price, p.currency)}
                             </div>
                           </div>
                           <div
                             className="mono muted"
                             style={{ fontSize: 11.5, whiteSpace: "nowrap" }}
                           >
-                            prom. {formatMoney(p.avgAfter, p.currency)}
+                            prom. {precioPorUnidad(p.avgAfter, p.currency)}
                           </div>
                         </div>
                       ))}
