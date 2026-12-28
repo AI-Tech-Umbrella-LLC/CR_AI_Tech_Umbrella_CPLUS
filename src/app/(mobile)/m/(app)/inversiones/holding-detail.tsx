@@ -148,6 +148,9 @@ export function HoldingDetailSheet({
   const [pending, startTransition] = useTransition();
   const [mode, setMode] = useState<Mode>("detail");
 
+  // `holding.costBasis/currentValue/profitLoss` vienen en la moneda principal; el detalle de UN
+  // holding se muestra en SU moneda.
+  const importes = importesDePosicion(holding, raw, currency, tasas);
   const quoted = isQuoted(holding);
   const plan = isPlan(holding);
   // Una nota estructurada NO es una propiedad en renta: entraba por `isRental`
@@ -161,7 +164,7 @@ export function HoldingDetailSheet({
   const metaCategoria = CATEGORY_META[categoria];
   const esFlujo = metaCategoria?.nature === "cashflow";
   // Lo que GENERA por mes: el número de cabecera de un activo de flujo.
-  const ingresoMensual = monthlyIncomeOf(raw);
+  const ingresoMensual = importes.enSuMoneda(monthlyIncomeOf(raw), raw.currency) ?? 0;
   const lectura = nota ? lecturaDeRiesgo(terminosDeNota(raw)) : null;
   const filasNota = nota ? filasDeNota(raw) : [];
   const etiquetaPagos = etiquetaPayout(raw.assetType);
@@ -172,12 +175,14 @@ export function HoldingDetailSheet({
   const cur = holdingDisplayCurrency(holding.assetType, holding.currency || currency);
   const name = holding.label || holding.symbol || "Inversión";
 
-  // `holding.costBasis/currentValue/profitLoss` vienen en la moneda principal; el detalle de UN
-  // holding se muestra en SU moneda.
-  const importes = importesDePosicion(holding, raw, currency, tasas);
   const nativeCostBasis = importes.invertido;
   const nativeCurrentValue = importes.valor;
   const nativeProfitLoss = importes.ganancia;
+  /** Un importe registrado en `de`, escrito en la moneda de la posición (o en la suya, sin tasa). */
+  const enMoneda = (monto: number, de: string) => {
+    const n = importes.enSuMoneda(monto, de);
+    return n === null ? formatMoney(monto, de) : formatMoney(n, importes.moneda);
+  };
 
   const [purchases, setPurchases] = useState<HoldingPurchase[]>([]);
   const [dividends, setDividends] = useState<Dividend[]>([]);
@@ -367,7 +372,11 @@ export function HoldingDetailSheet({
     };
   });
   const avgFinal = cumQty > 0 ? cumAmount / cumQty : 0;
-  const totalDividends = dividends.reduce((acc, d) => acc + d.amount, 0);
+  // En la moneda de la posición. Si a alguno le falta la tasa no hay total: cada pago sigue abajo.
+  const dividendosEnMoneda = dividends.map((d) => importes.enSuMoneda(d.amount, d.currency));
+  const totalDividends = dividendosEnMoneda.includes(null)
+    ? 0
+    : dividendosEnMoneda.reduce<number>((acc, n) => acc + (n ?? 0), 0);
 
   const confirmDeleteDividend = () => {
     if (!delDiv) return;
@@ -684,18 +693,19 @@ export function HoldingDetailSheet({
                     Precio no disponible
                   </div>
                   <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
-                    Invertido {formatMoney(nativeCostBasis, cur)} · no pudimos cotizarlo ahora.
+                    Invertido {formatMoney(nativeCostBasis, importes.moneda)} · no pudimos cotizarlo
+                    ahora.
                   </div>
                 </>
               ) : (
                 <>
                   <div className="mono" style={{ fontSize: 19, fontWeight: 700, marginTop: 4 }}>
-                    {formatMoney(nativeCurrentValue, cur)}
+                    {formatMoney(nativeCurrentValue, importes.moneda)}
                   </div>
                   <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
-                    Invertido {formatMoney(nativeCostBasis, cur)} ·{" "}
+                    Invertido {formatMoney(nativeCostBasis, importes.moneda)} ·{" "}
                     {nativeProfitLoss >= 0 ? "+" : "−"}
-                    {formatMoney(Math.abs(nativeProfitLoss), cur)}
+                    {formatMoney(Math.abs(nativeProfitLoss), importes.moneda)}
                   </div>
                   {holding.precioConHora ? (
                     <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>
@@ -721,7 +731,7 @@ export function HoldingDetailSheet({
                     {capitalizar(etiquetaPagos.singular)} neto
                   </span>
                   <span className="mono pos" style={{ fontSize: 13.5, fontWeight: 700 }}>
-                    {formatMoney(ingresoMensual, cur)}
+                    {formatMoney(ingresoMensual, importes.moneda)}
                     <span className="muted" style={{ fontSize: 11, fontWeight: 500 }}>
                       {" "}
                       /mes
@@ -788,7 +798,7 @@ export function HoldingDetailSheet({
                 </div>
                 <div className="card" style={{ padding: "11px 12px", display: "grid", gap: 3 }}>
                   <div className="mono pos" style={{ fontSize: 15, fontWeight: 700 }}>
-                    {formatMoney(payout.rendimiento.netoPorPago, cur)}
+                    {enMoneda(payout.rendimiento.netoPorPago, raw.currency)}
                     <span
                       className="muted"
                       style={{ fontSize: 12, fontWeight: 500, marginLeft: 6 }}
@@ -797,7 +807,7 @@ export function HoldingDetailSheet({
                     </span>
                   </div>
                   <div className="muted" style={{ fontSize: 11.5, lineHeight: 1.45 }}>
-                    {formatMoney(payout.rendimiento.netoAnual, cur)} al año
+                    {enMoneda(payout.rendimiento.netoAnual, raw.currency)} al año
                     {payout.retencionPct > 0
                       ? ` · ya descontado ${formatPercent(payout.retencionPct / 100, 1)} de retención`
                       : ""}
@@ -972,7 +982,7 @@ export function HoldingDetailSheet({
                 ) : (
                   <>
                     <div className="muted" style={{ fontSize: 11.5, marginBottom: 6 }}>
-                      Precio promedio {formatMoney(avgFinal, cur)} ·{" "}
+                      Precio promedio {enMoneda(avgFinal, raw.currency)} ·{" "}
                       {purchaseRows.length === 1 ? "1 compra" : `${purchaseRows.length} compras`}
                     </div>
                     <div className="card" style={{ padding: 0 }}>
@@ -1010,7 +1020,7 @@ export function HoldingDetailSheet({
                   <div className="sec-title">{capitalizar(etiquetaPagos.plural)} cobrados</div>
                   {totalDividends > 0 ? (
                     <span className="mono pos" style={{ fontSize: 11.5, fontWeight: 700 }}>
-                      {formatMoney(totalDividends, cur)}
+                      {formatMoney(totalDividends, importes.moneda)}
                     </span>
                   ) : null}
                 </div>

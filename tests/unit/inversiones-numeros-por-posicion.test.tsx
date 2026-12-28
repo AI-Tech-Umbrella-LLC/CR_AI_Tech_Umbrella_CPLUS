@@ -48,6 +48,7 @@ import { HoldingPickerSheet } from "@/app/(mobile)/m/(app)/inversiones/inversion
 import { InversionesManager } from "@/app/(mobile)/m/(app)/inversiones/inversiones-manager";
 import { convertCurrency } from "@/lib/fx";
 import { computePortfolioAnalytics } from "@/modules/wealth/engine/portfolio-engine";
+import { importesDePosicion } from "@/modules/wealth/engine/importes-de-posicion";
 import { normalizeHoldings } from "@/modules/wealth/services/portfolio-service";
 import { comoNativo, type Holding } from "@/modules/wealth/types";
 
@@ -174,5 +175,75 @@ describe("el valor sale de cantidad × precio, no del rendimiento", () => {
     expect(v.lista).toContain("₡900.000");
     expect(v.selector).toContain("₡900.000");
     expect(v.hoja).toContain("₡900.000");
+  });
+});
+
+describe("una cotizada registrada en otra moneda se convierte a la moneda en que cotiza", () => {
+  // La misma posición de $250 de costo, registrada en colones: ₡12.500 por acción.
+  const enColones: Partial<Holding> = { currency: "CRC", averageCost: 12_500 };
+
+  it.each(["USD", "CRC"])("registrada en colones, cuenta en %s: se lee en dólares", (primaria) => {
+    const v = vistas(enColones, 30, primaria);
+    expect(v.lista).toContain("$300");
+    expect(v.selector).toContain("$300");
+    expect(v.hoja).toContain("$300");
+    expect(v.hoja).toContain("Invertido $250 · +$50");
+  });
+
+  it("sin precio, lo invertido también se convierte", () => {
+    expect(vistas(enColones, null).hoja).toContain("Invertido $250 · no pudimos cotizarlo");
+  });
+
+  it("sus pagos y su precio promedio también", () => {
+    h.compras = [
+      { id: "c1", occurredOn: "2026-01-05", amount: 125_000, quantity: 10, currency: "CRC" },
+    ];
+    h.dividendos = [
+      { id: "d1", holdingId: "p1", paymentDate: "2026-02-05", amount: 10_000, currency: "CRC" },
+    ];
+    const v = vistas(
+      {
+        ...enColones,
+        category: "accion_dividendo",
+        nature: "cashflow",
+        payoutEnabled: true,
+        payoutMode: "manual",
+        payoutAmount: 5_000,
+        payoutFrequency: "mensual",
+      },
+      30,
+    );
+    expect(v.lista).toContain("$10/mes");
+    expect(v.hoja).toContain("$10 neto · mensual");
+    expect(v.hoja).toContain("$120 al año");
+    expect(v.hoja).toContain("Precio promedio $25");
+    expect(v.hoja).toMatch(/Dividendos cobrados \$20 /);
+    // Cada movimiento sigue en la moneda en que se registró.
+    expect(v.hoja).toContain("₡125.000");
+    expect(v.hoja).toContain("+₡10.000");
+  });
+
+  it("una no cotizada se queda en su moneda registrada, sea cual sea la de la cuenta", () => {
+    const local = {
+      assetType: "inmueble" as const,
+      quantity: 1,
+      averageCost: 400,
+      currency: "USD",
+    };
+    const v = vistas({ ...local, currentValueManual: 500 }, null, "CRC");
+    expect(v.lista).toContain("$500");
+    expect(v.selector).toContain("$500");
+    expect(v.hoja).toContain("Invertido $400 · +$100");
+  });
+
+  it("sin tasa para convertir, queda en la moneda de la cuenta y con su etiqueta", () => {
+    const cruda = comoNativo({ ...base, ...enColones });
+    const [perf] = computePortfolioAnalytics([cruda], { AAA: 15_000 }).holdingsWithPerformance;
+    expect(importesDePosicion(perf!, cruda, "CRC", { CRC: 500 })).toMatchObject({
+      moneda: "CRC",
+      invertido: 125_000,
+      valor: 150_000,
+      precio: 15_000,
+    });
   });
 });
