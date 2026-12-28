@@ -7,7 +7,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { NUCLEOS } from "@/lib/constants/nav-v2";
 
 import { insigniaDe, itemsDeBarraMovil } from "../lib/barra-inferior-movil";
-import { contarInsignias, type Insignias } from "../lib/insignias-accion";
+import { contarInsignias, type Insignias } from "../lib/insignias";
 import { useRegistroDeRutasV2 } from "./v2/volver-v2";
 
 /** Cuánto vale lo ya contado: navegar dentro de ese minuto no vuelve a pedirlo. */
