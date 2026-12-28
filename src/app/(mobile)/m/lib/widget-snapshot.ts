@@ -7,7 +7,7 @@
  */
 import { registerPlugin } from "@capacitor/core";
 
-import type { WidgetSnapshot } from "@/modules/rich-life/api/actions";
+import type { WidgetSnapshot } from "@/modules/rich-life/types";
 import { isNativeApp } from "./app-lock";
 
 interface WidgetBridgePlugin {
