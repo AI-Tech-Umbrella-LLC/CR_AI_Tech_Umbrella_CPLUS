@@ -52,10 +52,10 @@ const posicion = (assetType: string, mas: object = {}) => ({
   currentPrice: 99,
   ...mas,
 });
-const pintar = (h: object) =>
+const pintar = (h: object, crudo: object = h) =>
   dibujar(HoldingDetailSheet, {
     holding: h as never,
-    raw: h as never,
+    raw: crudo as never,
     currency: "USD",
     contribution: null,
     onClose: () => {},
@@ -142,4 +142,17 @@ describe("«Crear alerta»", () => {
       ],
     ]);
   });
+});
+
+it("«Registrar renta» propone la renta en la moneda del activo, no la convertida", async () => {
+  // El perfil está en colones: `holding` trae la renta convertida y `raw`, la de US$800.
+  const crudo = posicion("inmueble", { rentalIncome: 800 });
+  const convertido = { ...crudo, rentalIncome: 400_000 };
+  const [abrirRenta] = buscar(
+    pintar(convertido, crudo),
+    (n) => n.type === "button" && n.props.children === "Registrar renta",
+  );
+  (abrirRenta!.props.onClick as () => void)();
+  const [monto] = buscar(pintar(convertido, crudo), (n) => n.props.name === "rentAmount");
+  expect(monto!.props).toMatchObject({ value: 800, currency: "USD" });
 });
