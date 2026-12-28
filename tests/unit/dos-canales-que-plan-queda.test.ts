@@ -4,9 +4,8 @@
  *  1. Manda el plan más alto que esté activo.
  *  2. Cancelar una no toca la otra; al terminar lo pagado queda el plan de la que sigue.
  *
- * Con los webhooks REALES sobre una base en memoria. Los `it.fails` son un defecto conocido y sin
- * arreglar: la persona paga el plan mayor y recibe el menor. Cuando se arregle, dejan de fallar y
- * hay que pasarlos a `it`.
+ * Con los webhooks REALES sobre una base en memoria. La tabla completa está en
+ * `plan-mayor-entre-canales.test.ts`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { base, PERFIL_VACIO, type Fila } from "../stubs/base-en-memoria";
@@ -116,35 +115,25 @@ describe("1 · manda el plan más alto", () => {
     expect(plan()).toBe("wealth");
   });
 
-  describe("DEFECTO CONOCIDO: Essential por Stripe y después Max en la tienda", () => {
-    // Hoy queda en Essential hasta que la tienda renueve («doble canal» en store-fulfillment.ts).
-    it.fails("recibe Max al comprarlo", async () => {
+  describe("Essential por Stripe y después Max en la tienda", () => {
+    it("recibe Max al comprarlo", async () => {
       await stripe("ess", 20);
       await tienda("INITIAL_PURCHASE", "wealth", 30);
       expect(plan()).toBe("wealth");
     });
 
-    it.fails("si es anual, no espera un año", async () => {
+    it("si es anual, no espera un año", async () => {
       await stripe("ess", 20);
       await tienda("INITIAL_PURCHASE", "wealth", 365, "anual");
       pasaAlDia(350);
       expect(plan()).toBe("wealth");
     });
 
-    it.fails("si cancela antes de la primera renovación, igual tuvo lo que pagó", async () => {
+    it("si cancela antes de la primera renovación, igual tuvo lo que pagó", async () => {
       await stripe("ess", 40);
       await tienda("INITIAL_PURCHASE", "wealth", 30);
       await tienda("CANCELLATION", "wealth", 30);
       pasaAlDia(29);
-      expect(plan()).toBe("wealth");
-    });
-
-    it("hoy: Max entra recién cuando la tienda renueva", async () => {
-      await stripe("ess", 40);
-      await tienda("INITIAL_PURCHASE", "wealth", 30);
-      expect(plan()).toBe("ess");
-      pasaAlDia(30);
-      await tienda("RENEWAL", "wealth", 60);
       expect(plan()).toBe("wealth");
     });
   });

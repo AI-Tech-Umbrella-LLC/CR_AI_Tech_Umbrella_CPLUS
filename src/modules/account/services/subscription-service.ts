@@ -24,6 +24,8 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { logger } from "@/lib/logger";
 import { AppError } from "@/lib/errors";
 import { can, isDowngrade, householdMemberLimit, type Plan } from "@/lib/plan";
+import { subirAlDeLaTienda } from "@/lib/billing/plan-entre-canales";
+import { planDeProducto } from "@/lib/billing/store-products";
 import {
   origenDeSuscripcion,
   pendienteEsDeLaTienda,
@@ -251,19 +253,42 @@ async function desalojarSiNoCabe(ownerId: string, anterior: Plan, destino: Plan)
 }
 
 /**
+ * El plan que entra al vencer un cambio. Una bajada de Stripe no deja la cuenta por debajo del plan
+ * que da la tienda. Con la tienda vencida y sin su aviso, ese plan se conserva si es el de la cuenta,
+ * pero no se le devuelve.
+ */
+function planQueEntra(fila: {
+  plan: unknown;
+  plan_pending: unknown;
+  plan_effective_at: string | null;
+  store_subscription_active: boolean | null;
+  store_product_id: string | null;
+  store_period_end: string | null;
+}): Plan {
+  const pendiente = fila.plan_pending as Plan;
+  if (fila.store_subscription_active !== true || pendienteEsDeLaTienda(fila)) return pendiente;
+  const deTienda = planDeProducto(fila.store_product_id);
+  const vencida = fila.store_period_end !== null && Date.parse(fila.store_period_end) <= Date.now();
+  return vencida && deTienda !== fila.plan ? pendiente : subirAlDeLaTienda(pendiente, deTienda);
+}
+
+/**
  * Cron: aplica los cambios de plan que ya vencieron.
  *
  * Tolera fallos por usuario — que una cuenta rompa no puede dejar a las demás
  * pagando un plan que ya no usan.
  *
  * Con una suscripción viva en la tienda, un «ninguno» solo entra si lo pidió la tienda. Uno que
- * quedó de Stripe no le quita el plan a quien está pagando en App Store / Google Play.
+ * quedó de Stripe no le quita el plan a quien está pagando en App Store / Google Play. Y una bajada
+ * de Stripe no la deja por debajo del plan que da la tienda.
  */
 export async function aplicarCambiosVencidos(): Promise<{ aplicados: number; huerfanos: number }> {
   const ahora = new Date().toISOString();
   const { data } = await db()
     .from("profiles")
-    .select("id, plan_pending, plan_effective_at, store_subscription_active, store_period_end")
+    .select(
+      "id, plan, plan_pending, plan_effective_at, store_subscription_active, store_product_id, store_period_end",
+    )
     .not("plan_pending", "is", null)
     .lte("plan_effective_at", ahora);
 
@@ -279,7 +304,7 @@ export async function aplicarCambiosVencidos(): Promise<{ aplicados: number; hue
       continue;
     }
     try {
-      const r = await aplicarPlan(fila.id as string, fila.plan_pending as Plan);
+      const r = await aplicarPlan(fila.id as string, planQueEntra(fila));
       if (r.ok) {
         aplicados += 1;
         huerfanos += r.huerfanos;

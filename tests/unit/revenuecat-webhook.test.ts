@@ -233,8 +233,8 @@ describe("webhook revenuecat · reglas", () => {
     expect(sus.aplicarPlan).not.toHaveBeenCalled();
   });
 
-  it("compra en la tienda con Stripe activo → doble canal: no cambia el plan", async () => {
-    perfiles = [perfilBase({ plan: "esencial", stripe_subscription_id: "sub_123" })];
+  it("compra en la tienda con un plan mayor en Stripe → doble canal: no cambia el plan", async () => {
+    perfiles = [perfilBase({ plan: "max", stripe_subscription_id: "sub_123" })];
     const r = await pedir(evento("INITIAL_PURCHASE"));
     expect(await r.json()).toMatchObject({ status: "ignored", motivo: "doble canal" });
     expect(sus.aplicarPlan).not.toHaveBeenCalled();
@@ -242,6 +242,13 @@ describe("webhook revenuecat · reglas", () => {
       expect.stringContaining("doble canal"),
       expect.anything(),
     );
+  });
+
+  it("compra en la tienda un plan mayor que el de Stripe → se aplica ya", async () => {
+    perfiles = [perfilBase({ plan: "esencial", stripe_subscription_id: "sub_123" })];
+    const r = await pedir(evento("INITIAL_PURCHASE"));
+    expect(await r.json()).toMatchObject({ status: "applied" });
+    expect(sus.aplicarPlan).toHaveBeenCalledWith(USER, "pro");
   });
 
   it("app_user_id no UUID y sin perfil → 200 ignorado", async () => {

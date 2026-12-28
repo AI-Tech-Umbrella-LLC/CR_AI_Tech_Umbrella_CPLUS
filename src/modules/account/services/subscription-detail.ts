@@ -112,7 +112,6 @@ export async function getDetalleSuscripcion({
     const origen = origenDeSuscripcion({ ...data, plan });
     const fuente = fuenteDelDetalle({ origen, plan, planEfectivo });
     const planPendiente = (data.plan_pending ?? null) as Plan | null;
-    let porStripe = fuente === "stripe";
     if (fuente === "store") {
       const r = await leerRenovacion({ ...data, plan, plan_pending: planPendiente });
       if (r.manda === "nadie") return null;
@@ -120,7 +119,7 @@ export async function getDetalleSuscripcion({
         return detalleDeTienda({
           plan,
           store_product_id: data.store_product_id,
-          store_period_end: r.cuando ?? data.store_period_end,
+          store_period_end: data.store_period_end,
           plan_pending: r.pendiente,
         });
       }
@@ -132,9 +131,9 @@ export async function getDetalleSuscripcion({
           ? { origen: "store", periodo, renuevaEl: r.cuando, alVencer: { tipo: "cambia", a: r.a } }
           : null;
       }
-      porStripe = true;
+      return await detalleStripe(data.stripe_subscription_id!, plan, r.pendiente);
     }
-    if (porStripe && data.stripe_subscription_id) {
+    if (fuente === "stripe" && data.stripe_subscription_id) {
       return await detalleStripe(data.stripe_subscription_id, plan, planPendiente);
     }
     return null;
