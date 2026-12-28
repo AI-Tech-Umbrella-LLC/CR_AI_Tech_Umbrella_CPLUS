@@ -71,7 +71,8 @@ export async function getPatrimonioInversionesV2(): Promise<PatrimonioInversione
           nombre: h.label?.trim() || h.symbol,
           moneda: h.currency,
           cotizada: isQuotedType(h.assetType),
-          costoPromedio: h.averageCost ?? 0,
+          // Con dos decimales, como se guarda: su hoja lo precarga en un campo de texto.
+          costoPromedio: Math.round((h.averageCost ?? 0) * 100) / 100,
         },
       ]),
     ),

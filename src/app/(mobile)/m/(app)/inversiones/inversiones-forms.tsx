@@ -44,6 +44,7 @@ import {
 import { computeRentalRoi } from "@/modules/wealth/engine/rental-roi";
 import {
   buildHoldingPayload,
+  semillaDeEdicion,
   categoryFromAssetType,
   profileForCategory,
   perPaymentFromRate,
@@ -140,7 +141,7 @@ export function HoldingWizardSheet({
   // Comunes
   const [name, setName] = useState(prefill?.label ?? prefill?.symbol ?? "");
   const [invested, setInvested] = useState<number | undefined>(
-    prefill && prefill.quantity > 0 ? prefill.quantity * prefill.averageCost : undefined,
+    prefill ? semillaDeEdicion(prefill).invertido : undefined,
   );
   const [cur, setCur] = useState(prefill?.currency ?? primaryCurrency);
   const [aportoCadaMes, setAportoCadaMes] = useState(prefill?.isRecurring ?? false);
@@ -187,7 +188,7 @@ export function HoldingWizardSheet({
     prefill && prefill.quantity > 0 ? String(prefill.quantity) : "",
   );
   const [unitPrice, setUnitPrice] = useState<number | undefined>(
-    prefill && prefill.quantity > 0 ? prefill.averageCost : undefined,
+    prefill ? semillaDeEdicion(prefill).precio : undefined,
   );
   const [livePrice, setLivePrice] = useState<number | null>(null);
   const [livePriceCurrency, setLivePriceCurrency] = useState("USD");
@@ -348,7 +349,7 @@ export function HoldingWizardSheet({
     if (!canSave) return setErrorMsg("Completa el nombre y el monto invertido.");
     setPending(true);
     try {
-      const payload = buildHoldingPayload(buildValues());
+      const payload = buildHoldingPayload(buildValues(), editId ? prefill : undefined);
       const res = editId
         ? await editHoldingAction(editId, payload)
         : await addHoldingAction(payload);
@@ -1618,7 +1619,7 @@ export function ContributeHoldingForm({
   const quoted = isQuotedType(holding.assetType);
   const [amount, setAmount] = useState<number | undefined>(undefined);
   const [unitPrice, setUnitPrice] = useState<number | undefined>(
-    quoted ? holding.averageCost : undefined,
+    quoted ? semillaDeEdicion(holding).precio : undefined,
   );
   const todayISO = useCaptureToday();
   const [date, setDate] = useState(todayISO());

@@ -45,6 +45,7 @@ import { computeRentalRoi } from "@/modules/wealth/engine/rental-roi";
 // buildPayload + helpers viven en el engine (compartidos con el wizard móvil).
 import {
   buildHoldingPayload,
+  semillaDeEdicion,
   categoryFromAssetType,
   perPaymentFromRate,
   derivedMonths,
@@ -274,7 +275,7 @@ export function AddHoldingModal({
   const [name, setName] = useState(prefill?.label ?? prefill?.symbol ?? "");
   const investedPrefill =
     !isPurchase && prefill && prefill.quantity > 0
-      ? String(prefill.quantity * prefill.averageCost)
+      ? String(semillaDeEdicion(prefill).invertido)
       : "";
   const [invested, setInvested] = useState(investedPrefill);
   // Moneda de captura: al editar/comprar respeta la del holding; al crear, la
@@ -328,7 +329,9 @@ export function AddHoldingModal({
   );
   // Precio de compra por unidad (cotizados). Al editar, precarga el costo promedio.
   const [unitPrice, setUnitPrice] = useState(
-    !isPurchase && prefill && prefill.quantity > 0 ? String(prefill.averageCost) : "",
+    !isPurchase && prefill && prefill.quantity > 0
+      ? String(semillaDeEdicion(prefill).precio ?? "")
+      : "",
   );
   const [livePrice, setLivePrice] = useState<number | null>(null);
   const [livePriceCurrency, setLivePriceCurrency] = useState("USD");
@@ -515,7 +518,7 @@ export function AddHoldingModal({
     }
     setPending(true);
     try {
-      const payload = buildHoldingPayload(buildValues());
+      const payload = buildHoldingPayload(buildValues(), editId ? prefill : undefined);
       const result = editId
         ? await editHoldingAction(editId, payload)
         : await addHoldingAction(payload);

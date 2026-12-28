@@ -270,7 +270,7 @@ describe("los precios por unidad llevan sus decimales; los montos totales, no", 
     h.compras = [
       { id: "c1", occurredOn: "2026-01-05", amount: 1_495, quantity: 10_000, currency: "USD" },
     ];
-    const v = vistas({ assetType: "cripto", quantity: 10_000, averageCost: 0.15 }, 0.1495);
+    const v = vistas({ assetType: "cripto", quantity: 10_000, averageCost: 0.1495 }, 0.1495);
     expect(v.hoja).toContain("@ $0,1495");
     expect(v.hoja).toContain("prom. $0,1495");
     expect(v.hoja).toContain("Precio promedio $0,1495");
@@ -320,5 +320,16 @@ describe("un rendimiento de 0,0 % no es ganancia ni pérdida, en la lista y en l
     expect(enLaHoja(30)).toEqual({ clase: "pos", texto: "+20.0%" });
     expect(enLaHoja(20)).toEqual({ clase: "neg", texto: "−20.0%" });
     expect(vistas({}, 20).lista).toContain("−20.0%");
+  });
+});
+
+describe("el precio promedio es lo invertido entre las unidades que quedan", () => {
+  it("después de editar la posición, no el promedio de las compras registradas", () => {
+    h.compras = [
+      { id: "c1", occurredOn: "2026-01-05", amount: 200, quantity: 10, currency: "USD" },
+    ];
+    const v = vistas({ quantity: 10, averageCost: 25 }, 30);
+    expect(v.hoja).toContain("Precio promedio $25,00");
+    expect(v.hoja).toContain("prom. $20,00");
   });
 });

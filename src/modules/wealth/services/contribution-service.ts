@@ -7,6 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getMarketPrice, type AssetType as MarketAssetType } from "@/lib/market-data";
 import { getFxRates } from "@/lib/market-data/fx-rates";
 import { convertCurrency } from "@/lib/fx";
+import { costoPromedioReal } from "@/modules/wealth/engine/costo-promedio";
 import { registerPurchaseExpense, recordContributionPurchaseTx } from "./holdings-service";
 import { userCurrentPeriod } from "@/lib/time/user-time";
 import {
@@ -40,7 +41,7 @@ export async function ensureMonthlyContributions(ctx?: AuthContext): Promise<voi
   const { data: holdings, error } = await supabase
     .from("investment_holdings")
     .select(
-      "id, symbol, asset_type, currency, label, quantity, average_cost, monthly_contribution, household_id",
+      "id, symbol, asset_type, currency, label, quantity, average_cost, cost_basis, monthly_contribution, household_id",
     )
     .eq("user_id", userId)
     .eq("is_recurring", true)
@@ -105,7 +106,7 @@ export async function ensureMonthlyContributions(ctx?: AuthContext): Promise<voi
       // Merge ponderado (misma fórmula que createHolding).
       const qty = Number(h.monthly_contribution) / price;
       const prevQty = Number(h.quantity ?? 0);
-      const prevAvg = Number(h.average_cost ?? 0);
+      const prevAvg = costoPromedioReal(prevQty, Number(h.average_cost ?? 0), h.cost_basis);
       const newQty = prevQty + qty;
       const newAvg = newQty > 0 ? (prevQty * prevAvg + qty * price) / newQty : price;
 
@@ -252,7 +253,7 @@ export async function adjustContributionPrice(
 
   const { data: h, error: hErr } = await supabase
     .from("investment_holdings")
-    .select("id, quantity, average_cost")
+    .select("id, quantity, average_cost, cost_basis")
     .eq("id", c.holding_id)
     .in("user_id", scope)
     .maybeSingle();
@@ -261,7 +262,7 @@ export async function adjustContributionPrice(
   const amount = Number(c.amount);
   const oldPrice = Number(c.unit_price ?? 0);
   const curQty = Number(h.quantity ?? 0);
-  const curAvg = Number(h.average_cost ?? 0);
+  const curAvg = costoPromedioReal(curQty, Number(h.average_cost ?? 0), h.cost_basis);
 
   // Quitar el aporte viejo del promedio (si estaba mergeado a un precio).
   const oldQty = oldPrice > 0 ? amount / oldPrice : 0;
