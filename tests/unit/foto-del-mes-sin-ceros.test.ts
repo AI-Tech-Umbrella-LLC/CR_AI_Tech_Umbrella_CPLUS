@@ -96,6 +96,9 @@ beforeEach(() => {
   guardadas = [];
   falla = null;
   f.switch = null;
+  // Node 20 (el del CI) no trae `WebSocket`, y sin él el cliente no se puede crear. Acá no se abre
+  // ninguno.
+  vi.stubGlobal("WebSocket", class {});
   // Sin reintentos: acá importa qué pasa cuando la lectura falla, no cuántas veces se intenta.
   f.db = createClient("http://127.0.0.1:1", "clave-sintetica", {
     global: { fetch: red },
@@ -104,7 +107,10 @@ beforeEach(() => {
   } as Parameters<typeof createClient>[2]);
   consola = vi.spyOn(console, "error").mockImplementation(() => {});
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 const registros = () => consola.mock.calls.map((c: unknown[]) => String(c[0]));
 const MODOS: Falla[] = ["error de la base", "red caída"];
