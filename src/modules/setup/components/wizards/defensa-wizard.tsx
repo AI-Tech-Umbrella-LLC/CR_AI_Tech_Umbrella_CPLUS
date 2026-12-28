@@ -15,6 +15,7 @@ import {
 // dominio, no un número suelto de esta pantalla.
 import { PEACE_MONTHS_MAX, PEACE_MONTHS_MIN } from "@/modules/wealth/engine/fund-sizing";
 import { fondoEnSuMoneda } from "@/modules/setup/engine/fondo-en-su-moneda";
+import { loQueNoSeEdita } from "@/modules/setup/engine/meta-sin-perder";
 import { defensaSteps } from "@/modules/setup/engine/progress";
 import {
   SetupWizard,
@@ -230,6 +231,7 @@ function FondoStep({
         onSubmit={() =>
           goal
             ? editGoalAction(goal.id, {
+                ...loQueNoSeEdita(goal),
                 name: goal.name,
                 kind: "meta",
                 goalType,
