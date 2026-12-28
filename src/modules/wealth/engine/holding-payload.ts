@@ -161,6 +161,9 @@ export function derivedMonths(freq: string, anchor: number): number[] {
   return [];
 }
 
+/** «Ya la tenía» no es de hoy: de esta fecha salen los años invertidos y su alerta. */
+export const FALTA_FECHA = "Elegí la fecha de compra. Si no la recordás, poné una aproximada.";
+
 /** La coma es decimal: sin esto, «0,125» se leía como cero. Un punto solo, también. */
 function cantidadEscrita(texto: string): number {
   return parseFloat(texto.includes(",") ? texto.replace(/\./g, "").replace(",", ".") : texto) || 0;
@@ -261,7 +264,7 @@ export function buildHoldingPayload(v: HoldingFormValues, previa?: Holding): Hol
     // Fecha capturada tz-aware por el form (useCaptureToday → captureToday(tz)); NUNCA el reloj
     // UTC del server, que a la noche en zonas negativas (p.ej. UTC-6) ya es "mañana" → fecharía la
     // compra +1 día (#90). Vale para TODAS las categorías; el form la default-ea a hoy-local.
-    purchaseDate: v.startDate,
+    purchaseDate: v.startDate || undefined,
   };
 
   if (m.quoted) {
