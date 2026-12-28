@@ -7,6 +7,36 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 27-dic-2026 · Hoy liviano, dos monedas, Configurar y avisos (#1234, Tren 7, pedido por David)
+
+- **Hoy v2 espera solo lo que pinta.**
+  - Con la interfaz nueva, `/m` esperaba también lo de la pantalla anterior: el panel completo, las 9 fichas, los movimientos recientes, la liquidez, los frascos y la configuración.
+  - Ahora pide «libre para gastar», los pagos por revisar, el nombre, la vista del mes y la próxima acción. La configuración, solo en una cuenta sin datos.
+  - La vista del mes se queda porque materializa el mes. Lo que se ve no cambia, y con la interfaz anterior se pide lo de siempre.
+  - Evidencia: `tests/unit/hoy-v2-cargas.test.ts`. Falta medir el tiempo de carga en producción.
+
+- **Cada fondo lleva el símbolo de su moneda.**
+  - Los fondos se calculan en la moneda principal, y el plan de acciones y la fila «Fondo» de Hoy · Progreso los rotulaban con la de visualización. Lo mismo pasaba con el aporte de una meta en «Pausá…» y «Evaluá… como inversión».
+  - Es solo el rótulo: no se convierte ningún monto. Con una sola moneda no cambia nada.
+  - Evidencia: `tests/unit/fondos-moneda.test.tsx` y `tests/unit/hoy-progreso-v2.test.ts`.
+
+- **Montos de Acciones y de Planes · Metas con dos monedas.**
+  - «Pausá…» convierte el aporte antes de medir el interés que evita, e «Intereses evitados» suma todo en la moneda de la pantalla.
+  - En Planes · Metas, el aporte requerido se convertía dos veces: salía inflado, o una meta atrasada figuraba a tiempo.
+  - «Bajá el aporte de…» también resta en una sola moneda. Hoy ninguna regla lo recomienda.
+  - Evidencia: `tests/unit/acciones-dos-monedas.test.ts`.
+
+- **Configurar guarda bien los fondos y las metas.**
+  - El objetivo de un fondo se guarda en la moneda del fondo, convertido con las tasas de siempre (`getFxRates`). Antes ₡500.000 podía quedar en $500.000. Sin tasa, no se guarda.
+  - Guardar un aporte ya no borra la fecha, la prioridad, el lugar de la plata, la póliza ni la marca de esencial. En las metas tampoco borra la categoría ni achica el monto del período. Pasaba desde #676 (26-ago).
+  - **No se corrige solo:** lo que ya se borró no se puede recuperar desde la meta, y un monto del período que quedó achicado se arregla editando la meta.
+  - Evidencia: `tests/unit/configurar-fondo-moneda.test.tsx` y `tests/unit/configurar-conserva-la-meta.test.tsx`.
+
+- **Avisos con freno.**
+  - En una cuenta sin nada que avisar, los detectores de la campana corrían enteros en cada visita. Esa pasada se anota en el almacén compartido y vale una hora. Una cuenta con avisos sigue con sus 12 horas.
+  - Si el almacén falla o tarda más de 300 ms, se recalcula. A cambio, en esas cuentas un aviso nuevo puede tardar hasta una hora en salir.
+  - Evidencia: `tests/unit/avisos-con-freno.test.ts`.
+
 ## 27-dic-2026 · Privacidad, salir de un hogar y Google Wallet (#1229, Tren 5, pedido por David)
 
 - **La política de privacidad, en una sola publicación.** Texto aprobado por David el 27-dic. Reemplaza al #1149.
