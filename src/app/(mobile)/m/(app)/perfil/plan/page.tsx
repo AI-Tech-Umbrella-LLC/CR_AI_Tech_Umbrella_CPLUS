@@ -82,7 +82,9 @@ export default async function MobileCambiarPlan() {
     actual: producto,
     pendiente: productoDeTienda(data.store_product_pending),
     hayPendienteDesconocido: data.store_product_pending !== null,
-    bajadaA: alVencerPlan.tipo === "cambia" ? alVencerPlan.a : null,
+    // Solo para cuentas de antes de `store_product_pending`. Quien también paga por la web puede tener
+    // pendiente el plan de allá, que no es un cambio pedido en la tienda.
+    bajadaA: alVencerPlan.tipo === "cambia" && !data.stripe_subscription_id ? alVencerPlan.a : null,
     fin: data.store_period_end,
   });
 
