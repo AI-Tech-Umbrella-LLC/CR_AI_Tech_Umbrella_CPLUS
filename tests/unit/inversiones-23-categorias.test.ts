@@ -252,18 +252,13 @@ describe("pendiente · vender, retirar y eliminar", () => {
 
 describe("pendiente · alta y edición", () => {
   it.todo("poner «0» en el valor actual guarda cero, no lo invertido");
-  it.todo("una cripto de menos de un centavo conserva su precio de compra");
   it.todo("un bono con cupones pide la fecha de vencimiento");
 });
 
 describe("pendiente · lo que muestran la fila, la hoja y los totales", () => {
-  it.todo("una acción registrada en colones se muestra en colones o convertida, no con otro signo");
-  it.todo("una posición con costo cero muestra su valor de mercado");
-  it.todo("los precios por unidad se muestran con decimales");
   it.todo("«Dividendos/mes» cuenta intereses, rentas y cupones configurados");
   it.todo("el interés mensual cambia cuando cambia el saldo de la cuenta");
   it.todo("el «Pago neto» de una propiedad descuenta los gastos que se cargaron");
   it.todo("el dividendo por % anual se calcula sobre el valor de mercado");
-  it.todo("el centro del anillo dice «valor», que es la cifra que muestra");
   it.todo("un depósito al vencimiento muestra su fecha y lo que va a pagar");
 });
