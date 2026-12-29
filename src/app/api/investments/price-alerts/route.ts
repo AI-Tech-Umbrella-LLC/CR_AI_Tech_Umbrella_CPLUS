@@ -24,11 +24,11 @@ import { corsHeaders } from "@/lib/security/cors";
 import { cronAuthorized } from "@/lib/security/cron-auth";
 import { escapeHtml } from "@/lib/security/escape-html";
 import { toSafeResponse, AppError } from "@/lib/errors";
-import { formatMoney } from "@/lib/format";
 import { convertCurrency } from "@/lib/fx";
 import { logger } from "@/lib/logger";
 import type { AssetType as MarketAssetType } from "@/lib/market-data";
 import type { Vela } from "@/lib/market-data/providers";
+import { precioPorUnidad } from "@/modules/wealth/engine/precio-por-unidad";
 import type { RangoPrecio } from "@/modules/wealth/engine/price-alerts";
 import type { ActiveInvestmentAlert } from "@/modules/wealth/services/price-alerts-service";
 
@@ -89,12 +89,12 @@ function alertCopy(
     };
   }
   // price (default)
-  const priceStr = formatMoney(price, priceCurrency);
-  const targetStr = formatMoney(alert.targetPrice ?? 0, alert.currency ?? priceCurrency);
+  const priceStr = precioPorUnidad(price, priceCurrency);
+  const targetStr = precioPorUnidad(alert.targetPrice ?? 0, alert.currency ?? priceCurrency);
   const cmp = alert.direction === "above" ? "≥" : "≤";
   const verb = alert.direction === "above" ? "alcanzó" : "bajó a";
   const sym = alert.symbol ?? name;
-  const tocadoStr = tocado !== undefined ? formatMoney(tocado, priceCurrency) : null;
+  const tocadoStr = tocado !== undefined ? precioPorUnidad(tocado, priceCurrency) : null;
   const extremo = alert.direction === "above" ? "máximo" : "mínimo";
   const titulo = tocadoStr ? `${sym} tocó ${tocadoStr}` : `${sym} ${verb} ${priceStr}`;
   const hecho = tocadoStr
