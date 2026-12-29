@@ -89,6 +89,7 @@ import {
   sobreDetailText,
   type SobreRemaining,
 } from "@/modules/financial-base/engine/sobre-remaining-copy";
+import { precioPorUnidad } from "@/modules/wealth/engine/precio-por-unidad";
 import { renderMarkdown } from "@/lib/markdown";
 import { cn } from "@/lib/utils";
 
@@ -2188,7 +2189,7 @@ function BatchTxnConfirmCard({ skin, p }: { skin: Skin; p: Record<string, unknow
 }
 
 /** Confirmación de alerta de precio propuesta por la IA (create_price_alert). */
-function PriceAlertConfirmCard({ draft, skin }: { draft: DraftAlert; skin: Skin }) {
+export function PriceAlertConfirmCard({ draft, skin }: { draft: DraftAlert; skin: Skin }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<"idle" | "ok" | "cancel">("idle");
@@ -2215,8 +2216,8 @@ function PriceAlertConfirmCard({ draft, skin }: { draft: DraftAlert; skin: Skin 
       <div className={skin.eyebrow}>Crear alerta de precio</div>
       <div className={skin.amountName}>{draft.symbol}</div>
       <div className={skin.sub}>
-        Te avisamos cuando llegue a {formatMoney(draft.targetPrice, draft.currency)} (la dirección
-        se calcula con el precio actual).
+        Te avisamos cuando llegue a {precioPorUnidad(draft.targetPrice, draft.currency)} (la
+        dirección se calcula con el precio actual).
       </div>
       {error ? <div className={skin.error}>{error}</div> : null}
       <div className={skin.actions}>

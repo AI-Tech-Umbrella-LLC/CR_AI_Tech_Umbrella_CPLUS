@@ -67,7 +67,7 @@ vi.mock("@/lib/supabase/service-role", () => ({
 }));
 
 import { GET } from "@/app/api/investments/price-alerts/route";
-import { formatMoney } from "@/lib/format";
+import { precioPorUnidad } from "@/modules/wealth/engine/precio-por-unidad";
 import { createInvestmentAlert } from "@/modules/wealth/services/price-alerts-service";
 
 beforeEach(() => {
@@ -176,15 +176,15 @@ describe("el barrido", () => {
     h.alertas = [alerta({})];
     h.precio = 111;
     await barrer();
-    expect(h.avisos[0]!.title).toBe(`AAA alcanzó ${formatMoney(111, "USD")}`);
-    expect(h.avisos[0]!.body).toContain(`(tu alerta: ≥ ${formatMoney(55_000, "CRC")})`);
+    expect(h.avisos[0]!.title).toBe(`AAA alcanzó ${precioPorUnidad(111, "USD")}`);
+    expect(h.avisos[0]!.body).toContain(`(tu alerta: ≥ ${precioPorUnidad(55_000, "CRC")})`);
   });
 
   it("cripto: un toque que se devolvió también se compara en la misma moneda", async () => {
     h.alertas = [alerta({ asset_type: "cripto" })];
     h.velas = [{ openTime: Date.now() - 60_000, high: 112, low: 99, close: 100 }];
     expect(await barrer()).toMatchObject({ triggered: 1, tocadas: 1 });
-    expect(h.avisos[0]!.title).toBe(`AAA tocó ${formatMoney(112, "USD")}`);
+    expect(h.avisos[0]!.title).toBe(`AAA tocó ${precioPorUnidad(112, "USD")}`);
   });
 
   it("dos alertas del mismo activo, una en colones y otra en dólares: cada una en lo suyo", async () => {
