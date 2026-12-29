@@ -1,11 +1,42 @@
 # Changelog · CARTERA+ Experience 2.0
 
 Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
+
 - la fecha;
 - la etapa;
 - qué cambió;
 - PR o rama;
 - la evidencia.
+
+## 28-dic-2026 · Vender, retirar y dar de alta inversiones (Tren 13, pedido por David)
+
+Sin migraciones ni banderas: llega a la web y a las apps de las tiendas al desplegar. Sale de probar las 23 categorías con la app corriendo contra una base local.
+
+- **Vender y retirar.**
+  - No se venden más unidades de las que hay, y en una cotizada hay que decir cuántas. Antes el ingreso se registraba igual, aunque la posición no bajara.
+  - De una posición manual se retira un monto, sin unidades. «Vendí o retiré todo» la deja en cero aunque se haya recibido otro monto.
+  - Una vendida entera queda en la lista como «Vendida entera». No suma al valor ni a lo invertido, no proyecta ingresos y no avisa de cobros. Aportarle la vuelve a abrir.
+  - «Unidades vendidas» tiene su propio campo: la coma siempre es decimal y dice cuántas quedan.
+  - Evidencia: `tests/unit/venta-de-posicion.test.tsx` y `tests/unit/posicion-cerrada.test.ts`.
+
+- **Dar de alta y aportar.**
+  - Una cotizada exige símbolo, y precio de compra o cantidad. Sin eso, $2.000 quedaban como 1 unidad y el nombre se usaba como símbolo.
+  - El alta pide la fecha de compra, y aportar ya no la cambia. De ahí sale la alerta de años.
+  - Al aportar se sugiere el precio actual, en la moneda de la posición, y se dice si es ese o el promedio.
+  - Evidencia: `tests/unit/alta-de-cotizada.test.ts`, `tests/unit/fecha-de-compra.test.ts` y `tests/unit/precio-del-aporte.test.tsx`.
+
+- **Notas estructuradas.**
+  - «Al vencimiento» se guarda así, con su fecha, y no como un pago trimestral.
+  - La barrera se explica como nivel: al 65 %, el riesgo empieza en una caída de más del 35 %.
+  - Evidencia: `tests/unit/nota-al-vencimiento.test.ts` y `tests/unit/nota-estructurada.test.ts`.
+
+- **La hoja abierta muestra el valor nuevo** después de confirmar un aporte o registrar una valuación. Evidencia: `tests/unit/hoja-con-valor-al-dia.test.tsx`.
+
+- **La hoja de una nota muestra sus cupones cobrados al abrirse.** Los pedía solo para acciones, ETF y cripto, y decía que no había ninguno. Evidencia: `tests/unit/lectura-de-la-hoja.test.ts`.
+
+- **Las alertas de precio se leen con sus decimales** en la web clásica, en el aviso (campana y correo) y en el Asesor, que dice el mismo precio en la frase y en la tarjeta. Una alerta a US$60,50 decía «$61», y una cripto de centavos, «$0». No cambia el precio guardado, ni cuándo se dispara. Evidencia: `tests/unit/alerta-dice-su-precio.test.tsx`, `tests/unit/alerta-avisa-su-precio.test.tsx` y `tests/unit/action-lane.test.ts`.
+
+- `tests/unit/inversiones-23-categorias.test.ts` recorre las 23 categorías y deja 12 defectos conocidos como pendientes.
 
 ## 28-dic-2026 · Flujo más liviano y la foto del mes sin ceros (Tren 11, pedido por David)
 
