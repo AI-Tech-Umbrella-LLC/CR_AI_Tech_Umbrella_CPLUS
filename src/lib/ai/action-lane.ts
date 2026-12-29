@@ -10,6 +10,7 @@
 import type { AIChatResponse, AIActionProposal } from "@/lib/ai/types";
 import { parseMonto } from "@/lib/parse-monto";
 import { extractFechaNatural, fechaLegible } from "@/lib/ai/fecha-natural";
+import { precioPorUnidad } from "@/modules/wealth/engine/precio-por-unidad";
 
 export type KnownHolding = { symbol: string | null; name: string; assetType?: string };
 
@@ -222,7 +223,7 @@ export function detectCreateAction(text: string, opts: ActionLaneOptions): AICha
     const assetType = held?.assetType ?? "cripto";
     // Moneda de cotización: cripto siempre USD; cotizadas → la del usuario (aprox., editable luego).
     const alertCurrency = assetType === "cripto" ? "USD" : opts.currency;
-    const money$ = formatMoneyPlain(money, alertCurrency);
+    const money$ = precioPorUnidad(money, alertCurrency);
     return say(
       `Te propongo crear una alerta de precio de ${symbol} en ${money$}. Confirmá abajo.`,
       {
