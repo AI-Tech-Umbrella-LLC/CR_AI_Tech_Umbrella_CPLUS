@@ -346,7 +346,7 @@ export function HoldingDetailSheet({
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    void getHoldingDetailAction(holding.id, { cotizada: quoted, plan, renta: rental })
+    void getHoldingDetailAction(holding.id, { cotizada: quoted, nota, plan, renta: rental })
       .then((d) => {
         if (!alive) return;
         setAlerts(d.alertas);
@@ -362,7 +362,7 @@ export function HoldingDetailSheet({
     return () => {
       alive = false;
     };
-  }, [holding.id, quoted, plan, rental]);
+  }, [holding.id, quoted, nota, plan, rental]);
 
   // Precio promedio acumulado tras cada compra (mismo cálculo que la web).
   let cumAmount = 0;
