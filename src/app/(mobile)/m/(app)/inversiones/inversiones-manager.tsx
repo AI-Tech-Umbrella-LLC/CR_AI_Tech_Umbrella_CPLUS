@@ -70,7 +70,10 @@ export function InversionesManager({
   const [adding, setAdding] = useState(false);
   const [editH, setEditH] = useState<HoldingNativo | null>(null);
   const [sellH, setSellH] = useState<HoldingPerformance | null>(null);
-  const [movH, setMovH] = useState<HoldingPerformance | null>(null); // detalle de la posición
+  // Detalle de la posición: solo CUÁL. Se lee siempre de `holdings`; una copia guardada al tocarla
+  // seguía mostrando el valor viejo después de registrar un aporte o una valuación con la hoja abierta.
+  const [movId, setMovId] = useState<string | null>(null);
+  const movH = holdings.find((h) => h.id === movId) ?? null;
   const [deleteH, setDeleteH] = useState<HoldingPerformance | null>(null);
   const [deleting, setDeleting] = useState(false);
   // El "+" contextual: elección (aportar/crear) → picker de inversión → hoja de aporte.
@@ -229,7 +232,7 @@ export function InversionesManager({
                     )
                   }
                   chevron
-                  onClick={() => setMovH(h)}
+                  onClick={() => setMovId(h.id)}
                   ariaLabel={`Movimientos de ${name}${h.precioConHora ? `. ${h.precioConHora}` : ""}`}
                 />
               </SwipeRow>
@@ -330,21 +333,21 @@ export function InversionesManager({
           currency={currency}
           tasas={tasas}
           contribution={contribByHolding.get(movH.id) ?? null}
-          onClose={() => setMovH(null)}
+          onClose={() => setMovId(null)}
           onEdit={() => {
             // El CRUDO, no `movH`: el detalle trae los importes convertidos.
             const r = rawById.get(movH.id);
-            setMovH(null);
+            setMovId(null);
             if (r) setEditH(r);
           }}
           onSell={() => {
             const h = movH;
-            setMovH(null);
+            setMovId(null);
             setSellH(h);
           }}
           onDelete={() => {
             const h = movH;
-            setMovH(null);
+            setMovId(null);
             setDeleteH(h);
           }}
         />
