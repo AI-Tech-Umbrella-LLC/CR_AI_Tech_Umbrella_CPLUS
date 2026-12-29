@@ -526,7 +526,7 @@ export async function getHoldingHistoryAction(
  */
 export async function getHoldingDetailAction(
   holdingId: string,
-  pide: { cotizada: boolean; plan: boolean; renta: boolean },
+  pide: { cotizada: boolean; nota: boolean; plan: boolean; renta: boolean },
 ) {
   await exigirCrecimiento();
   const conBase = isSupabaseConfigured();
@@ -541,7 +541,8 @@ export async function getHoldingDetailAction(
   const [alertas, compras, dividendos, valuaciones, alDiaHasta, rentas] = await Promise.all([
     leer(true, () => listInvestmentAlerts(holdingId), []),
     leer(pide.cotizada, () => listHoldingPurchases(holdingId), []),
-    leer(pide.cotizada, () => listDividends(holdingId), []),
+    // Una nota no cotiza, pero cobra cupones.
+    leer(pide.cotizada || pide.nota, () => listDividends(holdingId), []),
     leer(pide.plan, () => listHoldingValuations(holdingId), []),
     leer(pide.plan, () => getPlanPaidUntil(holdingId), null),
     leer(pide.renta, () => listRentalPayments(holdingId), []),

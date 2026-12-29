@@ -96,9 +96,14 @@ describe("el gráfico", () => {
 
 describe("las lecturas", () => {
   it.each([
-    ["etf", {}, { cotizada: true, plan: false, renta: false }],
-    ["fondo", { category: "plan_inversion" }, { cotizada: false, plan: true, renta: false }],
-    ["inmueble", {}, { cotizada: false, plan: false, renta: true }],
+    ["etf", {}, { cotizada: true, nota: false, plan: false, renta: false }],
+    [
+      "fondo",
+      { category: "plan_inversion" },
+      { cotizada: false, nota: false, plan: true, renta: false },
+    ],
+    ["inmueble", {}, { cotizada: false, nota: false, plan: false, renta: true }],
+    ["nota_estructurada", {}, { cotizada: false, nota: true, plan: false, renta: false }],
   ])("%s: una sola llamada, con lo que esa hoja muestra", async (tipo, mas, pide) => {
     await abrir(posicion(tipo, mas));
     expect(acciones.getHoldingDetailAction.mock.calls).toEqual([["h1", pide]]);
