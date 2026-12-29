@@ -43,6 +43,18 @@ describe("detectCreateAction · ALERTA DE PRECIO (el bug reportado)", () => {
     expect(r?.reply).not.toMatch(/no (puedo|tengo)/i);
   });
 
+  it.each([
+    ["$0,1495", 0.1495],
+    ["$60,50", 60.5],
+  ])("a %s → la frase dice ese precio, sin redondearlo", (precio, objetivo) => {
+    const r = detectCreateAction(`generame una alerta en JUP a ${precio}`, OPTS);
+    expect(r?.reply).toBe(
+      `Te propongo crear una alerta de precio de JUP en ${precio}. Confirmá abajo.`,
+    );
+    expect(r?.action?.summary).toBe(`Alerta JUP a ${precio}`);
+    expect(r?.action?.payload).toMatchObject({ symbol: "JUP", targetPrice: objetivo });
+  });
+
   it("sin precio → pide SOLO el precio (no rechaza)", () => {
     const r = detectCreateAction("ponme una alerta en JUP", OPTS);
     expect(r?.action).toBeNull();
