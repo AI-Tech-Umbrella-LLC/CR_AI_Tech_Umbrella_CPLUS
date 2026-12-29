@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { formatMoney } from "@/lib/format";
 import { useToast } from "@/components/ui/toast";
 import {
   listInvestmentAlertsAction,
@@ -18,6 +17,7 @@ import {
   esPrecioEnVivo,
   type AlertKind,
 } from "@/modules/wealth/engine/price-alerts";
+import { precioPorUnidad } from "@/modules/wealth/engine/precio-por-unidad";
 
 /** asset_type del holding → tipo de mercado del endpoint /api/market-price. */
 const MARKET_TYPE: Record<string, string> = { etf: "etf", accion: "stock", cripto: "crypto" };
@@ -43,7 +43,7 @@ const KIND_LABEL: Record<AlertKind, string> = {
 function describe(a: InvestmentAlert): string {
   if (a.kind === "time_held") return `A los ${a.yearsThreshold} años invertido`;
   if (a.kind === "vesting") return `El ${a.triggerDate}`;
-  return `${a.direction === "above" ? "Sube a" : "Baja a"} ${formatMoney(a.targetPrice ?? 0, a.currency ?? "")}`;
+  return `${a.direction === "above" ? "Sube a" : "Baja a"} ${precioPorUnidad(a.targetPrice ?? 0, a.currency ?? "")}`;
 }
 
 /**
@@ -279,7 +279,7 @@ export function AlertManager({
               SIN_PRECIO_EN_VIVO
             ) : live ? (
               <>
-                Precio actual: <strong>{formatMoney(live.price, live.currency)}</strong>.
+                Precio actual: <strong>{precioPorUnidad(live.price, live.currency)}</strong>.
               </>
             ) : null}
           </span>
@@ -287,7 +287,7 @@ export function AlertManager({
             <>
               {" "}
               Te avisaremos cuando {holding.symbol} llegue a{" "}
-              <strong>{formatMoney(parseFloat(target), holding.currency)}</strong>.
+              <strong>{precioPorUnidad(parseFloat(target), holding.currency)}</strong>.
             </>
           ) : null}
         </div>
