@@ -4,6 +4,8 @@ import { useMemo, useRef } from "react";
 
 import { formatMoney } from "@/lib/format";
 
+import { fraccionesPorFecha, masCercano } from "../lib/puntos-por-fecha";
+
 /**
  * Gráfico de línea/área con SCRUB táctil (sin librerías de charts): al arrastrar el dedo (o el
  * ratón) sobre la línea, un crosshair + punto siguen el valor más cercano y un tooltip de
@@ -14,8 +16,10 @@ import { formatMoney } from "@/lib/format";
  *   listas largas. El tooltip se mueve por transform (barato; NADA anima backdrop-filter).
  * - Degrada: con <2 puntos no interactúa (línea plana estática). Respeta el layout responsivo
  *   (SVG 100% ancho, stroke no escalado). Sin datos inventados: recibe la historia real.
+ * - La distancia horizontal entre dos puntos es proporcional a los días que los separan.
  */
-export type MPoint = { label: string; value: number };
+/** `fecha`: el día del dato, "YYYY-MM-DD". Ubica el punto; lo que se lee es `label`. */
+export type MPoint = { fecha: string; label: string; value: number };
 
 const W = 320;
 const PL = 8;
@@ -50,13 +54,13 @@ export function MScrubChart({
     const vmin = Math.min(...vals);
     const vmax = Math.max(...vals);
     const span = vmax - vmin || 1;
-    const xs = (i: number) => (n === 1 ? W / 2 : PL + (i * (W - PL - PR)) / (n - 1));
+    const xs = fraccionesPorFecha(points.map((p) => p.fecha)).map((f) => PL + f * (W - PL - PR));
     const ys = (v: number) => PT + (1 - (v - vmin) / span) * (H - PT - PB);
     let d = "";
     points.forEach((p, i) => {
-      d += `${i ? "L" : "M"}${xs(i).toFixed(1)} ${ys(p.value).toFixed(1)} `;
+      d += `${i ? "L" : "M"}${xs[i]!.toFixed(1)} ${ys(p.value).toFixed(1)} `;
     });
-    const area = `${d}L${xs(n - 1).toFixed(1)} ${H - PB} L${xs(0).toFixed(1)} ${H - PB} Z`;
+    const area = `${d}L${xs[n - 1]!.toFixed(1)} ${H - PB} L${xs[0]!.toFixed(1)} ${H - PB} Z`;
     return { n, xs, ys, line: d.trim(), area };
   }, [points, H]);
 
@@ -102,9 +106,9 @@ export function MScrubChart({
     const r = wrap.getBoundingClientRect();
     if (r.width === 0) return;
     const f = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
-    const i = Math.round(f * (geo.n - 1));
+    const i = masCercano(xs, f * W);
     const p = points[i]!;
-    const vx = xs(i);
+    const vx = xs[i]!;
     const vy = ys(p.value);
     // Crosshair + punto en coordenadas del viewBox (el SVG se estira al ancho).
     if (crossRef.current) {

@@ -90,7 +90,10 @@ describe("el gráfico", () => {
   it("un plan conserva el suyo: son los valores de su estado de cuenta", async () => {
     const hoja = await abrir(posicion("fondo", { category: "plan_inversion" }));
     const [grafico] = buscar(hoja, (n) => n.type === "grafico");
-    expect((grafico!.props.points as { value: number }[]).map((p) => p.value)).toEqual([900, 950]);
+    expect(grafico!.props.points).toMatchObject([
+      { fecha: "2026-10-01", value: 900 },
+      { fecha: "2026-11-01", value: 950 },
+    ]);
   });
 });
 

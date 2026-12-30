@@ -83,6 +83,7 @@ export default async function MobilePatrimonio({
   const snapshots = await getSnapshotHistory("all");
   const ultimoDato = etiquetaUltimoDato(snapshots, await userToday());
   const nwPoints: MPoint[] = snapshots.map((s) => ({
+    fecha: s.date,
     label: formatDayMonthTiny(s.date),
     value: s.netWorth,
   }));
