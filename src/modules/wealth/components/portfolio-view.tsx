@@ -48,7 +48,7 @@ import { CATEGORY_META } from "@/modules/wealth/constants";
 import {
   editHoldingAction,
   removeHoldingAction,
-  getHoldingHistoryAction,
+  listHoldingValuationsAction,
   adjustContributionPriceAction,
 } from "@/modules/wealth/api/actions";
 import type { OpenContribution } from "@/modules/wealth/services/contribution-service";
@@ -948,17 +948,18 @@ function ValuationModal({ holding, onClose }: { holding: Holding; onClose: () =>
   const today = useCaptureToday();
   const [value, setValue] = useState("");
   const [pending, setPending] = useState(false);
-  const [hist, setHist] = useState<{ date: string; value: number }[] | null>(null);
+  const [hist, setHist] = useState<{ date: string; value: number; moneda: string }[] | null>(null);
 
   useEffect(() => {
     let alive = true;
-    void getHoldingHistoryAction(holding, holding.currentValueManual ?? null, "all").then((pts) => {
-      if (alive) setHist(pts.map((p) => ({ date: p.date, value: p.value })));
+    void listHoldingValuationsAction(holding.id).then((valores) => {
+      if (alive)
+        setHist(valores.map((v) => ({ date: v.asOf, value: v.value, moneda: v.currency })));
     });
     return () => {
       alive = false;
     };
-  }, [holding]);
+  }, [holding.id]);
 
   const save = async () => {
     // parseMonto y no un replace: borrar la coma convertía «1500,50» en 150050, y este
@@ -1056,7 +1057,7 @@ function ValuationModal({ holding, onClose }: { holding: Holding; onClose: () =>
                       {Number(dd ?? 1)} {MONTH_ABBR[Number(mm ?? 1) - 1] ?? ""} {yy}
                     </span>
                     <strong className="tnum" style={{ fontSize: 13.5 }}>
-                      {formatMoney(v.value, holding.currency)}
+                      {formatMoney(v.value, v.moneda)}
                     </strong>
                   </div>
                 );
