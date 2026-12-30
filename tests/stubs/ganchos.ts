@@ -27,7 +27,13 @@ export const ganchos = {
     const k = i++;
     return (casillas[k] ??= { current: inicial });
   },
-  useCallback: (f: unknown) => f,
+  useCallback(f: unknown, deps?: unknown[]) {
+    const k = i++;
+    const previo = casillas[k] as { f: unknown; deps?: unknown[] } | undefined;
+    if (previo && iguales(previo.deps, deps)) return previo.f;
+    casillas[k] = { f, deps };
+    return f;
+  },
   useMemo: (f: () => unknown) => f(),
   useTransition: () => [false, (f: () => void) => void f()],
   useEffect(correr: () => void | (() => void), deps?: unknown[]) {

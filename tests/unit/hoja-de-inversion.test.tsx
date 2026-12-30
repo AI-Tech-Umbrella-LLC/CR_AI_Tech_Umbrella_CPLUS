@@ -118,6 +118,41 @@ describe("las lecturas", () => {
   });
 });
 
+describe("los pagos de un plan a plazo", () => {
+  const plan = posicion("fondo", { category: "plan_inversion" });
+  const pago = { id: "p1", amount: 25, currency: "USD", paymentDate: "2026-12-15" };
+  const eliminar = (hoja: unknown) =>
+    buscar(hoja, (n) => n.type === "button" && n.props.children === "Eliminar" && !!n.props.style);
+
+  it("sin pagos la hoja queda como estaba", async () => {
+    expect(eliminar(await abrir(plan))).toEqual([]);
+  });
+
+  it("el que se acaba de registrar aparece sin cerrar la hoja, con su única lectura", async () => {
+    const hoja = await abrir(plan);
+    const [registrar] = buscar(
+      hoja,
+      (n) =>
+        n.type === "button" && Array.isArray(n.props.children) && n.props.children[0] === "Registrar ",
+    );
+    (registrar!.props.onClick as () => void)();
+    const [form] = buscar(pintar(plan), (n) => n.type === "form");
+    const lectura = await acciones.getHoldingDetailAction();
+    acciones.getHoldingDetailAction.mockClear();
+    acciones.getHoldingDetailAction.mockResolvedValueOnce({
+      ...lectura,
+      dividendos: [pago],
+    } as never);
+    (form!.props.onSuccess as () => void)();
+    await new Promise((r) => setTimeout(r));
+
+    const despues = pintar(plan);
+    expect(acciones.getHoldingDetailAction).toHaveBeenCalledTimes(1);
+    expect(eliminar(despues)).toHaveLength(1);
+    expect(JSON.stringify(despues)).toContain("2026-12-15");
+  });
+});
+
 describe("«Crear alerta»", () => {
   const boton = (hoja: unknown) => {
     const [b] = buscar(hoja, (n) => n.type === "button" && n.props.children === "Crear alerta");

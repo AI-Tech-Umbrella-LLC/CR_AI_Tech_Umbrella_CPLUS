@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { formatDayMonthTiny, formatMoney, formatMonthYear, formatPercent } from "@/lib/format";
 import { useCaptureToday } from "@/components/tz/timezone-context";
 import {
-  listDividendsAction,
   removeDividendAction,
   listHoldingValuationsAction,
   recordHoldingValuationAction,
@@ -172,8 +171,6 @@ export function HoldingDetailSheet({
   const lectura = nota ? lecturaDeRiesgo(terminosDeNota(raw)) : null;
   const filasNota = nota ? filasDeNota(raw) : [];
   const etiquetaPagos = etiquetaPayout(raw.assetType);
-  /** El historial de pagos ya no es sólo de cotizados: la nota cobra cupones. */
-  const muestraPagos = isQuoted(holding) || nota;
   // Cotizados (etf/accion/cripto) se muestran en USD (cotizan en dólares); el resto en su moneda
   // registrada. Coherente con la fila de la tabla y la web.
   const cur = holdingDisplayCurrency(holding.assetType, holding.currency || currency);
@@ -239,6 +236,9 @@ export function HoldingDetailSheet({
   }, [alertKind, holding.symbol, alertMarketType, alertIntento]);
   const alertSinPrecio = alertKind === "price" && alertLiveState === "err";
   const alertLeyendo = alertKind === "price" && alertLiveState === "loading";
+  /** El historial de pagos ya no es sólo de cotizados: la nota cobra cupones, y un plan a plazo
+   *  muestra los que se le registraron (sin pagos, la sección no aparece). */
+  const muestraPagos = quoted || nota || (plan && dividends.length > 0);
   const [rentals, setRentals] = useState<RentalPayment[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -264,10 +264,6 @@ export function HoldingDetailSheet({
   const [contribPrice, setContribPrice] = useState<number | undefined>(
     contribution?.unitPrice ?? undefined,
   );
-
-  const reloadDividends = useCallback(() => {
-    void listDividendsAction(holding.id).then(setDividends);
-  }, [holding.id]);
 
   const reloadValuations = useCallback(() => {
     void listHoldingValuationsAction(holding.id).then(setValuations);
@@ -341,28 +337,38 @@ export function HoldingDetailSheet({
     });
   };
 
+  /** Todo lo que muestra la hoja, en una sola acción: Next las corre de a una, y varias juntas
+   *  demoran la navegación que les sigue. */
+  const leerHoja = useCallback(
+    async (vigente: () => boolean = () => true) => {
+      const d = await getHoldingDetailAction(holding.id, {
+        cotizada: quoted,
+        nota,
+        plan,
+        renta: rental,
+      });
+      if (!vigente()) return;
+      setAlerts(d.alertas);
+      setPurchases(d.compras);
+      setDividends(d.dividendos);
+      setValuations(d.valuaciones);
+      setPaidUntil(d.alDiaHasta);
+      setRentals(d.rentas);
+    },
+    [holding.id, quoted, nota, plan, rental],
+  );
+
   // Carga perezosa: solo al abrir el detalle (este componente se monta con el holding elegido).
-  // Una sola acción: Next las corre de a una, y varias juntas demoran la navegación que les sigue.
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    void getHoldingDetailAction(holding.id, { cotizada: quoted, nota, plan, renta: rental })
-      .then((d) => {
-        if (!alive) return;
-        setAlerts(d.alertas);
-        setPurchases(d.compras);
-        setDividends(d.dividendos);
-        setValuations(d.valuaciones);
-        setPaidUntil(d.alDiaHasta);
-        setRentals(d.rentas);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
+    void leerHoja(() => alive).finally(() => {
+      if (alive) setLoading(false);
+    });
     return () => {
       alive = false;
     };
-  }, [holding.id, quoted, nota, plan, rental]);
+  }, [leerHoja]);
 
   // Precio promedio acumulado tras cada compra (mismo cálculo que la web).
   let cumAmount = 0;
@@ -508,7 +514,7 @@ export function HoldingDetailSheet({
               currency={currency}
               onSuccess={() => {
                 setMode("detail");
-                reloadDividends();
+                void leerHoja();
                 router.refresh();
               }}
             />
