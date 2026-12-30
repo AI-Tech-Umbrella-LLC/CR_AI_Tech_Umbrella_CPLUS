@@ -58,7 +58,7 @@ vi.mock("@/modules/wealth/api/actions", () => {
 import { HoldingDetailSheet } from "@/app/(mobile)/m/(app)/inversiones/holding-detail";
 import { convertCurrency } from "@/lib/fx";
 import { HoldingDetailModal } from "@/modules/wealth/components/holding-detail-modal";
-import { InvRow } from "@/modules/wealth/components/portfolio-view";
+import { InvRow, PortfolioView } from "@/modules/wealth/components/portfolio-view";
 import { computePortfolioAnalytics } from "@/modules/wealth/engine/portfolio-engine";
 import { normalizeHoldings } from "@/modules/wealth/services/portfolio-service";
 import { comoNativo, type Holding } from "@/modules/wealth/types";
@@ -323,4 +323,36 @@ it("un dividendo por rendimiento se calcula y se guarda en la moneda registrada"
   expect(h.registrar).toHaveBeenCalledWith(
     expect.objectContaining({ amount: 5_620, currency: "CRC" }),
   );
+});
+
+it("las dos donas van en la moneda en que se muestran, no en la principal", () => {
+  vi.stubGlobal("window", { location: { hash: "" }, addEventListener: () => {} });
+  // Principal en colones y la cuenta mirando en dólares: ₡100.000 son US$200.
+  const raw = comoNativo({ ...base, category: "etf_crecimiento", nature: "growth" });
+  const analytics = computePortfolioAnalytics(normalizeHoldings([raw], "CRC", TASAS), {
+    AAA: 10_000,
+  });
+  const [panel] = buscar(
+    dibujar(PortfolioView, {
+      report: { analytics, holdings: [raw], currency: "CRC" },
+      snapshots: [],
+      dividends: [],
+      summary: {},
+      investmentRate: 0,
+      displayCurrency: "USD",
+      rates: TASAS,
+      openContributions: [],
+    } as never),
+    (n) => typeof n.type === "function" && "report" in n.props,
+  );
+  reiniciar();
+  const donas = buscar(
+    dibujar(panel!.type as never, panel!.props as never),
+    (n) => "slices" in n.props,
+  );
+  expect(donas.map((d) => d.props.currency)).toEqual(["USD", "USD"]);
+  for (const dona of donas) {
+    const valores = (dona.props.slices as { value: number }[]).map((x) => x.value);
+    expect(valores.filter((v) => v > 0)).toEqual([200]);
+  }
 });
