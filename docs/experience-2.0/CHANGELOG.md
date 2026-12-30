@@ -8,6 +8,26 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 30-dic-2026 · La web de patrimonio con los números del teléfono y los pendientes de la auditoría (Tren 15, pedido por David)
+
+Sin migraciones ni banderas: llega a la web y a las apps de las tiendas al desplegar.
+
+- **`/patrimonio` web dice lo mismo que el teléfono.**
+  - La tabla y el detalle calculan cada posición con el motor de la hoja de `/m/inversiones`. Con costo cero salía $0, y una acción registrada en colones mostraba los colones con «$». Una cotizada sin precio ya no inventa valor ni ganancia.
+  - La dona por categoría convierte sus montos a la moneda en que se muestra, como la de al lado.
+  - Una posición vendida entera dice «Vendida entera».
+  - El detalle y el «Historial de valoración» usan solo los valores guardados de esa posición. Antes dibujaban el total de la cartera, o una recta inventada entre el costo y el valor de hoy. Sin valores propios, el gráfico dice que falta historial.
+  - El detalle se carga al abrirlo.
+  - Evidencia: `tests/unit/patrimonio-web-numeros.test.tsx`.
+
+- **Un valor actual de 0 se guarda como 0.** En una posición manual guardaba lo invertido. Vacío sigue valiendo lo invertido. Vale para el alta y la edición, en la web y en el teléfono. Evidencia: `src/modules/wealth/engine/holding-payload.test.ts`.
+
+- **El pago de un plan a plazo se ve en su hoja** de `/m/inversiones`, sin cerrarla. Se podía registrar, pero no se leía ni tenía dónde mostrarse. Evidencia: `tests/unit/hoja-de-inversion.test.tsx` y `tests/unit/lectura-de-la-hoja.test.ts`.
+
+- **El gráfico que se recorre con el dedo separa los puntos por fecha**, no por orden: en `/m/patrimonio` («Administrar») y en la hoja de un plan a plazo. Evidencia: `tests/unit/grafico-por-fecha.test.tsx`.
+
+- **Un corte del servidor de correo al autenticar termina como error del sondeo**, con su registro, y el siguiente sigue normal. Antes salía como `unhandledRejection`. No cambia qué correos se leen, se marcan ni se borran. Evidencia: `tests/unit/imap-corte-al-autenticar.test.ts`.
+
 ## 28-dic-2026 · Vender, retirar y dar de alta inversiones (Tren 13, pedido por David)
 
 Sin migraciones ni banderas: llega a la web y a las apps de las tiendas al desplegar. Sale de probar las 23 categorías con la app corriendo contra una base local.
