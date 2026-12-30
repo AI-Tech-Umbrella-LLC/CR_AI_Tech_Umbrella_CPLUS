@@ -15,7 +15,7 @@ import {
   AportarHoldingButton,
   EditHoldingButton,
 } from "./add-holding-wizard";
-import { HoldingDetailButton } from "./holding-detail-modal";
+import { HoldingDetailButton } from "./holding-detail-button";
 import { formatCompact, formatDecimal, formatMoney, formatPercent } from "@/lib/format";
 import type { WealthSummary } from "@/modules/wealth/services/wealth-service";
 import type { AssetType, HoldingNativo } from "@/modules/wealth/types";
