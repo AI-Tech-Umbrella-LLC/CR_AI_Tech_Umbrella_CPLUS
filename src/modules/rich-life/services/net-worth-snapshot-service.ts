@@ -31,7 +31,6 @@ import type { Database } from "@/lib/supabase/database.types";
 import { computeWealthBreakdown } from "@/lib/ai/wealth-breakdown";
 import { computeRichLifeIndicators } from "@/modules/rich-life/engine/rich-life-engine";
 import { aggregateNetWorth } from "@/modules/rich-life/services/rich-life-service";
-import { capitalQueTrabaja, leerFondosDeDefensa, sumAssetsByClass } from "@/modules/wealth";
 
 /** Mes al que pertenece el snapshot. Estructural: no acopla al `Period` de financial-base. */
 export type PeriodoMes = { year: number; month: number };
@@ -182,6 +181,14 @@ async function capitalDelCierre(
   currency: string,
 ): Promise<number | null> {
   try {
+    // Dinámicos y directos: el barrel reexporta pantallas, y sus gráficos iban al JS de cada ruta
+    // que lee estos cierres.
+    const [{ capitalQueTrabaja }, { leerFondosDeDefensa }, { sumAssetsByClass }] =
+      await Promise.all([
+        import("@/modules/wealth/engine/patrimonio-engine"),
+        import("@/modules/wealth/services/fondos-de-defensa-service"),
+        import("@/modules/wealth/engine/patrimonio-mappers"),
+      ]);
     const fondos = await leerFondosDeDefensa(db, await householdMemberIds(db, userId), currency);
     return Math.round(capitalQueTrabaja(sumAssetsByClass(assets), fondos));
   } catch (err) {

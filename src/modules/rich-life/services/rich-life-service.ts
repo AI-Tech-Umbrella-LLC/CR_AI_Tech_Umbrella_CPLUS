@@ -18,13 +18,6 @@ import {
   getLiquidityBalance,
   ingresoPasivoDerivadoPromedio,
 } from "@/modules/financial-base";
-import {
-  computeProtection,
-  computePortfolio,
-  investmentsInCurrency,
-  tieneFondoDeDefensa,
-} from "@/modules/wealth";
-import { getCurrentDebtBalances } from "@/modules/control";
 import { buildRichLifeSnapshot } from "@/modules/rich-life/engine/rich-life-engine";
 import { mapInvestmentLiquidity, savingsLiquidity } from "@/modules/rich-life/engine/asset-mapping";
 import { convertCurrency } from "@/lib/fx";
@@ -263,6 +256,20 @@ async function aggregarPatrimonio(
   // ctx undefined → sesión (requireUser + cliente por cookies), idéntico a hoy.
   // ctx presente → cliente service-role + userId explícito (cron/push).
   const { db, userId } = await resolveAuth(ctx);
+
+  // Dinámicos y directos: los barrels reexportan pantallas, y sus gráficos iban al JS de cada ruta
+  // que lee el patrimonio.
+  const [
+    { computeProtection, computePortfolio },
+    { tieneFondoDeDefensa },
+    { investmentsInCurrency },
+    { getCurrentDebtBalances },
+  ] = await Promise.all([
+    import("@/modules/wealth/engine/wealth-engine"),
+    import("@/modules/wealth/engine/fund-sizing"),
+    import("@/modules/wealth/services/wealth-service"),
+    import("@/modules/control/services/debts-service"),
+  ]);
 
   const memberIds = await householdMemberIds(db, userId);
   const [base, currency, primaryCurrency, rates, periodoActual] = await Promise.all([

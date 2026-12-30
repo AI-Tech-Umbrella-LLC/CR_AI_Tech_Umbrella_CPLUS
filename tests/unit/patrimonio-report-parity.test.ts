@@ -61,7 +61,7 @@ function fakeDb() {
 
 const DB = fakeDb();
 
-vi.mock("@/modules/rich-life", () => ({ aggregateNetWorth: vi.fn(async () => AGG) }));
+vi.mock("@/modules/rich-life/services/rich-life-service", () => ({ aggregateNetWorth: vi.fn(async () => AGG) }));
 vi.mock("@/lib/market-data/fx-rates", () => ({ getFxRates: vi.fn(async () => ({ USD: 1, CRC: 455 })) }));
 vi.mock("@/lib/auth/session", () => ({
   requireUser: vi.fn(async () => ({ id: UID })),

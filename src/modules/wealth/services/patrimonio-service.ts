@@ -12,8 +12,6 @@ import { convertCurrency } from "@/lib/fx";
 import { parseDesiredLifestyle } from "@/modules/wealth/services/lifestyle-service";
 import { getFxRates } from "@/lib/market-data/fx-rates";
 import { monthlyize, getPrimaryCurrency, type Frequency } from "@/modules/financial-base";
-import { aggregateNetWorth } from "@/modules/rich-life";
-import { getCurrentDebtBalances } from "@/modules/control";
 import { sumAssetsByClass, isBadDebt } from "@/modules/wealth/engine/patrimonio-mappers";
 import { sumarFondosDeDefensa } from "@/modules/wealth/services/fondos-de-defensa-service";
 import type { EssentialBreakdown } from "@/modules/wealth/engine/essential-expense";
@@ -89,6 +87,12 @@ export async function getPatrimonioReport(
    *  `"cache"` evita la red externa (pantallas de RESUMEN, como el panel). */
   opts: { precios?: "vivo" | "cache" } = {},
 ): Promise<PatrimonioServiceResult> {
+  // Dinámicos y directos: los barrels reexportan pantallas, y sus gráficos iban al JS de cada ruta
+  // que lee este reporte.
+  const [{ aggregateNetWorth }, { getCurrentDebtBalances }] = await Promise.all([
+    import("@/modules/rich-life/services/rich-life-service"),
+    import("@/modules/control/services/debts-service"),
+  ]);
   // ctx undefined → sesión, idéntico a hoy; ctx presente → service-role + userId.
   const agg = await aggregateNetWorth(ctx, opts);
   const { db, userId } = await resolveAuth(ctx);
