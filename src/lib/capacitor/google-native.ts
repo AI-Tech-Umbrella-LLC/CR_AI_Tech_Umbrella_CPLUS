@@ -11,7 +11,6 @@
  * Solo aplica dentro de la app (isCapacitor). En web este módulo no se usa (el botón deja el
  * flujo OAuth existente). Client IDs = públicos (no secretos), iguales para cualquier usuario.
  */
-import { createClient } from "@/lib/supabase/client";
 import { capacitorSocialLogin } from "@/lib/capacitor/native";
 import {
   CUENTAS_NUEVAS_CERRADAS,
@@ -67,6 +66,9 @@ async function attempt(
   plugin: NonNullable<ReturnType<typeof capacitorSocialLogin>>,
 ): Promise<void> {
   console.log("[google-native] login:start");
+  // Aparte: son casi 100 kB que la entrada web no usa. Antes del selector, para que una falla de
+  // red se vea sin haber elegido cuenta.
+  const { createClient } = await import("@/lib/supabase/client");
   try {
     await plugin.logout({ provider: "google" });
   } catch {
