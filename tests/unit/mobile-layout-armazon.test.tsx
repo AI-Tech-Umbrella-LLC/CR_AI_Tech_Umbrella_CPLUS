@@ -6,7 +6,7 @@
  * Cada pieza se reemplaza por un marcador con sus props. El muro de plan se prueba aparte, en
  * `mobile-layout-plan-wall.test.ts`.
  */
-import { DomUtils, parseDocument } from "htmlparser2";
+import { ElementType, parseDocument } from "htmlparser2";
 import type { ReactNode } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -90,9 +90,11 @@ async function piezas(): Promise<string[]> {
   const lineas: string[] = [];
   const recorrer = (nodos: ReturnType<typeof parseDocument>["children"], nivel: number) => {
     for (const n of nodos) {
-      if (DomUtils.isComment(n)) continue;
+      if (n.type === ElementType.Comment) continue;
       // Nada fuera de las piezas conocidas: si aparece otro elemento o un texto suelto, falla.
-      if (!DomUtils.isTag(n)) throw new Error(`nodo inesperado: ${n.type}`);
+      const esElemento =
+        n.type === ElementType.Tag || n.type === ElementType.Script || n.type === ElementType.Style;
+      if (!esElemento) throw new Error(`nodo inesperado: ${n.type}`);
       const pieza = n.attribs.class === "m-ambient" ? "fondo" : n.attribs["data-pieza"];
       if (!pieza) throw new Error(`elemento inesperado: <${n.name}>`);
       const props = n.attribs["data-props"] ?? "{}";
