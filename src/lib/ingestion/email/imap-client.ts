@@ -9,6 +9,7 @@ import { ImapFlow } from "imapflow";
 import { decodeMail } from "@/lib/ingestion/email/mime";
 import { getServerEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
+import { logger } from "@/lib/logger";
 import type { ExpungeImap } from "@/lib/ingestion/email/expunge";
 import {
   extractEnvelopeCandidates,
@@ -51,6 +52,16 @@ async function connectFlow(): Promise<ImapFlow> {
     secure: true,
     auth: { user: env.GMAIL_IMAP_USER, pass },
     logger: false,
+  });
+
+  // Si el servidor corta, imapflow rechaza lo que esté en curso y además emite «error». Sin quien lo
+  // atienda, Node lo lanza por fuera de la corrida (unhandledRejection). La falla la informa la
+  // ruta, con el rechazo; acá queda solo el rastro del corte: ni el buzón ni lo que dijo el servidor.
+  flow.on("error", (err: Error & { code?: unknown }) => {
+    logger.warn("email-ingest: el servidor de correo cortó la conexión", {
+      message: err.message,
+      code: err.code,
+    });
   });
 
   await flow.connect();
