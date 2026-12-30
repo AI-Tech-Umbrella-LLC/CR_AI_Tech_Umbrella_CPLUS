@@ -148,8 +148,8 @@
       "porque": "Actualizaciones menores de Dependabot agrupadas (PR #1068: Next 16.5, React 19.3 y otras); el aumento se reparte entre varias, sin un solo culpable. Medido 532,2 kB + 3 % (antes 526 kB)."
     },
     "/m/perfil": {
-      "kb": 593,
-      "porque": "La paleta «Buscar o ir a…» (M6 · paso 16 · PR 1, doc 22, #1221) vive en el armazón de todas las pantallas de /m: el botón, el atajo ⌘K y el cargador suman ~0,9 kB (la paleta en sí se descarga al abrirla). Medido 592,9 kB. Antes 592 kB. Aprobado por Memo el 27-dic."
+      "kb": 342,
+      "porque": "Baja: Cuenta por secciones (M6 · paso 16 · PR 5, #1249). La entrada ya no carga los ajustes; cada sección es su ruta. Medido 331,5 kB + 3 %. Antes 593 kB."
     },
     "/m/perfil-financiero": {
       "kb": 296
