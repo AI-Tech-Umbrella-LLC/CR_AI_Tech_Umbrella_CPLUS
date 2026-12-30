@@ -1110,6 +1110,7 @@ export function HoldingDetailSheet({
                   <>
                     <MScrubChart
                       points={valuations.map<MPoint>((v) => ({
+                        fecha: v.asOf,
                         label: dayLabel(v.asOf),
                         value: v.value,
                       }))}
