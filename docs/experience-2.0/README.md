@@ -25,6 +25,7 @@ Programa de evolución de producto: **conservar, refinar, elevar**. No es un red
 | `21-movimiento-firma.md` | M5 · paso 15: inventario del movimiento, hallazgos, tokens `--mov-*` por interacción, háptica, medición de rendimiento, vitrina de movimiento y plan por PR. |
 | `22-arquitectura-y-navegacion.md` | M6 · paso 16: modelo de navegación actual, mapa completo, inventario de derechos por plan, matriz de descubribilidad, hallazgos, clasificación y mejoras mínimas por PR. |
 | `23-capa-nativa.md` | Decisión de Memo (28-dic): una sola base de pantallas y una capa nativa por teléfono. Apple Pay con «Conectar mi Wallet» (App Intent y verificación), el correo como respaldo, FinanceKit fuera de alcance en Costa Rica, el contrato único del registro y el orden de trabajo. |
+| `24-portar-administrar.md` | M6, pasos siguientes (aprobado por Memo el 30-dic): inventario de lo que queda en «Administrar» por pantalla, cómo se porta sin reescribir, cinco olas con su validación y el criterio para retirar el kit anterior. |
 | `20-componentes-sistema-2-0.md` | M5 · paso 14: tokens, materiales y los diez componentes nuevos con sus variantes, estados, reglas de uso y accesibilidad; la vitrina `/m/dev/sistema` y cómo se valida. |
 | `16-control-de-calidad.md` | Qué hace cumplir cada control automático (hooks, scripts y CI), cómo se probó y qué no garantiza; hallazgos de la línea base. |
 | `15-ecosistema-de-skills.md` | Las 12 skills `cartera-*` y los 7 revisores: para qué sirve cada uno, cuándo es obligatorio, los comandos y la prueba de invocación. |
