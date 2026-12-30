@@ -5,9 +5,9 @@ import "server-only";
  * Lee y escribe la sesión vía cookies de Next. Sujeto a RLS.
  */
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { cookies } from "next/headers";
 import type { Database } from "@/lib/supabase/database.types";
 import { getSimAuthContext } from "@/lib/auth/sim-auth";
+import { cookiesDeLaPeticion } from "@/lib/cookies-de-la-peticion";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -15,9 +15,9 @@ export async function createSupabaseServerClient() {
   // Precedencia: la sesión por COOKIE (request scope real) SIEMPRE gana. `cookies()` lanza
   // fuera de un request scope; SOLO ahí (headless/test) se cae al AuthContext ambiente del
   // ALS (withSimAuth). En prod siempre hay request scope → el ALS se ignora → byte-idéntico.
-  let cookieStore: Awaited<ReturnType<typeof cookies>>;
+  let cookieStore: Awaited<ReturnType<typeof cookiesDeLaPeticion>>;
   try {
-    cookieStore = await cookies();
+    cookieStore = await cookiesDeLaPeticion();
   } catch (err) {
     const sim = getSimAuthContext();
     if (sim) return sim.db;

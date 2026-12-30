@@ -6,8 +6,8 @@ import { cache } from "react";
  * a partir del presupuesto vivo del periodo (`budget_items`), decide de qué mes
  * hablan (ver engine/periodo-indicadores) y expone las monedas de trabajo.
  */
-import { cookies } from "next/headers";
 import { resolveAuth, type AuthContext } from "@/lib/auth/auth-context";
+import { cookiesDeLaPeticion } from "@/lib/cookies-de-la-peticion";
 import { householdMemberIds } from "@/lib/household/active";
 import {
   monthlyize,
@@ -465,7 +465,7 @@ export async function monedaDelSwitch(): Promise<string | null> {
   // resuelve headless por la ALS, sin `cookies()` crudo). En prod SIEMPRE hay request
   // scope → override aplicado como siempre → byte-idéntico.
   try {
-    const store = await cookies();
+    const store = await cookiesDeLaPeticion();
     const override = store.get(DISPLAY_CURRENCY_COOKIE)?.value;
     if (override && (SUPPORTED_CURRENCIES as readonly string[]).includes(override)) {
       return override;

@@ -1,8 +1,8 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
 
 import { resolveAuth, type AuthContext } from "@/lib/auth/auth-context";
+import { cookiesDeLaPeticion } from "@/lib/cookies-de-la-peticion";
 import type { Period } from "@/modules/financial-base/types";
 import { now } from "@/lib/time/clock";
 import {
@@ -66,7 +66,7 @@ export const getUserTimezone = cache(_getUserTimezone);
 async function _knownUserTz(ctx?: AuthContext): Promise<string | null> {
   if (!ctx) {
     try {
-      const store = await cookies();
+      const store = await cookiesDeLaPeticion();
       const fromCookie = store.get(TZ_COOKIE)?.value;
       if (isValidTimeZone(fromCookie)) return fromCookie;
     } catch {
