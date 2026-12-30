@@ -48,7 +48,7 @@ describe("getHoldingDetailAction", () => {
 
   it.each([
     ["cotizada", ["alertas", "compras", "pagos"]],
-    ["plan", ["alDia", "alertas", "valuaciones"]],
+    ["plan", ["alDia", "alertas", "pagos", "valuaciones"]],
     ["renta", ["alertas", "rentas"]],
   ])("%s lee lo de siempre", async (tipo, espera) => {
     await getHoldingDetailAction("h1", { ...NADA, [tipo]: true });

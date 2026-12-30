@@ -240,7 +240,6 @@ describe("totales con una posición de cada categoría", () => {
  */
 describe("pendiente · registrar un cobro", () => {
   it.todo("un cobro semestral o al vencimiento se guarda sin volver a elegir la frecuencia");
-  it.todo("un pago registrado en un plan a plazo se ve en su hoja");
   it.todo("una cuenta, un bono o un préstamo registran intereses o cupones, no «renta»");
 });
 
