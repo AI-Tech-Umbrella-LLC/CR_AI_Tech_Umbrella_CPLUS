@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { sinRepetir } from "@/lib/alta-sin-repetir";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
@@ -10,7 +10,6 @@ import { PerformanceChart, type AreaPoint } from "@/components/charts/lazy";
 import { formatMoney, formatPercent, formatMonthYear, currencySymbol } from "@/lib/format";
 import { CURRENCIES } from "@/modules/personal-profile/constants";
 import {
-  getHoldingHistoryAction,
   listDividendsAction,
   addDividendAction,
   removeDividendAction,
@@ -51,7 +50,6 @@ import { categoryFromAssetType } from "@/modules/wealth/engine/holding-payload";
 import type { PlanPeriod } from "@/modules/wealth/engine/premiums";
 import type { Holding, Dividend, RentalPayment, HoldingNativo } from "@/modules/wealth/types";
 import type {
-  Period,
   HoldingPurchase,
   HoldingValuation,
 } from "@/modules/wealth/services/holding-history-service";
@@ -67,12 +65,22 @@ const QUOTED_TYPES = new Set(["etf", "accion", "cripto"]);
 
 const ACENTO = { pos: "var(--pos)", neg: "var(--neg)", muted: "var(--muted)" } as const;
 
+type Period = "1M" | "3M" | "1Y" | "all";
 const PERIODS: { label: string; value: Period }[] = [
   { label: "1M", value: "1M" },
   { label: "3M", value: "3M" },
   { label: "1A", value: "1Y" },
   { label: "Todo", value: "all" },
 ];
+
+/** Primer día que entra en el período, en ISO. */
+function inicioDelPeriodo(period: Period): string {
+  if (period === "all") return "";
+  const d = new Date();
+  if (period === "1Y") d.setFullYear(d.getFullYear() - 1);
+  else d.setMonth(d.getMonth() - (period === "3M" ? 3 : 1));
+  return d.toISOString().slice(0, 10);
+}
 
 const PAYMENTS_PER_YEAR: Record<string, number> = {
   mensual: 12,
@@ -115,14 +123,13 @@ export function HoldingDetailModal({
   const router = useRouter();
   const toast = useToast();
   const [period, setPeriod] = useState<Period>("all");
-  const [history, setHistory] = useState<AreaPoint[]>([]);
-  const [histLoading, setHistLoading] = useState(true);
   const [dividends, setDividends] = useState<Dividend[]>([]);
   const [divLoading, setDivLoading] = useState(true);
   const [purchases, setPurchases] = useState<HoldingPurchase[]>([]);
   const [rentals, setRentals] = useState<RentalPayment[]>([]);
   const [linkedDebt, setLinkedDebt] = useState<LinkableDebt | null>(null);
   const [valuations, setValuations] = useState<HoldingValuation[]>([]);
+  const [leyendoValores, setLeyendoValores] = useState(holding.category === "plan_inversion");
   const [paidUntil, setPaidUntil] = useState<PlanPeriod | null>(null);
   const today = useCaptureToday();
   const [valDate, setValDate] = useState(today());
@@ -203,20 +210,12 @@ export function HoldingDetailModal({
   const planYearOf = Math.min(Math.floor(elapsedMonths / 12) + 1, holding.termYears ?? 1);
   const planPct = termMonths > 0 ? Math.min(elapsedMonths / termMonths, 1) : 0;
 
-  // Load history
-  const loadHistory = useCallback(async () => {
-    setHistLoading(true);
-    try {
-      const pts = await getHoldingHistoryAction(holding, currentPrice, period);
-      setHistory(pts);
-    } finally {
-      setHistLoading(false);
-    }
-  }, [holding, currentPrice, period]);
-
-  useEffect(() => {
-    void loadHistory();
-  }, [loadHistory]);
+  // La evolución sale solo de los valores de ESTA posición. Lo que se guarda por día es el total de
+  // la cartera, que no es de ella; sin valores propios no hay curva que dibujar.
+  const desde = inicioDelPeriodo(period);
+  const historia: AreaPoint[] = valuations
+    .filter((v) => v.currency === currency && v.asOf >= desde)
+    .map((v) => ({ date: v.asOf, value: v.value }));
 
   // Load dividends
   useEffect(() => {
@@ -241,7 +240,9 @@ export function HoldingDetailModal({
   // Load valores del estado de cuenta (solo planes a plazo)
   useEffect(() => {
     if (isPlan) {
-      void listHoldingValuationsAction(holding.id).then(setValuations);
+      void listHoldingValuationsAction(holding.id)
+        .then(setValuations)
+        .finally(() => setLeyendoValores(false));
       void getPlanPaidUntilAction(holding.id).then(setPaidUntil);
     }
   }, [holding.id, isPlan]);
@@ -530,7 +531,7 @@ export function HoldingDetailModal({
               Evolución del valor
             </span>
             <div style={{ display: "flex", gap: 4 }}>
-              {PERIODS.map((p) => (
+              {(valuations.length > 1 ? PERIODS : []).map((p) => (
                 <button
                   key={p.value}
                   type="button"
@@ -551,7 +552,7 @@ export function HoldingDetailModal({
               ))}
             </div>
           </div>
-          {histLoading ? (
+          {leyendoValores ? (
             <div
               style={{
                 height: 120,
@@ -565,12 +566,7 @@ export function HoldingDetailModal({
               </span>
             </div>
           ) : (
-            <PerformanceChart data={history} currency={currency} costBasis={costBasis} />
-          )}
-          {history.length > 0 && history[0]!.value !== history[history.length - 1]!.value && (
-            <div style={{ fontSize: 11.5, color: "var(--muted)", marginTop: 4, paddingBottom: 4 }}>
-              * Serie sintética — no representa precios históricos reales.
-            </div>
+            <PerformanceChart data={historia} currency={currency} costBasis={costBasis} />
           )}
         </div>
 

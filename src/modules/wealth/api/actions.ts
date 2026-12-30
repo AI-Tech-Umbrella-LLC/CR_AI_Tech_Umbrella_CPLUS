@@ -46,15 +46,12 @@ import {
   listRentalPayments,
 } from "@/modules/wealth/services/rental-service";
 import {
-  getHoldingHistory,
   listHoldingPurchases,
   listHoldingValuations,
   recordHoldingValuation,
-  type HistoryPoint,
   type HoldingValuation,
-  type Period,
 } from "@/modules/wealth/services/holding-history-service";
-import type { Holding } from "@/modules/wealth/types";
+
 import {
   adjustContributionPrice,
   advancePremiums,
@@ -501,21 +498,6 @@ export async function getUserCountryAction(): Promise<string | null> {
     return data?.country ?? null;
   } catch {
     return null;
-  }
-}
-
-/** Historial de valor de una posición para la gráfica de detalle. */
-export async function getHoldingHistoryAction(
-  holding: Holding,
-  currentPrice: number | null,
-  period: Period,
-): Promise<HistoryPoint[]> {
-  await exigirCrecimiento();
-  if (!isSupabaseConfigured()) return [];
-  try {
-    return await getHoldingHistory(holding, currentPrice, period);
-  } catch {
-    return [];
   }
 }
 
