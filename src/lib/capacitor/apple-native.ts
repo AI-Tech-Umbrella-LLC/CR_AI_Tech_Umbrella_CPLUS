@@ -18,7 +18,6 @@
  * Sin el reintento tras logout que sí tiene Google: ese existe para el caché de idToken de
  * Google en iOS, y Apple no lo tiene.
  */
-import { createClient } from "@/lib/supabase/client";
 import { capacitorSocialLogin } from "@/lib/capacitor/native";
 import {
   CUENTAS_NUEVAS_CERRADAS,
@@ -37,6 +36,9 @@ export async function nativeAppleLogin(): Promise<NativeLoginResult> {
 
   try {
     console.log("[apple-native] login:start");
+    // Aparte: son casi 100 kB que la entrada web no usa. Antes de la hoja de Apple, para que una
+    // falla de red se vea sin haber confirmado nada.
+    const { createClient } = await import("@/lib/supabase/client");
     const rawNonce = randomNonce();
     const hashedNonce = await sha256hex(rawNonce);
     const res = await plugin.login({
