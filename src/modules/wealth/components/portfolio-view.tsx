@@ -37,6 +37,7 @@ import {
   cashflowMonthlyIncome,
   monthlyIncomeOf,
 } from "@/modules/wealth/engine/portfolio-engine";
+import { posicionCerrada } from "@/lib/finance/posicion-cerrada";
 import { proximaFechaPago, esFrecuenciaPago } from "@/lib/finance/rendimiento-periodico";
 import {
   importesDePosicion,
@@ -793,9 +794,13 @@ export function InvRow({
           </div>
         </div>
         <div>
-          <span className="tag" style={{ color: natureColor }}>
-            {natureLabel}
-          </span>
+          {posicionCerrada(h) ? (
+            <span className="tag">Vendida entera</span>
+          ) : (
+            <span className="tag" style={{ color: natureColor }}>
+              {natureLabel}
+            </span>
+          )}
           {catLabel ? (
             <div className="cell-sub" style={{ marginTop: 5 }}>
               {catLabel}
