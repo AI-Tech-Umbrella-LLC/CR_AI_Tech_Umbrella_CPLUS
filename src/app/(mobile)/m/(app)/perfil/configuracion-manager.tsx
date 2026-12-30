@@ -94,6 +94,20 @@ const NOTIF_ROWS: (NotifRow & { key: NotificationChannel })[] = [
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * Los bloques que Cuenta por secciones toma de esta pantalla (M6 · paso 16 · PR 5). Sin `bloques`
+ * se muestra todo, como siempre: es la pantalla de `?administrar=1`, que se retira con el doc 24.
+ */
+export type BloqueDeConfiguracion =
+  | "zona-horaria"
+  | "probar-correo"
+  | "correos-del-banco"
+  | "apple-wallet"
+  | "hogar"
+  | "contrasena"
+  | "legal"
+  | "borrar";
+
 export function ConfiguracionManager({
   currency,
   timezone,
@@ -108,6 +122,7 @@ export function ConfiguracionManager({
   walletShortcut27Url,
   household,
   emailConfigured,
+  bloques,
 }: {
   currency: string;
   timezone: string | null;
@@ -124,137 +139,187 @@ export function ConfiguracionManager({
   walletShortcut27Url: string | null;
   household: HouseholdMembersView | null;
   emailConfigured: boolean;
+  /** Solo estos bloques, sin sus títulos: los pone la sección de Cuenta. */
+  bloques?: readonly BloqueDeConfiguracion[];
 }) {
   const [sheet, setSheet] = useState<SheetId>(null);
+  const todo = bloques === undefined;
+  const ver = (b: BloqueDeConfiguracion) => todo || bloques.includes(b);
   const { mode: themeMode, setMode: setThemeMode } = useThemeMode();
   const [danger, setDanger] = useState<0 | 1 | 2>(0);
   const walletVisible = useWalletVisible();
+  const filaContrasena = (
+    <MDataRow
+      leading={
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.9}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ width: 19, height: 19 }}
+        >
+          <rect x="5" y="11" width="14" height="9" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+      }
+      title="Cambiar contraseña"
+      subtitle="Actualiza tu contraseña"
+      chevron
+      onClick={() => setSheet("password")}
+      ariaLabel="Cambiar contraseña"
+    />
+  );
+  const filaZona = (
+    <MDataRow
+      leading={
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.9}
+          style={{ width: 19, height: 19 }}
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20M3 12h18" strokeLinecap="round" />
+        </svg>
+      }
+      title="Zona horaria"
+      subtitle={timezone ?? "Detectada de tu dispositivo"}
+      chevron
+      onClick={() => setSheet("timezone")}
+      ariaLabel="Cambiar zona horaria"
+    />
+  );
 
   return (
     <>
-      {/* Preferencias — moneda principal. Fila del kit: el glifo no está en el set de MIcon,
-          así que va como `leading` (MDataRow ya lo enmarca en su tile .m-dic). */}
-      <MSectionHeader title="Preferencias" />
-      <MContentCard style={{ marginBottom: 14 }}>
-        <MDataRow
-          leading={
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.9}
-              style={{ width: 19, height: 19 }}
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 7v5l3 2" strokeLinecap="round" />
-            </svg>
-          }
-          title="Moneda principal"
-          subtitle={`${currency} · ${currencySymbol(currency)}`}
-          chevron
-          onClick={() => setSheet("currency")}
-          ariaLabel="Cambiar moneda principal"
-        />
-        <MDataRow
-          leading={
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.9}
-              style={{ width: 19, height: 19 }}
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path
-                d="M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20M3 12h18"
-                strokeLinecap="round"
-              />
-            </svg>
-          }
-          title="Zona horaria"
-          subtitle={timezone ?? "Detectada de tu dispositivo"}
-          chevron
-          onClick={() => setSheet("timezone")}
-          ariaLabel="Cambiar zona horaria"
-        />
-        <MDataRow
-          leading={
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.9}
-              style={{ width: 19, height: 19 }}
-            >
-              <circle cx="12" cy="12" r="4.2" />
-              <path
-                d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"
-                strokeLinecap="round"
-              />
-            </svg>
-          }
-          title="Apariencia"
-          subtitle={
-            // Mientras se lee la preferencia, un espacio: la fila guarda su alto y no nombra otra.
-            themeMode ? TEMA_LABEL[themeMode] : "\u00a0"
-          }
-          chevron
-          onClick={() => setSheet("theme")}
-          ariaLabel="Cambiar apariencia"
-        />
-      </MContentCard>
+      {todo ? (
+        <>
+          {/* Preferencias — moneda principal. Fila del kit: el glifo no está en el set de MIcon,
+              así que va como `leading` (MDataRow ya lo enmarca en su tile .m-dic). */}
+          <MSectionHeader title="Preferencias" />
+          <MContentCard style={{ marginBottom: 14 }}>
+            <MDataRow
+              leading={
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.9}
+                  style={{ width: 19, height: 19 }}
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" strokeLinecap="round" />
+                </svg>
+              }
+              title="Moneda principal"
+              subtitle={`${currency} · ${currencySymbol(currency)}`}
+              chevron
+              onClick={() => setSheet("currency")}
+              ariaLabel="Cambiar moneda principal"
+            />
+            {filaZona}
+            <MDataRow
+              leading={
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.9}
+                  style={{ width: 19, height: 19 }}
+                >
+                  <circle cx="12" cy="12" r="4.2" />
+                  <path
+                    d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              }
+              title="Apariencia"
+              subtitle={
+                // Mientras se lee la preferencia, un espacio: la fila guarda su alto y no nombra otra.
+                themeMode ? TEMA_LABEL[themeMode] : "\u00a0"
+              }
+              chevron
+              onClick={() => setSheet("theme")}
+              ariaLabel="Cambiar apariencia"
+            />
+          </MContentCard>
+        </>
+      ) : ver("zona-horaria") ? (
+        <MContentCard style={{ marginBottom: 14 }}>{filaZona}</MContentCard>
+      ) : null}
 
-      {/* Notificaciones — los toggles conservan su marcado (.srow + hint que envuelve): el
-          subtítulo de MDataRow es de una línea con elipsis y cortaría estas explicaciones. */}
-      <MSectionHeader title="Notificaciones" />
-      <MContentCard style={{ marginBottom: 14 }}>
-        {NOTIF_ROWS.map((r) => (
-          <NotifToggle key={r.key} row={r} initial={notifications[r.key]} />
-        ))}
-        {pushEnabled() && notifications.push ? <AvisoDeGastos prendido={avisoDeGastos} /> : null}
-      </MContentCard>
+      {todo ? (
+        <>
+          {/* Notificaciones — los toggles conservan su marcado (.srow + hint que envuelve): el
+              subtítulo de MDataRow es de una línea con elipsis y cortaría estas explicaciones. */}
+          <MSectionHeader title="Notificaciones" />
+          <MContentCard style={{ marginBottom: 14 }}>
+            {NOTIF_ROWS.map((r) => (
+              <NotifToggle key={r.key} row={r} initial={notifications[r.key]} />
+            ))}
+            {pushEnabled() && notifications.push ? (
+              <AvisoDeGastos prendido={avisoDeGastos} />
+            ) : null}
+          </MContentCard>
+        </>
+      ) : null}
 
-      {/* Hogar — invitar/gestionar miembros (glifo del set: icon="household"). */}
-      <MSectionHeader title="Hogar" />
-      <MContentCard style={{ marginBottom: 14 }}>
-        <MDataRow
-          icon="household"
-          title="Hogar"
-          subtitle="Miembros, invitaciones y cupos del plan"
-          chevron
-          onClick={() => setSheet("household")}
-          ariaLabel="Gestionar tu hogar"
-        />
-      </MContentCard>
+      {ver("hogar") ? (
+        <>
+          {/* Hogar — invitar/gestionar miembros (glifo del set: icon="household"). */}
+          <MSectionHeader title="Hogar" />
+          <MContentCard style={{ marginBottom: 14 }}>
+            <MDataRow
+              icon="household"
+              title="Hogar"
+              subtitle="Miembros, invitaciones y cupos del plan"
+              chevron
+              onClick={() => setSheet("household")}
+              ariaLabel="Gestionar tu hogar"
+            />
+          </MContentCard>
+        </>
+      ) : null}
 
-      {/* Correos del banco (ingesta): la dirección única es la única forma. */}
-      {/* El ancla de «Abrir Correos del banco»; el margen, por la cabecera fija. */}
-      <div
-        id="correos-del-banco"
-        style={{ scrollMarginTop: "calc(env(safe-area-inset-top, 0px) + 96px)" }}
-      >
-        <MSectionHeader title="Correos del banco" />
-      </div>
-      <MContentCard style={{ marginBottom: 14 }}>
-        {ingestAddress ? (
-          <>
-            <p className="muted" style={{ fontSize: 12.5, lineHeight: 1.5, margin: "0 0 10px" }}>
-              Reenviá los avisos de tu banco a tu dirección de ingesta. Con eso basta: no hay que
-              registrar nada más.
-            </p>
-            <IngestAddressCard address={ingestAddress} registraSolo={registraSolo} />
-            <UltimosAvisos avisos={ultimosAvisos} />
-            <IngestNotices view={ingestNotices} />
-          </>
-        ) : (
-          <p className="muted" style={{ fontSize: 12.5, lineHeight: 1.5, margin: "0 0 10px" }}>
-            La lectura de correo todavía no está encendida en este entorno.
-          </p>
-        )}
-      </MContentCard>
+      {ver("correos-del-banco") ? (
+        <>
+          {/* Correos del banco (ingesta): la dirección única es la única forma. */}
+          {/* El ancla de «Abrir Correos del banco»; el margen, por la cabecera fija. */}
+          <div
+            id="correos-del-banco"
+            style={{ scrollMarginTop: "calc(env(safe-area-inset-top, 0px) + 96px)" }}
+          >
+            <MSectionHeader title="Correos del banco" />
+          </div>
+          <MContentCard style={{ marginBottom: 14 }}>
+            {ingestAddress ? (
+              <>
+                <p
+                  className="muted"
+                  style={{ fontSize: 12.5, lineHeight: 1.5, margin: "0 0 10px" }}
+                >
+                  Reenviá los avisos de tu banco a tu dirección de ingesta. Con eso basta: no hay
+                  que registrar nada más.
+                </p>
+                <IngestAddressCard address={ingestAddress} registraSolo={registraSolo} />
+                <UltimosAvisos avisos={ultimosAvisos} />
+                <IngestNotices view={ingestNotices} />
+              </>
+            ) : (
+              <p className="muted" style={{ fontSize: 12.5, lineHeight: 1.5, margin: "0 0 10px" }}>
+                La lectura de correo todavía no está encendida en este entorno.
+              </p>
+            )}
+          </MContentCard>
+        </>
+      ) : null}
 
       {/* Pagos con Apple Wallet (atajo de iOS). La tarjeta se oculta sola en Android. */}
-      {wallet && walletVisible ? (
+      {ver("apple-wallet") && wallet && walletVisible ? (
         <>
           <MSectionHeader title="Pagos con Apple Wallet" />
           <MContentCard style={{ marginBottom: 14 }}>
@@ -267,88 +332,92 @@ export function ConfiguracionManager({
         </>
       ) : null}
 
-      {/* Seguridad — contraseña (fila del kit) + probar correo (.srow con botón y resultado) +
-          candado biométrico (su propia tarjeta, solo en la app nativa). */}
-      <MSectionHeader title="Seguridad" />
-      <MContentCard style={{ marginBottom: 14 }}>
-        <MDataRow
-          leading={
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.9}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{ width: 19, height: 19 }}
+      {todo ? (
+        <>
+          {/* Seguridad — contraseña (fila del kit) + probar correo (.srow con botón y resultado) +
+              candado biométrico (su propia tarjeta, solo en la app nativa). */}
+          <MSectionHeader title="Seguridad" />
+          <MContentCard style={{ marginBottom: 14 }}>
+            {filaContrasena}
+            <EmailTestRow />
+          </MContentCard>
+          <AppLockToggle />
+        </>
+      ) : null}
+      {!todo && ver("contrasena") ? (
+        <MContentCard style={{ marginBottom: 14 }}>{filaContrasena}</MContentCard>
+      ) : null}
+      {!todo && ver("probar-correo") ? (
+        <MContentCard style={{ marginBottom: 14 }}>
+          <EmailTestRow />
+        </MContentCard>
+      ) : null}
+
+      {todo ? (
+        <>
+          {/* Portabilidad — ARRIBA de la zona de peligro y fuera de ella: bajarse una
+              copia de los propios datos no puede exigir pasar por el flujo de borrado. */}
+          <MSectionHeader title="Tus datos" />
+          <MContentCard style={{ marginBottom: 14 }}>
+            <ExportDataButton variant="mobile" />
+          </MContentCard>
+        </>
+      ) : null}
+
+      {ver("legal") ? (
+        <>
+          {/* Legal. Antes de la zona de peligro a propósito: quien va a borrar la cuenta
+              suele querer leer primero qué pasa con sus datos. Son rutas públicas, así que
+              abren en la misma WebView sin sacar a nadie de la app. */}
+          <MSectionHeader title="Legal" />
+          <MContentCard style={{ marginBottom: 14 }}>
+            <MDataRow href="/privacidad" title="Política de privacidad" chevron />
+            <MDataRow href="/terminos" title="Términos y condiciones" chevron />
+            <MDataRow href="/eliminar-cuenta" title="Cómo eliminar tu cuenta" chevron />
+          </MContentCard>
+        </>
+      ) : null}
+
+      {ver("borrar") ? (
+        <>
+          {/* Zona de peligro — separada y en tono de peligro; su ConfirmDialog de 2 pasos intacto. */}
+          <MSectionHeader title="Zona de peligro" />
+          <MContentCard style={{ marginBottom: 14, background: "var(--danger-soft)" }}>
+            <p
+              style={{
+                fontSize: 12.5,
+                lineHeight: 1.5,
+                margin: "0 0 10px",
+                color: "var(--text-muted)",
+              }}
             >
-              <rect x="5" y="11" width="14" height="9" rx="2" />
-              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-            </svg>
-          }
-          title="Cambiar contraseña"
-          subtitle="Actualiza tu contraseña"
-          chevron
-          onClick={() => setSheet("password")}
-          ariaLabel="Cambiar contraseña"
-        />
-        <EmailTestRow />
-      </MContentCard>
-      <AppLockToggle />
+              Borra todos tus datos financieros (ingresos, gastos, deudas, inversiones,
+              patrimonio…). Tu cuenta y perfil se conservan. No se puede deshacer.
+            </p>
+            <button
+              type="button"
+              className="m-btn m-btn-block m-btn-danger"
+              onClick={() => setDanger(1)}
+            >
+              Borrar todos mis datos
+            </button>
+          </MContentCard>
 
-      {/* Portabilidad — ARRIBA de la zona de peligro y fuera de ella: bajarse una
-          copia de los propios datos no puede exigir pasar por el flujo de borrado. */}
-      <MSectionHeader title="Tus datos" />
-      <MContentCard style={{ marginBottom: 14 }}>
-        <ExportDataButton variant="mobile" />
-      </MContentCard>
-
-      {/* Legal. Antes de la zona de peligro a propósito: quien va a borrar la cuenta
-          suele querer leer primero qué pasa con sus datos. Son rutas públicas, así que
-          abren en la misma WebView sin sacar a nadie de la app. */}
-      <MSectionHeader title="Legal" />
-      <MContentCard style={{ marginBottom: 14 }}>
-        <MDataRow href="/privacidad" title="Política de privacidad" chevron />
-        <MDataRow href="/terminos" title="Términos y condiciones" chevron />
-        <MDataRow href="/eliminar-cuenta" title="Cómo eliminar tu cuenta" chevron />
-      </MContentCard>
-
-      {/* Zona de peligro — separada y en tono de peligro; su ConfirmDialog de 2 pasos intacto. */}
-      <MSectionHeader title="Zona de peligro" />
-      <MContentCard style={{ marginBottom: 14, background: "var(--danger-soft)" }}>
-        <p
-          style={{
-            fontSize: 12.5,
-            lineHeight: 1.5,
-            margin: "0 0 10px",
-            color: "var(--text-muted)",
-          }}
-        >
-          Borra todos tus datos financieros (ingresos, gastos, deudas, inversiones, patrimonio…). Tu
-          cuenta y perfil se conservan. No se puede deshacer.
-        </p>
-        <button
-          type="button"
-          className="m-btn m-btn-block m-btn-danger"
-          onClick={() => setDanger(1)}
-        >
-          Borrar todos mis datos
-        </button>
-      </MContentCard>
-
-      {/* #82 · Borrar la CUENTA (distinto de "borrar datos"): re-auth por OTP +
-          "BORRAR"; en nativo, además gate biométrico (#64). */}
-      <MContentCard>
-        <DeleteAccountButton
-          variant="mobile"
-          onBeforeDelete={async () => {
-            if (!isNativeApp()) return true;
-            const avail = await checkBiometryAvailable();
-            if (!avail.available) return true; // sin biometría no bloquea (igual que #64)
-            return (await verifyIdentity()).ok;
-          }}
-        />
-      </MContentCard>
+          {/* #82 · Borrar la CUENTA (distinto de "borrar datos"): re-auth por OTP +
+              "BORRAR"; en nativo, además gate biométrico (#64). */}
+          <MContentCard>
+            <DeleteAccountButton
+              variant="mobile"
+              onBeforeDelete={async () => {
+                if (!isNativeApp()) return true;
+                const avail = await checkBiometryAvailable();
+                if (!avail.available) return true; // sin biometría no bloquea (igual que #64)
+                return (await verifyIdentity()).ok;
+              }}
+            />
+          </MContentCard>
+        </>
+      ) : null}
 
       {/* Hoja: moneda */}
       <BottomSheet

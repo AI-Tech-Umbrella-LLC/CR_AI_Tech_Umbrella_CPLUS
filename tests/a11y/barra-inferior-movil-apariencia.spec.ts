@@ -111,9 +111,12 @@ async function hidratada(page: Page) {
 const registro = (page: Page) => page.evaluate(() => window.__apariencia);
 const tema = (page: Page) => page.locator("html");
 
+/** De Hoy a Cuenta, y de ahí a «Apariencia y accesibilidad» (M6 · paso 16 · PR 5). */
 async function irACuenta(page: Page) {
   await page.getByRole("link", { name: "Cuenta y configuración" }).first().click();
   await page.waitForURL(/\/m\/perfil$/);
+  await page.getByRole("link", { name: /^Apariencia y accesibilidad/ }).click();
+  await page.waitForURL(/\/m\/perfil\/apariencia$/);
   await expect(filaApariencia(page)).toBeVisible();
 }
 
@@ -175,7 +178,7 @@ for (const guardada of ["light", "dark", "system"] as const) {
 test("entrar directo a Cuenta: la fila no nombra una opción que no es", async ({ browser }) => {
   const { ctx, page } = await abrirHoy(browser, "light", "dark");
   try {
-    await irA(page, "/m/perfil", BARRA);
+    await irA(page, "/m/perfil/apariencia", BARRA);
     await expect(filaApariencia(page)).toContainText("Claro");
     const r = await registro(page);
     expect(r.temas).toEqual(["light"]);

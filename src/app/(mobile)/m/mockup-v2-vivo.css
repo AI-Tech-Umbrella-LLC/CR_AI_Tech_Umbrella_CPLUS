@@ -748,7 +748,8 @@ body .m-shell .mk-ph:has([data-asesor-v2]) .mk-sc {
   border-top: 1px solid var(--line);
   font-size: inherit;
 }
-.m-shell .mk-rows > button.mk-row:first-child {
+.m-shell .mk-rows > button.mk-row:first-child,
+.m-shell .mk-rows > form:first-child > button.mk-row {
   border-top: 0;
 }
 /* El interruptor que no aplica (la biometría fuera de la app del teléfono) se ve apagado y quieto. */
@@ -1227,4 +1228,16 @@ html[data-m-teclado] .m-shell .mk-fd {
 }
 .m-shell .mkv-problema:empty {
   display: none;
+}
+
+/* Cuenta por secciones (M6 · paso 16 · PR 5): en el teléfono, cada sección es su contenido y
+   nada más; las secciones de la izquierda son solo del escritorio (`escritorio-v2.css`). */
+.m-shell .mkc-indice {
+  display: none;
+}
+.m-shell .mkc-contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }

@@ -2090,7 +2090,7 @@ test("Registrar v2 es el mockup: el «+» abre la hoja, el teclado escribe el mo
   await ctx.close();
 });
 
-test("Cuenta v2 es el mockup: quién es, las preferencias, la seguridad y cerrar sesión", async ({
+test("Cuenta v2 es el mockup: quién es, las ocho secciones y cerrar sesión", async ({
   browser,
 }) => {
   // Se llega por el círculo de la cabecera de Hoy.
@@ -2117,30 +2117,59 @@ test("Cuenta v2 es el mockup: quién es, las preferencias, la seguridad y cerrar
   );
   await expect(tarjeta.locator(".mk-chip")).toHaveText(/^(Activo|No se renueva|Sin plan)$/);
 
-  // Las filas del mockup, en su orden. «Plan y facturación» va primero y solo en un navegador, para
-  // quien no paga en la tienda ni hereda el plan: la cuenta de la prueba.
+  // Las ocho secciones (M6 · paso 16 · PR 5), en su orden, y cerrar sesión al pie. Ningún ajuste
+  // suelto y ninguna puerta a la pantalla de siempre.
+  const indice = cuenta.getByRole("navigation", { name: "Secciones de la cuenta" });
+  expect(await indice.locator(".mk-row .mk-t b").allTextContents()).toEqual([
+    "General",
+    "Avisos",
+    "Correo y Wallet",
+    "Apariencia y accesibilidad",
+    "Seguridad y privacidad",
+    "Plan y hogar",
+    "Perfil financiero e IA",
+    "Ayuda y legal",
+  ]);
+  await expect(cuenta.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
+  await expect(cuenta.locator('a[href*="administrar=1"]')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(
+    0,
+  );
+  const entrada = await new AxeBuilder({ page })
+    .withTags(TAGS)
+    .include(".m-shell [data-pantalla-v2]")
+    .analyze();
+  expect(entrada.violations.map((v) => v.id)).toEqual([]);
+
+  /** Abre una sección desde Cuenta: su nombre arriba y volver a Cuenta. */
+  const abrirSeccion = async (nombre: string, ruta: string) => {
+    await page.goto("/m/perfil");
+    await cuenta.locator("[data-cuenta-v2]").waitFor({ state: "visible", timeout: 30_000 });
+    await indice.getByRole("link", { name: new RegExp(`^${nombre}`) }).click();
+    await page.waitForURL(new RegExp(`/m/perfil/${ruta}$`), { timeout: 20_000 });
+    await expect(cuenta.getByRole("heading", { level: 1 })).toHaveText(nombre);
+    await expect(cuenta.getByRole("link", { name: "Volver a Cuenta" })).toHaveAttribute(
+      "href",
+      "/m/perfil",
+    );
+  };
+  const axeSinNada = async () => {
+    const r = await new AxeBuilder({ page })
+      .withTags(TAGS)
+      .include(".m-shell [data-pantalla-v2]")
+      .analyze();
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+  };
+
+  // Apariencia y accesibilidad: reducir movimiento y transparencia, las insignias y el tema.
+  await abrirSeccion("Apariencia y accesibilidad", "apariencia");
   expect(await cuenta.locator(".mk-row .mk-t b").allTextContents()).toEqual([
-    "Plan y facturación",
-    "Moneda principal",
     "Apariencia",
     "Reducir movimiento",
     "Reducir transparencia",
-    "Pedir Face ID al abrir",
     "Ocultar montos al abrir",
-    "Avisos",
-    // No está en el mockup: Apple pide poder dar y retirar el permiso de la IA (5.1.2(i)).
-    "Permitir la IA de Google",
-    "Invitar y referidos",
-    "Exportar o importar datos",
-    "Cerrar sesión",
+    "Insignias en la barra",
   ]);
-  expect(await cuenta.getByRole("heading", { level: 2 }).allTextContents()).toEqual([
-    "Preferencias",
-    "Seguridad",
-    "Inteligencia artificial",
-  ]);
-
-  // Reducir movimiento: prende, lo dice, y deja el shell sin animaciones.
   const movimiento = cuenta.getByRole("button", { name: "Reducir movimiento" });
   await expect(async () => {
     if ((await movimiento.getAttribute("aria-pressed")) !== "true") await movimiento.click();
@@ -2151,25 +2180,25 @@ test("Cuenta v2 es el mockup: quién es, las preferencias, la seguridad y cerrar
   await expect(movimiento).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("html")).not.toHaveAttribute("data-reducir-movimiento", "");
 
-  // Reducir transparencia (M5 · PR 5): igual, con su propia marca en <html>. En un navegador no hay
-  // puente iOS, así que la fila se puede tocar.
+  // En un navegador no hay puente iOS, así que la transparencia se puede tocar.
   const transparencia = cuenta.getByRole("button", { name: "Reducir transparencia" });
   await expect(transparencia).toBeEnabled();
-  await expect(async () => {
-    if ((await transparencia.getAttribute("aria-pressed")) !== "true") await transparencia.click();
-    await expect(transparencia).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
-  }).toPass({ timeout: 20_000 });
+  await transparencia.click();
+  await expect(transparencia).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("html")).toHaveAttribute("data-reducir-transparencia", "");
   await transparencia.click();
-  await expect(transparencia).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("html")).not.toHaveAttribute("data-reducir-transparencia", "");
 
-  // La biometría es de la app del teléfono: en un navegador la fila está, apagada y quieta.
-  const biometria = cuenta.getByRole("button", { name: "Pedir Face ID al abrir" });
-  await expect(biometria).toBeDisabled();
-  await expect(biometria).toHaveAttribute("aria-pressed", "false");
+  // Las insignias, prendidas de entrada; al apagarlas la barra deja de mostrarlas.
+  const insignias = cuenta.getByRole("button", { name: "Insignias en la barra" });
+  await expect(insignias).toHaveAttribute("aria-pressed", "true");
+  await insignias.click();
+  await expect(page.locator("html")).toHaveAttribute("data-sin-insignias", "");
+  await expect(page.locator(`${BARRA} .ms2-insignia`)).toHaveCount(0);
+  await insignias.click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-sin-insignias", "");
 
-  // La apariencia se elige en su hoja y la fila dice lo elegido.
+  // La apariencia se elige en su hoja y la fila dice lo elegido; en oscuro axe no ve nada.
   const apariencia = cuenta.getByRole("button", { name: /^Apariencia/ });
   await apariencia.click();
   const hoja = page.getByRole("dialog", { name: "Apariencia" });
@@ -2178,61 +2207,58 @@ test("Cuenta v2 es el mockup: quién es, las preferencias, la seguridad y cerrar
   await expect(hoja).toHaveCount(0);
   await expect(apariencia.locator(".mk-sub")).toHaveText("Oscuro");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  // Recién cambiado el tema, los rótulos todavía se están repintando: medido en ese instante, axe
-  // ve el gris del tema claro sobre el fondo oscuro. Se insiste unos segundos; un contraste que de
-  // verdad no alcance sigue ahí y la prueba falla igual.
-  await expect(async () => {
-    const oscuro = await new AxeBuilder({ page })
-      .withTags(TAGS)
-      .include(".m-shell [data-pantalla-v2]")
-      .analyze();
-    expect(oscuro.violations.map((v) => v.id)).toEqual([]);
-  }).toPass({ timeout: 8_000 });
+  // Recién cambiado el tema, los rótulos todavía se están repintando: se insiste unos segundos.
+  await expect(axeSinNada).toPass({ timeout: 8_000 });
   await apariencia.click();
   await hoja.getByRole("button", { name: "Claro" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
-  // La moneda ofrece las de la app, nombradas como el mockup; Escape cierra sin cambiar nada.
+  // General: la moneda ofrece las de la app; Escape cierra sin cambiar nada.
+  await abrirSeccion("General", "general");
   await cuenta.getByRole("button", { name: /^Moneda principal/ }).click();
   const monedas = page.getByRole("dialog", { name: "Moneda principal" });
   await expect(monedas.locator(".mk-pl.mk-on")).toHaveCount(1);
   await expect(monedas.locator(".mk-pl").filter({ hasText: "Colones (₡)" })).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(monedas).toHaveCount(0);
+  await expect(cuenta.getByRole("button", { name: "Cambiar zona horaria" })).toBeVisible();
+  await axeSinNada();
 
-  // Los avisos: dos interruptores con nombre; no se toca ninguno (es la cuenta de CI).
-  await cuenta.getByRole("button", { name: /^Avisos/ }).click();
-  const avisos = page.getByRole("dialog", { name: "Avisos" });
-  await expect(avisos.locator(".mk-sw")).toHaveCount(2);
-  await expect(avisos.getByRole("button", { name: "En la app" })).toBeVisible();
-  await expect(avisos.getByRole("button", { name: "Por correo" })).toBeVisible();
-  const enHoja = await new AxeBuilder({ page }).withTags(TAGS).include(".mk-sh.mk-on").analyze();
-  expect(enHoja.violations.map((v) => v.id)).toEqual([]);
-  await page.keyboard.press("Escape");
+  // Avisos: los interruptores a la vista, sin una hoja; no se toca ninguno (es la cuenta de CI).
+  await abrirSeccion("Avisos", "avisos");
+  await expect(cuenta.getByRole("button", { name: "En la app" })).toBeVisible();
+  await expect(cuenta.getByRole("button", { name: "Por correo" })).toBeVisible();
+  await axeSinNada();
 
-  // Exportar o importar: descargar los datos y el camino a los correos del banco.
+  // Seguridad y privacidad: la biometría es de la app del teléfono; exportar lleva a los correos.
+  await abrirSeccion("Seguridad y privacidad", "seguridad");
+  const biometria = cuenta.getByRole("button", { name: "Pedir Face ID al abrir" });
+  await expect(biometria).toBeDisabled();
+  await expect(biometria).toHaveAttribute("aria-pressed", "false");
   await cuenta.getByRole("button", { name: "Exportar o importar datos" }).click();
   const datos = page.getByRole("dialog", { name: "Exportar o importar datos" });
   await expect(datos.getByRole("button", { name: "Descargar mis datos" })).toBeVisible();
   await expect(datos.getByRole("link", { name: "Ir a correos del banco" })).toHaveAttribute(
     "href",
-    "/m/perfil?administrar=1",
+    "/m/perfil/correo-y-wallet",
   );
   await page.keyboard.press("Escape");
+  await expect(cuenta.getByRole("button", { name: "Borrar todos mis datos" })).toBeVisible();
+  await axeSinNada();
 
-  // Nada se sale del teléfono, y en claro axe no encuentra nada.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(
-    0,
-  );
-  const claro = await new AxeBuilder({ page })
-    .withTags(TAGS)
-    .include(".m-shell [data-pantalla-v2]")
-    .analyze();
-  expect(claro.violations.map((v) => v.id)).toEqual([]);
+  // Correo y Wallet: los correos del banco, y «Conectar mi Wallet» en su lugar, apagado (doc 23).
+  await abrirSeccion("Correo y Wallet", "correo-y-wallet");
+  const conectar = cuenta.locator("[data-conectar-wallet-v2]");
+  await expect(conectar).toHaveAttribute("aria-disabled", "true");
+  await expect(conectar.locator(".mk-chip")).toHaveText("Pronto");
+  await axeSinNada();
 
-  // Lo que el mockup no dibuja queda a un toque: la pantalla de siempre, con su cabecera.
-  await cuenta.getByRole("link", { name: "Más opciones de la cuenta" }).click();
-  await page.waitForURL(/\/m\/perfil\?administrar=1$/, { timeout: 20_000 });
+  // Volver a Cuenta desde una sección.
+  await cuenta.getByRole("link", { name: "Volver a Cuenta" }).click();
+  await page.waitForURL(/\/m\/perfil$/, { timeout: 20_000 });
+
+  // La pantalla de siempre sigue en su dirección hasta el doc 24, con su cabecera.
+  await page.goto("/m/perfil?administrar=1");
   await expect(page.locator(".m-shell [data-cuenta-v2]")).toHaveCount(0);
   await expect(page.getByText("Configuración", { exact: true }).first()).toBeVisible();
 

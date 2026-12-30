@@ -20,7 +20,7 @@ const PERMITIDOS: Record<string, string> = {
   "src/modules/account/services/stripe-fulfillment.ts": "facturación: cumplimiento de Stripe",
   "src/modules/account/services/checkout-service.ts":
     "facturación: no abrir un segundo checkout a quien ya paga por la web",
-  "src/app/(mobile)/m/(app)/perfil/page.tsx": "facturación: origen de la suscripción",
+  "src/app/(mobile)/m/(app)/perfil/plan-de-la-cuenta.tsx": "facturación: origen de la suscripción",
   "src/modules/account/services/account-service.ts":
     "pantalla de cuenta: plan propio (suscripción); el que se muestra es el efectivo",
   "src/modules/personal-profile/services/household-members-service.ts":
