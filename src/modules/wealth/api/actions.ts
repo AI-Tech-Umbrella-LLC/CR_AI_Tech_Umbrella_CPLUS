@@ -541,8 +541,8 @@ export async function getHoldingDetailAction(
   const [alertas, compras, dividendos, valuaciones, alDiaHasta, rentas] = await Promise.all([
     leer(true, () => listInvestmentAlerts(holdingId), []),
     leer(pide.cotizada, () => listHoldingPurchases(holdingId), []),
-    // Una nota no cotiza, pero cobra cupones.
-    leer(pide.cotizada || pide.nota, () => listDividends(holdingId), []),
+    // Una nota no cotiza, pero cobra cupones; y a un plan a plazo también se le registran pagos.
+    leer(pide.cotizada || pide.nota || pide.plan, () => listDividends(holdingId), []),
     leer(pide.plan, () => listHoldingValuations(holdingId), []),
     leer(pide.plan, () => getPlanPaidUntil(holdingId), null),
     leer(pide.renta, () => listRentalPayments(holdingId), []),
