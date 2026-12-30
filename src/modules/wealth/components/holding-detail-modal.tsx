@@ -29,6 +29,7 @@ import {
 import { HelpTip } from "@/components/shared/help-tip";
 import { EditHoldingButton } from "@/modules/wealth/components/add-holding-wizard";
 import { CATEGORY_META, etiquetaPayout } from "@/modules/wealth/constants";
+import { posicionCerrada } from "@/lib/finance/posicion-cerrada";
 import { planDeVenta } from "@/modules/wealth/engine/venta-de-posicion";
 import {
   rendimientoLegible,
@@ -155,8 +156,17 @@ export function HoldingDetailModal({
   const categoria = holding.category ?? categoryFromAssetType(holding.assetType);
   const metaCategoria = CATEGORY_META[categoria];
   const esFlujo = metaCategoria?.nature === "cashflow";
-  const etiquetaNaturaleza = esFlujo ? "Flujo de caja" : "Crecimiento patrimonial";
-  const colorNaturaleza = esFlujo ? "var(--c-income)" : "var(--c-invest)";
+  const cerrada = posicionCerrada(holding);
+  const etiquetaNaturaleza = cerrada
+    ? "Vendida entera"
+    : esFlujo
+      ? "Flujo de caja"
+      : "Crecimiento patrimonial";
+  const colorNaturaleza = cerrada
+    ? "var(--ink-2)"
+    : esFlujo
+      ? "var(--c-income)"
+      : "var(--c-invest)";
   // Lo que GENERA por mes: es el número de cabecera de un activo de flujo, donde
   // el ROI es secundario (el retorno llega como pago, no como plusvalía).
   const ingresoMensual = monthlyIncomeOf(holding);

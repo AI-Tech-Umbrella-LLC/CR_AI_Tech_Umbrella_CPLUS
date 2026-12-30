@@ -91,6 +91,7 @@ const espera = () => new Promise((r) => setTimeout(r));
 
 /** Lo que dicen la fila y el detalle de la web, y la hoja del teléfono, de UNA posición. */
 async function leer(posicion: Partial<Holding>, precioUSD: number | null) {
+  reiniciar();
   const raw = comoNativo({ ...base, ...posicion });
   const precios: Record<string, number> =
     precioUSD === null ? {} : { [raw.symbol]: convertCurrency(precioUSD, "USD", "CRC", TASAS) };
@@ -116,6 +117,8 @@ async function leer(posicion: Partial<Holding>, precioUSD: number | null) {
     rendimiento: rendimiento[0] ? texto(rendimiento[0]) : null,
     ganancia: ganancia[0] ? texto(ganancia[0]) : null,
   };
+
+  const textoDeLaFila = texto(fila);
 
   // «Ver dashboard», con lo que de verdad le pasa la fila.
   buscar(fila, (n) => n.props.className === "kebab").forEach((b) =>
@@ -154,6 +157,7 @@ async function leer(posicion: Partial<Holding>, precioUSD: number | null) {
   await espera();
   return {
     fila: enFila,
+    textoDeLaFila,
     detalle: {
       valor: metrica("Valor actual"),
       ganancia: metrica("Ganancia / pérdida"),
@@ -323,6 +327,16 @@ it("un dividendo por rendimiento se calcula y se guarda en la moneda registrada"
   expect(h.registrar).toHaveBeenCalledWith(
     expect.objectContaining({ amount: 5_620, currency: "CRC" }),
   );
+});
+
+it("una posición vendida entera lo dice en la fila y en el detalle; una por completar, no", async () => {
+  const vendida = await leer({ quantity: 0 }, 28.1);
+  expect(vendida.textoDeLaFila).toContain("Vendida entera");
+  expect(vendida.textoDelDetalle).toContain("Vendida entera");
+  // Cero unidades porque le falta el detalle: su valor es real.
+  const porCompletar = await leer({ quantity: 0, needsDetail: true }, 28.1);
+  expect(porCompletar.textoDeLaFila).toContain("Crecimiento patrimonial");
+  expect(porCompletar.textoDeLaFila + porCompletar.textoDelDetalle).not.toContain("Vendida");
 });
 
 it("las dos donas van en la moneda en que se muestran, no en la principal", () => {
