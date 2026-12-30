@@ -1,4 +1,4 @@
-import { getControlSummary } from "@/modules/control";
+import { getControlSummary } from "@/modules/control/services/control-service";
 import { getDisplayCurrency, listCategoryTree } from "@/modules/financial-base";
 import { convertCurrency } from "@/lib/fx";
 import { formatMoney, formatMonthTinyYear, formatPercent } from "@/lib/format";
