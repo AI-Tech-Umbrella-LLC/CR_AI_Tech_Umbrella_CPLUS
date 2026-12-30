@@ -30,6 +30,11 @@ import { HelpTip } from "@/components/shared/help-tip";
 import { EditHoldingButton } from "@/modules/wealth/components/add-holding-wizard";
 import { CATEGORY_META, etiquetaPayout } from "@/modules/wealth/constants";
 import { planDeVenta } from "@/modules/wealth/engine/venta-de-posicion";
+import {
+  rendimientoLegible,
+  type ImportesDePosicion,
+} from "@/modules/wealth/engine/importes-de-posicion";
+import { precioPorUnidad } from "@/modules/wealth/engine/precio-por-unidad";
 import { lecturaDeRiesgo } from "@/modules/wealth/engine/nota-estructurada";
 // Motor compartido con el detalle móvil: los términos, la lectura de riesgo y
 // el cupón configurado se arman una sola vez.
@@ -59,6 +64,8 @@ const RENTAL_FREQ_PER_YEAR: Record<string, number> = {
 };
 const QUOTED_TYPES = new Set(["etf", "accion", "cripto"]);
 
+const ACENTO = { pos: "var(--pos)", neg: "var(--neg)", muted: "var(--muted)" } as const;
+
 const PERIODS: { label: string; value: Period }[] = [
   { label: "1M", value: "1M" },
   { label: "3M", value: "3M" },
@@ -84,6 +91,8 @@ export function HoldingDetailModal({
   editHolding,
   currentPrice,
   currency,
+  importes = null,
+  sinPrecio = false,
   onClose,
 }: {
   holding: HoldingNativo;
@@ -93,8 +102,13 @@ export function HoldingDetailModal({
    * agregados; si se omite, se cae a `holding`.
    */
   editHolding?: Holding;
+  /** Precio por unidad en `currency`, la moneda registrada. */
   currentPrice: number | null;
   currency: string;
+  /** Los números de la posición, del mismo motor que la fila. Sin ellos salen del precio de arriba. */
+  importes?: ImportesDePosicion | null;
+  /** Cotiza, pero no hay precio: ni valor ni ganancia que decir. */
+  sinPrecio?: boolean;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -121,10 +135,20 @@ export function HoldingDetailModal({
   // No cotizados: valor manual del usuario (no precio×cantidad).
   const isRental = !QUOTED_TYPES.has(holding.assetType);
   const isPlan = holding.category === "plan_inversion";
-  const currentValue =
+  /** Lo que vale en la moneda REGISTRADA: la de los formularios de abajo, que guardan en ella. */
+  const valorRegistrado =
     currentPrice !== null
       ? holding.quantity * currentPrice
       : (holding.currentValueManual ?? costBasis);
+  const cifras: ImportesDePosicion = importes ?? {
+    moneda: currency,
+    invertido: costBasis,
+    valor: valorRegistrado,
+    ganancia: valorRegistrado - costBasis,
+    precio: currentPrice,
+    enSuMoneda: (monto, desde) => (desde === currency ? monto : null),
+  };
+  const currentValue = cifras.valor;
   // QUÉ ES ESTO: naturaleza y categoría. El modal no las leía nunca — ramificaba
   // sólo por tipo de activo—, así que una nota de FLUJO se presentaba igual que
   // una de crecimiento y su `sub` mostraba el slug crudo ("nota_estructurada").
@@ -148,9 +172,15 @@ export function HoldingDetailModal({
   const muestraPagos = !isRental || esNotaEstructurada;
   const muestraRenta = isRental && !isPlan && !esNotaEstructurada;
   const etiquetaPagos = etiquetaPayout(holding.assetType);
-  const profitLoss = currentValue - costBasis;
-  const returnPct = costBasis > 0 ? profitLoss / costBasis : 0;
+  const profitLoss = cifras.ganancia;
+  const rendimiento = rendimientoLegible(cifras.invertido > 0 ? profitLoss / cifras.invertido : 0);
   const positive = profitLoss >= 0;
+  const promedio = holding.quantity > 0 ? cifras.invertido / holding.quantity : 0;
+  /** Un importe registrado en `de`, escrito en la moneda de los números (o en la suya, sin tasa). */
+  const enSuMoneda = (monto: number, de: string) => {
+    const n = cifras.enSuMoneda(monto, de);
+    return n === null ? formatMoney(monto, de) : formatMoney(n, cifras.moneda);
+  };
 
   // Plan a plazo · progreso del plazo (P5).
   const termMonths = (holding.termYears ?? 0) * 12;
@@ -217,7 +247,11 @@ export function HoldingDetailModal({
     });
   }, [holding.debtId]);
 
-  const totalDividends = dividends.reduce((s, d) => s + d.amount, 0);
+  // Si a alguno le falta la tasa no hay total: cada pago sigue abajo.
+  const pagosEnMoneda = dividends.map((d) => cifras.enSuMoneda(d.amount, d.currency));
+  const totalDividends = pagosEnMoneda.includes(null)
+    ? 0
+    : pagosEnMoneda.reduce<number>((s, n) => s + (n ?? 0), 0);
 
   let cumAmount = 0;
   let cumQty = 0;
@@ -230,7 +264,6 @@ export function HoldingDetailModal({
       avgAfter: cumQty > 0 ? cumAmount / cumQty : 0,
     };
   });
-  const avgFinal = cumQty > 0 ? cumAmount / cumQty : 0;
 
   const saveValuation = async () => {
     const v = parseFloat(valAmount);
@@ -342,33 +375,35 @@ export function HoldingDetailModal({
           {esFlujo && ingresoMensual > 0 ? (
             <Metric
               label={`${capitalizar(etiquetaPagos.singular)} neto / mes`}
-              value={formatMoney(ingresoMensual, currency)}
+              value={enSuMoneda(ingresoMensual, currency)}
               accent="var(--pos)"
             />
           ) : null}
           <Metric
             label="Valor actual"
-            value={formatMoney(currentValue, currency)}
+            value={sinPrecio ? "—" : formatMoney(currentValue, cifras.moneda)}
             accent="var(--ink)"
           />
           <Metric
             label="ROI"
-            value={`${positive ? "+" : ""}${formatPercent(returnPct)}`}
-            accent={positive ? "var(--pos)" : "var(--neg)"}
+            value={sinPrecio ? "—" : rendimiento.texto}
+            accent={ACENTO[sinPrecio ? "muted" : rendimiento.clase]}
           />
           <Metric
             label="Ganancia / pérdida"
-            value={`${positive ? "+" : ""}${formatMoney(profitLoss, currency)}`}
-            accent={positive ? "var(--pos)" : "var(--neg)"}
+            value={
+              sinPrecio ? "—" : `${positive ? "+" : ""}${formatMoney(profitLoss, cifras.moneda)}`
+            }
+            accent={ACENTO[sinPrecio ? "muted" : positive ? "pos" : "neg"]}
           />
           <Metric
             label="Costo promedio"
-            value={formatMoney(holding.averageCost, holding.currency)}
+            value={(isRental ? formatMoney : precioPorUnidad)(promedio, cifras.moneda)}
           />
-          {currentPrice !== null && (
+          {cifras.precio !== null && (
             <Metric
               label="Precio actual"
-              value={formatMoney(currentPrice, currency)}
+              value={precioPorUnidad(cifras.precio, cifras.moneda)}
               chip="en vivo"
             />
           )}
@@ -455,13 +490,13 @@ export function HoldingDetailModal({
                 {capitalizar(payout.singular)} configurado
               </div>
               <div style={{ fontSize: 15, fontWeight: 700, color: "var(--pos)" }}>
-                {formatMoney(payout.rendimiento.netoPorPago, currency)}{" "}
+                {enSuMoneda(payout.rendimiento.netoPorPago, currency)}{" "}
                 <span style={{ fontSize: 12.5, fontWeight: 500, color: "var(--muted)" }}>
                   neto · {payout.frecuencia}
                 </span>
               </div>
               <div className="muted" style={{ fontSize: 12 }}>
-                {formatMoney(payout.rendimiento.netoAnual, currency)} al año
+                {enSuMoneda(payout.rendimiento.netoAnual, currency)} al año
                 {payout.retencionPct > 0
                   ? ` · ya descontado ${formatPercent(payout.retencionPct / 100, 1)} de retención`
                   : ""}
@@ -780,8 +815,8 @@ export function HoldingDetailModal({
           >
             <div style={{ fontSize: 13.5, fontWeight: 600, color: "var(--ink)" }}>Compras</div>
             <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
-              Precio promedio acumulado: {formatMoney(avgFinal, currency)} · {purchases.length}{" "}
-              compra(s)
+              Precio promedio acumulado: {precioPorUnidad(promedio, cifras.moneda)} ·{" "}
+              {purchases.length} compra(s)
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               {purchaseRows.map((r) => (
@@ -801,10 +836,10 @@ export function HoldingDetailModal({
                   <span style={{ color: "var(--muted)", minWidth: 78 }}>{r.occurredOn}</span>
                   <span style={{ fontWeight: 500 }}>{formatMoney(r.amount, r.currency)}</span>
                   <span style={{ color: "var(--muted)" }}>
-                    @ {formatMoney(r.price, r.currency)}
+                    @ {precioPorUnidad(r.price, r.currency)}
                   </span>
                   <span style={{ fontWeight: 600 }}>
-                    prom. {formatMoney(r.avgAfter, r.currency)}
+                    prom. {precioPorUnidad(r.avgAfter, r.currency)}
                   </span>
                 </div>
               ))}
@@ -832,14 +867,14 @@ export function HoldingDetailModal({
                 </div>
                 {totalDividends > 0 && (
                   <div className="muted" style={{ fontSize: 12 }}>
-                    Total recibido: {formatMoney(totalDividends, currency)}
+                    Total recibido: {formatMoney(totalDividends, cifras.moneda)}
                   </div>
                 )}
               </div>
             </div>
             <DividendForm
               holding={holding}
-              currentValue={currentValue}
+              currentValue={valorRegistrado}
               onAdded={() => {
                 void listDividendsAction(holding.id).then(setDividends);
                 toast(`${capitalizar(etiquetaPagos.singular)} registrado`);
@@ -892,7 +927,7 @@ export function HoldingDetailModal({
           <RentalSection
             holding={holding}
             currency={currency}
-            currentValue={currentValue}
+            currentValue={valorRegistrado}
             rentals={rentals}
             onChange={() => {
               void listRentalPaymentsAction(holding.id).then(setRentals);
