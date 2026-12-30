@@ -203,13 +203,26 @@ Memo en iPhone (TestFlight) y David en Android (prueba interna), con el build qu
 - [ ] iPhone › «Reducir transparencia»: el vidrio pasa a superficie opaca.
 - [ ] La barra de estado sigue al tema (claro y oscuro) al cambiarlo en la app.
 
-### 5.3 Resultado en iPhone (Memo, 28-dic)
+### 5.3 Resultado en los teléfonos (Memo, 28 y 30-dic): M5 cerrado
 
 Build 1.0.1 (3) de TestFlight, con la guía paso a paso. **Háptica: los 12 puntos en «sí»**: el tic al cambiar de tipo, al elegir un sobre, al cambiar de pestaña y al deslizar un movimiento; los dos golpecitos al guardar; y nada al cancelar, al cerrar, ante un error ni con un interruptor.
 
 Observación de Memo: la vibración casi no se siente. Se sube un punto: «seleccion» pasa del tic de selector del sistema a un impacto suave, y «toque» de suave a medio. «Guardado» (la notificación de éxito) se queda igual. No hace falta un binario nuevo: el cambio es de la web.
 
-Quedan: movimiento y «Reducir movimiento» (§5.2), «Reducir transparencia» y barra de estado (necesitan el build 4) y la prueba de David en Android.
+**Movimiento: los 8 puntos en «sí»** (30-dic), con la guía paso a paso:
+
+- la hoja sube y baja suave, también la primera vez;
+- las barras de Hoy y Flujo crecen sin sentirse lentas;
+- los botones responden al instante, con un rebote corto;
+- «Reducir movimiento» del iPhone y el de la app apagan las animaciones sin perder información;
+- con el build 1.0.1 (4), «Reducir transparencia» del iPhone deja la barra sólida y la fila de Cuenta dice que lo pide el iPhone;
+- con el build 4, la hora y la batería siguen el tema de la app: claras en Oscuro y oscuras en Claro.
+
+El build 4 abrió primero con «Algo salió mal»: el puente nativo devuelve el handle de `addListener` directo, no una promesa, y `.then` lanzaba dentro de `SistemaDelTelefono`. Se arregló en el #1241 (`escucharNativo`), en producción el 28-dic; la app de la tienda no estaba afectada.
+
+**Android:** Memo da por hecha la prueba de David (28-dic).
+
+Con esto, la lista de §5.2 queda completa y el gate de M5 cerrado en teléfonos reales.
 
 ## 6. Vitrina de movimiento
 
