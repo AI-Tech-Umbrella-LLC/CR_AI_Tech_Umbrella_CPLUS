@@ -3,7 +3,7 @@
 // probarse en el entorno node de vitest sin arrastrar next/headers ni la sesión.
 import { monthPeriod } from "@/modules/financial-base/engine/period";
 import type { Period } from "@/modules/financial-base/types";
-import { todayLocalISO } from "@/lib/validation";
+import { todayLocalISO } from "@/lib/time/hoy-local";
 
 /** Nombre de la cookie que transporta la zona al primer render server. */
 export const TZ_COOKIE = "tz";
