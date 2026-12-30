@@ -1,5 +1,5 @@
 import { posicionCerrada } from "@/lib/finance/posicion-cerrada";
-import { getPortfolioReport } from "@/modules/wealth";
+import { getPortfolioReport } from "@/modules/wealth/services/portfolio-service";
 import { allocationByNature } from "@/modules/wealth/engine/portfolio-engine";
 import {
   ensureMonthlyContributions,

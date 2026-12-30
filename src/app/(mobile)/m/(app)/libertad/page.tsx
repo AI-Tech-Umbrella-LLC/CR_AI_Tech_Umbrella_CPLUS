@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { MobileHeader } from "../../components/mobile-header";
-import { getPatrimonioReport, type PatrimonioServiceResult, type Hito } from "@/modules/wealth";
+import type { Hito } from "@/modules/wealth/engine/patrimonio-engine";
+import {
+  getPatrimonioReport,
+  type PatrimonioServiceResult,
+} from "@/modules/wealth/services/patrimonio-service";
 import { getDesiredMonthlyLifestyle } from "@/modules/wealth/services/lifestyle-service";
 import { getPrimaryCurrency } from "@/modules/financial-base";
 import {
