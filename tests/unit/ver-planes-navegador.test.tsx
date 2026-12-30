@@ -115,7 +115,8 @@ vi.mock("@/lib/ai/permiso/servicio", () => ({
   miPermisoIAParaAjustes: async () => ({ estado: "sin_decidir", nota: "" }),
 }));
 vi.mock("@/app/(mobile)/m/components/permiso-ia-aparte", () => ({
-  InterruptorIA: nada, MemoryPanel: nada,
+  InterruptorIA: nada,
+  MemoryPanel: nada,
 }));
 vi.mock("@/components/memory/memory-panel", () => ({ MemoryPanel: nada }));
 vi.mock("@/app/(mobile)/m/(app)/perfil/configuracion-manager", () => ({
@@ -126,9 +127,7 @@ vi.mock("@/app/(mobile)/m/components/mobile-header", () => ({ MobileHeader: nada
 vi.mock("@/app/(mobile)/m/components/home-add-launcher", () => ({ HomeAddLauncher: nada }));
 vi.mock("@/app/(mobile)/m/components/cerrar-sesion-form", () => ({ CerrarSesionForm: nada }));
 vi.mock("@/app/(mobile)/m/components/v2/cuenta-ajustes-v2", () => ({
-  DatosDeCuentaV2: nada,
-  PreferenciasDeCuentaV2: nada,
-  SeguridadDeCuentaV2: nada,
+  CerrarSesionV2: nada,
 }));
 
 // En la app hay tienda; en el servidor y en un navegador, no.
@@ -145,6 +144,7 @@ vi.mock("@/app/(mobile)/m/lib/inicial-v2", async (original) => ({
 }));
 
 import MobilePerfil from "@/app/(mobile)/m/(app)/perfil/page";
+import PlanYHogarDeCuenta from "@/app/(mobile)/m/(app)/perfil/plan-y-hogar/page";
 import MobileSinPlan from "@/app/(mobile)/m/(app)/sin-plan/page";
 import { MPanelBloqueado } from "@/app/(mobile)/m/components/m-panel-bloqueado";
 import { quienPaga } from "@/app/(mobile)/m/lib/quien-paga";
@@ -162,8 +162,11 @@ function pintar(el: React.ReactNode, cliente: Cliente) {
 }
 const panel = async (cliente: Cliente) =>
   pintar(await MPanelBloqueado({ panel: "inversiones" }), cliente);
+/** Cuenta: la de siempre (`?administrar=1`), la entrada v2 o la sección «Plan y hogar». */
 const cuenta = async (cliente: Cliente, administrar?: string) =>
-  pintar(await MobilePerfil({ searchParams: Promise.resolve({ administrar }) }), cliente);
+  administrar === "plan-y-hogar"
+    ? pintar(await PlanYHogarDeCuenta(), cliente)
+    : pintar(await MobilePerfil({ searchParams: Promise.resolve({ administrar }) }), cliente);
 
 const sinPlan = async (cliente: Cliente) => pintar(await MobileSinPlan(), cliente);
 
@@ -190,11 +193,16 @@ beforeEach(() => {
   estado.falla = null;
 });
 
-/** Cuenta, en sus tres formas: la de siempre, la v2 y la v2 con «Más opciones». */
+/**
+ * Cuenta, en sus formas: la de siempre, la entrada v2, la v2 con «Más opciones» y la sección
+ * «Plan y hogar» (M6 · paso 16 · PR 5), que es donde vive el plan en la v2. La entrada ya no lo
+ * muestra: el último valor dice si la forma puede llevar el camino al plan.
+ */
 const CUENTAS_PINTADAS = [
-  ["la de siempre", false, undefined],
-  ["v2", true, undefined],
-  ["v2, más opciones", true, "1"],
+  ["la de siempre", false, undefined, true],
+  ["v2", true, undefined, false],
+  ["v2, más opciones", true, "1", true],
+  ["v2, Plan y hogar", true, "plan-y-hogar", true],
 ] as const;
 
 describe.each(CUENTAS)("%s", (_quien, perfil, heredadoDe, conCamino) => {
@@ -213,9 +221,9 @@ describe.each(CUENTAS)("%s", (_quien, perfil, heredadoDe, conCamino) => {
       expect(await panel(cliente)).not.toContain("/suscripcion");
       for (const shell of [false, true]) {
         estado.shellV2 = shell;
-        for (const administrar of [undefined, "1"]) {
+        for (const administrar of [undefined, "1", ...(shell ? ["plan-y-hogar"] : [])]) {
           const html = await cuenta(cliente, administrar);
-          expect(html).toContain("Ana");
+          if (administrar !== "plan-y-hogar") expect(html).toContain("Ana");
           expect(html).not.toContain("/suscripcion");
           expect(html).not.toContain("Plan y facturación");
         }
@@ -231,13 +239,16 @@ describe.each(CUENTAS)("%s", (_quien, perfil, heredadoDe, conCamino) => {
     expect(html.includes("Incluido en tu hogar")).toBe(heredadoDe !== null);
   });
 
-  it.each(CUENTAS_PINTADAS)("en un navegador, Cuenta %s", async (_cual, shell, administrar) => {
-    estado.shellV2 = shell;
-    const html = await cuenta("web", administrar);
-    expect(html.includes("data-cuenta-v2")).toBe(shell && !administrar);
-    expect(html.split('href="/suscripcion"').length - 1).toBe(conCamino ? 1 : 0);
-    expect(html.includes("Plan y facturación")).toBe(conCamino);
-  });
+  it.each(CUENTAS_PINTADAS)(
+    "en un navegador, Cuenta %s",
+    async (_cual, shell, administrar, llevaPlan) => {
+      estado.shellV2 = shell;
+      const html = await cuenta("web", administrar);
+      expect(html.includes("data-cuenta-v2")).toBe(shell && !administrar);
+      expect(html.split('href="/suscripcion"').length - 1).toBe(conCamino && llevaPlan ? 1 : 0);
+      expect(html.includes("Plan y facturación")).toBe(conCamino && llevaPlan);
+    },
+  );
 });
 
 describe("dentro de la app", () => {
@@ -285,12 +296,15 @@ describe.each(SIN_PLAN)("sin plan, %s", (_quien, perfil, conCamino) => {
     expect(html.includes("Ver planes")).toBe(conCamino);
   });
 
-  it.each(CUENTAS_PINTADAS)("en un navegador, Cuenta %s", async (_cual, shell, administrar) => {
-    estado.shellV2 = shell;
-    const html = await cuenta("web", administrar);
-    expect(html.split('href="/suscripcion"').length - 1).toBe(conCamino ? 1 : 0);
-    expect(html.includes("Plan y facturación")).toBe(conCamino);
-  });
+  it.each(CUENTAS_PINTADAS)(
+    "en un navegador, Cuenta %s",
+    async (_cual, shell, administrar, llevaPlan) => {
+      estado.shellV2 = shell;
+      const html = await cuenta("web", administrar);
+      expect(html.split('href="/suscripcion"').length - 1).toBe(conCamino && llevaPlan ? 1 : 0);
+      expect(html.includes("Plan y facturación")).toBe(conCamino && llevaPlan);
+    },
+  );
 
   it.each([null, "ios", "android"] as const)(
     "ni el servidor ni la app llevan el enlace ni un texto nuevo (%s)",
@@ -307,7 +321,7 @@ describe.each(SIN_PLAN)("sin plan, %s", (_quien, perfil, conCamino) => {
       for (const [, shell, administrar] of CUENTAS_PINTADAS) {
         estado.shellV2 = shell;
         const deCuenta = await cuenta(cliente, administrar);
-        expect(deCuenta).toContain("Ana");
+        if (administrar !== "plan-y-hogar") expect(deCuenta).toContain("Ana");
         expect(deCuenta).not.toContain("/suscripcion");
         expect(deCuenta).not.toContain("Plan y facturación");
       }

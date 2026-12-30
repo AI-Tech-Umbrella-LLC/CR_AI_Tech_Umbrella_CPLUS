@@ -7,6 +7,12 @@ import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 
 import {
+  SECCIONES_DE_CUENTA,
+  rutaDeSeccion,
+  seccionDeCuenta,
+} from "@/app/(mobile)/m/lib/cuenta-secciones";
+
+import {
   APARIENCIAS,
   ATRIBUTO,
   AVISOS,
@@ -225,6 +231,7 @@ describe("el guion de arranque", () => {
       montosOcultos: "data-montos-ocultos",
       reducirTransparencia: "data-reducir-transparencia",
       sistemaSinTransparencia: "data-sistema-sin-transparencia",
+      sinInsignias: "data-sin-insignias",
     });
   });
 });
@@ -243,7 +250,7 @@ describe("la pantalla y su cableado", () => {
   const ajustes = leer("src/app/(mobile)/m/components/v2/cuenta-ajustes-v2.tsx");
   const vivo = leer("src/app/(mobile)/m/mockup-v2-vivo.css");
 
-  it("es el marcado del mockup: la cabecera, la tarjeta, las tres secciones y la puerta", () => {
+  it("es el marcado del mockup: la cabecera, la tarjeta, las ocho secciones y cerrar sesión", () => {
     const orden = [
       // Volver con contexto (doc 22, PR 3): al padre, Hoy, si no se vino de otra pantalla.
       '<VolverV2 padre="/m" nombreDelPadre="Hoy" />',
@@ -251,34 +258,33 @@ describe("la pantalla y su cableado", () => {
       "{vm.nombre}",
       "{vm.plan}",
       "mk-chip mk-${vm.chip.tono}",
-      "        Preferencias\n",
-      "<PreferenciasDeCuentaV2",
-      "        Seguridad\n",
-      "<SeguridadDeCuentaV2",
-      "<DatosDeCuentaV2",
-      'href="/m/perfil?administrar=1"',
+      "<IndiceDeCuentaV2 />",
+      "<CerrarSesionV2 />",
     ].map((t) => pantalla.indexOf(t));
     expect(orden.every((i) => i > 0)).toBe(true);
     expect([...orden].sort((a, b) => a - b)).toEqual(orden);
     expect(pantalla).toContain("separacion={12}");
-    expect(pantalla).toContain('padre="/m"');
     // El avatar del mockup: 56 px, con la inicial en 20.
     expect(pantalla).toContain("style={{ width: 56, height: 56, fontSize: 20 }}");
+    // Cuenta por secciones (M6 · paso 16 · PR 5): ni ajustes sueltos ni la puerta a la de siempre.
+    expect(pantalla).not.toContain("administrar=1");
+    expect(pantalla).toContain('<VolverV2 padre="/m/perfil" nombreDelPadre="Cuenta" />');
     // Ninguna clase del sistema anterior.
     expect(pantalla.match(/className="m-[a-z-]+"/g)).toBeNull();
     expect(ajustes.match(/className="m-[a-z-]+"/g)).toBeNull();
   });
 
-  it("las filas del mockup, con sus textos y en su orden", () => {
+  it("las filas de cada sección, con sus textos y en su orden", () => {
     const orden = [
       'nombre="Moneda principal"',
       'nombre="Apariencia"',
       'nombre="Reducir movimiento"',
       'nota="Sin animaciones ni rebotes"',
       'nombre="Reducir transparencia"',
-      "nombre={rotuloDeBiometria(candado.plataforma)}",
       'nombre="Ocultar montos al abrir"',
-      'nombre="Avisos"',
+      'nombre="Insignias en la barra"',
+      "nombre={rotuloDeBiometria(candado.plataforma)}",
+      "{AVISOS.map((a) => (",
       'nombre="Exportar o importar datos"',
       "Cerrar sesión",
     ].map((t) => ajustes.indexOf(t));
@@ -289,6 +295,9 @@ describe("la pantalla y su cableado", () => {
     expect(fila).toContain('className={prendido ? "mk-sw" : "mk-sw mk-off"}');
     expect(fila).toContain("aria-pressed={prendido}");
     expect(ajustes).toContain('<b className="mk-tn">Cerrar sesión</b>');
+    // Importar lleva a la sección de los correos del banco, no a la pantalla de siempre.
+    expect(ajustes).toContain('href={rutaDeSeccion("correo-y-wallet")}');
+    expect(ajustes).not.toContain("administrar=1");
   });
 
   it("cada ajuste usa lo que la app ya tenía, y no escribe por su cuenta", () => {
@@ -316,9 +325,17 @@ describe("la pantalla y su cableado", () => {
     expect(ajustes).toContain('nota={candado.enLaApp ? undefined : "En la app del teléfono"}');
   });
 
-  it("las dos preferencias del teléfono se guardan en el teléfono y se aplican en `<html>`", () => {
+  it("las preferencias del teléfono se guardan en el teléfono y se aplican en `<html>`", () => {
     expect(ajustes).toMatch(
-      /document\.documentElement\.toggleAttribute\(ATRIBUTO\.reducirMovimiento, prendido\);\s+guardarEnElTelefono\(PREFERENCIA\.reducirMovimiento, prendido\);/,
+      /document\.documentElement\.toggleAttribute\(atributo, prendido\);\s+guardarEnElTelefono\(clave, prendido\);/,
+    );
+    expect(ajustes).toContain(
+      "cambiarPreferencia(ATRIBUTO.reducirMovimiento, PREFERENCIA.reducirMovimiento, p)",
+    );
+    // Las insignias: el interruptor dice «prendidas»; lo guardado es haberlas apagado.
+    expect(ajustes).toContain("prendido={!sinInsignias}");
+    expect(ajustes).toContain(
+      "cambiarPreferencia(ATRIBUTO.sinInsignias, PREFERENCIA.sinInsignias, !p)",
     );
     expect(ajustes).toContain("guardarEnElTelefono(PREFERENCIA.ocultarMontos, prendido);");
     // El guion va en el layout raíz de `/m`, y solo con el shell v2.
@@ -351,7 +368,7 @@ describe("la pantalla y su cableado", () => {
   it("con el shell v2 la pantalla es la del mockup, y la de siempre queda detrás de su puerta", () => {
     const pagina = leer("src/app/(mobile)/m/(app)/perfil/page.tsx");
     expect(pagina).toMatch(
-      /if \(mShellV2Enabled\(\) && !administrar\) \{\s+const \[datos, paga\] = await Promise\.all\(\[getCuentaV2\(\), quienPaga\(\)\]\);\s+return \(\s+<div className="m-scroll">\s+<CuentaV2 datos=\{datos\} pagaPorLaWeb=\{paga\?\.tipo === "web"\} \/>\s+<HomeAddLauncher \/>/,
+      /if \(mShellV2Enabled\(\) && !administrar\) \{\s+const datos = await getCuentaV2\(\);\s+return \(\s+<div className="m-scroll">\s+<CuentaV2 datos=\{datos\} \/>\s+<HomeAddLauncher \/>/,
     );
     // La carga de la pantalla de siempre no corre para la del mockup.
     expect(pagina.indexOf("mShellV2Enabled() && !administrar")).toBeLessThan(
@@ -374,6 +391,76 @@ describe("la pantalla y su cableado", () => {
     expect(vivo).toMatch(
       /\.m-shell \.mk-rows > button\.mk-row,\s+\.m-shell \.mk-rows > form > button\.mk-row \{\s+width: 100%;\s+background: none;\s+border: 0;\s+border-top: 1px solid var\(--line\);/,
     );
-    expect(vivo).toMatch(/\.m-shell \.mk-rows > button\.mk-row:first-child \{\s+border-top: 0;/);
+    expect(vivo).toMatch(
+      /\.m-shell \.mk-rows > button\.mk-row:first-child,\s+\.m-shell \.mk-rows > form:first-child > button\.mk-row \{\s+border-top: 0;/,
+    );
+  });
+});
+
+describe("Cuenta por secciones (M6 · paso 16 · PR 5)", () => {
+  const leer = (ruta: string) => readFileSync(ruta, "utf8");
+
+  it("ocho secciones, con los nombres y el orden que aprobó Memo", () => {
+    expect(SECCIONES_DE_CUENTA.map((s) => s.nombre)).toEqual([
+      "General",
+      "Avisos",
+      "Correo y Wallet",
+      "Apariencia y accesibilidad",
+      "Seguridad y privacidad",
+      "Plan y hogar",
+      "Perfil financiero e IA",
+      "Ayuda y legal",
+    ]);
+    expect(rutaDeSeccion("correo-y-wallet")).toBe("/m/perfil/correo-y-wallet");
+    expect(seccionDeCuenta("apariencia")?.nombre).toBe("Apariencia y accesibilidad");
+    expect(seccionDeCuenta("plan")).toBeNull();
+  });
+
+  it("cada sección es su propia ruta, con su nombre, y sin el shell v2 vuelve a Cuenta", () => {
+    for (const s of SECCIONES_DE_CUENTA) {
+      const pagina = leer(`src/app/(mobile)/m/(app)/perfil/${s.id}/page.tsx`);
+      expect(pagina).toContain(`<SeccionDeCuentaV2 id="${s.id}" nombre="${s.nombre}">`);
+      expect(pagina).toContain("exigirShellV2();");
+    }
+    const datos = leer("src/app/(mobile)/m/(app)/perfil/datos-de-seccion.ts");
+    expect(datos).toMatch(/if \(!mShellV2Enabled\(\)\) redirect\("\/m\/perfil"\);/);
+  });
+
+  it("cada ajuste de la pantalla de siempre vive en una sola sección", () => {
+    const bloques = SECCIONES_DE_CUENTA.flatMap((s) => {
+      const pagina = leer(`src/app/(mobile)/m/(app)/perfil/${s.id}/page.tsx`);
+      return [...pagina.matchAll(/bloques: \[([^\]]+)\]/g)].flatMap((m) =>
+        (m[1] ?? "").split(",").map((b) => b.trim().replace(/"/g, "")),
+      );
+    });
+    expect([...bloques].sort()).toEqual(
+      [
+        "zona-horaria",
+        "probar-correo",
+        "correos-del-banco",
+        "apple-wallet",
+        "contrasena",
+        "borrar",
+        "hogar",
+        "legal",
+      ].sort(),
+    );
+    // Sin `bloques`, la pantalla de siempre muestra todo, como antes.
+    const manager = leer("src/app/(mobile)/m/(app)/perfil/configuracion-manager.tsx");
+    expect(manager).toContain("const todo = bloques === undefined;");
+  });
+
+  it("«Conectar mi Wallet» tiene su lugar, apagado hasta la capa nativa (doc 23)", () => {
+    const pagina = leer("src/app/(mobile)/m/(app)/perfil/correo-y-wallet/page.tsx");
+    expect(pagina).toContain('aria-disabled="true" data-conectar-wallet-v2');
+    expect(pagina).toContain("<b>Conectar mi Wallet</b>");
+    expect(pagina).toContain('<span className="mk-chip">Pronto</span>');
+  });
+
+  it("las insignias se pueden apagar: el guion lo deja en `<html>` y la barra no las pide", () => {
+    const barra = leer("src/app/(mobile)/m/components/barra-inferior-movil.tsx");
+    expect(barra).toContain("setApagadas(html.hasAttribute(ATRIBUTO.sinInsignias))");
+    expect(barra).toContain("if (apagadas) return;");
+    expect(barra).toContain("return apagadas ? null : insignias;");
   });
 });

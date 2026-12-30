@@ -21,6 +21,18 @@ import { revalidatePath } from "next/cache";
  *
  * Nota: esto sólo AÑADE revalidaciones; ninguna acción pierde las que ya tenía.
  */
+/** Las secciones de Cuenta (`src/app/(mobile)/m/lib/cuenta-secciones.ts`). */
+const SECCIONES_DE_CUENTA_M = [
+  "/m/perfil/general",
+  "/m/perfil/avisos",
+  "/m/perfil/correo-y-wallet",
+  "/m/perfil/apariencia",
+  "/m/perfil/seguridad",
+  "/m/perfil/plan-y-hogar",
+  "/m/perfil/perfil-e-ia",
+  "/m/perfil/ayuda-y-legal",
+] as const;
+
 const ESPEJO_MOVIL: Record<string, readonly string[]> = {
   // Base financiera y sus tabs.
   // `/m/recurrentes` (Flujo · Recurrentes, solo en el shell v2) muestra los compromisos del mes y
@@ -58,8 +70,9 @@ const ESPEJO_MOVIL: Record<string, readonly string[]> = {
   "/mi-perfil-financiero": ["/m/mi-perfil-financiero", "/m/perfil-financiero"],
   // `/m/sin-plan` va acá porque es estado de CUENTA: si el plan se reactiva, la
   // pantalla de bloqueo tiene que dejar de mostrarse sin esperar a que expire.
-  // `/m/perfil/plan` también: la tarjeta «Tu plan actual» sale del perfil.
-  "/configuracion": ["/m/perfil", "/m/perfil/plan", "/m/sin-plan"],
+  // `/m/perfil/plan` también: la tarjeta «Tu plan actual» sale del perfil. Y las ocho secciones de
+  // Cuenta (M6 · paso 16 · PR 5), que leen lo mismo que la pantalla de siempre.
+  "/configuracion": ["/m/perfil", "/m/perfil/plan", ...SECCIONES_DE_CUENTA_M, "/m/sin-plan"],
 };
 
 /** Rutas móviles de la app, para que el test de cobertura sepa qué exigir. */
@@ -80,6 +93,7 @@ export const RUTAS_MOVILES_APP = [
   "/m/patrimonio",
   "/m/perfil",
   "/m/perfil/plan",
+  ...SECCIONES_DE_CUENTA_M,
   "/m/proteccion",
   "/m/recurrentes",
   "/m/sin-plan",

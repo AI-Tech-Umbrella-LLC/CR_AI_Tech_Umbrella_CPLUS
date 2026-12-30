@@ -411,6 +411,22 @@
     margin-right: -40px;
     padding: 18px 40px 14px;
   }
+  /* Cuenta por secciones (M6 · paso 16 · PR 5; doc 22, H-9): las secciones a la izquierda, como
+     pestañas, y la abierta a la derecha. */
+  .m-shell[data-web-v2] .mkc-seccion {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .m-shell[data-web-v2] .mkc-indice {
+    display: block;
+    position: sticky;
+    top: 16px;
+  }
+  .m-shell[data-web-v2] .mkc-indice [aria-current="page"] b {
+    color: var(--accent);
+  }
 }
 
 /* Menos de 1.180 px: todo a una columna antes que apretar dos. */

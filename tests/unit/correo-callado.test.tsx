@@ -345,7 +345,7 @@ describe("la tarjeta", () => {
   it.each([
     ["web", "/configuracion#correos-del-banco"],
     ["m", "/m/perfil?administrar=1#correos-del-banco"],
-    ["v2", "/m/perfil?administrar=1#correos-del-banco"],
+    ["v2", "/m/perfil/correo-y-wallet#correos-del-banco"],
   ] as const)("%s: nombra el banco, lleva a Correos del banco y se cierra", (piel, href) => {
     const out = html(bancos, piel);
     expect(out).toMatch(/Puede que el correo del Banco Nacional no esté <span[^>]*>llegando /);

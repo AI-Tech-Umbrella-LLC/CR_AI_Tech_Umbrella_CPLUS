@@ -151,6 +151,8 @@ export const PREFERENCIA = {
   ocultarMontos: "ca.ocultar-montos-al-abrir",
   /** De la sesión: `"1"` si en esta apertura ya eligió verlos. */
   montosALaVista: "ca.montos-a-la-vista",
+  /** `"1"` si la persona apagó las insignias de la barra (doc 22, riesgo de las insignias). */
+  sinInsignias: "ca.sin-insignias",
 } as const;
 
 /** Los atributos de `<html>` con los que la hoja de estilos se entera. */
@@ -164,6 +166,8 @@ export const ATRIBUTO = {
    * `prefers-reduced-transparency`, así que sin esto la media query nunca llega a iOS.
    */
   sistemaSinTransparencia: "data-sistema-sin-transparencia",
+  /** La barra no cuenta ni pide las insignias. */
+  sinInsignias: "data-sin-insignias",
 } as const;
 
 /**
@@ -173,5 +177,6 @@ export const ATRIBUTO = {
 export const GUION_DE_PREFERENCIAS = `(function(){var h=document.documentElement;
 try{if(localStorage.getItem(${JSON.stringify(PREFERENCIA.reducirMovimiento)})==="1")h.setAttribute(${JSON.stringify(ATRIBUTO.reducirMovimiento)},"");}catch(e){}
 try{if(localStorage.getItem(${JSON.stringify(PREFERENCIA.reducirTransparencia)})==="1")h.setAttribute(${JSON.stringify(ATRIBUTO.reducirTransparencia)},"");}catch(e){}
+try{if(localStorage.getItem(${JSON.stringify(PREFERENCIA.sinInsignias)})==="1")h.setAttribute(${JSON.stringify(ATRIBUTO.sinInsignias)},"");}catch(e){}
 try{if(localStorage.getItem(${JSON.stringify(PREFERENCIA.ocultarMontos)})==="1"&&sessionStorage.getItem(${JSON.stringify(PREFERENCIA.montosALaVista)})!=="1")h.setAttribute(${JSON.stringify(ATRIBUTO.montosOcultos)},"");}catch(e){}
 })();`;

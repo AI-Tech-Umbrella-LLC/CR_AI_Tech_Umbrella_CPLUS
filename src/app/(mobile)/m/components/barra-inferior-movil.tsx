@@ -8,6 +8,7 @@ import { NUCLEOS } from "@/lib/constants/nav-v2";
 
 import { insigniaDe, itemsDeBarraMovil } from "../lib/barra-inferior-movil";
 import { contarInsignias, type Insignias } from "../lib/insignias";
+import { ATRIBUTO } from "../lib/cuenta-v2";
 import { useRegistroDeRutasV2 } from "./v2/volver-v2";
 
 /** Cuánto vale lo ya contado: navegar dentro de ese minuto no vuelve a pedirlo. */
@@ -22,7 +23,9 @@ let ultimas: { cuando: number; insignias: Insignias } | null = null;
  */
 function useInsignias(pathname: string): Insignias | null {
   const [insignias, setInsignias] = useState<Insignias | null>(ultimas?.insignias ?? null);
+  const apagadas = useInsigniasApagadas();
   useEffect(() => {
+    if (apagadas) return;
     if (ultimas && Date.now() - ultimas.cuando < VIGENCIA_DE_INSIGNIAS_MS) {
       setInsignias(ultimas.insignias);
       return;
@@ -37,8 +40,26 @@ function useInsignias(pathname: string): Insignias | null {
     return () => {
       vigente = false;
     };
-  }, [pathname]);
-  return insignias;
+  }, [pathname, apagadas]);
+  return apagadas ? null : insignias;
+}
+
+/**
+ * Si la persona apagó las insignias en Cuenta › Apariencia y accesibilidad (`data-sin-insignias`
+ * en `<html>`, lo pone el guion de arranque). Se sigue el atributo: la barra vive en el layout y
+ * no se remonta al volver de Cuenta.
+ */
+function useInsigniasApagadas(): boolean {
+  const [apagadas, setApagadas] = useState(false);
+  useEffect(() => {
+    const html = document.documentElement;
+    const leer = () => setApagadas(html.hasAttribute(ATRIBUTO.sinInsignias));
+    leer();
+    const observador = new MutationObserver(leer);
+    observador.observe(html, { attributes: true, attributeFilter: [ATRIBUTO.sinInsignias] });
+    return () => observador.disconnect();
+  }, []);
+  return apagadas;
 }
 
 /**

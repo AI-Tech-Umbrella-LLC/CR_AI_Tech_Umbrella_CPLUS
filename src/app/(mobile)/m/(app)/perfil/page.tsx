@@ -1,14 +1,9 @@
-import { getAccountInfo, textoPlanHeredado } from "@/modules/account/services/account-service";
+import { getAccountInfo } from "@/modules/account/services/account-service";
 import { getDetalleSuscripcion } from "@/modules/account/services/subscription-detail";
-import { lineaDeRenovacion } from "@/lib/billing/subscription-detail-rules";
-import { HelpTip } from "@/components/shared/help-tip";
 import { getUserTimezone } from "@/lib/time/user-time";
 import { MobileHeader } from "../../components/mobile-header";
 import { CerrarSesionForm } from "../../components/cerrar-sesion-form";
-import { PLAN_LABEL } from "@/lib/plan";
-import { getUser, isSupabaseConfigured } from "@/lib/auth/session";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { origenDeSuscripcion, type OrigenSuscripcion } from "@/lib/billing/subscription-source";
+import { isSupabaseConfigured } from "@/lib/auth/session";
 import { SuscripcionTienda } from "./suscripcion-tienda";
 import { isEmailConfigured } from "@/lib/email/send";
 // Los servicios directos y NO los barrels (`@/modules/personal-profile`, `@/modules/assistant`):
@@ -29,8 +24,9 @@ import {
   EMPTY_NOTICES,
   type IngestNoticesView,
 } from "@/modules/account/services/ingest-notices-service";
-import { MSectionHeader, MContentCard, MDataRow, MProgress } from "../../components/content-kit";
+import { MSectionHeader, MContentCard, MDataRow } from "../../components/content-kit";
 import { ConfiguracionManager } from "./configuracion-manager";
+import { FilaDelPlan, origenDelPago } from "./plan-de-la-cuenta";
 import { InterruptorIA, MemoryPanel } from "../../components/permiso-ia-aparte";
 import { miPermisoIAParaAjustes } from "@/lib/ai/permiso/servicio";
 import { BuildIdentity } from "./build-identity";
@@ -38,7 +34,6 @@ import { MisReferidos } from "@/components/referrals/mis-referidos";
 import { ReferralCard } from "@/components/referrals/referral-card";
 import { getMyReferral, getMyReferralsList } from "@/lib/referrals/service";
 import { listMyMemory, type MemoryItem } from "@/modules/assistant/services/memory-service";
-import { ayudaDelUso, fraccionUsada, porcentajeUsado } from "@/lib/planes/uso-del-mes";
 import { mShellV2Enabled } from "@/lib/flags";
 import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { CuentaV2 } from "../../components/v2/cuenta-v2";
@@ -64,10 +59,10 @@ export default async function MobilePerfil({
   // borrar la cuenta), queda detrás de «Más opciones de la cuenta».
   const { administrar } = await searchParams;
   if (mShellV2Enabled() && !administrar) {
-    const [datos, paga] = await Promise.all([getCuentaV2(), quienPaga()]);
+    const datos = await getCuentaV2();
     return (
       <div className="m-scroll">
-        <CuentaV2 datos={datos} pagaPorLaWeb={paga?.tipo === "web"} />
+        <CuentaV2 datos={datos} />
         <HomeAddLauncher />
       </div>
     );
@@ -77,7 +72,6 @@ export default async function MobilePerfil({
   const savedTz = isSupabaseConfigured() ? await getUserTimezone().catch(() => null) : null;
   // Período y renovación de la suscripción propia (null si hereda, no paga o Stripe falla).
   const detalle = await getDetalleSuscripcion(acc);
-  const renovacion = detalle ? lineaDeRenovacion(detalle) : null;
   // Referidos (paridad con Ajustes web, mismo componente con la piel móvil).
   const referral = isSupabaseConfigured() ? await getMyReferral() : null;
   const referidos = referral ? await getMyReferralsList() : [];
@@ -122,41 +116,12 @@ export default async function MobilePerfil({
   const emailConfigured = isEmailConfigured();
   const permisoIA = await miPermisoIAParaAjustes(savedTz);
 
-  // ¿Por dónde paga? Decide si Ajustes ofrece gestionar/restaurar en la tienda (solo en la app
-  // nativa). Best-effort: si la consulta falla, se ofrecen las filas de tienda.
-  let origen: OrigenSuscripcion = "ninguna";
-  let plataformaTienda: "ios" | "android" | null = null;
-  if (isSupabaseConfigured()) {
-    try {
-      const user = await getUser();
-      if (user) {
-        const supabase = await createSupabaseServerClient();
-        const { data } = await supabase
-          .from("profiles")
-          .select("plan, stripe_subscription_id, store_subscription_active, store_platform")
-          .eq("id", user.id)
-          .maybeSingle();
-        if (data) {
-          origen = origenDeSuscripcion(data);
-          plataformaTienda = (data.store_platform as "ios" | "android" | null) ?? null;
-        }
-      }
-    } catch {
-      origen = "ninguna";
-    }
-  }
+  const { origen, plataformaTienda } = await origenDelPago();
 
   // En un navegador, quien no paga en la tienda ni hereda el plan llega a su plan desde acá.
   const paga = await quienPaga();
 
   const initials = (acc.name || acc.email || "CA").slice(0, 2).toUpperCase();
-  const ayudaUso = ayudaDelUso(acc.planEfectivo);
-  const usoDelMes = (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-      Uso de My Agent C+ este mes
-      {ayudaUso ? <HelpTip text={ayudaUso} label="Cuánto incluye tu plan" /> : null}
-    </span>
-  );
 
   return (
     <div className="m-scroll">
@@ -237,40 +202,7 @@ export default async function MobilePerfil({
           />
           {/* Uso de IA: es una métrica de verdad → MDataRow + barra MProgress (no una rejilla inventada).
               Plan EFECTIVO (el propio o el heredado del hogar); la suscripción de abajo es la propia. */}
-          <MDataRow
-            title={
-              acc.heredadoDe ? (
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  Plan {PLAN_LABEL[acc.planEfectivo]}
-                  <HelpTip
-                    text={textoPlanHeredado(acc.heredadoDe)}
-                    label="De dónde viene tu plan"
-                  />
-                </span>
-              ) : (
-                `Plan ${PLAN_LABEL[acc.planEfectivo]}${detalle ? ` · ${detalle.periodo}` : ""}`
-              )
-            }
-            subtitle={
-              renovacion ? (
-                <>
-                  {/* `.m-ds` es de un renglón: acá baja, para que la fecha se vea entera. */}
-                  <span style={{ display: "block", whiteSpace: "normal" }}>{renovacion}</span>
-                  {usoDelMes}
-                </>
-              ) : (
-                usoDelMes
-              )
-            }
-            value={porcentajeUsado(acc.tokensUsed, acc.tokenLimit)}
-            slot={
-              <MProgress
-                value={fraccionUsada(acc.tokensUsed, acc.tokenLimit)}
-                tone="success"
-                height={8}
-              />
-            }
-          />
+          <FilaDelPlan acc={acc} detalle={detalle} />
         </MContentCard>
 
         {/* Suscripción en la tienda (App Store / Google Play): solo en la app nativa. */}

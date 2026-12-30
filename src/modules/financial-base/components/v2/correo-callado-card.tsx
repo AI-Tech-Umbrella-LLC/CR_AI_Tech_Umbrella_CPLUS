@@ -14,11 +14,15 @@ import type { BancoCallado } from "@/modules/financial-base/services/correo-call
 const AYUDA =
   "Pagaste con Apple Pay y todavía no vemos el correo del banco por ese pago. Puede ser normal: no todos los pagos generan uno. Si lo esperabas, revisá en tu correo que el reenvío siga encendido.";
 
-const EN_LA_APP = "/m/perfil?administrar=1#correos-del-banco";
+// El kit de siempre va a su pantalla; el v2, a la sección de Cuenta (M6 · paso 16 · PR 5).
 const PIELES = {
   web: { caja: "card", boton: "btn btn-secondary", href: "/configuracion#correos-del-banco" },
-  m: { caja: "m-cc", boton: "m-btn m-btn-secondary", href: EN_LA_APP },
-  v2: { caja: "mk-card", boton: "mk-pl", href: EN_LA_APP },
+  m: {
+    caja: "m-cc",
+    boton: "m-btn m-btn-secondary",
+    href: "/m/perfil?administrar=1#correos-del-banco",
+  },
+  v2: { caja: "mk-card", boton: "mk-pl", href: "/m/perfil/correo-y-wallet#correos-del-banco" },
 } as const;
 
 export function CorreoCalladoCard({

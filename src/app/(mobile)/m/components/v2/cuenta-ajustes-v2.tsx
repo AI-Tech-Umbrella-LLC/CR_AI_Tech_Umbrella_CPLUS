@@ -30,12 +30,12 @@ import {
   AVISO_DEL_TELEFONO,
   PREFERENCIA,
   aparienciaALaVista,
-  avisosALaVista,
   monedaALaVista,
   rotuloDeBiometria,
   type Apariencia,
 } from "../../lib/cuenta-v2";
 import { CerrarSesionForm } from "../cerrar-sesion-form";
+import { rutaDeSeccion } from "../../lib/cuenta-secciones";
 import { useThemeMode } from "../use-theme-mode";
 import { FilaConInterruptor } from "./fila-con-interruptor-v2";
 import { HojaV2, useAvisoV2 } from "./hoja-v2";
@@ -115,43 +115,41 @@ function guardarEnElTelefono(clave: string, prendido: boolean) {
   }
 }
 
-/** Preferencias: la moneda principal, la apariencia y reducir el movimiento. */
-export function PreferenciasDeCuentaV2({ moneda }: { moneda: string }) {
-  const router = useRouter();
-  const [aviso, avisar] = useAvisoV2();
-  const { mode, setMode } = useThemeMode();
-  const [abierta, setAbierta] = useState<"moneda" | "apariencia" | null>(null);
-  const [guardando, setGuardando] = useState(false);
-  const [reducir, setReducir] = useState(false);
-  const [sinVidrio, setSinVidrio] = useState({ propio: false, sistema: false });
-
-  // Lo que el guion de arranque ya dejó puesto en `<html>` (`GUION_DE_PREFERENCIAS`), y lo que trae
-  // el puente del iPhone, que puede llegar después o cambiar con la app abierta.
+/** El atributo de `<html>` que dice si algo está prendido, siguiéndolo si cambia. */
+function useAtributo(nombre: string, inicial = false): boolean {
+  const [prendido, setPrendido] = useState(inicial);
   useEffect(() => {
     const html = document.documentElement;
-    setReducir(html.hasAttribute(ATRIBUTO.reducirMovimiento));
-    const leer = () =>
-      setSinVidrio({
-        propio: html.hasAttribute(ATRIBUTO.reducirTransparencia),
-        sistema: html.hasAttribute(ATRIBUTO.sistemaSinTransparencia),
-      });
+    const leer = () => setPrendido(html.hasAttribute(nombre));
     leer();
     const observador = new MutationObserver(leer);
-    observador.observe(html, {
-      attributes: true,
-      attributeFilter: [ATRIBUTO.reducirTransparencia, ATRIBUTO.sistemaSinTransparencia],
-    });
+    observador.observe(html, { attributes: true, attributeFilter: [nombre] });
     return () => observador.disconnect();
-  }, []);
+  }, [nombre]);
+  return prendido;
+}
+
+/** Prende o apaga una preferencia de la app: la marca en `<html>` y lo guardado en el teléfono. */
+function cambiarPreferencia(atributo: string, clave: string, prendido: boolean) {
+  document.documentElement.toggleAttribute(atributo, prendido);
+  guardarEnElTelefono(clave, prendido);
+}
+
+/** General: la moneda principal y su elección. */
+export function MonedaDeCuentaV2({ moneda }: { moneda: string }) {
+  const router = useRouter();
+  const [aviso, avisar] = useAvisoV2();
+  const [abierta, setAbierta] = useState(false);
+  const [guardando, setGuardando] = useState(false);
 
   const elegirMoneda = async (codigo: string) => {
-    if (codigo === moneda) return setAbierta(null);
+    if (codigo === moneda) return setAbierta(false);
     setGuardando(true);
     try {
       const res = await updateCurrencyAction(codigo);
       if (!res.ok) return avisar(res.message ?? "No se pudo cambiar la moneda", "mal");
       avisar("Moneda actualizada");
-      setAbierta(null);
+      setAbierta(false);
       router.refresh();
     } catch {
       avisar("No se pudo cambiar la moneda", "mal");
@@ -160,55 +158,14 @@ export function PreferenciasDeCuentaV2({ moneda }: { moneda: string }) {
     }
   };
 
-  const cambiarMovimiento = (prendido: boolean) => {
-    setReducir(prendido);
-    document.documentElement.toggleAttribute(ATRIBUTO.reducirMovimiento, prendido);
-    guardarEnElTelefono(PREFERENCIA.reducirMovimiento, prendido);
-  };
-
-  const cambiarTransparencia = (prendido: boolean) => {
-    document.documentElement.toggleAttribute(ATRIBUTO.reducirTransparencia, prendido);
-    guardarEnElTelefono(PREFERENCIA.reducirTransparencia, prendido);
-  };
-
   return (
     <>
-      <div className="mk-rows">
-        <FilaQueAbre
-          nombre="Moneda principal"
-          valor={monedaALaVista(moneda, currencySymbol(moneda))}
-          alTocar={() => setAbierta("moneda")}
-        />
-        <FilaQueAbre
-          nombre="Apariencia"
-          valor={aparienciaALaVista(mode)}
-          alTocar={() => setAbierta("apariencia")}
-        />
-        <FilaConInterruptor
-          nombre="Reducir movimiento"
-          nota="Sin animaciones ni rebotes"
-          prendido={reducir}
-          alCambiar={cambiarMovimiento}
-        />
-        {/* Si el iPhone ya lo pide en Accesibilidad, manda el sistema: se ve prendido y quieto. */}
-        <FilaConInterruptor
-          nombre="Reducir transparencia"
-          nota={
-            sinVidrio.sistema
-              ? "Lo pide el iPhone en Accesibilidad"
-              : "Fondos sólidos en vez de vidrio"
-          }
-          prendido={sinVidrio.propio || sinVidrio.sistema}
-          quieto={sinVidrio.sistema}
-          alCambiar={cambiarTransparencia}
-        />
-      </div>
-
-      <HojaV2
-        abierta={abierta === "moneda"}
-        titulo="Moneda principal"
-        alCerrar={() => setAbierta(null)}
-      >
+      <FilaQueAbre
+        nombre="Moneda principal"
+        valor={monedaALaVista(moneda, currencySymbol(moneda))}
+        alTocar={() => setAbierta(true)}
+      />
+      <HojaV2 abierta={abierta} titulo="Moneda principal" alCerrar={() => setAbierta(false)}>
         <Opciones
           opciones={CURRENCIES.map((c) => ({
             id: c.value,
@@ -220,57 +177,24 @@ export function PreferenciasDeCuentaV2({ moneda }: { moneda: string }) {
         />
         <p className="mk-note">Es la moneda en la que ves tus totales y registrás tus gastos.</p>
       </HojaV2>
-
-      <HojaV2
-        abierta={abierta === "apariencia"}
-        titulo="Apariencia"
-        alCerrar={() => setAbierta(null)}
-      >
-        <Opciones
-          opciones={APARIENCIAS.map((a) => ({ id: a.id, nombre: a.nombre }))}
-          elegida={mode}
-          alElegir={(id) => {
-            setMode(id as Apariencia);
-            setAbierta(null);
-          }}
-        />
-      </HojaV2>
-
       {aviso}
     </>
   );
 }
 
-/** Seguridad: pedir la biometría al abrir, abrir con los montos ocultos y los avisos. */
-export function SeguridadDeCuentaV2({
-  avisos,
-  avisoDeGastos = null,
-}: {
-  avisos: { inApp: boolean; email: boolean; push?: boolean };
-  /** `null` = no se ofrece (bandera de push apagada). */
-  avisoDeGastos?: boolean | null;
-}) {
-  const router = useRouter();
-  const [aviso, avisar] = useAvisoV2();
+/**
+ * Apariencia y accesibilidad: el tema, reducir el movimiento y la transparencia, ocultar los
+ * montos al abrir y las insignias de la barra.
+ */
+export function AparienciaDeCuentaV2() {
+  const { mode, setMode } = useThemeMode();
   const [abierta, setAbierta] = useState(false);
-  const [prendidos, setPrendidos] = useState({ ...avisos, gastoNuevo: avisoDeGastos === true });
-  const [guardando, setGuardando] = useState(false);
+  const reducir = useAtributo(ATRIBUTO.reducirMovimiento);
+  const vidrioPropio = useAtributo(ATRIBUTO.reducirTransparencia);
+  // Si el iPhone ya lo pide en Accesibilidad, manda el sistema: se ve prendido y quieto.
+  const vidrioDelSistema = useAtributo(ATRIBUTO.sistemaSinTransparencia);
+  const sinInsignias = useAtributo(ATRIBUTO.sinInsignias);
   const [ocultar, setOcultar] = useState(false);
-  // El candado es de la app del teléfono: en un navegador no hay biometría que pedir.
-  const [candado, setCandado] = useState<{
-    enLaApp: boolean;
-    plataforma: "ios" | "android" | null;
-    prendido: boolean;
-  }>({ enLaApp: false, plataforma: null, prendido: false });
-  // La fila «En este teléfono»: null mientras no se ve (sin bandera, sin plugin, en el navegador).
-  const [telefono, setTelefono] = useState<{ prendido: boolean } | null>(null);
-
-  useEffect(() => {
-    if (!pushDisponible()) return;
-    void estadoDelTelefono(cuentaDelArmazonActual()).then((estado) =>
-      setTelefono({ prendido: estado === "activo" }),
-    );
-  }, []);
 
   useEffect(() => {
     try {
@@ -278,6 +202,81 @@ export function SeguridadDeCuentaV2({
     } catch {
       /* sin almacenamiento: queda apagado */
     }
+  }, []);
+
+  const cambiarOcultar = (prendido: boolean) => {
+    setOcultar(prendido);
+    guardarEnElTelefono(PREFERENCIA.ocultarMontos, prendido);
+  };
+
+  return (
+    <>
+      <div className="mk-rows">
+        <FilaQueAbre
+          nombre="Apariencia"
+          valor={aparienciaALaVista(mode)}
+          alTocar={() => setAbierta(true)}
+        />
+        <FilaConInterruptor
+          nombre="Reducir movimiento"
+          nota="Sin animaciones ni rebotes"
+          prendido={reducir}
+          alCambiar={(p) =>
+            cambiarPreferencia(ATRIBUTO.reducirMovimiento, PREFERENCIA.reducirMovimiento, p)
+          }
+        />
+        <FilaConInterruptor
+          nombre="Reducir transparencia"
+          nota={
+            vidrioDelSistema
+              ? "Lo pide el iPhone en Accesibilidad"
+              : "Fondos sólidos en vez de vidrio"
+          }
+          prendido={vidrioPropio || vidrioDelSistema}
+          quieto={vidrioDelSistema}
+          alCambiar={(p) =>
+            cambiarPreferencia(ATRIBUTO.reducirTransparencia, PREFERENCIA.reducirTransparencia, p)
+          }
+        />
+        <FilaConInterruptor
+          nombre="Ocultar montos al abrir"
+          prendido={ocultar}
+          alCambiar={cambiarOcultar}
+        />
+        <FilaConInterruptor
+          nombre="Insignias en la barra"
+          nota="Solo lo que pide una acción"
+          prendido={!sinInsignias}
+          alCambiar={(p) => cambiarPreferencia(ATRIBUTO.sinInsignias, PREFERENCIA.sinInsignias, !p)}
+        />
+      </div>
+
+      <HojaV2 abierta={abierta} titulo="Apariencia" alCerrar={() => setAbierta(false)}>
+        <Opciones
+          opciones={APARIENCIAS.map((a) => ({ id: a.id, nombre: a.nombre }))}
+          elegida={mode}
+          alElegir={(id) => {
+            setMode(id as Apariencia);
+            setAbierta(false);
+          }}
+        />
+      </HojaV2>
+    </>
+  );
+}
+
+/** Seguridad: pedir la biometría al abrir. Es de la app del teléfono. */
+export function CandadoDeCuentaV2() {
+  const [aviso, avisar] = useAvisoV2();
+  const [guardando, setGuardando] = useState(false);
+  // En un navegador no hay biometría que pedir: la fila está, apagada y quieta.
+  const [candado, setCandado] = useState<{
+    enLaApp: boolean;
+    plataforma: "ios" | "android" | null;
+    prendido: boolean;
+  }>({ enLaApp: false, plataforma: null, prendido: false });
+
+  useEffect(() => {
     if (!isNativeApp()) return;
     const plataforma = capacitorPlatform();
     setCandado((c) => ({
@@ -301,10 +300,42 @@ export function SeguridadDeCuentaV2({
     }
   };
 
-  const cambiarOcultar = (prendido: boolean) => {
-    setOcultar(prendido);
-    guardarEnElTelefono(PREFERENCIA.ocultarMontos, prendido);
-  };
+  return (
+    <>
+      <FilaConInterruptor
+        nombre={rotuloDeBiometria(candado.plataforma)}
+        nota={candado.enLaApp ? undefined : "En la app del teléfono"}
+        prendido={candado.prendido}
+        quieto={!candado.enLaApp || guardando}
+        alCambiar={(prendido) => void cambiarCandado(prendido)}
+      />
+      {aviso}
+    </>
+  );
+}
+
+/** Avisos: en la app, por correo, en este teléfono y el de los gastos que llegan del banco. */
+export function AvisosDeCuentaV2({
+  avisos,
+  avisoDeGastos = null,
+}: {
+  avisos: { inApp: boolean; email: boolean; push?: boolean };
+  /** `null` = no se ofrece (bandera de push apagada). */
+  avisoDeGastos?: boolean | null;
+}) {
+  const router = useRouter();
+  const [aviso, avisar] = useAvisoV2();
+  const [prendidos, setPrendidos] = useState({ ...avisos, gastoNuevo: avisoDeGastos === true });
+  const [guardando, setGuardando] = useState(false);
+  // La fila «En este teléfono»: null mientras no se ve (sin bandera, sin plugin, en el navegador).
+  const [telefono, setTelefono] = useState<{ prendido: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!pushDisponible()) return;
+    void estadoDelTelefono(cuentaDelArmazonActual()).then((estado) =>
+      setTelefono({ prendido: estado === "activo" }),
+    );
+  }, []);
 
   const cambiarAviso = async (id: "inApp" | "email" | "gastoNuevo", prendido: boolean) => {
     if (guardando) return;
@@ -363,63 +394,40 @@ export function SeguridadDeCuentaV2({
   return (
     <>
       <div className="mk-rows">
-        <FilaConInterruptor
-          nombre={rotuloDeBiometria(candado.plataforma)}
-          nota={candado.enLaApp ? undefined : "En la app del teléfono"}
-          prendido={candado.prendido}
-          quieto={!candado.enLaApp || guardando}
-          alCambiar={(prendido) => void cambiarCandado(prendido)}
-        />
-        <FilaConInterruptor
-          nombre="Ocultar montos al abrir"
-          prendido={ocultar}
-          alCambiar={cambiarOcultar}
-        />
-        <FilaQueAbre
-          nombre="Avisos"
-          valor={avisosALaVista(prendidos, telefono?.prendido)}
-          alTocar={() => setAbierta(true)}
-        />
+        {AVISOS.map((a) => (
+          <FilaConInterruptor
+            key={a.id}
+            nombre={a.nombre}
+            nota={a.nota}
+            prendido={prendidos[a.id]}
+            quieto={guardando}
+            alCambiar={(prendido) => void cambiarAviso(a.id, prendido)}
+          />
+        ))}
+        {telefono ? (
+          <FilaConInterruptor
+            nombre={AVISO_DEL_TELEFONO.nombre}
+            nota={AVISO_DEL_TELEFONO.nota}
+            prendido={telefono.prendido}
+            quieto={guardando}
+            alCambiar={(prendido) => void cambiarTelefono(prendido)}
+          />
+        ) : null}
+        {avisoDeGastos !== null && prendidos.push !== false ? (
+          <AvisoDeGastosV2
+            prendido={prendidos.gastoNuevo}
+            quieto={guardando}
+            alCambiar={(prendido) => void cambiarAviso("gastoNuevo", prendido)}
+          />
+        ) : null}
       </div>
-
-      <HojaV2 abierta={abierta} titulo="Avisos" alCerrar={() => setAbierta(false)}>
-        <div className="mk-rows">
-          {AVISOS.map((a) => (
-            <FilaConInterruptor
-              key={a.id}
-              nombre={a.nombre}
-              nota={a.nota}
-              prendido={prendidos[a.id]}
-              quieto={guardando}
-              alCambiar={(prendido) => void cambiarAviso(a.id, prendido)}
-            />
-          ))}
-          {telefono ? (
-            <FilaConInterruptor
-              nombre={AVISO_DEL_TELEFONO.nombre}
-              nota={AVISO_DEL_TELEFONO.nota}
-              prendido={telefono.prendido}
-              quieto={guardando}
-              alCambiar={(prendido) => void cambiarTelefono(prendido)}
-            />
-          ) : null}
-          {avisoDeGastos !== null && prendidos.push !== false ? (
-            <AvisoDeGastosV2
-              prendido={prendidos.gastoNuevo}
-              quieto={guardando}
-              alCambiar={(prendido) => void cambiarAviso("gastoNuevo", prendido)}
-            />
-          ) : null}
-        </div>
-      </HojaV2>
-
       {aviso}
     </>
   );
 }
 
-/** Exportar o importar los datos, y cerrar sesión. */
-export function DatosDeCuentaV2() {
+/** Tus datos: exportar a Excel, y el camino para importar (los correos del banco). */
+export function ExportarDatosV2() {
   const [aviso, avisar] = useAvisoV2();
   const [abierta, setAbierta] = useState(false);
   const [preparando, setPreparando] = useState(false);
@@ -450,17 +458,7 @@ export function DatosDeCuentaV2() {
 
   return (
     <>
-      <div className="mk-rows">
-        <FilaQueAbre nombre="Exportar o importar datos" alTocar={() => setAbierta(true)} />
-        <CerrarSesionForm style={{ display: "contents" }}>
-          <button type="submit" className="mk-row">
-            <div className="mk-t">
-              <b className="mk-tn">Cerrar sesión</b>
-            </div>
-          </button>
-        </CerrarSesionForm>
-      </div>
-
+      <FilaQueAbre nombre="Exportar o importar datos" alTocar={() => setAbierta(true)} />
       <HojaV2
         abierta={abierta}
         titulo="Exportar o importar datos"
@@ -476,13 +474,25 @@ export function DatosDeCuentaV2() {
         {bloque(
           "Importar",
           "Tus movimientos entran solos si reenviás los avisos de tu banco a tu dirección de CARTERA+.",
-          <Link className="mk-btn mk-sec" href="/m/perfil?administrar=1">
+          <Link className="mk-btn mk-sec" href={rutaDeSeccion("correo-y-wallet")}>
             Ir a correos del banco
           </Link>,
         )}
       </HojaV2>
-
       {aviso}
     </>
+  );
+}
+
+/** Cerrar sesión, al pie de Cuenta. */
+export function CerrarSesionV2() {
+  return (
+    <CerrarSesionForm style={{ display: "contents" }}>
+      <button type="submit" className="mk-row">
+        <div className="mk-t">
+          <b className="mk-tn">Cerrar sesión</b>
+        </div>
+      </button>
+    </CerrarSesionForm>
   );
 }

@@ -142,10 +142,13 @@ describe("el ajuste de la app", () => {
   it("si el iPhone ya lo pide, el interruptor se ve prendido y no se puede tocar", () => {
     const ajustes = readFileSync("src/app/(mobile)/m/components/v2/cuenta-ajustes-v2.tsx", "utf8");
     expect(ajustes).toContain('nombre="Reducir transparencia"');
-    expect(ajustes).toContain("prendido={sinVidrio.propio || sinVidrio.sistema}");
-    expect(ajustes).toContain("quieto={sinVidrio.sistema}");
+    expect(ajustes).toContain("prendido={vidrioPropio || vidrioDelSistema}");
+    expect(ajustes).toContain("quieto={vidrioDelSistema}");
+    expect(ajustes).toContain(
+      "cambiarPreferencia(ATRIBUTO.reducirTransparencia, PREFERENCIA.reducirTransparencia, p)",
+    );
     expect(ajustes).toMatch(
-      /document\.documentElement\.toggleAttribute\(ATRIBUTO\.reducirTransparencia, prendido\);\s+guardarEnElTelefono\(PREFERENCIA\.reducirTransparencia, prendido\);/,
+      /document\.documentElement\.toggleAttribute\(atributo, prendido\);\s+guardarEnElTelefono\(clave, prendido\);/,
     );
   });
 });

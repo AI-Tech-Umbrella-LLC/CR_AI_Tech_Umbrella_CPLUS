@@ -1,27 +1,60 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 
 import type { CuentaDatos } from "../../lib/cuenta-datos";
-import { PlanYFacturacionV2 } from "../ver-planes-navegador";
-import { DatosDeCuentaV2, PreferenciasDeCuentaV2, SeguridadDeCuentaV2 } from "./cuenta-ajustes-v2";
-import { InterruptorIA } from "../permiso-ia-aparte";
+import { SECCIONES_DE_CUENTA, rutaDeSeccion, type IdDeSeccion } from "../../lib/cuenta-secciones";
+import { CerrarSesionV2 } from "./cuenta-ajustes-v2";
 import { PantallaV2 } from "./pantalla-v2";
 import { VolverV2 } from "./volver-v2";
 
 /** Lo que no cabe en un renglón se corta con puntos suspensivos: un nombre o un correo largos. */
 const UN_RENGLON = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
 
+function Flecha() {
+  return (
+    <svg className="mk-ic mk-s mk-tm" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  );
+}
+
 /**
- * Cuenta de `/m` v2: el mockup `Cuenta.dc.html`, con su marcado y sus clases. De servidor: lo
- * que se toca (las elecciones y los interruptores) son los tres bloques de `cuenta-ajustes-v2`.
+ * Las ocho secciones de Cuenta (M6 · paso 16 · PR 5). En la entrada, con lo que tiene cada una;
+ * en el escritorio, además, a la izquierda de cada sección, con la abierta marcada.
  */
-export function CuentaV2({
-  datos,
-  pagaPorLaWeb,
-}: {
-  datos: CuentaDatos;
-  /** No paga en la tienda ni hereda el plan: en un navegador ve «Plan y facturación». */
-  pagaPorLaWeb: boolean;
-}) {
+export function IndiceDeCuentaV2({ abierta }: { abierta?: IdDeSeccion }) {
+  return (
+    <nav
+      className="mk-card"
+      style={{ padding: "0 16px" }}
+      aria-label="Secciones de la cuenta"
+      data-indice-cuenta-v2={abierta ? "lateral" : "entrada"}
+    >
+      <div className="mk-rows">
+        {SECCIONES_DE_CUENTA.map((s) => (
+          <Link
+            key={s.id}
+            className="mk-row"
+            href={rutaDeSeccion(s.id)}
+            aria-current={s.id === abierta ? "page" : undefined}
+          >
+            <div className="mk-t">
+              <b>{s.nombre}</b>
+              {abierta ? null : <span>{s.resumen}</span>}
+            </div>
+            <Flecha />
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+/**
+ * Cuenta de `/m` v2: quién es, su plan y las ocho secciones. Cada ajuste vive en una sola sección
+ * (`/m/perfil/<sección>`); acá no hay ninguno suelto. Cerrar sesión, al pie.
+ */
+export function CuentaV2({ datos }: { datos: CuentaDatos }) {
   const { vm } = datos;
   return (
     <PantallaV2
@@ -62,54 +95,66 @@ export function CuentaV2({
 
       {vm.cancelacion ? <p className="mk-sub">{vm.cancelacion}</p> : null}
 
-      {pagaPorLaWeb ? <PlanYFacturacionV2 /> : null}
+      <IndiceDeCuentaV2 />
 
-      <h2 className="mk-ey" style={{ margin: "4px 0 0" }}>
-        Preferencias
-      </h2>
-      <div className="mk-card" style={{ padding: "0 16px" }}>
-        <PreferenciasDeCuentaV2 moneda={datos.moneda} />
-      </div>
+      <TarjetaDeFilasV2>
+        <CerrarSesionV2 />
+      </TarjetaDeFilasV2>
+    </PantallaV2>
+  );
+}
 
-      <h2 className="mk-ey" style={{ margin: "4px 0 0" }}>
-        Seguridad
-      </h2>
-      <div className="mk-card" style={{ padding: "0 16px" }}>
-        <SeguridadDeCuentaV2 avisos={datos.avisos} avisoDeGastos={datos.avisoDeGastos} />
-      </div>
-
-      <h2 className="mk-ey" style={{ margin: "4px 0 0" }}>
-        Inteligencia artificial
-      </h2>
-      <div className="mk-card" style={{ padding: "0 16px" }}>
-        <InterruptorIA piel="mk" {...datos.ia} />
-      </div>
-
-      {/* La tarjeta de invitación y la lista de referidos viven en la pantalla de siempre: esta
-          fila las deja a un toque en vez de dos (Cuenta → Más opciones). */}
-      <div className="mk-card" style={{ padding: "0 16px" }}>
-        <Link className="mk-row" href="/m/perfil?administrar=1#invitar">
-          <div className="mk-t">
-            <b>Invitar y referidos</b>
-          </div>
-          <svg className="mk-ic mk-s mk-tm" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 6l6 6-6 6" />
-          </svg>
-        </Link>
-      </div>
-
-      <div className="mk-card" style={{ padding: "0 16px" }}>
-        <DatosDeCuentaV2 />
-      </div>
-
-      {/* Lo que el mockup no dibuja y la app ya hacía: el perfil financiero, la suscripción, el
-          hogar, los correos del banco, la contraseña, la zona horaria y borrar la cuenta. Queda a
-          un toque, como píldora del mismo mockup. */}
-      <div className="mk-r" style={{ justifyContent: "center" }}>
-        <Link className="mk-pl" href="/m/perfil?administrar=1">
-          Más opciones de la cuenta
-        </Link>
+/**
+ * Una sección de Cuenta: volver a Cuenta y su nombre. En el escritorio, las secciones a la
+ * izquierda y el contenido a la derecha (`escritorio-v2.css`); en el teléfono, solo el contenido.
+ */
+export function SeccionDeCuentaV2({
+  id,
+  nombre,
+  children,
+}: {
+  id: IdDeSeccion;
+  nombre: string;
+  children: ReactNode;
+}) {
+  return (
+    <PantallaV2
+      ojo="Cuenta"
+      titulo={nombre}
+      separacion={12}
+      cabecera={
+        <div className="mk-r" style={{ gap: 12 }}>
+          <VolverV2 padre="/m/perfil" nombreDelPadre="Cuenta" />
+          <h1 className="mk-ey" style={{ margin: 0 }}>
+            {nombre}
+          </h1>
+        </div>
+      }
+    >
+      <div className="mkc-seccion" data-seccion-cuenta-v2={id}>
+        <aside className="mkc-indice">
+          <IndiceDeCuentaV2 abierta={id} />
+        </aside>
+        <div className="mkc-contenido">{children}</div>
       </div>
     </PantallaV2>
+  );
+}
+
+/** Un subtítulo dentro de una sección. */
+export function SubtituloV2({ children }: { children: ReactNode }) {
+  return (
+    <h2 className="mk-ey" style={{ margin: "4px 0 0" }}>
+      {children}
+    </h2>
+  );
+}
+
+/** Una tarjeta de filas, como las del mockup. */
+export function TarjetaDeFilasV2({ children }: { children: ReactNode }) {
+  return (
+    <div className="mk-card" style={{ padding: "0 16px" }}>
+      <div className="mk-rows">{children}</div>
+    </div>
   );
 }
