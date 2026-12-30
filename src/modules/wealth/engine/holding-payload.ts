@@ -11,6 +11,7 @@
 import { CATEGORY_META } from "@/modules/wealth/constants";
 import type { AssetType, Holding, InvestmentCategory } from "@/modules/wealth/types";
 import type { HoldingInput } from "@/modules/wealth/schemas";
+import { posicionCerrada } from "@/lib/finance/posicion-cerrada";
 import { FALTA_SIMBOLO } from "@/modules/wealth/engine/holding-contribution";
 // Motor compartido en `lib/`: la validación de la grafía de frecuencia vive
 // junto al cálculo, no duplicada acá.
@@ -214,6 +215,20 @@ function montosSinTocar(v: HoldingFormValues, previa: Holding): boolean {
 }
 
 /**
+ * El valor actual de una posición manual. Vacío → vale lo invertido. Un 0 escrito por la persona se
+ * respeta: perdió todo. El 0 con el que ya abre una posición cerrada o por completar no lo escribió
+ * nadie: ahí sigue valiendo lo invertido.
+ */
+function valorActualManual(v: HoldingFormValues, invertido: number, previa?: Holding) {
+  const escrito = parseFloat(v.currentValue);
+  const heredado =
+    escrito === 0 &&
+    previa?.currentValueManual === 0 &&
+    (posicionCerrada(previa) || !!previa.needsDetail);
+  return Number.isNaN(escrito) || heredado ? invertido || undefined : escrito;
+}
+
+/**
  * Arma el HoldingInput desde los valores del formulario. Réplica exacta del
  * `buildPayload` del wizard web (comportamiento idéntico). Cotizado con precio →
  * cantidad derivada (monto ÷ precio); cotizado con cantidad → costo = monto ÷ cantidad;
@@ -271,7 +286,7 @@ export function buildHoldingPayload(v: HoldingFormValues, previa?: Holding): Hol
     base.symbol = v.symbol.trim() ? v.symbol.trim().toUpperCase() : undefined;
   } else {
     // Manual (B/C): valor actual; default = invertido.
-    base.currentValueManual = parseFloat(v.currentValue) || investedNum || undefined;
+    base.currentValueManual = valorActualManual(v, investedNum, previa);
     if (cat === "plan_inversion") {
       base.termYears = parseInt(v.termYears, 10) || undefined;
       base.maturityDate = v.maturityDate ? `${v.maturityDate}-01` : undefined;

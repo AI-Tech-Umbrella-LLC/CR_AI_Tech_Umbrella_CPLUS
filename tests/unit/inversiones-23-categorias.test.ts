@@ -250,7 +250,6 @@ describe("pendiente · vender, retirar y eliminar", () => {
 });
 
 describe("pendiente · alta y edición", () => {
-  it.todo("poner «0» en el valor actual guarda cero, no lo invertido");
   it.todo("un bono con cupones pide la fecha de vencimiento");
 });
 

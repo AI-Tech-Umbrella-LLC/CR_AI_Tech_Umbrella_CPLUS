@@ -4,7 +4,9 @@ import {
   DIVIDENDO_VACIO,
   type HoldingFormValues,
 } from "@/modules/wealth/engine/holding-payload";
-import type { InvestmentCategory } from "@/modules/wealth/types";
+import { computeHoldingPerformance } from "@/modules/wealth/engine/portfolio-engine";
+import { holdingInputSchema } from "@/modules/wealth/schemas";
+import type { Holding, InvestmentCategory } from "@/modules/wealth/types";
 
 /**
  * #90 · sub-bug A — la fecha de compra NUNCA sale del reloj UTC del server.
@@ -94,5 +96,48 @@ describe("buildHoldingPayload · purchaseDate (#90)", () => {
     const p = buildHoldingPayload(mk({ category: "cripto", startDate: "2026-08-28" }));
     expect(p.purchaseDate).toBe("2026-08-28"); // día local capturado…
     expect(p.purchaseDate).not.toBe("2026-08-29"); // …no el UTC-mañana del reloj (el bug)
+  });
+});
+
+describe("valor actual de una posición manual", () => {
+  const manual = (currentValue: string, category: InvestmentCategory = "startup") =>
+    mk({ category, symbol: "", unitPrice: "", quantity: "", invested: "500", currentValue });
+  const previa = (mas: Partial<Holding>) =>
+    ({ quantity: 1, averageCost: 500, currentValueManual: 700, ...mas }) as Holding;
+
+  it.each<InvestmentCategory>(["startup", "compra_negocio", "alternativo"])(
+    "%s: un 0 escrito se guarda y se ve como 0, en el alta y en la edición",
+    (categoria) => {
+      for (const p of [
+        buildHoldingPayload(manual("0", categoria)),
+        buildHoldingPayload(manual("0", categoria), previa({})),
+      ]) {
+        const guardado = holdingInputSchema.parse(p);
+        expect(guardado.currentValueManual).toBe(0);
+        const vista = computeHoldingPerformance(
+          { ...previa({}), ...guardado } as unknown as Holding,
+          undefined,
+        );
+        expect(vista).toMatchObject({ currentValue: 0, costBasis: 500, profitLoss: -500 });
+        expect(vista.returnPct).toBe(-1);
+      }
+    },
+  );
+
+  it("vacío sigue valiendo lo invertido", () => {
+    expect(buildHoldingPayload(manual("")).currentValueManual).toBe(500);
+    expect(buildHoldingPayload(manual(""), previa({})).currentValueManual).toBe(500);
+  });
+
+  it("volver a editar una que ya vale 0 la deja en 0", () => {
+    const p = buildHoldingPayload(manual("0"), previa({ currentValueManual: 0 }));
+    expect(p.currentValueManual).toBe(0);
+  });
+
+  it.each([
+    ["cerrada", { quantity: 0, currentValueManual: 0 }],
+    ["por completar", { quantity: 0, currentValueManual: 0, needsDetail: true }],
+  ])("el 0 con el que abre una posición %s no cuenta como escrito", (_caso, mas) => {
+    expect(buildHoldingPayload(manual("0"), previa(mas)).currentValueManual).toBe(500);
   });
 });
