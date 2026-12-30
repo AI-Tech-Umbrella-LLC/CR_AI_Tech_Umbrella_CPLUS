@@ -38,6 +38,10 @@ import {
   monthlyIncomeOf,
 } from "@/modules/wealth/engine/portfolio-engine";
 import { proximaFechaPago, esFrecuenciaPago } from "@/lib/finance/rendimiento-periodico";
+import {
+  importesDePosicion,
+  rendimientoLegible,
+} from "@/modules/wealth/engine/importes-de-posicion";
 import { holdingDisplayCurrency } from "@/modules/wealth/engine/quote-currency";
 import { CATEGORY_META } from "@/modules/wealth/constants";
 import {
@@ -502,6 +506,7 @@ function PortfolioPanel({
               h={h}
               raw={rawById.get(h.id)}
               currency={currency}
+              rates={rates}
               period={tablePeriod}
               contribution={contribById.get(h.id)}
             />
@@ -680,10 +685,11 @@ function BrechaBanner({ contribution }: { contribution: OpenContribution }) {
   );
 }
 
-function InvRow({
+export function InvRow({
   h,
   raw,
   currency,
+  rates,
   period,
   contribution,
 }: {
@@ -691,7 +697,9 @@ function InvRow({
   /** El holding CRUDO. Todo lo que capture importes debe salir de aquí: `h` trae los
    *  montos convertidos a la primaria pero conserva `currency` nativa. */
   raw?: HoldingNativo;
+  /** Moneda en la que el motor entregó `h`. */
   currency: string;
+  rates: Record<string, number>;
   period: Period;
   contribution?: OpenContribution;
 }) {
@@ -704,8 +712,16 @@ function InvRow({
     h.nature === "cashflow" ||
     (h.category ? CATEGORY_META[h.category]?.nature === "cashflow" : false);
   const natureLabel = isCashflow ? "Flujo de caja" : "Crecimiento patrimonial";
-  // Lo que genera por mes (renta declarada o pago periódico configurado), en la
-  // moneda nativa de la fila.
+  // Los números de la fila, con el mismo motor que la hoja del teléfono: cotizadas en USD (cotizan en
+  // dólares), el resto en su moneda registrada. Los agregados siguen en la de visualización.
+  const importes = raw ? importesDePosicion(h, raw, currency, rates) : null;
+  const rowCurrency = importes?.moneda ?? currency;
+  /** Un importe registrado en la moneda de la posición, en la de la fila (o en la suya, sin tasa). */
+  const enLaFila = (monto: number, de: string) => {
+    const n = importes ? importes.enSuMoneda(monto, de) : null;
+    return n === null ? formatMoney(monto, de) : formatMoney(n, rowCurrency);
+  };
+  // Lo que genera por mes (renta declarada o pago periódico configurado).
   const ingresoMensual = monthlyIncomeOf(raw ?? h);
   // Debajo del monto: cuándo cobra y, si vence, cuándo vence. Es lo que se
   // pregunta de un instrumento de flujo, y hasta ahora no estaba en ningún lado
@@ -725,19 +741,8 @@ function InvRow({
   // Rendimiento del periodo por fila: escala el acumulado por el factor del periodo
   // (los snapshots son del portafolio, no por posición — aproximación honesta).
   const periodFactor = period === "all" ? 1 : period === "ytd" ? 1 : period === "3m" ? 0.48 : 0.2;
-  // El invertido de la fila va en la moneda NATIVA del holding.
-  // analytics.holdingsWithPerformance viene normalizado a la moneda principal;
-  // el dato nativo está en `raw` (averageCost en su moneda real).
-  const nativeCostBasis = raw ? raw.quantity * raw.averageCost : h.costBasis;
-  // Valor actual en la moneda NATIVA de la fila: escala el costo nativo por el retorno acumulado
-  // (mismo patrón que la celda Rendimiento; el currentValue del engine está en la primaria).
-  const nativeCurrentValue = nativeCostBasis * (1 + h.returnPct);
-  const periodRet = h.returnPct * periodFactor;
-  const periodGain = nativeCostBasis * periodRet;
-  const pos = periodRet >= 0;
-  // Moneda de la fila: los cotizados (etf/accion/cripto) van en USD (cotizan en dólares); los no
-  // cotizados en su moneda registrada. Los agregados siguen en la de visualización (con su nota).
-  const rowCurrency = holdingDisplayCurrency(h.assetType, h.currency);
+  const rendimiento = rendimientoLegible(h.returnPct * periodFactor);
+  const periodGain = (importes?.ganancia ?? h.profitLoss) * periodFactor;
 
   const planYearOf =
     h.category === "plan_inversion" && h.purchaseDate && h.termYears
@@ -793,12 +798,14 @@ function InvRow({
             </div>
           ) : null}
         </div>
-        <div className="inv-amt">{formatMoney(nativeCostBasis, rowCurrency)}</div>
+        <div className="inv-amt">
+          {formatMoney(importes?.invertido ?? h.costBasis, rowCurrency)}
+        </div>
         <div className="inv-amt c-valor">
           {h.priceUnavailable ? (
             <span className="muted">—</span>
           ) : (
-            formatMoney(nativeCurrentValue, rowCurrency)
+            formatMoney(importes?.valor ?? h.currentValue, rowCurrency)
           )}
         </div>
         {/* En un activo de CRECIMIENTO esta columna es el aporte mensual; en uno
@@ -808,13 +815,13 @@ function InvRow({
         <div className="inv-amt c-aporte">
           {isCashflow && ingresoMensual > 0 ? (
             <>
-              <span className="pos">{formatMoney(ingresoMensual, rowCurrency)}</span>
+              <span className="pos">{enLaFila(ingresoMensual, raw?.currency ?? currency)}</span>
               <span className="s">/mes</span>
               {detalleCobro ? <div className="cell-sub">{detalleCobro}</div> : null}
             </>
           ) : h.isRecurring && h.monthlyContribution ? (
             <>
-              {formatMoney(h.monthlyContribution, rowCurrency)}
+              {enLaFila(h.monthlyContribution, h.currency)}
               <span className="s">/mes</span>
             </>
           ) : (
@@ -829,10 +836,7 @@ function InvRow({
             </div>
           ) : (
             <>
-              <div className={`inv-amt ${pos ? "pos" : "neg"}`}>
-                {pos ? "+" : ""}
-                {formatPercent(periodRet)}
-              </div>
+              <div className={`inv-amt ${rendimiento.clase}`}>{rendimiento.texto}</div>
               <div className={`cell-sub ${periodGain >= 0 ? "pos" : "neg"}`}>
                 {periodGain >= 0 ? "+" : "−"}
                 {formatMoney(Math.abs(periodGain), rowCurrency)}
@@ -896,17 +900,18 @@ function InvRow({
           la conversión para MOSTRAR, y es lo correcto: en el detalle de UN holding la
           moneda que importa es la suya, no la de los agregados. */}
       {modal === "dashboard" && raw ? (
-        // Precio y moneda NATIVOS: el precio del engine (h.currentPrice) está en la primaria;
-        // el precio nativo por unidad = averageCost·(1+returnPct) (returnPct es invariante a la
-        // moneda). Para no cotizados va null → el modal usa el valor manual nativo de `raw`.
+        // `importes` son los números de la fila. El precio va además en la moneda REGISTRADA, que es
+        // la del gráfico y los formularios del detalle; null en las que no cotizan.
         <HoldingDetailModal
           holding={raw}
           currentPrice={
             h.currentPrice != null && !h.priceUnavailable
-              ? raw.averageCost * (1 + h.returnPct)
+              ? convertCurrency(h.currentPrice, currency, raw.currency, rates)
               : null
           }
           currency={raw.currency}
+          importes={importes}
+          sinPrecio={h.priceUnavailable}
           onClose={close}
         />
       ) : null}
