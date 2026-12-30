@@ -15,13 +15,15 @@ import {
   policyPremiumToTxn,
 } from "@/modules/financial-base";
 import { monedaDelMovimientoEsCoherente } from "@/modules/wealth/engine/portfolio-engine";
+// Directo y no por el barrel del propio módulo: reexporta las pantallas, y las rutas de `/m` que
+// leen el portafolio terminaban descargando los gráficos y formularios de la web.
+import { tieneFondoDeDefensa } from "@/modules/wealth/engine/fund-sizing";
 import {
   computeReadiness,
   computeProtection,
-  tieneFondoDeDefensa,
   computeBalance,
   computePortfolio,
-} from "@/modules/wealth";
+} from "@/modules/wealth/engine/wealth-engine";
 import { getMarketPrice, type AssetType as MarketAssetType } from "@/lib/market-data";
 import { convertCurrency } from "@/lib/fx";
 import { getFxRates } from "@/lib/market-data/fx-rates";
