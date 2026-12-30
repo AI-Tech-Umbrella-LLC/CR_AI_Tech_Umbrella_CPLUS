@@ -312,11 +312,15 @@ function PortfolioPanel({
 
   const byNature = useMemo(() => allocationByNature(holds), [holds]);
   const byCategory = useMemo(() => allocationByCategory(holds), [holds]);
-  // Dona de naturaleza: muestra montos absolutos → convertir a display. Las
+  // Las donas muestran montos absolutos → convertir a display. Las
   // proporciones/pct son invariantes al escalar todos los valores por igual.
   const byNatureDisplay = useMemo(
     () => byNature.map((s) => ({ ...s, value: toDisplay(s.value) })),
     [byNature, toDisplay],
+  );
+  const byCategoryDisplay = useMemo(
+    () => byCategory.map((s) => ({ ...s, value: toDisplay(s.value) })),
+    [byCategory, toDisplay],
   );
   const cashflowMonthly = useMemo(() => cashflowMonthlyIncome(holds), [holds]);
   const ratePct = Math.min(100, Math.round(investmentRate * 100));
@@ -464,7 +468,7 @@ function PortfolioPanel({
         />
         <DonutCard
           title="Distribución por categoría"
-          slices={byCategory}
+          slices={byCategoryDisplay}
           centerTop={String(categoriesCount)}
           centerSub="categorías"
           currency={displayCurrency}
