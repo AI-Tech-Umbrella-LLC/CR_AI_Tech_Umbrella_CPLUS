@@ -31,6 +31,7 @@ vi.mock("@/app/(mobile)/m/components/form-kit", () => ({
 const h = vi.hoisted(() => ({
   compras: [] as object[],
   pagos: [] as object[],
+  valuaciones: [] as object[],
   registrar: vi.fn(async () => ({ ok: true })),
 }));
 vi.mock("@/modules/wealth/api/actions", () => {
@@ -47,9 +48,8 @@ vi.mock("@/modules/wealth/api/actions", () => {
     listHoldingPurchasesAction: async () => h.compras,
     listDividendsAction: async () => h.pagos,
     addDividendAction: h.registrar,
-    getHoldingHistoryAction: vacia,
     listRentalPaymentsAction: vacia,
-    listHoldingValuationsAction: vacia,
+    listHoldingValuationsAction: async () => h.valuaciones,
     getPlanPaidUntilAction: async () => null,
     listLinkableDebtsAction: vacia,
   };
@@ -103,7 +103,18 @@ async function leer(posicion: Partial<Holding>, precioUSD: number | null) {
 
   const pintarFila = () =>
     dibujar(InvRow, { h: perf, raw, currency: "CRC", rates: TASAS, period: "all" as const });
-  let fila = pintarFila();
+  const fila = pintarFila();
+  const abrir = (opcion: string) => {
+    buscar(fila, (n) => n.props.className === "kebab").forEach((b) =>
+      (b.props.onClick as () => void)(),
+    );
+    const [boton] = buscar(
+      pintarFila(),
+      (n) => n.type === "button" && texto(n.props.children) === opcion,
+    );
+    (boton!.props.onClick as () => void)();
+    return pintarFila();
+  };
   const celda = (clase: string) => {
     const [c] = buscar(fila, (n) => n.props.className === clase);
     return c ? texto(c) : null;
@@ -121,16 +132,11 @@ async function leer(posicion: Partial<Holding>, precioUSD: number | null) {
   const textoDeLaFila = texto(fila);
 
   // «Ver dashboard», con lo que de verdad le pasa la fila.
-  buscar(fila, (n) => n.props.className === "kebab").forEach((b) =>
-    (b.props.onClick as () => void)(),
+  const [modal] = buscar(abrir("Ver dashboard"), (n) => n.type === HoldingDetailModal);
+  const [valoracion] = buscar(
+    abrir("Valoración de la inversión"),
+    (n) => typeof n.type === "function" && n.type.name === "ValuationModal",
   );
-  fila = pintarFila();
-  const [ver] = buscar(
-    fila,
-    (n) => n.type === "button" && texto(n.props.children) === "Ver dashboard",
-  );
-  (ver!.props.onClick as () => void)();
-  const [modal] = buscar(pintarFila(), (n) => n.type === HoldingDetailModal);
   reiniciar();
   const pintarModal = () => dibujar(HoldingDetailModal, modal!.props as never);
   pintarModal();
@@ -138,6 +144,12 @@ async function leer(posicion: Partial<Holding>, precioUSD: number | null) {
   const detalle = pintarModal();
   const metrica = (rotulo: string) =>
     buscar(detalle, (n) => n.props.label === rotulo)[0]?.props.value ?? null;
+
+  reiniciar();
+  const pintarValoracion = () => dibujar(valoracion!.type as never, valoracion!.props as never);
+  pintarValoracion();
+  await espera();
+  const textoDeLaValoracion = texto(pintarValoracion());
 
   reiniciar();
   const nada = () => {};
@@ -167,6 +179,7 @@ async function leer(posicion: Partial<Holding>, precioUSD: number | null) {
     },
     textoDelDetalle: texto(detalle),
     arbolDelDetalle: detalle,
+    textoDeLaValoracion,
     telefono: texto(pintarHoja()),
   };
 }
@@ -176,6 +189,7 @@ beforeEach(() => {
   reiniciar();
   h.compras = [];
   h.pagos = [];
+  h.valuaciones = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => ({ ok: false })),
@@ -337,6 +351,35 @@ it("una posición vendida entera lo dice en la fila y en el detalle; una por com
   const porCompletar = await leer({ quantity: 0, needsDetail: true }, 28.1);
   expect(porCompletar.textoDeLaFila).toContain("Crecimiento patrimonial");
   expect(porCompletar.textoDeLaFila + porCompletar.textoDelDetalle).not.toContain("Vendida");
+});
+
+describe("el historial es el de la posición, nunca el de la cartera", () => {
+  const serie = (arbol: unknown) => buscar(arbol, (n) => n.type === "linea")[0]!.props.data;
+
+  it("sin valores propios no dibuja nada ni lista valoraciones ajenas", async () => {
+    const { arbolDelDetalle, textoDelDetalle, textoDeLaValoracion } = await leer({}, 28.1);
+    expect(serie(arbolDelDetalle)).toEqual([]); // el gráfico dice que no hay historial suficiente
+    expect(textoDelDetalle).not.toContain("Serie sintética");
+    expect(textoDeLaValoracion).toContain("Aún no hay valoraciones registradas.");
+    expect(textoDeLaValoracion).not.toContain("250.000.000");
+  });
+
+  it("un plan dibuja y lista los valores de su estado de cuenta", async () => {
+    h.valuaciones = [
+      { id: "v1", asOf: "2026-10-01", value: 900, currency: "USD" },
+      { id: "v2", asOf: "2026-11-01", value: 950, currency: "USD" },
+    ];
+    const plan = { assetType: "fondo", category: "plan_inversion", quantity: 1 } as const;
+    const { arbolDelDetalle, textoDeLaValoracion } = await leer(
+      { ...plan, averageCost: 800 },
+      null,
+    );
+    expect(serie(arbolDelDetalle)).toEqual([
+      { date: "2026-10-01", value: 900 },
+      { date: "2026-11-01", value: 950 },
+    ]);
+    expect(textoDeLaValoracion).toContain("1 Nov 2026$9501 Oct 2026$900");
+  });
 });
 
 it("las dos donas van en la moneda en que se muestran, no en la principal", () => {
