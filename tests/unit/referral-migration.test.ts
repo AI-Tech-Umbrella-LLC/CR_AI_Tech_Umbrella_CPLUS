@@ -44,7 +44,9 @@ describe("regresión: insertar en profiles sin referral_code no puede fallar", (
   });
 
   it("la migración se verifica a sí misma reproduciendo el insert que rompía", () => {
-    expect(DEFAULTS).toContain("insert into public.profiles (id, display_name, onboarding_completed)");
+    expect(DEFAULTS).toContain(
+      "insert into public.profiles (id, display_name, onboarding_completed)",
+    );
     expect(DEFAULTS).toContain("raise exception");
     // Y no deja rastro: la verificación se revierte.
     expect(DEFAULTS).toContain("rollback_de_verificacion");
@@ -263,11 +265,16 @@ describe("captura del código (el punto donde se pierde la atribución)", () => 
 });
 
 describe("atribución enganchada donde converge el alta", () => {
-  it("el callback de auth atribuye (Google y confirmación por correo pasan por ahí)", () => {
-    const cb = read("src", "app", "auth", "callback", "route.ts");
-    expect(cb).toContain("attributeReferralFromCookie");
+  it("los dos caminos del alta (callback y correo) atribuyen", () => {
+    const alta = read("src", "lib", "auth", "completar-alta.ts");
     // `await`, no fire-and-forget: en serverless una promesa suelta se cancela.
-    expect(cb).toMatch(/await attributeReferralFromCookie\(\)/);
+    expect(alta).toMatch(/await attributeReferralFromCookie\(\)/);
+    for (const ruta of [
+      ["src", "app", "auth", "callback", "route.ts"],
+      ["src", "lib", "auth", "actions.ts"],
+    ]) {
+      expect(read(...ruta), ruta.join("/")).toMatch(/await completarAlta\(supabase\)/);
+    }
   });
 
   it("la bienvenida atribuye como red de seguridad", () => {

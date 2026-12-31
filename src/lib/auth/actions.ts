@@ -22,6 +22,7 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { rateLimit, RATE_LIMITS, clientIpFromHeaders } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 import { safeInternalPath } from "@/lib/security/safe-redirect";
+import { completarAlta } from "@/lib/auth/completar-alta";
 import { leerEnlaceCorreo } from "@/lib/auth/enlace-correo";
 import { registrarAceptacionConServicio } from "@/lib/legal/aceptacion";
 import { tiersV2Enabled, webV2Enabled } from "@/lib/flags";
@@ -260,8 +261,15 @@ export async function confirmarEnlaceAction(
         message: "No pudimos verificar el enlace. Esperá un momento e intentá de nuevo.",
       };
     }
-    redirect("/auth/confirm?error=vencido", RedirectType.replace);
+    redirect(
+      enlace.type === "signup"
+        ? "/auth/confirm?error=vencido&type=signup"
+        : "/auth/confirm?error=vencido",
+      RedirectType.replace,
+    );
   }
+
+  if (enlace.type === "signup") await completarAlta(supabase);
 
   // `replace`: Atrás no debe volver a un enlace ya gastado.
   redirect(enlace.next, RedirectType.replace);
