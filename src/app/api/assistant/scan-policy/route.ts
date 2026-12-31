@@ -10,6 +10,7 @@ import { scanPolicy } from "@/lib/ai/orchestrator";
 import { DE_LA_SESION, exigirPermisoIA } from "@/lib/ai/permiso/candado";
 import { assertTokenBudget, recordUsage } from "@/lib/ai/usage";
 import { getUser, isSupabaseConfigured } from "@/lib/auth/session";
+import { assertDerechoConPlazo } from "@/lib/auth/feature-gate";
 import { rateLimit, clientIp, RATE_LIMITS } from "@/lib/rate-limit";
 import { assertTrustedOrigin, corsHeaders } from "@/lib/security/cors";
 import { toSafeResponse, AppError } from "@/lib/errors";
@@ -88,6 +89,8 @@ export async function POST(req: Request) {
     }
 
     if (user) await exigirPermisoIA(DE_LA_SESION);
+    // Leer pólizas es un derecho del plan (H-8): con el plazo de 30 días para quien lo venía usando.
+    const aviso = user ? await assertDerechoConPlazo("insurance_review") : null;
     if (user) await assertTokenBudget(user.id);
 
     const { poliza, tokensIn, tokensOut } = await scanPolicy(
@@ -96,7 +99,10 @@ export async function POST(req: Request) {
     );
     if (user) await recordUsage(user.id, tokensIn, tokensOut);
 
-    return NextResponse.json({ poliza }, { headers: corsHeaders(req.headers.get("origin")) });
+    return NextResponse.json(
+      { poliza, aviso },
+      { headers: corsHeaders(req.headers.get("origin")) },
+    );
   } catch (err) {
     // Una línea propia ANTES de la genérica de toSafeResponse: deja el contexto del escaneo
     // (peso, formato) junto al motivo, que es lo que hacía falta para diagnosticar los fallos
