@@ -8,10 +8,16 @@ type ErrorDeAuth = { name?: string; status?: number; code?: string };
 
 /**
  * ¿El servicio de sesiones no pudo contestar? Es distinto de «no hay sesión»: la red se cortó, el
- * servidor dio 5xx (los dos llegan como `AuthRetryableFetchError`) o pidió esperar (429).
+ * servidor dio 5xx o pidió esperar (429). La librería marca como reintentables la red y los 502 a 504;
+ * un 500 (Auth no pudo leer su base) o una respuesta ilegible llegan con otro nombre.
  */
 function esErrorPasajero(error: ErrorDeAuth): boolean {
-  return error.name === "AuthRetryableFetchError" || error.status === 429;
+  return (
+    error.name === "AuthRetryableFetchError" ||
+    error.name === "AuthUnknownError" ||
+    error.status === 429 ||
+    (error.status ?? 0) >= 500
+  );
 }
 
 /**
