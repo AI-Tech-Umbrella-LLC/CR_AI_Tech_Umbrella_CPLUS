@@ -287,10 +287,11 @@ describe("la pantalla y su cableado", () => {
     expect(componente).toContain("data-indicadores");
   });
 
-  it("con la bandera apagada la página es la de siempre; el resto de los indicadores queda a un toque", () => {
+  it("con la bandera apagada la página es la de siempre; con ella, todos los indicadores están en la v2", () => {
     expect(pagina).toMatch(/if \(mShellV2Enabled\(\) && !administrar\) \{/);
-    expect(pagina).toContain("hrefAdministrar={`${RUTA}?administrar=1`}");
-    expect(componente).toContain("Todos los indicadores");
+    expect(pagina).not.toContain("hrefAdministrar");
+    expect(componente).toContain("<TodosLosIndicadoresV2 grupos={datos.todos} />");
+    expect(componente).not.toContain("Todos los indicadores");
   });
 
   it("los datos son los indicadores que la app ya guarda; ninguna fuente externa ni consulta propia", () => {

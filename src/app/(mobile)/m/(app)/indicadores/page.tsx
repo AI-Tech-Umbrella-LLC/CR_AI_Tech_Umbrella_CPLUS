@@ -142,8 +142,6 @@ function rowSubtitle(card: IndicatorCard): React.ReactNode {
   );
 }
 
-const RUTA = "/m/indicadores";
-
 export default async function MobileIndicadores({
   searchParams,
 }: {
@@ -158,11 +156,7 @@ export default async function MobileIndicadores({
     const [datos, inicial] = await Promise.all([getPatrimonioIndicadoresV2(), inicialDeLaCuenta()]);
     return (
       <div className="m-scroll">
-        <PatrimonioIndicadoresV2
-          datos={datos}
-          inicial={inicial}
-          hrefAdministrar={`${RUTA}?administrar=1`}
-        />
+        <PatrimonioIndicadoresV2 datos={datos} inicial={inicial} />
         <HomeAddLauncher />
       </div>
     );
