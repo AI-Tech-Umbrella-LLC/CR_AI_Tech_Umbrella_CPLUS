@@ -144,6 +144,8 @@ export function ConfiguracionManager({
 }) {
   const [sheet, setSheet] = useState<SheetId>(null);
   const todo = bloques === undefined;
+  // En una sección de Cuenta, el nombre de la fila es lo que se lee en ella (WCAG 2.5.3, «label
+  // in name»): el «Cambiar…» de la pantalla de siempre no contiene el texto a la vista.
   const ver = (b: BloqueDeConfiguracion) => todo || bloques.includes(b);
   const { mode: themeMode, setMode: setThemeMode } = useThemeMode();
   const [danger, setDanger] = useState<0 | 1 | 2>(0);
@@ -168,7 +170,7 @@ export function ConfiguracionManager({
       subtitle="Actualiza tu contraseña"
       chevron
       onClick={() => setSheet("password")}
-      ariaLabel="Cambiar contraseña"
+      ariaLabel={todo ? "Cambiar contraseña" : undefined}
     />
   );
   const filaZona = (
@@ -189,7 +191,7 @@ export function ConfiguracionManager({
       subtitle={timezone ?? "Detectada de tu dispositivo"}
       chevron
       onClick={() => setSheet("timezone")}
-      ariaLabel="Cambiar zona horaria"
+      ariaLabel={todo ? "Cambiar zona horaria" : undefined}
     />
   );
 
@@ -279,7 +281,7 @@ export function ConfiguracionManager({
               subtitle="Miembros, invitaciones y cupos del plan"
               chevron
               onClick={() => setSheet("household")}
-              ariaLabel="Gestionar tu hogar"
+              ariaLabel={todo ? "Gestionar tu hogar" : undefined}
             />
           </MContentCard>
         </>
