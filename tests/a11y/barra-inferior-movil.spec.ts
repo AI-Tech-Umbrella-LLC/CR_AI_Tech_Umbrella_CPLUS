@@ -1793,10 +1793,15 @@ test("Patrimonio · Libertad v2 es el mockup: el avance, el año de llegada, el 
     .analyze();
   expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
 
-  // Los tres hitos siguen a un toque, en la pantalla anterior (el estilo de vida, en su hoja).
-  await pat.getByRole("link", { name: "Los tres hitos" }).click();
-  await page.waitForURL(/\/m\/libertad\?administrar=1$/, { timeout: 20_000 });
-  await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
+  // La escalera está en la v2 (ola 1 del doc 24): ya no se va a la pantalla anterior.
+  await expect(pat.locator('a[href*="administrar=1"]')).toHaveCount(0);
+  const escalera = pat.locator("[data-escalera-v2]");
+  if ((await escalera.count()) > 0) {
+    await expect(escalera.getByRole("heading", { name: "Tus tres hitos" })).toBeVisible();
+    await expect(pat.getByRole("group", { name: "Retorno anual" }).getByRole("button")).toHaveCount(
+      4,
+    );
+  }
   await ctx.close();
 });
 
@@ -1895,10 +1900,14 @@ test("Hoy · Indicadores v2 es el mockup: el dólar, su serie, cuatro indicadore
     .analyze();
   expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
 
-  // El resto de los indicadores sigue a un toque: la pantalla anterior.
-  await pat.getByRole("link", { name: "Todos los indicadores" }).click();
-  await page.waitForURL(/\/m\/indicadores\?administrar=1$/, { timeout: 20_000 });
-  await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
+  // Todos los indicadores están en la v2 (ola 1 del doc 24): al tocar uno, su historia va arriba.
+  await expect(pat.locator('a[href*="administrar=1"]')).toHaveCount(0);
+  const todos = pat.locator("[data-todos-los-indicadores-v2]");
+  await expect(todos).toBeVisible();
+  const filas = pat.locator(".mk-rows > button.mk-row");
+  expect(await filas.count()).toBeGreaterThan(1);
+  await filas.nth(1).click();
+  await expect(filas.nth(1)).toHaveAttribute("aria-pressed", "true");
   await ctx.close();
 });
 
@@ -2231,11 +2240,15 @@ test("Cuenta v2 es el mockup: quién es, las ocho secciones y cerrar sesión", a
   await expect(cuenta.getByRole("button", { name: "Por correo" })).toBeVisible();
   await axeSinNada();
 
-  // Seguridad y privacidad: la biometría es de la app del teléfono; exportar lleva a los correos.
+  // Seguridad y privacidad: la biometría es de la app del teléfono, y la contraseña.
   await abrirSeccion("Seguridad y privacidad", "seguridad");
   const biometria = cuenta.getByRole("button", { name: "Pedir Face ID al abrir" });
   await expect(biometria).toBeDisabled();
   await expect(biometria).toHaveAttribute("aria-pressed", "false");
+  await axeSinNada();
+
+  // Ayuda y legal (ola 1 del doc 24): lo legal, tus datos y, al final, borrar.
+  await abrirSeccion("Ayuda y legal", "ayuda-y-legal");
   await cuenta.getByRole("button", { name: "Exportar o importar datos" }).click();
   const datos = page.getByRole("dialog", { name: "Exportar o importar datos" });
   await expect(datos.getByRole("button", { name: "Descargar mis datos" })).toBeVisible();
