@@ -72,7 +72,9 @@ describe("leerUsuario", () => {
   });
 
   it.each([
-    ["5xx", caido],
+    ["503", caido],
+    ["500", () => json(500, { error_code: "unexpected_failure", msg: "sin base" })],
+    ["respuesta ilegible", () => new Response("<html>", { status: 400 })],
     ["red cortada", cortado],
     ["429", () => json(429, { code: "over_request_rate_limit", msg: "esperá" })],
   ])("ante una falla pasajera (%s) reintenta y conserva la sesión", async (_n, falla) => {

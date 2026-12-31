@@ -12,8 +12,13 @@ import "server-only";
 import { redirect } from "next/navigation";
 
 import { getUser } from "@/lib/auth/session";
+import { logger } from "@/lib/logger";
 
 export async function exigirSesionMovil(): Promise<void> {
   if (process.env.MOBILE_DEMO_PREVIEW === "1") return;
-  if (!(await getUser())) redirect("/m/login");
+  if (!(await getUser())) {
+    // El middleware ya no deja pasar sin sesión: llegar acá quiere decir que él la vio y esta página no.
+    logger.warn("sesion: la página no la vio y el middleware sí");
+    redirect("/m/login");
+  }
 }
