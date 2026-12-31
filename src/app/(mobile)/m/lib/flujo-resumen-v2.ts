@@ -105,6 +105,11 @@ export type AvanceDelMes = {
   de: string | null;
   /** Largo de la barra, 0–100 (se topa: lo que se pasa lo dice el número). */
   barra: number;
+  /**
+   * Cuánto se aparta lo real del plan, «−20 %», con su tono (ola 1 del doc 24): ingresar de menos
+   * es malo y gastar de menos es bueno. `null` sin plan o si coincide.
+   */
+  desvio: { texto: string; tono: "mk-pos" | "mk-neg" } | null;
 };
 
 export type MesDelResumen = {
@@ -188,11 +193,21 @@ export function flujoResumenV2(
         ? { texto: "Salió más de lo que entró", tono: "neg" }
         : { texto: "Entró lo mismo que salió", tono: "neutro" };
 
-  const avance = (real: number, de: number): AvanceDelMes => ({
-    real: fmt(Math.max(0, real)),
-    de: de > 0 ? fmt(de) : null,
-    barra: de > 0 ? Math.min(100, Math.max(0, Math.round((real / de) * 100))) : 0,
-  });
+  const avance = (real: number, de: number, subirEsBueno: boolean): AvanceDelMes => {
+    const pct = de > 0 ? Math.round((real / de - 1) * 100) : 0;
+    return {
+      real: fmt(Math.max(0, real)),
+      de: de > 0 ? fmt(de) : null,
+      barra: de > 0 ? Math.min(100, Math.max(0, Math.round((real / de) * 100))) : 0,
+      desvio:
+        de > 0 && pct !== 0
+          ? {
+              texto: `${pct > 0 ? "+" : "−"}${Math.abs(pct)} %`,
+              tono: pct > 0 === subirEsBueno ? "mk-pos" : "mk-neg",
+            }
+          : null,
+    };
+  };
 
   // ── Los seis meses ──────────────────────────────────────────────────────────────────────
   const anteriores = new Map(e.historia.map((h) => [h.mes, h]));
@@ -226,9 +241,9 @@ export function flujoResumenV2(
     etiqueta: e.enCurso ? "Balance del mes a hoy" : `Balance de ${largo(e.mes)}`,
     balance,
     veredicto,
-    ingresos: avance(e.ingresoReal, e.ingresoEsperado),
+    ingresos: avance(e.ingresoReal, e.ingresoEsperado, true),
     gastos: {
-      ...avance(e.gasto, e.presupuestoGasto),
+      ...avance(e.gasto, e.presupuestoGasto, false),
       marcaHoy:
         e.enCurso && e.diasDelMes > 0
           ? Math.min(100, Math.max(0, Math.round((e.hoy / e.diasDelMes) * 100)))

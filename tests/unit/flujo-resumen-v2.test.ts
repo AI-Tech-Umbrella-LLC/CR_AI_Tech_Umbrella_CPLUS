@@ -78,8 +78,31 @@ describe("el balance del mes", () => {
 describe("cuánto va de lo esperado", () => {
   it("ingresos y gastos, con su barra y la marca de hoy", () => {
     const vm = pantalla();
-    expect(vm.ingresos).toEqual({ real: "₡1.480.000", de: "₡1.850.000", barra: 80 });
-    expect(vm.gastos).toEqual({ real: "₡920.000", de: "₡1.105.000", barra: 83, marcaHoy: 58 });
+    expect(vm.ingresos).toEqual({
+      real: "₡1.480.000",
+      de: "₡1.850.000",
+      barra: 80,
+      desvio: { texto: "−20 %", tono: "mk-neg" },
+    });
+    expect(vm.gastos).toEqual({
+      real: "₡920.000",
+      de: "₡1.105.000",
+      barra: 83,
+      marcaHoy: 58,
+      desvio: { texto: "−17 %", tono: "mk-pos" },
+    });
+  });
+
+  it("el desvío del plan: ingresar de menos es malo, gastar de más también (ola 1 del doc 24)", () => {
+    expect(pantalla({ ingresoReal: 2_035_000 }).ingresos.desvio).toEqual({
+      texto: "+10 %",
+      tono: "mk-pos",
+    });
+    expect(pantalla({ gasto: 1_326_000 }).gastos.desvio).toEqual({
+      texto: "+20 %",
+      tono: "mk-neg",
+    });
+    expect(pantalla({ presupuestoGasto: 0 }).gastos.desvio).toBeNull();
   });
 
   it("la barra se topa en 100: lo que se pasa lo dice el número", () => {

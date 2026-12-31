@@ -31,7 +31,7 @@ export function FlujoResumenV2({
   fmt: (n: number) => string;
   /** La pantalla de Recurrentes, si ya existe: a ella lleva «Ver los N». */
   hrefRecurrentes: string | null;
-  /** Dónde se ve el presupuesto contra lo real, línea por línea (la pantalla anterior). */
+  /** La pantalla de siempre: la lectura de la base y la presión financiera, mientras no se porten. */
   hrefAdministrar: string;
   /** El saldo de la liquidez, para fijarlo o ajustarlo desde su hoja. */
   liquidez?: Liquidez;
@@ -68,6 +68,11 @@ export function FlujoResumenV2({
                 {vm.ingresos.real}
               </span>
               {vm.ingresos.de ? ` de ${vm.ingresos.de}` : null}
+              {vm.ingresos.desvio ? (
+                <span className={`mk-chip ${vm.ingresos.desvio.tono}`} style={{ marginLeft: 8 }}>
+                  {vm.ingresos.desvio.texto}
+                </span>
+              ) : null}
             </span>
           </div>
           <div className="mk-bar">
@@ -82,6 +87,11 @@ export function FlujoResumenV2({
                 {vm.gastos.real}
               </span>
               {vm.gastos.de ? ` de ${vm.gastos.de}` : null}
+              {vm.gastos.desvio ? (
+                <span className={`mk-chip ${vm.gastos.desvio.tono}`} style={{ marginLeft: 8 }}>
+                  {vm.gastos.desvio.texto}
+                </span>
+              ) : null}
             </span>
           </div>
           <div className="mk-bar">
@@ -181,8 +191,9 @@ export function FlujoResumenV2({
         </div>
       ) : null}
 
-      {/* Lo que el mockup no dibuja y la app ya hacía: el presupuesto contra lo real, línea por
-          línea, y el ajuste de la liquidez (en su hoja). Como píldoras del mismo mockup. */}
+      {/* Lo que el mockup no dibuja y la app ya hacía: el ajuste de la liquidez (en su hoja) y, en
+          la pantalla anterior, la lectura de la base y la presión financiera. El presupuesto contra
+          lo real, con su desvío, ya está arriba (ola 1 del doc 24). */}
       <div className="mk-r" style={{ justifyContent: "center", flexWrap: "wrap" }}>
         {liquidez ? <AjustarLiquidezV2 liquidez={liquidez} /> : null}
         <Link className="mk-pl" href={hrefAdministrar}>
