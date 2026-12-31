@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { PatrimonioLibertadDatos } from "../../lib/patrimonio-libertad-datos";
 import type { EstiloDeVida } from "../../lib/estilo-de-vida";
 import { ElCaminoV2 } from "./el-camino-v2";
+import { EscaleraV2 } from "./escalera-v2";
 import { EstiloDeVidaV2 } from "./estilo-de-vida-v2";
 import { PantallaV2 } from "./pantalla-v2";
 import { vistasDe } from "./vistas-v2";
@@ -15,15 +16,12 @@ import { vistasDe } from "./vistas-v2";
 export function PatrimonioLibertadV2({
   datos,
   inicial,
-  hrefAdministrar,
   estilo,
   capsula,
 }: {
   datos: PatrimonioLibertadDatos;
   /** La inicial de la persona, para el botón de cuenta. */
   inicial: string;
-  /** Donde están los tres hitos (la pantalla anterior). */
-  hrefAdministrar: string;
   /** El estilo de vida deseado, para definirlo o editarlo desde su hoja. */
   estilo?: EstiloDeVida;
   /** El chip «¿Por qué…?» de hoy, si toca (`capsulasEnabled`). */
@@ -53,15 +51,16 @@ export function PatrimonioLibertadV2({
 
       {capsula}
 
-      {/* Lo que el mockup no dibuja y la app ya hacía: definir el estilo de vida que fija el
-          objetivo (en su hoja) y los tres hitos (seguridad, independencia y libertad). Como
-          píldoras del mismo mockup. */}
-      <div className="mk-r" style={{ justifyContent: "center", flexWrap: "wrap" }}>
-        {estilo ? <EstiloDeVidaV2 estilo={estilo} /> : null}
-        <Link className="mk-pl" href={hrefAdministrar}>
-          {estilo ? "Los tres hitos" : "Hitos y estilo de vida"}
-        </Link>
-      </div>
+      {/* La escalera (ola 1 del doc 24, aprobada por Memo el 31-dic): los tres hitos, de dónde
+          sale el número de seguridad y el retorno. Ya no hace falta la pantalla anterior. */}
+      {datos.escalera ? <EscaleraV2 datos={datos.escalera} /> : null}
+
+      {/* Definir o editar el estilo de vida que fija el objetivo, en su hoja. */}
+      {estilo ? (
+        <div className="mk-r" style={{ justifyContent: "center", flexWrap: "wrap" }}>
+          <EstiloDeVidaV2 estilo={estilo} />
+        </div>
+      ) : null}
     </PantallaV2>
   );
 }

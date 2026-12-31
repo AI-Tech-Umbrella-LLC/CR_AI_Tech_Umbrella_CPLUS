@@ -24,9 +24,11 @@ import { TASA_RETIRO } from "@/modules/wealth/engine/patrimonio-engine";
 import { getCapitalHistory } from "@/modules/rich-life/services/net-worth-snapshot-service";
 import { getPatrimonioReport } from "@/modules/wealth/services/patrimonio-service";
 
+import { escaleraDe, type EscaleraV2 } from "./escalera-v2";
 import { patrimonioLibertadV2, type PatrimonioLibertadV2 } from "./patrimonio-libertad-v2";
 
-export type PatrimonioLibertadDatos = { vm: PatrimonioLibertadV2 };
+/** `escalera`: los tres hitos (ola 1 del doc 24); null si el reporte no se pudo calcular. */
+export type PatrimonioLibertadDatos = { vm: PatrimonioLibertadV2; escalera: EscaleraV2 | null };
 
 /** Cuánto más aporte se prueba en las otras dos píldoras, de los escenarios de la proyección. */
 const MAS_APORTE = [50, 100];
@@ -88,5 +90,6 @@ export async function getPatrimonioLibertadV2(): Promise<PatrimonioLibertadDatos
       (n) => formatCompact(n, moneda),
       (n) => formatDecimal(n, 1),
     ),
+    escalera: resultado ? escaleraDe(resultado) : null,
   };
 }
