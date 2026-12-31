@@ -471,10 +471,11 @@ describe("la pantalla y su cableado", () => {
     expect(camino).not.toMatch(/fetch\(|useRouter|Action\(/);
   });
 
-  it("con la bandera apagada la página es la de siempre; los hitos quedan a un toque", () => {
+  it("con la bandera apagada la página es la de siempre; con ella, la escalera está en la v2", () => {
     expect(pagina).toMatch(/if \(mShellV2Enabled\(\) && !administrar\) \{/);
-    expect(pagina).toContain("hrefAdministrar={`${RUTA}?administrar=1`}");
-    expect(marco).toContain("Hitos y estilo de vida");
+    expect(pagina).not.toContain("hrefAdministrar");
+    expect(marco).toContain("<EscaleraV2 datos={datos.escalera} />");
+    expect(marco).not.toContain("Hitos y estilo de vida");
   });
 
   it("los datos se componen de lo que ya calcula la app; los años son los de la proyección del asesor", () => {

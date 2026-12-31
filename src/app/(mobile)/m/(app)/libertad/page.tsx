@@ -78,8 +78,6 @@ const STATE_LABEL: Record<RungState, string> = {
   pendiente: "Pendiente",
 };
 
-const RUTA = "/m/libertad";
-
 export default async function MobileLibertad({
   searchParams,
 }: {
@@ -118,7 +116,6 @@ export default async function MobileLibertad({
         <PatrimonioLibertadV2
           datos={datos}
           inicial={inicial}
-          hrefAdministrar={`${RUTA}?administrar=1`}
           estilo={{ actual, monedaPrincipal }}
           capsula={capsula}
         />
