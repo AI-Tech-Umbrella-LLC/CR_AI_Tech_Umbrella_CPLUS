@@ -2222,7 +2222,7 @@ test("Cuenta v2 es el mockup: quién es, las ocho secciones y cerrar sesión", a
   await expect(monedas.locator(".mk-pl").filter({ hasText: "Colones (₡)" })).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(monedas).toHaveCount(0);
-  await expect(cuenta.getByRole("button", { name: "Cambiar zona horaria" })).toBeVisible();
+  await expect(cuenta.getByRole("button", { name: /^Zona horaria/ })).toBeVisible();
   await axeSinNada();
 
   // Avisos: los interruptores a la vista, sin una hoja; no se toca ninguno (es la cuenta de CI).
