@@ -8,6 +8,7 @@ import {
   topeDeEscaneos,
 } from "@/lib/ai/cupo-escaneos";
 import { DE_LA_SESION, exigirPermisoIA } from "@/lib/ai/permiso/candado";
+import { assertDerechoConPlazo } from "@/lib/auth/feature-gate";
 import { assertTokenBudget, recordUsage } from "@/lib/ai/usage";
 import { readEffectivePlan } from "@/lib/auth/effective-plan";
 import { isSupabaseConfigured } from "@/lib/auth/session";
@@ -33,12 +34,16 @@ export async function escanearConCupo<T>(
   // Antes de reservar: quien no permitió la IA no aparta cupo del hogar, y se le pide el permiso
   // aunque ya no queden escaneos.
   await exigirPermisoIA(DE_LA_SESION);
+  // Escanear es un derecho del plan (M6 · paso 16 · PR 6): quien no lo tiene lo sigue usando con
+  // aviso hasta el fin del plazo, y después no aparta cupo. Acá, para que el chat y Gastos —las
+  // dos puertas— lo cumplan igual.
+  const delPlan = await assertDerechoConPlazo("receipt_scanner");
   const reserva = await reservar(userId);
   if (!reserva) {
     await assertTokenBudget(userId);
     const r = await leer();
     await recordUsage(userId, r.tokensIn, r.tokensOut);
-    return { valor: r.valor, aviso: null };
+    return { valor: r.valor, aviso: delPlan };
   }
 
   let r: Lectura<T>;
@@ -49,7 +54,8 @@ export async function escanearConCupo<T>(
     throw err;
   }
   await reserva.cerrar(r.leido ? "leido" : "ilegible", r.tokensIn + r.tokensOut);
-  return { valor: r.valor, aviso: r.leido ? reserva.aviso : null };
+  const delCupo = r.leido ? reserva.aviso : null;
+  return { valor: r.valor, aviso: [delPlan, delCupo].filter(Boolean).join(" ") || null };
 }
 
 /** Aparta un escaneo. `null` = este caso no va por el contador. Lanza si el hogar llegó al tope. */
