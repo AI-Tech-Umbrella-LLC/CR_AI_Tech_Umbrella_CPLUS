@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { PatrimonioIndicadoresDatos } from "../../lib/patrimonio-indicadores-datos";
 import { IconoV2, PantallaV2 } from "./pantalla-v2";
 import { SerieDelDolarV2 } from "./serie-del-dolar-v2";
+import { TodosLosIndicadoresV2 } from "./todos-los-indicadores-v2";
 import { vistasDe } from "./vistas-v2";
 
 /**
@@ -12,13 +13,10 @@ import { vistasDe } from "./vistas-v2";
 export function PatrimonioIndicadoresV2({
   datos,
   inicial,
-  hrefAdministrar,
 }: {
   datos: PatrimonioIndicadoresDatos;
   /** La inicial de la persona, para el botón de cuenta. */
   inicial: string;
-  /** Donde están todos los indicadores, con los de Estados Unidos y su historia. */
-  hrefAdministrar: string;
 }) {
   const { vm } = datos;
   return (
@@ -81,14 +79,9 @@ export function PatrimonioIndicadoresV2({
         <IconoV2 className="mk-tm" d="M9 6l6 6-6 6" />
       </Link>
 
-      {/* Lo que el mockup no dibuja y la app ya tenía: el resto de los indicadores (la tasa
-          interbancaria y los de Estados Unidos) con su historia. Queda a un toque, como píldora
-          del mismo mockup. */}
-      <div className="mk-r" style={{ justifyContent: "center" }}>
-        <Link className="mk-pl" href={hrefAdministrar}>
-          Todos los indicadores
-        </Link>
-      </div>
+      {/* Cada indicador del catálogo, con los de Estados Unidos y su historia (ola 1 del doc 24, aprobada
+          por Memo el 31-dic). Ya no hace falta la pantalla anterior. */}
+      <TodosLosIndicadoresV2 grupos={datos.todos} />
     </PantallaV2>
   );
 }

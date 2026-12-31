@@ -18,9 +18,16 @@ import { userToday } from "@/lib/time/user-time";
 import { getDebtsOverview } from "@/modules/control/services/debts-service";
 import { getIndexRates } from "@/modules/control/services/index-rates";
 
-import { patrimonioIndicadoresV2, type PatrimonioIndicadoresV2 } from "./patrimonio-indicadores-v2";
+import { getIndicatorsViewModel } from "@/modules/wealth/services/indicators-service";
 
-export type PatrimonioIndicadoresDatos = { vm: PatrimonioIndicadoresV2 };
+import { patrimonioIndicadoresV2, type PatrimonioIndicadoresV2 } from "./patrimonio-indicadores-v2";
+import { todosLosIndicadoresDe, type GrupoDeIndicadoresV2 } from "./todos-los-indicadores-v2";
+
+/** `todos`: cada indicador del catálogo con su historia (ola 1 del doc 24). */
+export type PatrimonioIndicadoresDatos = {
+  vm: PatrimonioIndicadoresV2;
+  todos: GrupoDeIndicadoresV2[];
+};
 
 const ultimo = (codigo: string) =>
   getLatest(codigo)
@@ -28,7 +35,7 @@ const ultimo = (codigo: string) =>
     .catch(() => null);
 
 export async function getPatrimonioIndicadoresV2(): Promise<PatrimonioIndicadoresDatos> {
-  const [venta, compra, tasaBasica, inflacion, politicaMonetaria, deudas, hoyISO] =
+  const [venta, compra, tasaBasica, inflacion, politicaMonetaria, deudas, hoyISO, catalogo] =
     await Promise.all([
       getHistory("USDCRC_VENTA", "5Y").catch(() => []),
       ultimo("USDCRC_COMPRA"),
@@ -39,6 +46,7 @@ export async function getPatrimonioIndicadoresV2(): Promise<PatrimonioIndicadore
         .then((tasas) => getDebtsOverview(tasas))
         .catch(() => null),
       userToday(),
+      getIndicatorsViewModel().catch(() => null),
     ]);
   const moneda = deudas?.currency ?? "CRC";
 
@@ -58,5 +66,6 @@ export async function getPatrimonioIndicadoresV2(): Promise<PatrimonioIndicadore
       (n) => formatMoney(n, moneda, 0),
       (n) => formatDecimal(n, 2),
     ),
+    todos: catalogo ? todosLosIndicadoresDe(catalogo) : [],
   };
 }
