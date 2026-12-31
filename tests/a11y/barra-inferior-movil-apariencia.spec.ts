@@ -150,10 +150,13 @@ for (const guardada of ["light", "dark", "system"] as const) {
         await expect(filaApariencia(page)).toContainText(NOMBRE[guardada]);
         await expect(tema(page)).toHaveAttribute("data-theme", esperado);
 
-        await page.getByRole("link", { name: "Más opciones de la cuenta" }).click();
-        await page.waitForURL(/administrar=1/);
-        const fila = page.getByRole("button", { name: "Cambiar apariencia" });
-        await expect(fila).toContainText(guardada === "system" ? "Sistema" : NOMBRE[guardada]);
+        // Otra sección de Cuenta (M6 · paso 16 · PR 5), sin salir de la app: el tema sigue igual.
+        await page.getByRole("link", { name: "Volver a Cuenta" }).click();
+        await page.waitForURL(/\/m\/perfil$/);
+        await page.getByRole("link", { name: /^General/ }).click();
+        await page.waitForURL(/\/m\/perfil\/general$/);
+        const fila = page.getByRole("button", { name: /^Moneda principal/ });
+        await expect(fila).toBeVisible();
         await expect(tema(page)).toHaveAttribute("data-theme", esperado);
 
         // Con pendientes se llama «Hoy, 1 acción pendiente»: la insignia llega cuando llega.

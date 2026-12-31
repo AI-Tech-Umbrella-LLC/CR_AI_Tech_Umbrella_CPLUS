@@ -2163,7 +2163,8 @@ test("Cuenta v2 es el mockup: quién es, las ocho secciones y cerrar sesión", a
 
   // Apariencia y accesibilidad: reducir movimiento y transparencia, las insignias y el tema.
   await abrirSeccion("Apariencia y accesibilidad", "apariencia");
-  expect(await cuenta.locator(".mk-row .mk-t b").allTextContents()).toEqual([
+  // Solo el contenido: las secciones de la izquierda son del escritorio y en el teléfono no se ven.
+  expect(await cuenta.locator(".mkc-contenido .mk-row .mk-t b").allTextContents()).toEqual([
     "Apariencia",
     "Reducir movimiento",
     "Reducir transparencia",
@@ -2250,6 +2251,7 @@ test("Cuenta v2 es el mockup: quién es, las ocho secciones y cerrar sesión", a
   await abrirSeccion("Correo y Wallet", "correo-y-wallet");
   const conectar = cuenta.locator("[data-conectar-wallet-v2]");
   await expect(conectar).toHaveAttribute("aria-disabled", "true");
+  await expect(cuenta.locator(".mkc-indice")).toBeHidden();
   await expect(conectar.locator(".mk-chip")).toHaveText("Pronto");
   await axeSinNada();
 
