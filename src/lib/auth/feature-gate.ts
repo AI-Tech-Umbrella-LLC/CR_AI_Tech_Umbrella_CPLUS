@@ -17,6 +17,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AppError } from "@/lib/errors";
 import { can, isPaidPlan, type Feature, type Plan } from "@/lib/plan";
 import { readEffectivePlan } from "@/lib/auth/effective-plan";
+import { tiersV2Enabled } from "@/lib/flags";
+import { accesoConPlazo } from "@/lib/planes/derecho-con-plazo";
 
 /**
  * Plan EFECTIVO del usuario autenticado: el propio o el heredado del hogar, el mayor (ver
@@ -60,4 +62,18 @@ export async function assertPlanActivo(): Promise<void> {
   if (!isPaidPlan(await getEffectivePlan())) {
     throw new AppError("FORBIDDEN", "Tu cuenta no tiene un plan activo.");
   }
+}
+
+/**
+ * Como `assertFeature`, con el plazo de los derechos que antes no se chequeaban (M6 · paso 16 ·
+ * PR 6, `@/lib/planes/derecho-con-plazo`): quien no lo tiene en su plan lo sigue usando hasta el
+ * fin del plazo, y recibe el aviso para mostrarlo. Después, 403 con el plan que lo incluye.
+ * Devuelve el aviso, o null si está incluido.
+ */
+export async function assertDerechoConPlazo(feature: Feature): Promise<string | null> {
+  const plan = await getUserPlan();
+  const hoy = new Date().toISOString().slice(0, 10);
+  const acceso = accesoConPlazo(plan, feature, hoy, tiersV2Enabled());
+  if (acceso.tipo === "no") throw new AppError("FORBIDDEN", acceso.mensaje);
+  return acceso.tipo === "plazo" ? acceso.aviso : null;
 }

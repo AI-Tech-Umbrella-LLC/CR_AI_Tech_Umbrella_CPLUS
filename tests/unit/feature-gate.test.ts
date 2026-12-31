@@ -8,7 +8,7 @@
  * del hogar de un titular Max+ tiene lo de Max+ aunque su `profiles.plan` sea
  * 'ninguno' (B-2).
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("react", async () => {
@@ -34,7 +34,7 @@ vi.mock("@/lib/supabase/server", () => ({
   })),
 }));
 
-import { assertFeature, getUserPlan } from "@/lib/auth/feature-gate";
+import { assertDerechoConPlazo, assertFeature, getUserPlan } from "@/lib/auth/feature-gate";
 import { AppError } from "@/lib/errors";
 
 beforeEach(() => {
@@ -89,5 +89,30 @@ describe("assertFeature (gating por plan en servidor)", () => {
     planValue = null;
     expect(await getUserPlan()).toBe("ninguno");
     await expect(assertFeature("marketplace")).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe("assertDerechoConPlazo (M6 · paso 16 · PR 6)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("con el derecho en el plan, no avisa nada", async () => {
+    planValue = "pro";
+    await expect(assertDerechoConPlazo("receipt_scanner")).resolves.toBeNull();
+  });
+
+  it("sin el derecho, antes del fin del plazo: deja pasar y devuelve el aviso", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
+    planValue = "esencial";
+    await expect(assertDerechoConPlazo("receipt_scanner")).resolves.toMatch(
+      /^Escanear recibos es parte del plan .+\. Lo podés seguir usando hasta el 1 de febrero\.$/,
+    );
+  });
+
+  it("sin el derecho, desde el fin del plazo: 403 con el plan que lo incluye", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-02-01T12:00:00Z"));
+    planValue = "esencial";
+    await expect(assertDerechoConPlazo("receipt_scanner")).rejects.toMatchObject({ status: 403 });
   });
 });
