@@ -15,11 +15,13 @@ import "server-only";
  *  · Cancelación → NO se corta hoy: se programa `ninguno` para cuando vence lo pagado.
  *  · Vencimiento → se apaga la suscripción de tienda y, si era ella la que daba el plan,
  *    la cuenta pasa a `ninguno`.
- *  · Si la cuenta paga por Stripe, la tienda NO le toca el plan («doble canal»): se anota la
- *    compra y se avisa en el log. La regla espejo vive en `manejarSuscripcion`. Si en Stripe ya
- *    había cancelado, esa baja se borra: ahora paga acá, y no se queda sin plan.
+ *  · Si la cuenta también paga por Stripe («doble canal»), tiene el plan MAYOR de los dos: uno
+ *    mayor de la tienda entra ya, y uno igual o menor se anota sin tocar el plan. La regla espejo
+ *    vive en `manejarSuscripcion`. Si en Stripe ya había cancelado, esa baja se borra: ahora paga
+ *    acá, y no se queda sin plan.
  *    Una vez anotada la compra, nuestra fila dice «tienda» aunque Stripe siga cobrando. Por eso,
- *    antes de quitar o bajar un plan, se le pregunta a Stripe (`stripeVigente`).
+ *    antes de quitar o bajar un plan, se le pregunta a Stripe (`stripeVigente`), y no se baja de lo
+ *    que está pagado ahí.
  *
  * Un evento que no se puede mapear a un plan nuestro no toca la cuenta.
  *
@@ -31,7 +33,7 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { logger } from "@/lib/logger";
 import { AppError } from "@/lib/errors";
 import type Stripe from "stripe";
-import { getStripe, planDeSuscripcion, suscripcionDaAcceso } from "@/lib/billing/stripe";
+import { getStripe, suscripcionDaAcceso } from "@/lib/billing/stripe";
 import { bajaProgramada } from "@/lib/billing/baja-programada";
 import { isDowngrade, type Plan } from "@/lib/plan";
 import {
@@ -40,7 +42,8 @@ import {
   planDeProducto,
   productoDeTienda,
 } from "@/lib/billing/store-products";
-import { origenDeSuscripcion } from "@/lib/billing/subscription-source";
+import { planMayor, planPagadoEnStripe, subirAlDeLaTienda } from "@/lib/billing/plan-entre-canales";
+import { origenDeSuscripcion, pendienteEsDeLaTienda } from "@/lib/billing/subscription-source";
 import { manejarSuscripcion } from "@/modules/account/services/stripe-fulfillment";
 import { aplicarPlan, programarBajada } from "@/modules/account/services/subscription-service";
 
@@ -86,6 +89,7 @@ type PerfilTienda = {
   id: string;
   plan: Plan;
   plan_pending: Plan | null;
+  plan_effective_at: string | null;
   stripe_subscription_id: string | null;
   store_subscription_active: boolean;
   store_platform: "ios" | "android" | null;
@@ -96,7 +100,7 @@ type PerfilTienda = {
 };
 
 const COLUMNAS =
-  "id, plan, plan_pending, stripe_subscription_id, store_subscription_active, store_platform, store_product_id, store_product_pending, store_period_end, revenuecat_app_user_id";
+  "id, plan, plan_pending, plan_effective_at, stripe_subscription_id, store_subscription_active, store_platform, store_product_id, store_product_pending, store_period_end, revenuecat_app_user_id";
 
 export function plataformaDe(store: string | null | undefined): "ios" | "android" | null {
   if (store === "APP_STORE" || store === "MAC_APP_STORE") return "ios";
@@ -142,8 +146,8 @@ function exigir(error: ErrorBase, paso: string): void {
 }
 
 /** `aplicarPlan` avisa con `ok: false`; acá tiene que cortar. */
-async function aplicar(userId: string, plan: Plan): Promise<void> {
-  const r = await aplicarPlan(userId, plan);
+async function aplicar(...args: Parameters<typeof aplicarPlan>): Promise<void> {
+  const r = await aplicarPlan(...args);
   if (!r.ok) throw new AppError("INTERNAL", undefined, "tienda, aplicar el plan");
 }
 
@@ -156,7 +160,9 @@ async function programar(
   return r;
 }
 
-type CambiosTienda = Partial<Omit<PerfilTienda, "id" | "plan" | "plan_pending">> & {
+type CambiosTienda = Partial<
+  Omit<PerfilTienda, "id" | "plan" | "plan_pending" | "plan_effective_at">
+> & {
   plan_pending?: null;
   plan_effective_at?: null;
 };
@@ -195,20 +201,26 @@ async function stripeVigente(p: PerfilTienda): Promise<Stripe.Subscription | nul
 }
 
 /**
- * Termina la tienda y Stripe sigue. Si el plan de la cuenta salía de la tienda y el que paga en
+ * El plan que va a quedar cuando la tienda pase a `plan`, contando lo que se paga en Stripe. Para el
+ * cambio diferido que anota la app (`registrarCambioDiferido`). Tira si no se pudo saber.
+ */
+export async function planConLoDeStripe(userId: string, plan: Plan): Promise<Plan> {
+  const p = await perfil(userId);
+  const enStripe = p && (await stripeVigente(p));
+  return p && enStripe ? planMayor(planPagadoEnStripe(enStripe, p) ?? p.plan, plan) : plan;
+}
+
+/**
+ * Termina la tienda y Stripe sigue. Si el plan de la cuenta salía de la tienda y el pagado en
  * Stripe es menor, entra HOY: para `manejarSuscripcion` sería una bajada pedida y la programaría
- * para el fin del período de Stripe, con el plan de la tienda sin pagar hasta entonces. Si ya hay
- * una bajada a ese plan, la pidió en Stripe y pagó el mayor: esa sí espera su fecha.
+ * para el fin del período de Stripe, con el plan de la tienda sin pagar hasta entonces. Si en Stripe
+ * pagó el mayor y pidió bajar, esa bajada sí espera su fecha (`planPagadoEnStripe`).
  */
 async function dejarElDeStripe(p: PerfilTienda, sub: Stripe.Subscription): Promise<void> {
-  const plan = planDeSuscripcion(sub);
-  if (
-    plan &&
-    p.plan === planDeProducto(p.store_product_id) &&
-    isDowngrade(p.plan, plan) &&
-    p.plan_pending !== plan
-  )
-    await aplicar(p.id, plan);
+  const pagado = planPagadoEnStripe(sub, p);
+  // Sin un producto reconocible, el plan salió del entitlement de esa compra.
+  const deTienda = planDeProducto(p.store_product_id) ?? p.plan;
+  if (pagado && p.plan === deTienda && isDowngrade(p.plan, pagado)) await aplicar(p.id, pagado);
 }
 
 /**
@@ -412,21 +424,23 @@ export async function manejarEventoTienda(
       "guardar la compra",
     );
 
-    // Ya anotada la compra, `origen` dice «store» aunque Stripe siga cobrando un plan mayor.
-    let stripePagaMas = false;
-    if (origen === "store" && isDowngrade(actual.plan, plan)) {
+    // Con las dos vivas queda el plan mayor de los dos pagados. Al empezar en la tienda, lo pagado
+    // en Stripe es el plan de la cuenta. Después `origen` dice «store» aunque Stripe siga cobrando:
+    // se le pregunta, salvo que la tienda dé uno mayor que el que ya tiene.
+    let queda: Plan = plan;
+    if (origen === "stripe") {
+      queda = diferido ? actual.plan : subirAlDeLaTienda(actual.plan, plan);
+    } else if (origen === "store" && !isDowngrade(plan, actual.plan)) {
       const enStripe = await stripeVigente(actual);
-      const planStripe = enStripe && planDeSuscripcion(enStripe);
-      // Con una bajada pedida en Stripe, el precio ya es el menor, pero el período pagado es el del
-      // plan que tiene la cuenta.
-      const pagadoEnStripe =
-        actual.plan_pending === planStripe &&
-        actual.plan !== planDeProducto(actual.store_product_id)
-          ? actual.plan
-          : planStripe;
-      stripePagaMas = enStripe !== null && (!pagadoEnStripe || isDowngrade(pagadoEnStripe, plan));
+      if (enStripe) {
+        // En un reintento la fila ya puede tener el producto nuevo, y no dice de dónde salió el plan.
+        const fila = esReintento(ev) ? { ...actual, store_product_id: null } : actual;
+        // Un precio que no se reconoce no baja a nadie: queda el plan que tiene.
+        const pagado = planPagadoEnStripe(enStripe, fila);
+        queda = planMayor(pagado ?? actual.plan, plan);
+      }
     }
-    if (origen === "stripe" || stripePagaMas) {
+    if (queda === actual.plan && queda !== plan) {
       logger.warn("webhook revenuecat: doble canal, la cuenta ya paga por Stripe", {
         tipo: ev.type,
         plan,
@@ -437,26 +451,35 @@ export async function manejarEventoTienda(
     // El cambio a un plan menor lo cobra la tienda recién al renovar: hasta entonces sigue
     // en el plan que pagó (la misma regla que Stripe). La compra o renovación con el producto
     // nuevo lo aplica cuando llega. El mismo plan con otro período no toca el plan.
-    if (diferido && !isDowngrade(actual.plan, plan)) {
+    if (diferido && !isDowngrade(actual.plan, queda)) {
       logger.info("webhook revenuecat: cambio de período programado", { producto });
       return { status: "scheduled" };
     }
-    if (ev.type === "PRODUCT_CHANGE" && isDowngrade(actual.plan, plan)) {
+    if (ev.type === "PRODUCT_CHANGE" && isDowngrade(actual.plan, queda)) {
       // La fecha es el fin guardado, no el `expiration_at_ms` del evento (ver arriba).
       const cuando = finParaBajada(actual.store_period_end, fin);
       if (!cuando) {
         // Sin fecha creíble no se adivina: la compra o renovación que confirma el cambio aplica
         // el plan nuevo igual.
-        logger.warn("webhook revenuecat: bajada sin fecha de fin, no se programa", { a: plan });
+        logger.warn("webhook revenuecat: bajada sin fecha de fin, no se programa", { a: queda });
         return { status: "ignored", motivo: "bajada sin fecha de fin" };
       }
-      const r = await programar(userId, plan, cuando);
-      logger.info("webhook revenuecat: bajada programada", { a: plan, cuando: r.cambiaEl });
+      const r = await programar(userId, queda, cuando);
+      logger.info("webhook revenuecat: bajada programada", { a: queda, cuando: r.cambiaEl });
       return r.ok ? { status: "scheduled" } : { status: "ignored", motivo: r.message };
     }
 
-    await aplicar(userId, plan);
-    logger.info("webhook revenuecat: plan aplicado", { tipo: ev.type, plan });
+    // El mismo plan en los dos canales: una bajada pedida en Stripe sigue en pie. Dice hasta cuándo
+    // está pagado ahí, por si la tienda termina antes.
+    const bajadaDeStripe =
+      queda === actual.plan &&
+      actual.stripe_subscription_id !== null &&
+      actual.plan_pending !== null &&
+      actual.plan_pending !== "ninguno" &&
+      !pendienteEsDeLaTienda(actual);
+    if (bajadaDeStripe) await aplicar(userId, queda, { conservarPendiente: true });
+    else await aplicar(userId, queda);
+    logger.info("webhook revenuecat: plan aplicado", { tipo: ev.type, plan: queda });
     return { status: "applied" };
   }
 
@@ -474,8 +497,25 @@ export async function manejarEventoTienda(
       const finEnStripe = enStripe && bajaProgramada(enStripe)?.cuando;
       const terminaAntes =
         finEnStripe && Date.parse(finEnStripe) <= Date.parse(fin ?? actual.store_period_end ?? "");
-      if (origen !== "store" || (enStripe && !terminaAntes))
+      if (origen !== "store" || (enStripe && !terminaAntes)) {
+        // Ese día queda el de Stripe. Si es menor se programa, igual que la baja de quien paga solo
+        // acá: la pantalla lo dice, y si el vencimiento no llega lo aplica el cron.
+        const pagado = enStripe && planPagadoEnStripe(enStripe, actual);
+        const cuando = fin ?? actual.store_period_end;
+        if (origen === "store" && pagado && cuando && isDowngrade(actual.plan, pagado)) {
+          const r = await programar(userId, pagado, cuando);
+          logger.info("webhook revenuecat: sigue en Stripe", { a: pagado, cuando: r.cambiaEl });
+          return { status: "scheduled" };
+        }
+        // El cambio que esperaba en la tienda ya no entra.
+        if (actual.plan_pending !== null && pendienteEsDeLaTienda(actual))
+          await guardar(
+            userId,
+            { plan_pending: null, plan_effective_at: null },
+            "borrar el cambio",
+          );
         return { status: "ignored", motivo: "el plan no viene de la tienda" };
+      }
       const r = await programar(userId, "ninguno", fin ?? actual.store_period_end);
       logger.info("webhook revenuecat: baja programada", { cuando: r.cambiaEl });
       return r.ok ? { status: "scheduled" } : { status: "ignored", motivo: r.message };
@@ -543,7 +583,7 @@ async function primeraCuenta(ids: string[] | null | undefined): Promise<string |
  * TRANSFER: la compra pasó de una cuenta de RevenueCat a otra (la persona restauró
  * compras con otra cuenta). Se mueven las columnas de tienda; el origen queda sin plan
  * SOLO si su plan venía de la tienda, y el destino recibe el plan del producto salvo que
- * ya pague por Stripe.
+ * ya pague por Stripe uno igual o mayor.
  *
  * El origen se vacía al FINAL, cuando todo lo demás ya está: es lo que hay que copiar, y si algo
  * falla antes, el reintento lo vuelve a encontrar.
@@ -623,7 +663,16 @@ export async function transferirTienda(ev: EventoTienda): Promise<ResultadoTiend
       );
     }
     const activa = !yaLaTiene || hacia.store_subscription_active;
-    if (plan && activa && !pagaStripe) await aplicar(haciaId, plan);
+    if (plan && activa) {
+      const web = pagaStripe ? null : await stripeVigente(hacia);
+      const pagado = pagaStripe ? hacia.plan : web && planPagadoEnStripe(web, hacia);
+      const queda = pagado ? planMayor(pagado, plan) : plan;
+      const igual = queda === hacia.plan;
+      // Sigue mandando Stripe: una bajada pedida ahí no se pierde.
+      if (igual && web && !pendienteEsDeLaTienda(hacia))
+        await aplicar(haciaId, queda, { conservarPendiente: true });
+      else if (!pagaStripe || !igual) await aplicar(haciaId, queda);
+    }
   }
 
   const sigueEnStripe = await stripeVigente(desde);

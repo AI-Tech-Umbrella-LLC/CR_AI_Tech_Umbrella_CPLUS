@@ -3,6 +3,8 @@
  * En un navegador aparece; dentro de la app nunca (Apple 3.1.1), y el HTML del servidor no lo lleva
  * en ningún caso.
  */
+import { readdirSync, readFileSync } from "node:fs";
+
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -115,7 +117,8 @@ vi.mock("@/lib/ai/permiso/servicio", () => ({
   miPermisoIAParaAjustes: async () => ({ estado: "sin_decidir", nota: "" }),
 }));
 vi.mock("@/app/(mobile)/m/components/permiso-ia-aparte", () => ({
-  InterruptorIA: nada, MemoryPanel: nada,
+  InterruptorIA: nada,
+  MemoryPanel: nada,
 }));
 vi.mock("@/components/memory/memory-panel", () => ({ MemoryPanel: nada }));
 vi.mock("@/app/(mobile)/m/(app)/perfil/configuracion-manager", () => ({
@@ -172,14 +175,18 @@ const TIENDA = { store_subscription_active: true, store_platform: "ios" };
 const TIENDA_RARA = { store_subscription_active: true, store_platform: null };
 const HOGAR = { titular: null };
 
-/** Quién paga y si, en un navegador, tiene camino a su plan de la web. */
+/**
+ * Quién paga, si en un navegador se le ofrecen los planes de la web, y si Cuenta lo lleva a su
+ * suscripción: también a quien paga en la tienda, que ahí ve dónde se cancela.
+ */
 const CUENTAS = [
-  ["paga por la web", STRIPE, null, true],
-  ["sin pago", {}, null, true],
-  ["hereda el plan", {}, HOGAR, false],
-  ["hereda el plan y además paga el suyo", STRIPE, HOGAR, false],
-  ["paga en la tienda", TIENDA, null, false],
-  ["paga en una tienda que no se reconoce", TIENDA_RARA, null, false],
+  ["paga por la web", STRIPE, null, true, true],
+  ["sin pago", {}, null, true, true],
+  ["hereda el plan", {}, HOGAR, false, false],
+  ["hereda el plan y además paga el suyo", STRIPE, HOGAR, false, false],
+  ["paga en la tienda", TIENDA, null, false, true],
+  ["paga por la web y en la tienda", { ...STRIPE, ...TIENDA }, null, false, true],
+  ["paga en una tienda que no se reconoce", TIENDA_RARA, null, false, false],
 ] as const;
 
 beforeEach(() => {
@@ -197,7 +204,7 @@ const CUENTAS_PINTADAS = [
   ["v2, más opciones", true, "1"],
 ] as const;
 
-describe.each(CUENTAS)("%s", (_quien, perfil, heredadoDe, conCamino) => {
+describe.each(CUENTAS)("%s", (_quien, perfil, heredadoDe, conCamino, conFila) => {
   beforeEach(() => {
     estado.perfil = perfil;
     estado.heredadoDe = heredadoDe;
@@ -235,12 +242,21 @@ describe.each(CUENTAS)("%s", (_quien, perfil, heredadoDe, conCamino) => {
     estado.shellV2 = shell;
     const html = await cuenta("web", administrar);
     expect(html.includes("data-cuenta-v2")).toBe(shell && !administrar);
-    expect(html.split('href="/suscripcion"').length - 1).toBe(conCamino ? 1 : 0);
-    expect(html.includes("Plan y facturación")).toBe(conCamino);
+    expect(html.split('href="/suscripcion"').length - 1).toBe(conFila ? 1 : 0);
+    expect(html.includes("Plan y facturación")).toBe(conFila);
   });
 });
 
 describe("dentro de la app", () => {
+  it("nada de /m nombra las dos suscripciones: la frase es solo de la web", () => {
+    const archivos = readdirSync("src/app/(mobile)", { recursive: true, encoding: "utf8" });
+    const nombran = archivos
+      .filter((f) => /\.tsx?$/.test(f))
+      .filter((f) => /dos-?suscripciones/i.test(readFileSync(`src/app/(mobile)/${f}`, "utf8")));
+    expect(archivos.length).toBeGreaterThan(100);
+    expect(nombran).toEqual([]);
+  });
+
   it.each([
     ["paga por la web", STRIPE],
     ["sin pago", {}],

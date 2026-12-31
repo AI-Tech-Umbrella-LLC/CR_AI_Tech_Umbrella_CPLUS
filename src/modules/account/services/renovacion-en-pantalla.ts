@@ -31,7 +31,7 @@ export async function estadoEnPantalla(e: EstadoSuscripcion): Promise<EstadoSusc
     case "tienda":
       return r.pendiente === e.planPendiente ? e : { ...e, planPendiente: null, cambiaEl: null };
     case "nadie":
-      return { ...e, tienda: sinFecha };
+      return { ...e, tienda: sinFecha, planPendiente: null, cambiaEl: null };
     case "cambio":
       return { ...e, tienda: sinFecha, planPendiente: r.a, cambiaEl: r.cuando };
     case "stripe": {
@@ -41,6 +41,8 @@ export async function estadoEnPantalla(e: EstadoSuscripcion): Promise<EstadoSusc
         ...e,
         origen: "stripe",
         tienda: null,
+        planPendiente: r.pendiente,
+        cambiaEl: r.pendiente ? e.cambiaEl : null,
         finDePeriodo: aIso(sub?.items?.data?.[0]?.current_period_end),
       };
     }

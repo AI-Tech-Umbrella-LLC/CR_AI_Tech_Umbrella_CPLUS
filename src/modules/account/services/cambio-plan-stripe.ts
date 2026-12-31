@@ -14,6 +14,7 @@ import "server-only";
  *  · DESHACER una bajada vuelve a poner el precio del plan actual, también sin prorrateo.
  *  · SUBIR con una bajada programada son dos cambios en Stripe (volver al precio pagado y cobrar la
  *    diferencia). Si el segundo no entra, todo vuelve a como estaba: el precio bajo y la bajada.
+ *  · LA MISMA SUBIDA DOS VECES (dos pestañas, doble toque) se cobra una sola vez: ver `huellaDe`.
  *
  * Con la suscripción cancelada no se cambia ni se deshace nada acá: Stripe la termina igual. Se
  * manda a reactivarla en Facturación, que es donde se canceló.
@@ -24,6 +25,7 @@ import "server-only";
  * El precio con código de referido se conserva: sale de la cuenta (`conCodigoDeReferido`), no
  * de la suscripción anterior.
  */
+import { createHash, randomUUID } from "node:crypto";
 import type Stripe from "stripe";
 import {
   getStripe,
@@ -112,13 +114,107 @@ async function aplicarLoCobrado(
   }
 }
 
+/** Metadata de la suscripción: la huella de la última subida que se deshizo. */
+const MARCA_DESHECHA = "subida_deshecha";
+/** Metadata de la suscripción: la subida que ya volvió al precio pagado y todavía no terminó. */
+const MARCA_EN_CURSO = "subida_en_curso";
+
+/**
+ * De dónde parte una subida, para las claves de idempotencia de sus cambios en Stripe. Dos pedidos
+ * que leyeron la suscripción igual mandan las mismas claves, y Stripe hace cada cambio UNA vez: al
+ * segundo le devuelve la respuesta del primero. Volver al precio pagado también lleva clave: si se
+ * repitiera después del cobro, le quitaría el plan recién pagado y la diferencia se cobraría otra vez.
+ *
+ * El precio destino no va en la clave: con el mismo punto de partida y otro destino, Stripe rechaza el
+ * segundo cobro. Con dos claves, elegir Max y Pro a la vez cobraba Max y enseguida devolvía la
+ * diferencia con Pro, con la cuenta en Max hasta el fin del período.
+ *
+ * Tiene que cambiar cuando un intento no entra: Stripe recuerda la respuesta 24 h o más, y quien
+ * arregló su tarjeta recibiría el rechazo viejo. La cambian el cobro pendiente, la última factura y las
+ * marcas: `volverALaBajada`, una bajada o deshacerla siempre las dejan distintas.
+ */
+function huellaDe(sub: Stripe.Subscription, item: Stripe.SubscriptionItem): string {
+  const factura = sub.latest_invoice;
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        sub.id,
+        item.price.id,
+        item.current_period_end,
+        typeof factura === "string" ? factura : factura?.id,
+        sub.pending_update?.expires_at,
+        sub.metadata?.[MARCA_DESHECHA],
+        sub.metadata?.[MARCA_EN_CURSO],
+      ]),
+    )
+    .digest("hex")
+    .slice(0, 32);
+}
+
+/** Cierra cualquier subida anterior: la próxima empieza con claves nuevas y sin su bajada. */
+function sinSubidasAnteriores(): Record<string, string> {
+  // Vacía, Stripe borra la marca.
+  return { [MARCA_DESHECHA]: randomUUID(), [MARCA_EN_CURSO]: "" };
+}
+
+/**
+ * La clave es de otro pedido: sigue en curso (Stripe responde 409) o la usó con otro destino. El
+ * resultado lo da ese pedido.
+ */
+function esDeOtroPedido(err: unknown): boolean {
+  const e = err as { statusCode?: unknown; type?: unknown } | null;
+  return e?.statusCode === 409 || e?.type === "StripeIdempotencyError";
+}
+
+/**
+ * ¿Stripe ya tiene un plan más alto que el que la cuenta pagaba al empezar este pedido? Entonces otro
+ * pedido cobró una subida en el medio: se aplica y no se cobra nada más. null si no pasó.
+ */
+async function yaSubioEnOtroPedido(
+  sub: Stripe.Subscription,
+  planActual: Plan,
+  destino: PaidPlan,
+): Promise<ResultadoCambio | null> {
+  const enStripe = planDeSuscripcion(sub);
+  if (!enStripe || !isDowngrade(enStripe, planActual)) return null;
+  const nombre = PLAN_LABEL[enStripe];
+  const pendiente = await aplicarLoCobrado(sub, nombre);
+  if (pendiente) return pendiente;
+  return enStripe === destino
+    ? { ok: true, message: `Listo: ya tenés ${nombre}.` }
+    : { ok: false, message: `Tu plan ya cambió a ${nombre}. Revisalo antes de elegir otro.` };
+}
+
 /** La bajada que ya estaba programada cuando la persona pidió subir. */
 type Bajada = { plan: Plan; precio: string; cuando: string | null };
+
+/** El valor de `MARCA_EN_CURSO`: de dónde partió la subida y a qué bajada vuelve si no entra. */
+function marcaEnCurso(huella: string, pagado: string, bajada: Bajada, fin: number): string {
+  return [huella, pagado, bajada.precio, bajada.plan, fin].join("|");
+}
+
+/**
+ * La subida de otro pedido que está por la mitad: ya volvió al precio pagado y falta el cobro, o falta
+ * volver a la bajada. Quien llega ahí sigue ESA subida, con sus claves; con otras, podría cobrar
+ * desde el precio bajo justo cuando el otro vuelve atrás. Si ya se cobró o empezó otro período, la
+ * marca no dice nada.
+ */
+function subidaEnCurso(
+  sub: Stripe.Subscription,
+  item: Stripe.SubscriptionItem,
+): { huella: string; precio: string; plan: Plan } | null {
+  const [huella, pagado, precio, plan, fin] = (sub.metadata?.[MARCA_EN_CURSO] ?? "").split("|");
+  if (!huella || !precio || !plan) return null;
+  if (pagado !== item.price.id || fin !== String(item.current_period_end)) return null;
+  return { huella, precio, plan: plan as Plan };
+}
 
 /**
  * Deja la suscripción con la bajada con la que llegó: su precio, sin prorrateo, y el pendiente en la
  * cuenta. Mandar `items` descarta además el cobro rechazado y anula su factura, aunque el precio sea
  * el mismo (docs.stripe.com/billing/subscriptions/pending-updates): no puede entrar horas después.
+ *
+ * Lleva clave propia: si dos pedidos vuelven atrás, el más lento no pisa un intento posterior.
  *
  * Devuelve false si Stripe no lo tomó. Si lo que falla es nuestra base alcanza con el log: Stripe ya
  * está bien, y el evento de este mismo cambio vuelve a programar la bajada.
@@ -129,18 +225,27 @@ async function volverALaBajada(
   subId: string,
   itemId: string,
   bajada: Bajada,
+  huella: string,
 ): Promise<boolean> {
   try {
-    await stripe.subscriptions.update(subId, {
-      items: [{ id: itemId, price: bajada.precio }],
-      proration_behavior: "none",
-    });
+    await stripe.subscriptions.update(
+      subId,
+      {
+        items: [{ id: itemId, price: bajada.precio }],
+        proration_behavior: "none",
+        metadata: { ...sinSubidasAnteriores(), [MARCA_DESHECHA]: huella },
+      },
+      { idempotencyKey: `subida-deshecha-${huella}` },
+    );
   } catch (err) {
-    logger.error("cambio de plan web: la bajada programada se perdió en Stripe", {
-      a: bajada.plan,
-      message: errorDetail(err),
-    });
-    return false;
+    // Con la misma clave en curso, el otro pedido está dejando esto mismo.
+    if (!esDeOtroPedido(err)) {
+      logger.error("cambio de plan web: la bajada programada se perdió en Stripe", {
+        a: bajada.plan,
+        message: errorDetail(err),
+      });
+      return false;
+    }
   }
   try {
     const r = await programarBajada(userId, bajada.plan, bajada.cuando);
@@ -149,6 +254,59 @@ async function volverALaBajada(
     logger.error("cambio de plan web: falta reprogramar la bajada", { m: errorDetail(err) });
   }
   return true;
+}
+
+const COBRO_RECHAZADO: ResultadoCambio = {
+  ok: false,
+  message:
+    "No pudimos cobrar la diferencia, así que tu plan no cambió. Revisá tu tarjeta en «Facturación» y probá de nuevo.",
+};
+const NO_SE_PUDO: ResultadoCambio = {
+  ok: false,
+  message: "No pudimos cambiar tu plan. Intentá de nuevo.",
+};
+
+/** Cuántas veces se mira, una por segundo, cómo terminó la subida que está haciendo otro pedido. */
+const MIRADAS = 5;
+
+/**
+ * La subida la está haciendo otro pedido, o el nuestro, si la red se cortó y Stripe siguió cobrando.
+ * Se espera su resultado sin cambiar precios: volver atrás ahora haría que ese cobro parta del precio
+ * bajo. Solo si el cobro ya terminó rechazado se vuelve a la bajada, por si nadie más lo hace; la
+ * clave es la misma, así que no se repite.
+ */
+async function resultadoDelOtroPedido(
+  input: { userId: string; destino: PaidPlan },
+  c: { stripe: Stripe; sub: Stripe.Subscription; item: Stripe.SubscriptionItem },
+  planActual: Plan,
+  bajada: Bajada | null,
+  huella: string,
+): Promise<ResultadoCambio> {
+  for (let i = 0; i < MIRADAS; i += 1) {
+    if (i > 0) await new Promise((seguir) => setTimeout(seguir, 1000));
+    let ahora: Stripe.Subscription;
+    try {
+      ahora = await c.stripe.subscriptions.retrieve(c.sub.id);
+    } catch (err) {
+      logger.warn("cambio de plan web: no se pudo ver la subida en curso", {
+        message: errorDetail(err),
+      });
+      continue;
+    }
+    const yaSubio = await yaSubioEnOtroPedido(ahora, planActual, input.destino);
+    if (yaSubio) return yaSubio;
+    if (!bajada) continue;
+    if (ahora.metadata?.[MARCA_DESHECHA] === huella) return NO_SE_PUDO;
+    if (ahora.pending_update)
+      return (await volverALaBajada(c.stripe, input.userId, c.sub.id, c.item.id, bajada, huella))
+        ? COBRO_RECHAZADO
+        : bajadaPerdida(bajada);
+  }
+  logger.warn("cambio de plan web: otra subida en curso", { a: input.destino });
+  return {
+    ok: false,
+    message: "Ya hay un cambio de plan en curso. Revisá tu plan en unos segundos.",
+  };
 }
 
 /** No se puede decir «tu plan no cambió»: la próxima factura puede salir con el precio alto. */
@@ -214,6 +372,7 @@ export async function cambiarPlanStripe(input: {
         await stripe.subscriptions.update(sub.id, {
           items: [{ id: item.id, price: destinoPrecio }],
           proration_behavior: "none",
+          metadata: sinSubidasAnteriores(),
         });
       }
       const r = await programarBajada(
@@ -231,8 +390,9 @@ export async function cambiarPlanStripe(input: {
 
     // ── MISMO PLAN ──────────────────────────────────────────────────────────
     if (input.destino === planActual) {
-      // Si había una bajada programada, elegir el plan actual la deshace.
-      if (item.price.id !== destinoPrecio) return deshacerBajadaStripe({ ...input, planActual });
+      // Si había una bajada programada, o una subida a medio hacer, elegir el plan actual la deshace.
+      if (item.price.id !== destinoPrecio || subidaEnCurso(sub, item))
+        return deshacerBajadaStripe({ ...input, planActual });
       return { ok: true, message: `Ya estás en ${nombre}.` };
     }
 
@@ -240,28 +400,43 @@ export async function cambiarPlanStripe(input: {
     // Con una bajada programada, la suscripción tiene el precio bajo: primero se vuelve al precio
     // del plan pagado, sin prorrateo, para que la diferencia se cobre desde lo que de verdad pagó.
     // Se guarda cómo llegó, para volver ahí si la subida no entra.
-    const bajada: Bajada | null =
-      enStripe && isDowngrade(planActual, enStripe)
-        ? {
-            plan: enStripe,
-            precio: item.price.id,
-            cuando:
-              input.pendiente?.plan === enStripe
-                ? input.pendiente.cuando
-                : aIso(item.current_period_end),
-          }
-        : null;
+    const enCurso = subidaEnCurso(sub, item);
+    const deBajada =
+      enCurso ??
+      (enStripe && isDowngrade(planActual, enStripe)
+        ? { plan: enStripe, precio: item.price.id }
+        : null);
+    const bajada: Bajada | null = deBajada && {
+      plan: deBajada.plan,
+      precio: deBajada.precio,
+      cuando:
+        input.pendiente?.plan === deBajada.plan
+          ? input.pendiente.cuando
+          : aIso(item.current_period_end),
+    };
 
+    const huella = enCurso?.huella ?? huellaDe(sub, item);
     let actualizada: Stripe.Subscription;
+    let cobrando = false;
     try {
+      let pagado: string | null = null;
       if (planActual !== "ninguno") {
         try {
-          const pagado = await precioPara(input.userId, planActual as PaidPlan, periodo);
+          pagado = await precioPara(input.userId, planActual as PaidPlan, periodo);
           if (item.price.id !== pagado) {
-            await stripe.subscriptions.update(sub.id, {
-              items: [{ id: item.id, price: pagado }],
-              proration_behavior: "none",
-            });
+            await stripe.subscriptions.update(
+              sub.id,
+              {
+                items: [{ id: item.id, price: pagado }],
+                proration_behavior: "none",
+                ...(bajada && {
+                  metadata: {
+                    [MARCA_EN_CURSO]: marcaEnCurso(huella, pagado, bajada, item.current_period_end),
+                  },
+                }),
+              },
+              { idempotencyKey: `subida-base-${huella}` },
+            );
           }
         } catch (err) {
           // Un plan anterior sin precio activo (los viejos están archivados) no frena la subida.
@@ -269,13 +444,41 @@ export async function cambiarPlanStripe(input: {
         }
       }
 
-      actualizada = await stripe.subscriptions.update(sub.id, {
-        items: [{ id: item.id, price: destinoPrecio }],
-        proration_behavior: "always_invoice",
-        payment_behavior: "pending_if_incomplete",
-      });
+      // Se mira cómo está AHORA: la respuesta de arriba puede ser la guardada de otro pedido.
+      const antes = await stripe.subscriptions.retrieve(sub.id);
+      const yaSubio = await yaSubioEnOtroPedido(antes, planActual, input.destino);
+      if (yaSubio) return yaSubio;
+      // Desde otro precio que el pagado se cobraría de más.
+      if (pagado && antes.items?.data?.[0]?.price.id !== pagado)
+        throw new Error("la suscripción no quedó en el precio pagado");
+
+      cobrando = true;
+      actualizada = await stripe.subscriptions.update(
+        sub.id,
+        {
+          items: [{ id: item.id, price: destinoPrecio }],
+          proration_behavior: "always_invoice",
+          payment_behavior: "pending_if_incomplete",
+        },
+        { idempotencyKey: `subida-cobro-${huella}` },
+      );
     } catch (err) {
-      if (!bajada) throw err;
+      // También si seguíamos la de otro y no llegamos a cobrar: el que vuelve atrás es ese.
+      if (esDeOtroPedido(err) || (enCurso && !cobrando))
+        return await resultadoDelOtroPedido(input, c.ctx, planActual, bajada, huella);
+      if (!bajada) {
+        // Stripe guarda también los errores que respondió: sin cambiar la huella, cada intento los
+        // repetiría un día entero. Si no respondió (la red), la misma clave trae lo que pasó.
+        if (cobrando && (err as { statusCode?: unknown } | null)?.statusCode)
+          await stripe.subscriptions
+            .update(sub.id, { metadata: sinSubidasAnteriores() })
+            .catch((e: unknown) =>
+              logger.warn("cambio de plan web: el próximo intento puede repetir el error", {
+                message: errorDetail(e),
+              }),
+            );
+        throw err;
+      }
       logger.error("cambio de plan web: la subida falló con una bajada programada", {
         message: errorDetail(err),
       });
@@ -296,28 +499,18 @@ export async function cambiarPlanStripe(input: {
             "No pudimos confirmar el cambio, y puede que se haya cobrado la diferencia. Revisá tu plan en unos minutos antes de probar de nuevo.",
         };
       }
-      if (!ahora.pending_update && ahora.items?.data?.[0]?.price.id === destinoPrecio) {
-        return (
-          (await aplicarLoCobrado(ahora, nombre)) ?? {
-            ok: true,
-            message: `Listo: ya tenés ${nombre}.`,
-          }
-        );
-      }
-      return (await volverALaBajada(stripe, input.userId, sub.id, item.id, bajada))
-        ? { ok: false, message: "No pudimos cambiar tu plan. Intentá de nuevo." }
+      const yaSubio = await yaSubioEnOtroPedido(ahora, planActual, input.destino);
+      if (yaSubio) return yaSubio;
+      return (await volverALaBajada(stripe, input.userId, sub.id, item.id, bajada, huella))
+        ? NO_SE_PUDO
         : bajadaPerdida(bajada);
     }
 
     if (actualizada.pending_update) {
       logger.warn("cambio de plan web: cobro de la diferencia rechazado", { a: input.destino });
-      if (bajada && !(await volverALaBajada(stripe, input.userId, sub.id, item.id, bajada)))
+      if (bajada && !(await volverALaBajada(stripe, input.userId, sub.id, item.id, bajada, huella)))
         return bajadaPerdida(bajada);
-      return {
-        ok: false,
-        message:
-          "No pudimos cobrar la diferencia, así que tu plan no cambió. Revisá tu tarjeta en «Facturación» y probá de nuevo.",
-      };
+      return COBRO_RECHAZADO;
     }
 
     // El webhook hace lo mismo; aplicarlo acá evita que la persona vea el plan viejo al volver.
@@ -378,11 +571,13 @@ export async function deshacerBajadaStripe(input: {
     }
 
     // Si la suscripción tiene otro plan que el de la cuenta, es el de la bajada: se revierte.
-    if (enStripe !== input.planActual) {
+    // Una subida a medio hacer se descarta igual: si no, el próximo rechazo repondría esa bajada.
+    if (enStripe !== input.planActual || subidaEnCurso(sub, item)) {
       const pagado = await precioPara(input.userId, input.planActual as PaidPlan, periodo);
       await stripe.subscriptions.update(sub.id, {
         items: [{ id: item.id, price: pagado }],
         proration_behavior: "none",
+        metadata: sinSubidasAnteriores(),
       });
     }
     const r = await cancelarBajada(input.userId);

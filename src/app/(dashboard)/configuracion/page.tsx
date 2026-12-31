@@ -5,7 +5,9 @@ import {
   getAccountDeletionInfo,
   textoPlanHeredado,
 } from "@/modules/account/services/account-service";
+import { getDosSuscripciones } from "@/modules/account/services/dos-suscripciones";
 import { getDetalleSuscripcion } from "@/modules/account/services/subscription-detail";
+import { fraseDeDosSuscripciones } from "@/lib/billing/dos-suscripciones";
 import { lineaDeRenovacion } from "@/lib/billing/subscription-detail-rules";
 import { DeleteAccountButton } from "@/modules/account/components/delete-account-button";
 import { ExportDataButton } from "@/modules/account/components/export-data-button";
@@ -85,6 +87,9 @@ export default async function Page() {
   const del = await getAccountDeletionInfo();
   const detalle = await getDetalleSuscripcion(acc);
   const renovacion = detalle ? lineaDeRenovacion(detalle) : null;
+  // Paga por la web y en la tienda, y las dos se renuevan.
+  const dos = await getDosSuscripciones(acc.plan);
+  const frase = dos ? fraseDeDosSuscripciones(dos) : null;
   const savedTz = isSupabaseConfigured() ? await getUserTimezone().catch(() => null) : null;
   const ayudaUso = ayudaDelUso(acc.planEfectivo);
   const usagePct =
@@ -214,6 +219,15 @@ export default async function Page() {
           <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>
             {renovacion}
           </div>
+        ) : null}
+        {frase ? (
+          <p style={{ fontSize: 13, margin: "8px 0 0", lineHeight: 1.6 }}>
+            {frase.antes}
+            <Link href="/suscripcion" style={{ textDecoration: "underline" }}>
+              Suscripción
+            </Link>
+            {frase.despues}
+          </p>
         ) : null}
         <div className="usage-lb">
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>

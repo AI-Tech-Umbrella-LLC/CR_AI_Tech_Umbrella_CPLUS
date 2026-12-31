@@ -42,6 +42,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/lib/auth/session", () => ({
+  isSupabaseConfigured: () => false,
   getUser: async () => db.user,
   requireUser: async () => db.user,
 }));

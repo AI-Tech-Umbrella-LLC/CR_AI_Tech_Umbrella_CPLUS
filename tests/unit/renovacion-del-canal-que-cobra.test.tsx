@@ -212,44 +212,85 @@ describe("3 · los dos activos", () => {
     );
   });
 
-  it("con una bajada pedida en Stripe: su fecha es la de Stripe, y no se ofrece deshacerla", async () => {
+  it("con una bajada pedida en Stripe: ese día queda el de la tienda, si es mayor", async () => {
     await stripeDice(sub("wealth"));
     await stripeDice(sub("ess"));
-    await tiendaDice("INITIAL_PURCHASE", "progrupo");
+    await tiendaDice("INITIAL_PURCHASE", "progrupo", "2027-01-27T18:00:00.000Z");
     expect(perfil()).toMatchObject({ plan: "wealth", plan_pending: "ess" });
-    expect(await cuenta()).toBe("Cambia a Essential el 20 de enero de 2027");
+    expect(await cuenta()).toBe("Cambia a Pro el 20 de enero de 2027");
     await suscripcionDice(
-      ["Programado: pasás a Essential el 20 de enero de 2027"],
+      ["Programado: pasás a Pro el 20 de enero de 2027"],
       /5 de enero|Seguir en/,
     );
   });
 
-  it("Essential en Stripe y Max en la tienda: la de Stripe, hasta que la tienda renueve", async () => {
+  it("lo mismo, pero la tienda tiene que renovar antes: no se sabe, y no se dice", async () => {
+    await stripeDice(sub("wealth"));
+    await stripeDice(sub("ess"));
+    await tiendaDice("INITIAL_PURCHASE", "progrupo");
+    expect(await cuenta()).toBeNull();
+    await suscripcionDice(["Estás en Max."], /se renueva el|próximo cobro|Programado/);
+  });
+
+  it("cancela en la tienda, que daba el mayor: dice a qué plan pasa y cuándo", async () => {
     await stripeDice(sub("ess"));
     await tiendaDice("INITIAL_PURCHASE", "wealth");
-    expect(perfil().plan).toBe("ess");
-    // Si cancela allá, la fila queda igual: por eso no se promete Max.
     await tiendaDice("CANCELLATION", "wealth");
+    expect(await cuenta()).toBe("Cambia a Essential el 5 de enero de 2027");
+    await suscripcionDice(["Programado: pasás a Essential el 5 de enero de 2027"], /20 de enero/);
+    // Si la reactiva, vuelve a renovarse.
+    await tiendaDice("UNCANCELLATION", "wealth");
+    expect(await cuenta()).toBe("Se renueva el 5 de enero de 2027");
+  });
+
+  it("canceló en la tienda, pagó en la web y también la canceló: no se renueva", async () => {
+    await tiendaDice("INITIAL_PURCHASE", "wealth", "2027-01-27T18:00:00.000Z");
+    await tiendaDice("CANCELLATION", "wealth", "2027-01-27T18:00:00.000Z");
+    const noSigue = "Tu plan no se renueva: lo conservás hasta el 27 de enero de 2027";
+    expect(await cuenta()).toBe(noSigue);
+    await stripeDice(sub("ess"));
+    expect(await cuenta()).toBe("Cambia a Essential el 27 de enero de 2027");
+    await stripeDice(sub("ess", POR_TERMINAR));
+    expect(await cuenta()).toBe(noSigue);
+    await stripeDice(sub("ess", { status: "canceled" }));
+    expect(await cuenta()).toBe(noSigue);
+  });
+
+  it("con una bajada pedida en Stripe a un plan mayor que el de la tienda: queda ese", async () => {
+    await stripeDice(sub("wealth"));
+    await stripeDice(sub("progrupo"));
+    await tiendaDice("INITIAL_PURCHASE", "ess");
+    expect(await cuenta()).toBe("Cambia a Pro el 20 de enero de 2027");
+  });
+
+  it("Essential en Stripe y Max en la tienda: Max desde la compra, con la fecha de la tienda", async () => {
+    await stripeDice(sub("ess"));
+    await tiendaDice("INITIAL_PURCHASE", "wealth");
+    expect(perfil().plan).toBe("wealth");
+    expect(await cuenta()).toBe("Se renueva el 5 de enero de 2027");
+    await suscripcionDice(
+      ["Estás en Max · se renueva el 5 de enero de 2027"],
+      /20 de enero|Programado/,
+    );
+  });
+
+  it("una cuenta de antes, todavía con el plan menor: la de Stripe, sin prometer el mayor", async () => {
+    await stripeDice(sub("ess"));
+    await tiendaDice("INITIAL_PURCHASE", "wealth");
+    perfil().plan = "ess";
     expect(await cuenta()).toBe("Se renueva el 20 de enero de 2027");
     await suscripcionDice(
       ["Estás en Essential · próximo cobro el 20 de enero de 2027"],
       /5 de enero|Programado/,
     );
-    vi.setSystemTime(Date.parse(FIN_TIENDA));
-    await tiendaDice("RENEWAL", "wealth", "2027-02-05T18:00:00.000Z");
-    expect(perfil().plan).toBe("wealth");
-    expect(await cuenta()).toBe("Se renueva el 5 de febrero de 2027");
   });
 
-  it("una bajada de Stripe que entra antes que el plan mayor de la tienda no se calla", async () => {
+  it("una bajada pedida en Stripe no se anuncia si el plan lo da la tienda", async () => {
     await stripeDice(sub("progrupo"));
     await stripeDice(sub("ess"));
     await tiendaDice("INITIAL_PURCHASE", "wealth", "2027-01-27T18:00:00.000Z");
-    expect(await cuenta()).toBe("Cambia a Essential el 20 de enero de 2027");
-    await suscripcionDice(
-      ["Programado: pasás a Essential el 20 de enero de 2027"],
-      /27 de enero|pasás a Max/,
-    );
+    expect(await cuenta()).toBe("Se renueva el 27 de enero de 2027");
+    await suscripcionDice(["Estás en Max · se renueva el 27 de enero de 2027"], /Programado/);
   });
 });
 
@@ -285,9 +326,12 @@ describe("4 · Stripe por terminar, con la tienda activa", () => {
     expect(await cuenta()).toBe("Se renueva el 5 de febrero de 2027");
   });
 
-  it("Essential en Stripe y Max en la tienda: Max entra con lo primero que pase", async () => {
+  it("Essential en Stripe y Max en la tienda: la de la tienda", async () => {
     await stripeDice(sub("ess", POR_TERMINAR));
     await tiendaDice("INITIAL_PURCHASE", "wealth");
+    expect(await cuenta()).toBe("Se renueva el 5 de enero de 2027");
+    // Una cuenta de antes, todavía en Essential: Max entra con lo primero que pase.
+    perfil().plan = "ess";
     expect(await cuenta()).toBe("Cambia a Max el 5 de enero de 2027");
     perfil().store_period_end = "2027-01-27T18:00:00.000Z";
     expect(await cuenta()).toBe("Cambia a Max el 20 de enero de 2027");
@@ -352,10 +396,10 @@ it("una bajada que quedó de Stripe no se anuncia con la fecha de la tienda", as
   await stripeDice(sub("ess"));
   await tiendaDice("INITIAL_PURCHASE", "progrupo");
   expect(perfil()).toMatchObject({ plan: "progrupo", plan_pending: "ess" });
-  // La tienda renueva antes, y con eso la bajada se borra.
-  expect(await cuenta()).toBe("Se renueva el 5 de enero de 2027");
-  await suscripcionDice(["Estás en Pro · se renueva el 5 de enero de 2027"], /Programado/);
-  // Si la tienda vence después, sí entra, en su fecha.
-  perfil().store_period_end = "2027-02-10T18:00:00.000Z";
-  expect(await cuenta()).toBe("Cambia a Essential el 20 de enero de 2027");
+  // El plan lo da también la tienda: con las dos vivas queda el mayor, venza cuando venza.
+  for (const fin of [FIN_TIENDA, "2027-02-10T18:00:00.000Z"]) {
+    perfil().store_period_end = fin;
+    expect(await cuenta()).toMatch(/^Se renueva el (5 de enero|10 de febrero) de 2027$/);
+  }
+  await suscripcionDice(["Estás en Pro · se renueva el 10 de febrero de 2027"], /Programado/);
 });

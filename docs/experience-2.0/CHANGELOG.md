@@ -87,6 +87,27 @@ Sin migraciones ni banderas: llega a la web y a las apps de las tiendas al despl
 - Evidencia: `tests/unit/hoja-de-inversion.test.tsx` y `tests/unit/hoja-inferior-cierre.test.ts`.
 - Pendiente: la web clásica usa la misma serie en el detalle y en «Historial de valoración».
 
+## 27-dic-2026 · Dos suscripciones, plan mayor y subida con un solo cobro (Tren 8, pedido por David)
+
+Zona protegida de cobros: no se mezcla sin la lectura de David o Memo y sin las pruebas a mano. Sin migración, variables ni precios nuevos.
+
+- **Quien paga por la web y en la tienda lo ve dicho.**
+  - `/suscripcion` (las dos versiones) y `/configuracion` nombran las dos suscripciones, dicen que se cobran las dos y dónde se cancela cada una. Texto aprobado por David. Si una está en prueba gratis, dice «se van a cobrar las dos».
+  - Sale solo si Stripe y RevenueCat confirman en el momento que las dos se renuevan. Con una baja, un cobro que falla o alguien que no contesta, la pantalla queda como antes.
+  - En `/m`, abierta en un navegador, la fila «Plan y facturación» sale también para quien paga en la tienda. Dentro de la app no cambia nada (Apple 3.1.1).
+  - Evidencia: `tests/unit/dos-suscripciones.test.tsx` y `tests/unit/ver-planes-navegador.test.tsx`.
+
+- **Con dos suscripciones queda el plan mayor de los que se pagan.**
+  - Quien pagaba Essential por Stripe y compraba Max en la tienda seguía en Essential hasta que la tienda renovara. Si cancelaba antes, no recibía Max nunca.
+  - Ahora los dos webhooks y el cron dejan el mayor de los dos. Cuando una termina queda el de la que sigue, y sin plan solo si no sigue ninguna. Los textos de renovación nombran el plan que va a quedar.
+  - Al cancelar en la tienda queda programado el plan de Stripe: la pantalla lo dice y se aplica aunque el aviso del vencimiento no llegue.
+  - **Límite:** si alguien pide bajar en Stripe con la tienda dando un plan igual o mayor, la cuenta no guarda cuál estaba pagado. Si la tienda termina antes de esa fecha, queda el menor.
+  - Evidencia: `tests/unit/plan-mayor-entre-canales.test.ts` (los 16 pares de planes, en los dos órdenes, con la base fallando en cada paso) y `tests/unit/dos-canales-que-plan-queda.test.ts`.
+
+- **La misma subida pedida dos veces cobra una sola diferencia.**
+  - Con una bajada programada, pedir la subida desde dos pestañas repetía los dos cambios en Stripe y volvía a cobrar.
+  - Evidencia: `tests/unit/pagos-seguros-subida-doble.test.ts`. Falta probarlo en el Stripe de prueba.
+
 ## 27-dic-2026 · Hoy liviano, dos monedas, Configurar y avisos (#1234, Tren 7, pedido por David)
 
 - **Hoy v2 espera solo lo que pinta.**

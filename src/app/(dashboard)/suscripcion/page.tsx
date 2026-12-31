@@ -13,8 +13,10 @@
 import { requireUser } from "@/lib/auth/session";
 import { getEstadoSuscripcion } from "@/modules/account/services/subscription-service";
 import { getCobroEnPantalla } from "@/modules/account/services/cobro-en-pantalla";
+import { getDosSuscripciones } from "@/modules/account/services/dos-suscripciones";
 import { estadoEnPantalla } from "@/modules/account/services/renovacion-en-pantalla";
 import { stripeConfigurado } from "@/lib/billing/stripe";
+import { fraseDeDosSuscripciones } from "@/lib/billing/dos-suscripciones";
 import { textoDeCancelacion } from "@/lib/billing/subscription-detail-rules";
 import { PlanesPicker } from "@/modules/account/components/planes-picker";
 import { FacturacionButton } from "@/modules/account/components/facturacion-button";
@@ -43,15 +45,18 @@ export default async function SuscripcionPage({
   const user = await requireUser();
   const e = await getEstadoSuscripcion(user.id);
   const cobro = await getCobroEnPantalla(user.id, e);
+  const enTienda = e.origen === "store";
   // Lo que se cuenta del plan: con la tienda y Stripe a la vez, la renovación del que cobra. Qué se
   // puede hacer lo sigue diciendo `e`.
   const v = await estadoEnPantalla(e);
+  // Paga por la web y en la tienda, y las dos se renuevan: se dice, con dónde se cancela cada una.
+  const dos = enTienda ? await getDosSuscripciones(e.plan) : null;
+  const frase = dos ? fraseDeDosSuscripciones(dos) : null;
   const sinPlan = e.plan === "ninguno";
   // La misma regla que el checkout: la prueba gratis se da una sola vez.
   const cobraHoy = sinPlan && e.finDePrueba != null;
   // Ya paga por la web: subir de plan se cobra hoy, así que no se le promete la prueba.
   const yaPaga = e.origen === "stripe" && !e.enPrueba;
-  const enTienda = e.origen === "store";
   // Lo pendiente es quedarse sin plan: canceló. No hay próximo cobro ni prueba que anunciar.
   const cancelo = v.planPendiente === "ninguno";
   // El plan que traía de la landing solo manda si todavía no tiene ninguno:
@@ -86,23 +91,33 @@ export default async function SuscripcionPage({
 
       {v.origen === "store" ? (
         <div className="card card-pad" style={{ marginBottom: 24 }}>
-          <p style={{ margin: 0, fontSize: 15 }}>
-            Tu suscripción se gestiona desde la app (App Store / Google Play).
-          </p>
-          <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
-            Estás en <strong>{PLAN_LABEL[v.plan]}</strong>
-            {!cancelo && v.tienda?.finDePeriodo
-              ? ` · se renueva el ${fecha(v.tienda.finDePeriodo)}`
-              : ""}
-            . {cancelo ? "Para reactivarlo o cambiar de plan" : "Para cambiar de plan o cancelar"},
-            entrá a las suscripciones de{" "}
-            {v.tienda?.plataforma === "android"
-              ? "Google Play"
-              : v.tienda?.plataforma === "ios"
-                ? "tu cuenta de Apple"
-                : "tu tienda"}
-            .
-          </p>
+          {frase ? (
+            <p style={{ margin: 0, fontSize: 15 }}>
+              Estás en <strong>{PLAN_LABEL[v.plan]}</strong>
+              {v.tienda?.finDePeriodo ? ` · se renueva el ${fecha(v.tienda.finDePeriodo)}` : ""}
+            </p>
+          ) : (
+            <>
+              <p style={{ margin: 0, fontSize: 15 }}>
+                Tu suscripción se gestiona desde la app (App Store / Google Play).
+              </p>
+              <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
+                Estás en <strong>{PLAN_LABEL[v.plan]}</strong>
+                {!cancelo && v.tienda?.finDePeriodo
+                  ? ` · se renueva el ${fecha(v.tienda.finDePeriodo)}`
+                  : ""}
+                .{" "}
+                {cancelo ? "Para reactivarlo o cambiar de plan" : "Para cambiar de plan o cancelar"}
+                , entrá a las suscripciones de{" "}
+                {v.tienda?.plataforma === "android"
+                  ? "Google Play"
+                  : v.tienda?.plataforma === "ios"
+                    ? "tu cuenta de Apple"
+                    : "tu tienda"}
+                .
+              </p>
+            </>
+          )}
           {cancelo ? (
             <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
               {textoDeCancelacion(v.cambiaEl, v.origen)}.
@@ -112,6 +127,16 @@ export default async function SuscripcionPage({
               Programado: pasás a <strong>{PLAN_LABEL[v.planPendiente]}</strong> el{" "}
               {fecha(v.cambiaEl)}. Hasta entonces conservás todo lo de tu plan actual.
             </p>
+          ) : null}
+          {frase ? (
+            <>
+              <p style={{ margin: "8px 0 0", fontSize: 13.5, maxWidth: "46em", lineHeight: 1.6 }}>
+                {frase.antes}«Facturación y método de pago»{frase.despues}
+              </p>
+              <div style={{ marginTop: 14 }}>
+                <FacturacionButton />
+              </div>
+            </>
           ) : null}
         </div>
       ) : !sinPlan ? (
@@ -137,6 +162,11 @@ export default async function SuscripcionPage({
             <p className="muted" style={{ margin: "8px 0 0", fontSize: 13.5 }}>
               Programado: pasás a <strong>{PLAN_LABEL[v.planPendiente]}</strong> el{" "}
               {fecha(v.cambiaEl)}. Hasta entonces conservás todo lo de tu plan actual.
+            </p>
+          ) : null}
+          {frase ? (
+            <p style={{ margin: "8px 0 0", fontSize: 13.5, maxWidth: "46em", lineHeight: 1.6 }}>
+              {frase.antes}«Facturación y método de pago»{frase.despues}
             </p>
           ) : null}
           {cancelo || enTienda ? null : (
