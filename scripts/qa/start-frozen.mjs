@@ -14,6 +14,7 @@
  * La captura tiene que usar EL MISMO instante; el comando exacto se imprime al arrancar.
  */
 import { spawn } from "node:child_process";
+import { createWriteStream } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -80,7 +81,26 @@ console.log(`      E2E_EMAIL=… E2E_PASSWORD=… npm run qa:snap -- --out qa-sn
 // El candado dice quién sirve esta carpeta. Lo mira `con-env.mjs` antes de compilar.
 marcar(process.cwd(), puerto);
 
-const hijo = spawn("npx", ["next", "start", "-p", puerto], { stdio: "inherit", env });
+// Lo que dice el servidor va a la terminal y además a un archivo: en CI la terminal del paso que lo
+// arranca se cierra antes de los specs, y sus errores no quedaban en ningún lado.
+const hijo = spawn("npx", ["next", "start", "-p", puerto], {
+  stdio: ["inherit", "pipe", "pipe"],
+  env,
+});
+// La misma ruta la lee `tests/a11y/global-teardown.ts`.
+const registro = createWriteStream("/tmp/qa-servidor.log");
+for (const [de, a] of [
+  [hijo.stdout, process.stdout],
+  [hijo.stderr, process.stderr],
+]) {
+  de.on("data", (trozo) => {
+    registro.write(trozo);
+    a.write(trozo);
+  });
+}
+// La terminal del paso puede cerrarse antes que el servidor: escribir ahí no lo tiene que tumbar.
+process.stdout.on("error", () => {});
+process.stderr.on("error", () => {});
 
 for (const señal of ["SIGINT", "SIGTERM"]) {
   process.on(señal, () => hijo.kill(señal));
