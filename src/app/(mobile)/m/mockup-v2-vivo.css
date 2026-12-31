@@ -1241,3 +1241,52 @@ html[data-m-teclado] .m-shell .mk-fd {
   gap: 12px;
   min-width: 0;
 }
+
+/* Ola 1 del doc 24 (aprobada por Memo el 31-dic): los bloques de siempre que viven dentro de una
+   sección de Cuenta toman la piel v2 — tarjeta del mockup, sin el cuadro de color del ícono,
+   rótulos como los del resto y el peligro sin relleno rojo en la tarjeta (el rojo lleno queda
+   para el botón que confirma, en su diálogo). Solo dentro de `.mkc-contenido`: la pantalla de
+   siempre no cambia. */
+.m-shell .mkc-contenido .m-cc {
+  border-radius: 22px;
+  box-shadow: var(--e1);
+  padding: 0 16px;
+  margin-bottom: 0 !important;
+}
+/* Las filas llevan su propio aire; un texto o un bloque propio al borde de la tarjeta, no. */
+.m-shell .mkc-contenido .m-cc:has(> :first-child:not(.m-drow)) {
+  padding-top: 14px;
+}
+.m-shell .mkc-contenido .m-cc:has(> :last-child:not(.m-drow)) {
+  padding-bottom: 14px;
+}
+.m-shell .mkc-contenido .m-drow {
+  min-height: 58px;
+  padding: 9px 0;
+  border-top-color: var(--line);
+}
+.m-shell .mkc-contenido .m-dic {
+  display: none;
+}
+.m-shell .mkc-contenido .m-dt {
+  font-weight: 600;
+  font-size: 14.5px;
+}
+.m-shell .mkc-contenido .m-sec {
+  margin: 4px 0 0;
+}
+.m-shell .mkc-contenido .m-sec .ov {
+  font:
+    400 11px/1.2 var(--font-space-mono),
+    "Space Mono",
+    ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.m-shell .mkc-contenido .m-cc .m-btn-danger {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--line);
+}

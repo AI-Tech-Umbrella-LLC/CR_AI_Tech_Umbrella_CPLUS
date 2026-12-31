@@ -1,7 +1,7 @@
 import { getAccountInfo } from "@/modules/account/services/account-service";
 
 import { HomeAddLauncher } from "../../../components/home-add-launcher";
-import { CandadoDeCuentaV2, ExportarDatosV2 } from "../../../components/v2/cuenta-ajustes-v2";
+import { CandadoDeCuentaV2 } from "../../../components/v2/cuenta-ajustes-v2";
 import { SeccionDeCuentaV2, TarjetaDeFilasV2 } from "../../../components/v2/cuenta-v2";
 import { ConfiguracionManager } from "../configuracion-manager";
 import { exigirShellV2, propsDeConfiguracion } from "../datos-de-seccion";
@@ -20,11 +20,8 @@ export default async function SeguridadDeCuenta() {
       <SeccionDeCuentaV2 id="seguridad" nombre="Seguridad y privacidad">
         <TarjetaDeFilasV2>
           <CandadoDeCuentaV2 />
-          <ExportarDatosV2 />
         </TarjetaDeFilasV2>
-        <ConfiguracionManager
-          {...propsDeConfiguracion(acc, { bloques: ["contrasena", "borrar"] })}
-        />
+        <ConfiguracionManager {...propsDeConfiguracion(acc, { bloques: ["contrasena"] })} />
       </SeccionDeCuentaV2>
       <HomeAddLauncher />
     </div>
