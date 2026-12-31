@@ -188,7 +188,7 @@ export function ConfiguracionManager({
         </svg>
       }
       title="Zona horaria"
-      subtitle={timezone ?? "Detectada de tu dispositivo"}
+      subtitle={(todo ? timezone : nombreDeZona(timezone)) ?? "Detectada de tu dispositivo"}
       chevron
       onClick={() => setSheet("timezone")}
       ariaLabel={todo ? "Cambiar zona horaria" : undefined}
@@ -384,7 +384,11 @@ export function ConfiguracionManager({
         <>
           {/* Zona de peligro — separada y en tono de peligro; su ConfirmDialog de 2 pasos intacto. */}
           <MSectionHeader title="Zona de peligro" />
-          <MContentCard style={{ marginBottom: 14, background: "var(--danger-soft)" }}>
+          <MContentCard
+            style={
+              todo ? { marginBottom: 14, background: "var(--danger-soft)" } : { marginBottom: 14 }
+            }
+          >
             <p
               style={{
                 fontSize: 12.5,
@@ -1016,4 +1020,10 @@ function ClearDataStep2({ open, onClose }: { open: boolean; onClose: () => void 
       onCancel={onClose}
     />
   );
+}
+
+/** «America/Costa_Rica» → «Costa Rica»: en una sección de Cuenta, la zona se lee como un lugar. */
+export function nombreDeZona(zona: string | null | undefined): string | null {
+  if (!zona) return null;
+  return zona.split("/").pop()!.replace(/_/g, " ");
 }

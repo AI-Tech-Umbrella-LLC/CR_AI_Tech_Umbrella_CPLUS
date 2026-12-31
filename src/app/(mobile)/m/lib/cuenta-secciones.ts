@@ -30,7 +30,7 @@ export const SECCIONES_DE_CUENTA = [
   {
     id: "seguridad",
     nombre: "Seguridad y privacidad",
-    resumen: "Candado, contraseña, tus datos y borrar",
+    resumen: "Candado y contraseña",
   },
   {
     id: "plan-y-hogar",
@@ -45,7 +45,7 @@ export const SECCIONES_DE_CUENTA = [
   {
     id: "ayuda-y-legal",
     nombre: "Ayuda y legal",
-    resumen: "Privacidad, términos y la versión de la app",
+    resumen: "Privacidad, términos, tus datos y borrar",
   },
 ] as const;
 
