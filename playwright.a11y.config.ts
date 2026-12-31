@@ -18,6 +18,7 @@ export default defineConfig({
   testDir: "tests/a11y",
   // UN solo login por corrida, guardado en `.auth/`. Ver `tests/a11y/global-setup.ts`.
   globalSetup: "./tests/a11y/global-setup.ts",
+  globalTeardown: "./tests/a11y/global-teardown.ts",
   outputDir: "/tmp/compound-a11y-results",
   reporter: [["list"]],
   timeout: 120_000,
