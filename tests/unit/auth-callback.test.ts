@@ -110,4 +110,31 @@ describe("auth callback route", () => {
 
     expect(response.headers.get("location")).toBe("https://example.com/m/login?error=auth");
   });
+
+  /** El alta se hizo en la app y el correo se abrió en Safari: el `code` es de otro navegador. */
+  function clienteDeOtroNavegador(code: string, user: unknown) {
+    const getUser = vi.fn().mockResolvedValue({ data: { user } });
+    vi.mocked(createSupabaseServerClient).mockReturnValue({
+      auth: {
+        exchangeCodeForSession: vi.fn().mockResolvedValue({ error: { status: 400, code } }),
+        getUser,
+      },
+    } as any);
+  }
+
+  it("el pase es de otro navegador y hay OTRA cuenta abierta: no sigue con esa cuenta", async () => {
+    clienteDeOtroNavegador("bad_code_verifier", { id: "otra-cuenta" });
+    const response = await callbackRoute.GET(createRequest("c1", "/m"));
+    expect(response.headers.get("location")).toBe(
+      "https://example.com/auth/confirm?error=otro-navegador",
+    );
+  });
+
+  it("navegador que nunca pidió el enlace, sin sesión: lo explica", async () => {
+    clienteDeOtroNavegador("pkce_code_verifier_not_found", null);
+    const response = await callbackRoute.GET(createRequest("c2", "/m"));
+    expect(response.headers.get("location")).toBe(
+      "https://example.com/auth/confirm?error=otro-navegador",
+    );
+  });
 });

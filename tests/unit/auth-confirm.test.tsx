@@ -1,5 +1,5 @@
 /**
- * /auth/confirm: el enlace del correo de restablecer contraseña.
+ * /auth/confirm: los enlaces de correo para restablecer la contraseña y para confirmar el alta.
  *
  * Lo que se protege: abrir la página (lo que hace un lector de correo) NO gasta el enlace; solo lo
  * canjea el POST de «Continuar», con `token_hash`, que no depende del navegador que pidió el correo.
@@ -9,10 +9,20 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 
-const { verifyOtp, rateLimit } = vi.hoisted(() => ({ verifyOtp: vi.fn(), rateLimit: vi.fn() }));
+const { verifyOtp, rateLimit, completarAlta, getUser } = vi.hoisted(() => ({
+  verifyOtp: vi.fn(),
+  rateLimit: vi.fn(),
+  completarAlta: vi.fn(),
+  getUser: vi.fn(),
+}));
 
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: vi.fn(async () => ({ auth: { verifyOtp } })),
+}));
+vi.mock("@/lib/auth/completar-alta", () => ({ completarAlta }));
+vi.mock("@/lib/auth/session", async (original) => ({
+  ...(await original<typeof import("@/lib/auth/session")>()),
+  getUser,
 }));
 vi.mock("@supabase/ssr", () => ({
   createServerClient: () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }),
@@ -52,6 +62,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   verifyOtp.mockResolvedValue({ data: {}, error: null });
   rateLimit.mockResolvedValue({ ok: true });
+  completarAlta.mockResolvedValue(undefined);
+  getUser.mockResolvedValue(null);
 });
 
 describe("abrir el enlace (GET)", () => {
@@ -64,7 +76,7 @@ describe("abrir el enlace (GET)", () => {
   });
 
   it.each([
-    ["otro type", { token_hash: "abc", type: "signup" }],
+    ["otro type", { token_hash: "abc", type: "email_change" }],
     ["un type heredado de Object", { token_hash: "abc", type: "toString" }],
     ["sin type", { token_hash: "abc" }],
     ["sin token_hash", { type: "recovery" }],
@@ -102,7 +114,7 @@ describe("tocar «Continuar» (POST)", () => {
   );
 
   it.each([
-    { token_hash: "abc", type: "signup" },
+    { token_hash: "abc", type: "email_change" },
     { token_hash: "", type: "recovery" },
     { type: "recovery" },
   ])("%j: a la página de enlace inválido, sin llamar a Supabase", async (campos) => {
@@ -137,6 +149,71 @@ describe("tocar «Continuar» (POST)", () => {
   });
 });
 
+describe("el alta por correo", () => {
+  const RETORNO = "https://carteraplus.test/auth/callback?next=%2Fm";
+
+  it("abrir el enlace muestra «Continuar» y no lo gasta", async () => {
+    const html = await abrir({ token_hash: "abc", type: "signup", next: RETORNO });
+    expect(html).toContain("activar tu cuenta");
+    expect(html).toContain('name="next" value="/m"');
+    expect(verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it("«Continuar» abre la cuenta, completa el alta y va al destino que pidió", async () => {
+    await expect(continuar({ token_hash: "abc", type: "signup", next: RETORNO })).rejects.toThrow(
+      /^REDIRECT \/m$/,
+    );
+    expect(verifyOtp).toHaveBeenCalledExactlyOnceWith({ type: "signup", token_hash: "abc" });
+    expect(completarAlta).toHaveBeenCalledOnce();
+  });
+
+  it("restablecer la contraseña no pasa por el alta", async () => {
+    await expect(continuar({ token_hash: "abc", type: "recovery" })).rejects.toThrow(/REDIRECT/);
+    expect(completarAlta).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "https://evil.com",
+    "https://evil.com/auth/callback?next=https%3A%2F%2Fevil.com",
+    "https://evil.com/auth/callback?next=%2F%5Cevil.com",
+    "https://carteraplus.test/auth/callback",
+    "https://",
+    undefined,
+  ])("`next` %j cae en /bienvenida", async (next) => {
+    const campos: Record<string, string> = { token_hash: "abc", type: "signup" };
+    if (next) campos.next = next;
+    await expect(continuar(campos)).rejects.toThrow(/^REDIRECT \/bienvenida$/);
+  });
+
+  it("vencido o usado: manda a iniciar sesión, no a cambiar la contraseña", async () => {
+    verifyOtp.mockResolvedValue({ error: { code: "otp_expired", status: 403 } });
+    await expect(continuar({ token_hash: "abc", type: "signup" })).rejects.toThrow(
+      /^REDIRECT \/auth\/confirm\?error=vencido&type=signup$/,
+    );
+    expect(completarAlta).not.toHaveBeenCalled();
+    const html = await abrir({ error: "vencido", type: "signup" });
+    expect(html).toContain("Este enlace venció o ya se usó");
+    expect(html).toContain('href="/login"');
+    expect(html).not.toContain('href="/reset-password"');
+  });
+});
+
+describe("el enlace abierto en otro navegador", () => {
+  it("sin otra cuenta: explica y lleva a iniciar sesión", async () => {
+    const html = await abrir({ error: "otro-navegador" });
+    expect(html).toContain("ya quedó confirmado");
+    expect(html).toContain('href="/login"');
+    expect(html).not.toContain("otra cuenta abierta");
+  });
+
+  it("con otra cuenta abierta: lo dice y ofrece cerrarla", async () => {
+    getUser.mockResolvedValue({ id: "otra" });
+    const html = await abrir({ error: "otro-navegador" });
+    expect(html).toContain("hay otra cuenta abierta");
+    expect(html).toContain("Cerrar esa cuenta y entrar con la mía");
+  });
+});
+
 describe("alrededor", () => {
   it("la ruta se abre sin sesión", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://localhost:54321");
@@ -152,14 +229,18 @@ describe("alrededor", () => {
     }
   });
 
-  it("solo la plantilla de recuperación usa TokenHash", () => {
+  it("la recuperación y el alta usan TokenHash; las otras plantillas, no", () => {
     const leer = (n: string) => readFileSync(`supabase/templates/${n}.html`, "utf8");
-    const enlace =
-      "{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password/nueva";
-    const recuperacion = leer("recuperacion");
-    expect(recuperacion.split(`href="${enlace}"`)).toHaveLength(3);
-    expect(recuperacion).not.toContain("ConfirmationURL");
-    for (const otra of ["confirmacion", "cambio_correo", "enlace_magico"]) {
+    const base = "{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}";
+    const enlaces = {
+      recuperacion: `${base}&type=recovery&next=/reset-password/nueva`,
+      confirmacion: `${base}&type=signup&next={{ .RedirectTo }}`,
+    };
+    for (const [plantilla, enlace] of Object.entries(enlaces)) {
+      expect(leer(plantilla).split(`href="${enlace}"`), plantilla).toHaveLength(3);
+      expect(leer(plantilla), plantilla).not.toContain("ConfirmationURL");
+    }
+    for (const otra of ["cambio_correo", "enlace_magico"]) {
       expect(leer(otra), otra).toContain("{{ .ConfirmationURL }}");
       expect(leer(otra), otra).not.toContain("TokenHash");
     }
