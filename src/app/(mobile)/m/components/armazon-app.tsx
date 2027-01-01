@@ -8,8 +8,8 @@ import { TimezoneSync } from "@/components/tz/timezone-sync";
 import { TimezoneProvider } from "@/components/tz/timezone-context";
 import { CurrencyProvider } from "@/components/layout/currency-context";
 import { AppLockOverlay } from "./app-lock-overlay";
+import { AvisoDelRitmo } from "./aviso-del-ritmo";
 import { WidgetSnapshotWriter } from "./widget-snapshot-writer";
-import { MobileRhythmNudge } from "./mobile-rhythm-nudge";
 import { PurchasesBootstrap } from "./purchases-bootstrap";
 import { InvitacionPushDiferida } from "./invitacion-push-diferida";
 import { PushBootstrap } from "./push-bootstrap";
@@ -97,7 +97,7 @@ export async function ArmazonApp({
           <TimezoneSync savedTz={savedTz} />
           {/* Ritmo del mes: ventana de configuración, cierre y recordatorio de registro.
           Un aviso a la vez, descartable, y se auto-oculta cuando no hay nada que decir. */}
-          {sinPlan ? null : <MobileRhythmNudge />}
+          {sinPlan ? null : <AvisoDelRitmo />}
           {/* Aceptación de Términos: solo para cuentas anteriores al registro, o cuando
               LEGAL_VERSION suba. Barra inferior, no modal: quien ya tiene sus datos adentro
               no puede quedar encerrado por un aviso legal. */}
