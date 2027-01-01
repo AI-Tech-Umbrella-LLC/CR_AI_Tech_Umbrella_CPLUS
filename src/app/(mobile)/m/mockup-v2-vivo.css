@@ -1290,3 +1290,28 @@ html[data-m-teclado] .m-shell .mk-fd {
   color: var(--danger);
   border: 1px solid var(--line);
 }
+
+/* Ola 2 del doc 24 (aprobada por Memo el 1-ene): las altas y ediciones en hoja. El formulario de
+   siempre vive dentro de la hoja del mockup; «Más datos» abre los campos opcionales. */
+.m-shell .mkv-hoja-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.m-shell .mkv-mas-datos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  font:
+    600 14px var(--font-manrope),
+    Manrope,
+    sans-serif;
+  cursor: pointer;
+}
