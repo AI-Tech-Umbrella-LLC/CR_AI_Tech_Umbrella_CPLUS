@@ -1207,8 +1207,21 @@ test("Planes · Metas v2 es el mockup: lo ahorrado, un anillo por meta y el simu
     .analyze();
   expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
 
-  // Crear, editar, aportar y retirar siguen a un toque: la pantalla anterior.
-  await planes.getByRole("link", { name: "Administrar metas" }).click();
+  // Agregar una meta es una hoja con lo indispensable; lo demás, tras «Más datos» (ola 2 del doc 24).
+  await planes.getByRole("button", { name: "Agregar meta" }).click();
+  const nueva = page.getByRole("dialog", { name: "Nueva meta" });
+  await expect(nueva.getByLabel("Nombre")).toBeVisible();
+  await expect(nueva.getByLabel("Aporte mensual")).toBeVisible();
+  await expect(nueva.getByLabel("Referencia (banco / cuenta)")).toHaveCount(0);
+  await nueva.getByRole("button", { name: /^Más datos/ }).click();
+  await expect(nueva.getByLabel("Referencia (banco / cuenta)")).toBeVisible();
+  const enHoja = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(TAGS).analyze();
+  expect(enHoja.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(nueva).toHaveCount(0);
+
+  // Gastar del frasco y sus movimientos siguen a un toque: la pantalla anterior.
+  await planes.getByRole("link", { name: "Gastar y movimientos" }).click();
   await page.waitForURL(/\/m\/metas\?administrar=1$/, { timeout: 20_000 });
   await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
   await ctx.close();
