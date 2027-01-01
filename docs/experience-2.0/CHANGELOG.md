@@ -8,6 +8,20 @@ Cambios del programa, del más nuevo al más viejo. Cada entrada incluye:
 - PR o rama;
 - la evidencia.
 
+## 1-ene-2027 · Compras vencidas y el CI tras el cambio de mes (Tren 18, pedido por David)
+
+PR #1265. Sin migraciones ni banderas: llega a la web y a las apps de las tiendas al desplegar.
+
+- **Una suscripción vencida ya no encierra a la persona en `/m/sin-plan`** (PR #1263).
+  - Restaurar mira la fecha de fin: una vencida no cuenta como activa.
+  - Si al restaurar no llega el plan, vuelve la lista de planes con un aviso. Después de una compra real sigue «Tu compra se registró».
+  - Quien vence y vuelve a comprar con la app abierta entra: si a los 5 s sigue en esa pantalla, se carga de nuevo.
+  - Evidencia: `tests/unit/compras-sesion.test.ts` y `tests/unit/espera-del-plan.test.ts`.
+
+- **En `/transacciones` web, una categoría larga se acorta con «…»** en vez de empujar la página en el teléfono. Con eso, F-9 (doc 16) deja de reproducirse en esa pantalla a 320 px y sale de los defectos conocidos; sigue en `/dashboard` y `/gastos`. Evidencia: `tests/a11y/responsivo-web.spec.ts`. David aprobó las 2 capturas, a 390 px en claro y oscuro.
+
+- **El smoke no se rompe el día 1 de cada mes.** Sin presupuesto del mes, el titular de Hoy y la tarjeta se llaman «Flujo del mes», y la prueba encontraba los dos. Ahora busca la tarjeta. Evidencia: `tests/e2e/smoke.spec.ts`.
+
 ## 30-dic-2026 · La web de patrimonio con los números del teléfono y los pendientes de la auditoría (Tren 15, pedido por David)
 
 Sin migraciones ni banderas: llega a la web y a las apps de las tiendas al desplegar.
