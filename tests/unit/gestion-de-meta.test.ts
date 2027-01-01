@@ -145,7 +145,8 @@ describe("la hoja y su cableado", () => {
   });
   it("la tarjeta del mockup se toca; las metas guardadas viajan en su moneda", () => {
     expect(marco).toContain("<MetaV2 key={m.id} tarjeta={m} meta={gestionables[m.id]!}");
-    expect(marco).toContain("Administrar metas");
+    expect(marco).toContain("<AgregarMetaV2 />");
+    expect(hoja).toContain("removeGoalAction(meta.id)");
     expect(datos).toContain("currency: g.currency");
     expect(datos).toContain("currentAmount: g.currentAmount");
   });

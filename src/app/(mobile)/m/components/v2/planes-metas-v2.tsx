@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import type { PlanesMetasDatos } from "../../lib/planes-metas-datos";
+import { AgregarMetaV2 } from "./agregar-meta-v2";
 import { MetaV2 } from "./meta-v2";
 import { CifraGrandeV2, IconoV2, PantallaV2 } from "./pantalla-v2";
 import { SimuladorDeMetaV2 } from "./simulador-de-meta-v2";
@@ -113,12 +114,13 @@ export function PlanesMetasV2({
         </div>
       ) : null}
 
-      {/* Lo que el mockup no dibuja y la app ya hacía: crear una meta, borrarla, gastar del
-          frasco. Queda a un toque, como píldora del mismo mockup (aportar, retirar y corregir
-          están en la hoja de cada meta). */}
-      <div className="mk-r" style={{ justifyContent: "center" }}>
+      {/* Agregar una meta, en su hoja (ola 2 del doc 24); aportar, retirar, corregirla y borrarla,
+          en la hoja de cada una. Gastar del frasco y sus movimientos siguen en la pantalla de
+          siempre, a un toque. */}
+      <div className="mk-r" style={{ justifyContent: "center", flexWrap: "wrap" }}>
+        <AgregarMetaV2 />
         <Link className="mk-pl" href={hrefAdministrar}>
-          Administrar metas
+          Gastar y movimientos
         </Link>
       </div>
     </PantallaV2>
