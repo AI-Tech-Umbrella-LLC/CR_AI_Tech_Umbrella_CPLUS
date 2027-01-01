@@ -110,9 +110,11 @@ describe("vincular y desvincular la cuenta", () => {
 });
 
 describe("restaurar y gestionar la suscripción de la tienda", () => {
-  const info = (activas: string[]) => ({
+  const info = (activas: string[], expirationDateMillis: number | null = null) => ({
     customerInfo: {
-      entitlements: { active: Object.fromEntries(activas.map((a) => [a, {}])) },
+      entitlements: {
+        active: Object.fromEntries(activas.map((a) => [a, { expirationDateMillis }])),
+      },
       managementURL: "https://tienda.test/suscripciones",
     },
   });
@@ -123,6 +125,20 @@ describe("restaurar y gestionar la suscripción de la tienda", () => {
     expect(await restaurar()).toEqual({ ok: true, activa: true });
     nativo.restorePurchases.mockResolvedValueOnce(info([]));
     expect(await restaurar()).toEqual({ ok: true, activa: false });
+  });
+
+  it("una vencida no cuenta, aunque la tienda la siga dando por activa", async () => {
+    nativo.cuenta = "u1";
+    nativo.restorePurchases.mockResolvedValueOnce(info(["ess"], Date.now() - 1_000));
+    expect(await restaurar()).toEqual({ ok: true, activa: false });
+  });
+
+  it("una vigente o que no vence sí cuenta", async () => {
+    nativo.cuenta = "u1";
+    for (const fin of [Date.now() + 60_000, null]) {
+      nativo.restorePurchases.mockResolvedValueOnce(info(["ess"], fin));
+      expect(await restaurar()).toEqual({ ok: true, activa: true });
+    }
   });
 
   it("si la tienda falla, lo dice; sin configurar, no hay nada que restaurar ni gestionar", async () => {
