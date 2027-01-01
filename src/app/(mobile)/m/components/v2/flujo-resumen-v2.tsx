@@ -1,5 +1,7 @@
 import type { Liquidez } from "../../lib/ajuste-de-liquidez";
 import { AjustarLiquidezV2 } from "./ajustar-liquidez-v2";
+import type { LecturaDelMesV2 as Lectura } from "../../lib/lectura-del-mes-v2";
+import { LecturaDelMesV2 } from "./lectura-del-mes-v2";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -21,7 +23,7 @@ export function FlujoResumenV2({
   selector,
   fmt,
   hrefRecurrentes,
-  hrefAdministrar,
+  lectura,
   liquidez,
   semana,
 }: {
@@ -31,8 +33,8 @@ export function FlujoResumenV2({
   fmt: (n: number) => string;
   /** La pantalla de Recurrentes, si ya existe: a ella lleva «Ver los N». */
   hrefRecurrentes: string | null;
-  /** La pantalla de siempre: la lectura de la base y la presión financiera, mientras no se porten. */
-  hrefAdministrar: string;
+  /** El mes en números y la lectura de la base (ola 1 del doc 24); null si no se pudo leer. */
+  lectura?: Lectura | null;
   /** El saldo de la liquidez, para fijarlo o ajustarlo desde su hoja. */
   liquidez?: Liquidez;
   /** La fila «Tu semana», cuando su bandera está encendida. */
@@ -103,6 +105,8 @@ export function FlujoResumenV2({
           <p className="mk-note">La marca negra es el día de hoy dentro del mes.</p>
         ) : null}
       </div>
+
+      {lectura ? <LecturaDelMesV2 datos={lectura} /> : null}
 
       <div className="mk-card">
         <div className="mk-r mk-sp">
@@ -191,15 +195,13 @@ export function FlujoResumenV2({
         </div>
       ) : null}
 
-      {/* Lo que el mockup no dibuja y la app ya hacía: el ajuste de la liquidez (en su hoja) y, en
-          la pantalla anterior, la lectura de la base y la presión financiera. El presupuesto contra
-          lo real, con su desvío, ya está arriba (ola 1 del doc 24). */}
-      <div className="mk-r" style={{ justifyContent: "center", flexWrap: "wrap" }}>
-        {liquidez ? <AjustarLiquidezV2 liquidez={liquidez} /> : null}
-        <Link className="mk-pl" href={hrefAdministrar}>
-          {liquidez ? "Presupuesto" : "Presupuesto y liquidez"}
-        </Link>
-      </div>
+      {/* El ajuste de la liquidez, en su hoja. El presupuesto contra lo real, la presión y la
+          lectura de la base ya están arriba (ola 1 del doc 24): no hace falta la pantalla anterior. */}
+      {liquidez ? (
+        <div className="mk-r" style={{ justifyContent: "center", flexWrap: "wrap" }}>
+          <AjustarLiquidezV2 liquidez={liquidez} />
+        </div>
+      ) : null}
     </PantallaV2>
   );
 }
