@@ -47,6 +47,9 @@ function clienteCon(respuestas: Array<() => Response>, conSesion = true) {
   return { auth: db.auth, pedidos };
 }
 
+/** Los tres reintentos de siempre, sin hacer esperar a la prueba. */
+const SIN_ESPERA = [0, 0, 0];
+
 const ok = () => json(200, USUARIO);
 const caido = () => json(503, { msg: "no disponible" });
 const cortado = () => {
@@ -66,7 +69,7 @@ describe("leerUsuario", () => {
 
   it("con sesión buena pregunta una sola vez", async () => {
     const { auth, pedidos } = clienteCon([ok]);
-    expect((await leerUsuario(auth, 0))?.id).toBe("u-1");
+    expect((await leerUsuario(auth, SIN_ESPERA))?.id).toBe("u-1");
     expect(pedidos).toHaveBeenCalledTimes(1);
     expect(aviso).not.toHaveBeenCalled();
   });
@@ -79,14 +82,41 @@ describe("leerUsuario", () => {
     ["429", () => json(429, { code: "over_request_rate_limit", msg: "esperá" })],
   ])("ante una falla pasajera (%s) reintenta y conserva la sesión", async (_n, falla) => {
     const { auth, pedidos } = clienteCon([falla, ok]);
-    expect((await leerUsuario(auth, 0))?.id).toBe("u-1");
+    expect((await leerUsuario(auth, SIN_ESPERA))?.id).toBe("u-1");
     expect(pedidos).toHaveBeenCalledTimes(2);
   });
 
-  it("si vuelve a fallar no insiste: null, sin dejar pasar a nadie", async () => {
-    const { auth, pedidos } = clienteCon([caido, caido]);
-    expect(await leerUsuario(auth, 0)).toBeNull();
+  it("insiste hasta tres veces: si la última contesta, conserva la sesión", async () => {
+    const { auth, pedidos } = clienteCon([caido, cortado, caido, ok]);
+    expect((await leerUsuario(auth, SIN_ESPERA))?.id).toBe("u-1");
+    expect(pedidos).toHaveBeenCalledTimes(4);
+  });
+
+  it("si nunca contesta se rinde: null, sin dejar pasar a nadie", async () => {
+    const { auth, pedidos } = clienteCon([caido, caido, caido, caido]);
+    expect(await leerUsuario(auth, SIN_ESPERA)).toBeNull();
+    expect(pedidos).toHaveBeenCalledTimes(4);
+  });
+
+  it("si al reintentar Auth dice que la sesión no vale, deja de insistir", async () => {
+    const revocada = () => json(403, { error_code: "session_not_found", msg: "no existe" });
+    const { auth, pedidos } = clienteCon([caido, revocada]);
+    expect(await leerUsuario(auth, SIN_ESPERA)).toBeNull();
     expect(pedidos).toHaveBeenCalledTimes(2);
+  });
+
+  it("las esperas de verdad aguantan un corte de 1,2 segundos", async () => {
+    vi.useFakeTimers();
+    try {
+      const inicio = Date.now();
+      const segunReloj = () => (Date.now() - inicio < 1200 ? caido() : ok());
+      const { auth } = clienteCon([segunReloj, segunReloj, segunReloj, segunReloj]);
+      const lectura = leerUsuario(auth);
+      await vi.advanceTimersByTimeAsync(1500);
+      expect((await lectura)?.id).toBe("u-1");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("una sesión revocada o un token malo se respetan a la primera", async () => {
@@ -95,21 +125,21 @@ describe("leerUsuario", () => {
       () => json(403, { error_code: "bad_jwt", msg: "token malo" }),
     ]) {
       const { auth, pedidos } = clienteCon([r]);
-      expect(await leerUsuario(auth, 0)).toBeNull();
+      expect(await leerUsuario(auth, SIN_ESPERA)).toBeNull();
       expect(pedidos).toHaveBeenCalledTimes(1);
     }
   });
 
   it("sin sesión no pregunta ni deja aviso", async () => {
     const { auth, pedidos } = clienteCon([], false);
-    expect(await leerUsuario(auth, 0)).toBeNull();
+    expect(await leerUsuario(auth, SIN_ESPERA)).toBeNull();
     expect(pedidos).not.toHaveBeenCalled();
     expect(aviso).not.toHaveBeenCalled();
   });
 
   it("el aviso no lleva datos de la persona", async () => {
     const { auth } = clienteCon([caido, ok]);
-    await leerUsuario(auth, 0);
+    await leerUsuario(auth, SIN_ESPERA);
     const texto = aviso.mock.calls.flat().join(" ");
     expect(texto).toContain("AuthRetryableFetchError 503");
     expect(texto).not.toMatch(/u-1|a\.b\.c/);
