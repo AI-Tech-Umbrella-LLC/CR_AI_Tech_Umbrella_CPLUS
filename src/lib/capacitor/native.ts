@@ -175,7 +175,15 @@ export type PurchasesOffering = {
 };
 
 export type PurchasesCustomerInfo = {
-  readonly entitlements: { readonly active: { readonly [id: string]: unknown } };
+  readonly entitlements: {
+    /**
+     * Lo que el SDK da por activo, que puede salir de datos guardados y estar vencido. Sin
+     * `expirationDateMillis` no vence.
+     */
+    readonly active: {
+      readonly [id: string]: { readonly expirationDateMillis?: number | null };
+    };
+  };
   readonly managementURL: string | null;
 };
 
