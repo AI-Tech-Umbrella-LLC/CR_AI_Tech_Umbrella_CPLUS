@@ -56,6 +56,28 @@ afterEach(() => {
 const comprar = () =>
   ver().suscribirme({ plan: "ess", paquete: { identifier: "p" } } as never, "mensual");
 
+describe("el plan llega", () => {
+  it("entra a la app una sola vez", async () => {
+    plan.mockReturnValue("ess");
+    void comprar();
+    await pasar(1);
+    expect(router.replace.mock.calls).toEqual([["/m"]]);
+    expect(ver().fase).toBe("activando");
+  });
+
+  it("si la navegación vuelve a la misma pantalla, carga la app de nuevo", async () => {
+    const recargar = vi.fn();
+    vi.stubGlobal("window", { location: { replace: recargar } });
+    plan.mockReturnValue("ess");
+    void comprar();
+    await pasar(4_900);
+    expect(recargar).not.toHaveBeenCalled();
+    await pasar(200);
+    expect(recargar.mock.calls).toEqual([["/m"]]);
+    expect(consultas()).toBe(1);
+  });
+});
+
 describe("el plan no llega", () => {
   it("después de restaurar: vuelven los planes, con el aviso", async () => {
     void ver().restaurarCompras();
