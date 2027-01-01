@@ -120,6 +120,13 @@ export async function urlDeGestion(): Promise<string | null> {
   }
 }
 
+/**
+ * ¿Queda algún permiso vivo? Se mira la fecha, no solo que esté en `active`: si Google Play ya no
+ * tiene la compra, el SDK devuelve lo último que guardó, y ahí una suscripción vencida hace horas
+ * sigue figurando como activa.
+ */
 function tieneAcceso(info: PurchasesCustomerInfo): boolean {
-  return Object.keys(info.entitlements.active).length > 0;
+  return Object.values(info.entitlements.active).some(
+    ({ expirationDateMillis: fin }) => fin == null || fin > Date.now(),
+  );
 }
