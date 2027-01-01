@@ -22,6 +22,8 @@ import { getDebtsOverview } from "@/modules/control/services/debts-service";
 import { getIndexRates } from "@/modules/control/services/index-rates";
 import { DEBT_INVEST_THRESHOLD } from "@/modules/wealth/engine/surplus-decision";
 
+import type { DebtValues } from "../(app)/deudas/debt-form";
+import { valoresDeDeuda } from "./deuda-editable";
 import type { DeudaPagable } from "./pago-de-deuda";
 import { planesDeudasV2, soloLosMinimos, type PlanesDeudasV2 } from "./planes-deudas-v2";
 
@@ -30,6 +32,8 @@ export type PlanesDeudasDatos = {
   hoyISO?: string;
   /** Cada deuda en su moneda propia, para anotarle un pago en su hoja. */
   pagables?: Record<string, DeudaPagable>;
+  /** Cada deuda como valores del formulario, para editarla en su hoja (ola 2 del doc 24). */
+  editables?: Record<string, DebtValues>;
   /** La de tasa más alta, si pasa del umbral del motor de acciones (12 % anual); si no, `null`. */
   cara?: { nombre: string; tasa: string } | null;
 };
@@ -71,6 +75,7 @@ export async function getPlanesDeudasV2(): Promise<PlanesDeudasDatos> {
     cara: cara ? { nombre: cara.name, tasa: fmtTasa(cara.apr) } : null,
     // De las filas guardadas (`raw`), no de las del resumen: esas traen los montos convertidos a
     // la moneda de visualización, y precargar de ahí con la etiqueta de la deuda es el P0 del #437.
+    editables: Object.fromEntries(resumen.raw.map((d) => [d.id, valoresDeDeuda(d)])),
     pagables: Object.fromEntries(
       resumen.raw.map((d): [string, DeudaPagable] => [
         d.id,

@@ -81,8 +81,9 @@ describe("la hoja y su cableado", () => {
     expect(hoja).toContain("sinRepetir(reportPaymentAction, r.carga)");
     expect(datos).toContain("resumen.raw.map(");
     expect(datos).toContain("cuota: cuotaPrecargada(d).amount");
-    expect(marco).toContain("<DeudaV2 key={d.id} fila={d} deuda={pagables[d.id]!}");
-    expect(marco).toContain("Administrar deudas");
+    expect(marco).toMatch(/<DeudaV2\s+key=\{d\.id\}\s+fila=\{d\}\s+deuda=\{pagables\[d\.id\]!\}/);
+    expect(marco).toContain("editable={editables?.[d.id]}");
+    expect(marco).toContain("<AgregarDeudaV2 />");
   });
 
   it("toda clase es del mockup portado (`mk-`) o de su hoja de diferencias (`mkv-`)", () => {
