@@ -1291,8 +1291,21 @@ test("Planes · Deudas v2 es el mockup: cuándo queda libre, cómo baja y cada d
     .analyze();
   expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
 
-  // Registrar, editar, anotar un pago y la calculadora siguen a un toque: la pantalla anterior.
-  await planes.getByRole("link", { name: "Administrar deudas" }).click();
+  // Agregar una deuda es una hoja con lo indispensable; lo demás, tras «Más datos» (ola 2 del doc 24).
+  await planes.getByRole("button", { name: "Agregar deuda" }).click();
+  const nueva = page.getByRole("dialog", { name: "Nueva deuda" });
+  await expect(nueva.getByLabel("Nombre")).toBeVisible();
+  await expect(nueva.getByLabel("Saldo actual")).toBeVisible();
+  await expect(nueva.getByLabel("Plazo en meses (opcional)")).toHaveCount(0);
+  await nueva.getByRole("button", { name: /^Más datos/ }).click();
+  await expect(nueva.getByLabel("Plazo en meses (opcional)")).toBeVisible();
+  const enHoja = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(TAGS).analyze();
+  expect(enHoja.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(nueva).toHaveCount(0);
+
+  // Los pagos anteriores y la calculadora siguen a un toque: la pantalla anterior.
+  await planes.getByRole("link", { name: "Pagos y calculadora" }).click();
   await page.waitForURL(/\/m\/deudas\?administrar=1$/, { timeout: 20_000 });
   await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
   await ctx.close();
