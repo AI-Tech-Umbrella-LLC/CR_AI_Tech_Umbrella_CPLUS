@@ -2,15 +2,31 @@
 
 Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. Es lo primero que lee una sesión nueva (skill `exp2-recuperar-contexto`).
 
-**Última actualización:** 25-dic-2026 · Elsa (Claude) con Memo.
+**Última actualización:** 1-ene-2027 · Elsa (Claude) con Memo.
 
 ## Dónde estamos
 
 | | |
 |---|---|
-| Etapa | **M6 · paso 16 · Arquitectura de información y navegación**: diagnóstico y plan aprobados por Memo el 27-dic (doc 22): 6 PR (paleta «Buscar o ir a…» en escritorio y teléfono, insignias, volver con contexto, atajos y tableta, Cuenta y configuración por secciones, derechos de plan aplicados). Después, los pasos de M6 empiezan por portar «Administrar». **M5** cerrado el 27-dic: pasos 14 y 15 y el PR de cierre (#1211); solo falta la prueba en teléfonos reales (doc 21, §5.2). M4, M3, M2, M1 y M0 cerrados |
-| Rama de trabajo | `docs/m6-navegacion`, en `~/ca-elsa/exp2-m6-nav` |
+| Etapa | **M6 · paso 16 · Arquitectura de información y navegación** (doc 22). PR 1 a 5 en main: paleta, insignias, volver con contexto, atajos y tableta, y Cuenta por secciones (#1249). **PR 6** (derechos de plan, con aviso y 30 días) en borrador (#1255): espera el visto bueno de David porque toca `src/lib/ai` y el cobro. **Portar «Administrar» (doc 24, aprobado el 30-dic):** la ola 1 está en main (Tren 17, #1257: Cuenta con la piel v2, la escalera de Libertad, todos los indicadores y el desvío del plan). Las dos piezas que faltaban de esa ola van en el Tren 19: la presión financiera y la lectura de la base en Flujo (solo lectura), y la contraseña en el mismo lugar. Sigue la ola 2: altas en hoja (metas, deudas y fuentes de ingreso). **M5** cerrado, también en teléfonos (doc 21 §5.2). M4, M3, M2, M1 y M0 cerrados |
+| Mezclas | Un tren a la vez, con el turno en el tablero de David (`pasos/mez-00`). Hoy lo tiene el Tren 18 de David (#1265: el CI de enero y las compras vencidas) |
+| Prueba local | Stack de Supabase en Docker en el Mac, servidor congelado (`npm run qa:start`) y capturas con Playwright. Sirve para ver y probar la v2, que la vía de capturas de CI no cubre (se compila sin `NEXT_PUBLIC_M_SHELL_V2`) |
 | Respaldo | `~/ca-respaldos/2026-12-25-pre-experience-2.0/` (bundles verificados, `LEEME.txt`) |
+
+## Esperando
+
+1. **David:** visto bueno al alcance y a la fecha del PR 6 (#1255), y la regla de `project.pbxproj` para la capa nativa (doc 23).
+2. **Memo:** pegar en Supabase la plantilla nueva del correo de confirmación (fila `mez-alta-correo` del tablero).
+3. **Memo:** subir los 3 parches pendientes (moneda de visualización, adelantar cuotas, monitor de fondos) por su propio PR, y verificar en el panel de Supabase que los respaldos de la base estén activos.
+
+## Bloqueos y riesgos vivos
+
+- `/m` de producción es lo que ven las apps de las tiendas. Todo cambio llega a iOS y Android al instante.
+- CI no captura la interfaz v2 (brecha E-01). Hasta cerrarla, la revisión visual es con la prueba local y capturas para Memo.
+- E2E nav-v2 tiene fallas intermitentes conocidas (se repite el job hasta 3 veces; #1254 en observación).
+- Las vistas previas de Vercel usan la base de producción.
+- Al Mac le quedan unos 28 GB libres.
+- **Conectores de Claude Code en el Mac (decisión de Memo del 25-dic: quedan activos).** El Supabase de claude.ai está conectado con acceso a producción, y la sesión corre en «auto mode». Ninguna sesión de Experience 2.0 usa Supabase para escribir: las migraciones y los cambios de datos los hace Elsa, con el «adelante» explícito de Memo.
 
 ## Gate M0 · Fundación del proyecto (cerrado 8/8)
 
@@ -134,20 +150,6 @@ Documento vivo. Lo actualiza quien cierra una sesión de trabajo del programa. E
 - **W-4 · Recordar «No, son dos» y avisar si el correo del banco se queda callado (26-dic, pedido por David).** Rama `feat/correo-vigilancia`, en borrador, encima de W-3: se mezcla después. David aplica la migración `20261226000003_correo_vigilancia.sql` **antes** de mezclar.
 - **W-9 · Los pagos que esperan, a la vista en Hoy y en Transacciones (27-dic, aprobado por David).** Rama `feat/pagos-a-la-vista-sobre-main`, PR en borrador; W-2, W-3 y W-4 ya están en `main` (#1193). Sin migración propia. Falta probarlo en un iPhone real (fechas «Del» y «Al» incluidas) y aprobar las capturas si el diff visual marca alguna.
 - **W-8 · Pagos desde una notificación del teléfono (27-dic, pedido por David).** Rama `feat/pagos-por-notificacion` (#1206). La migración `20261227000001_pagos_por_notificacion.sql` ya está aplicada en producción. Falta poner `NEXT_PUBLIC_WALLET_SHORTCUT_27_URL`, recién después de probar el atajo en un iPhone con iOS 27. El texto de privacidad va en el Tren 5 (#1229).
-
-## Esperando a Memo
-
-1. Subir los 3 parches pendientes (moneda de visualización, adelantar cuotas, monitor de fondos) por su propio PR.
-2. Verificar en el panel de Supabase que los respaldos de la base estén activos.
-3. Aprobar el paso a M2.
-
-## Bloqueos y riesgos vivos
-
-- `/m` de producción es lo que ven las apps de las tiendas. Todo cambio llega a iOS y Android al instante.
-- CI no captura ni audita con axe la interfaz v2 (brecha E-01). Hasta cerrarla, la revisión visual es manual.
-- Las vistas previas de Vercel usan la base de producción.
-- Al Mac le quedan unos 29 GB libres.
-- **Conectores de Claude Code en el Mac (decisión de Memo del 25-dic: quedan activos).** El Supabase de claude.ai está conectado con acceso a producción, y la sesión corre en «auto mode». Ninguna sesión de Experience 2.0 usa Supabase para escribir: las migraciones y los cambios de datos los hace Elsa, con el «adelante» explícito de Memo.
 
 ## Gate M5 · Design System (revisión del 27-dic)
 
