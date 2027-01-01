@@ -1,4 +1,6 @@
 import type { FuenteEditable } from "../../lib/gestion-de-fuente";
+import type { CategoryNode } from "@/modules/financial-base/services/categories-service";
+import { AgregarFuenteV2 } from "./agregar-fuente-v2";
 import { FuenteV2 } from "./fuente-v2";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -45,6 +47,7 @@ export function FlujoIngresosV2({
   fmt,
   hrefAdministrar,
   editables,
+  incomeTree,
   hoyISO,
   repartir,
   capsula,
@@ -52,10 +55,12 @@ export function FlujoIngresosV2({
   vm: FlujoIngresosVM;
   selector: SelectorDeMes;
   fmt: (n: number) => string;
-  /** Dónde se agregan y se borran las fuentes y se cambia su frecuencia (la pantalla anterior). */
+  /** La pantalla de siempre: cambiar la frecuencia y copiar las fuentes del mes anterior. */
   hrefAdministrar: string;
   /** Las fuentes del mes en curso por su clave, para anotar lo recibido o corregirlas. */
   editables?: Record<string, FuenteEditable>;
+  /** Las subcategorías de ingreso, para agregar una fuente en su hoja (solo el mes en curso). */
+  incomeTree?: CategoryNode[];
   hoyISO?: string;
   /** Día de pago: los ingresos del mes para repartir. Sin la bandera no llega nada. */
   repartir?: ReactNode;
@@ -210,11 +215,13 @@ export function FlujoIngresosV2({
         </div>
       </div>
 
-      {/* Lo que el mockup no dibuja y la app ya hacía: agregar una fuente, editarla, marcarla
-          recibida. Queda a un toque, como píldora del mismo mockup. */}
-      <div className="mk-r" style={{ justifyContent: "center" }}>
+      {/* Agregar una fuente, en su hoja (ola 2 del doc 24); anotar lo recibido, corregirla y
+          borrarla, en la hoja de cada una. Cambiar la frecuencia y copiar las del mes anterior
+          siguen en la pantalla de siempre, a un toque. */}
+      <div className="mk-r" style={{ justifyContent: "center", flexWrap: "wrap" }}>
+        {incomeTree ? <AgregarFuenteV2 incomeTree={incomeTree} /> : null}
         <Link className="mk-pl" href={hrefAdministrar}>
-          Administrar fuentes
+          Frecuencia y copiar del mes
         </Link>
       </div>
     </PantallaV2>

@@ -88,9 +88,9 @@ export default async function MobileIngresos({
   const view = await loadBaseView();
   const { mes, administrar } = await searchParams;
 
-  // Shell v2 (decisión 20): Flujo · Ingresos ES el mockup `Flujo-Ingresos.dc.html`. La pantalla
-  // anterior queda detrás de «Administrar fuentes»: ahí se agregan, se editan y se marcan
-  // recibidas, cosas que el mockup no dibuja.
+  // Shell v2 (decisión 20): Flujo · Ingresos ES el mockup `Flujo-Ingresos.dc.html`. Agregar,
+  // anotar lo recibido, corregir y borrar van en hojas (ola 2 del doc 24); la pantalla anterior
+  // queda detrás de «Frecuencia y copiar del mes».
   if (view && mShellV2Enabled() && !administrar) {
     const { vm, selector, moneda } = await getFlujoIngresosV2(mes, RUTA);
     // Solo el mes en curso se corrige o se anota desde su renglón (es la vista que ya se cargó).
@@ -111,6 +111,7 @@ export default async function MobileIngresos({
           fmt={(n) => formatMoney(n, moneda, 0)}
           hrefAdministrar={`${RUTA}?administrar=1`}
           editables={enCurso ? fuentesEditables(view) : undefined}
+          incomeTree={enCurso ? view.incomeTree : undefined}
           hoyISO={await userToday()}
           repartir={
             enCurso && diaDePagoEnabled() ? (

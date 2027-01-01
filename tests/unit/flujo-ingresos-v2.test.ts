@@ -317,7 +317,10 @@ describe("la tarjeta pintada", () => {
         hrefAdministrar: "/m/ingresos?administrar=1",
       }),
     );
-    return html.slice(html.indexOf("data-estabilidad"), html.indexOf("Administrar fuentes"));
+    return html.slice(
+      html.indexOf("data-estabilidad"),
+      html.indexOf("Frecuencia y copiar del mes"),
+    );
   };
   /** Tres meses con ingresos y tres sin nada: antes solo se veían tres barras sueltas. */
   const CON_HUECOS = {
@@ -381,7 +384,9 @@ describe("la pantalla es el mockup, y solo con el shell v2", () => {
       pagina.indexOf("getFlujoIngresosV2("),
     );
     expect(pagina).toContain("<IncomeManager");
-    expect(componente).toContain("Administrar fuentes");
+    expect(componente).toContain("Frecuencia y copiar del mes");
+    expect(componente).toContain("<AgregarFuenteV2 incomeTree={incomeTree} />");
+    expect(pagina).toContain("incomeTree={enCurso ? view.incomeTree : undefined}");
   });
 
   it("los datos son los de «Ingresos, leídos»: no se recalcula nada acá", () => {
