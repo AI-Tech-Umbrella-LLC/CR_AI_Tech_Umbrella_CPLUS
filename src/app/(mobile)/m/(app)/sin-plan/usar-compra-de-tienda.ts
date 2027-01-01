@@ -34,6 +34,8 @@ export type PlanActualTienda = { productId: string; plan: PaidPlan; periodo: Per
 
 const INTERVALO_MS = 2_000;
 const ESPERA_MAX_MS = 20_000;
+/** Lo que se le da a la navegación para entrar a la app antes de cargar la página de nuevo. */
+const ENTRADA_MAX_MS = 5_000;
 
 const SIN_SUSCRIPCION =
   "No encontramos una suscripción activa en esta cuenta de la tienda. Elegí un plan para seguir.";
@@ -97,6 +99,12 @@ export function useCompraDeTienda(userId: string, actual?: PlanActualTienda) {
         if (objetivo ? plan === objetivo : plan && plan !== "ninguno") {
           router.replace("/m");
           router.refresh();
+          // Al entrar, esta pantalla se desmonta. Si sigue acá es porque Next guardó en el teléfono
+          // que «/m» lleva a esta pantalla, de cuando no había plan, y ni le pregunta al servidor:
+          // quien vencía y volvía a comprar quedaba en «Estamos activando…» sin poder entrar.
+          // Cargar la página de nuevo sí le pregunta.
+          await esperar(ENTRADA_MAX_MS);
+          if (vivo.current) window.location.replace("/m");
           return;
         }
         await esperar(INTERVALO_MS);
