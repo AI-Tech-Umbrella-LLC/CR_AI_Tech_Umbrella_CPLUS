@@ -182,6 +182,13 @@
   cursor: pointer;
 }
 
+/* Una categoría larga se acorta: sin esto, con un monto largo, empujaba la página en el teléfono. */
+.txn-row .inc-tag {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .txn-row-abrir {
   /* Es un `<button>` pero tiene que verse exactamente como el `<div>` que reemplaza: se
      neutralizan los estilos del navegador y NADA más.

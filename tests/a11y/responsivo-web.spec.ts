@@ -35,7 +35,6 @@ const solo = process.env.RESPONSIVO_SOLO_PUBLICAS === "1";
 const CONOCIDOS: Record<string, { hallazgo: string; tipo: "desborde" | "cortes" }> = {
   "/dashboard@320": { hallazgo: "F-9", tipo: "desborde" },
   "/gastos@320": { hallazgo: "F-9", tipo: "desborde" },
-  "/transacciones@320": { hallazgo: "F-9", tipo: "desborde" },
   "/patrimonio@320": { hallazgo: "F-10", tipo: "cortes" },
 };
 
