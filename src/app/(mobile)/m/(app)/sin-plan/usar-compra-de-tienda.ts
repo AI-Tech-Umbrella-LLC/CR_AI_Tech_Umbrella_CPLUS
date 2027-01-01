@@ -37,8 +37,8 @@ const ESPERA_MAX_MS = 20_000;
 /** Lo que se le da a la navegación para entrar a la app antes de cargar la página de nuevo. */
 const ENTRADA_MAX_MS = 5_000;
 
-const SIN_SUSCRIPCION =
-  "No encontramos una suscripción activa en esta cuenta de la tienda. Elegí un plan para seguir.";
+const PLAN_DEMORADO =
+  "Todavía no vemos tu plan activo. Si ya tenés una suscripción, esperá unos minutos y tocá «Restaurar compras». Si no, elegí un plan.";
 
 const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -112,7 +112,7 @@ export function useCompraDeTienda(userId: string, actual?: PlanActualTienda) {
       }
       if (!alRestaurar) return setFase("pendiente");
       setFase(hayOfertas ? "lista" : "sin-ofertas");
-      setAviso(SIN_SUSCRIPCION);
+      setAviso(PLAN_DEMORADO);
     },
     [router, hayOfertas],
   );
