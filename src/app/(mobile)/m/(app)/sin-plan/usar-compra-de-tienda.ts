@@ -35,6 +35,9 @@ export type PlanActualTienda = { productId: string; plan: PaidPlan; periodo: Per
 const INTERVALO_MS = 2_000;
 const ESPERA_MAX_MS = 20_000;
 
+const SIN_SUSCRIPCION =
+  "No encontramos una suscripción activa en esta cuenta de la tienda. Elegí un plan para seguir.";
+
 const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 async function planActual(): Promise<string | null> {
@@ -60,6 +63,7 @@ export function useCompraDeTienda(userId: string, actual?: PlanActualTienda) {
   const [aviso, setAviso] = useState<string | null>(null);
   const vivo = useRef(true);
   const planPagado = actual?.plan ?? null;
+  const hayOfertas = ofertas.length > 0;
 
   useEffect(() => {
     vivo.current = true;
@@ -78,9 +82,13 @@ export function useCompraDeTienda(userId: string, actual?: PlanActualTienda) {
     };
   }, [userId, planPagado]);
 
-  /** Espera a que el webhook escriba el plan: cualquiera pago, o `objetivo` si es un cambio. */
+  /**
+   * Espera a que el webhook escriba el plan: cualquiera pago, o `objetivo` si es un cambio. Si no
+   * llega, después de una compra se dice que quedó registrada y no se vuelven a ofrecer los planes
+   * (podría pagar dos veces). Después de restaurar no hubo cobro: se vuelve a la lista.
+   */
   const esperarPlan = useCallback(
-    async (objetivo?: PaidPlan) => {
+    async (objetivo?: PaidPlan, alRestaurar = false) => {
       setFase("activando");
       setAviso(null);
       for (let t = 0; t < ESPERA_MAX_MS; t += INTERVALO_MS) {
@@ -94,9 +102,11 @@ export function useCompraDeTienda(userId: string, actual?: PlanActualTienda) {
         await esperar(INTERVALO_MS);
         if (!vivo.current) return;
       }
-      setFase("pendiente");
+      if (!alRestaurar) return setFase("pendiente");
+      setFase(hayOfertas ? "lista" : "sin-ofertas");
+      setAviso(SIN_SUSCRIPCION);
     },
-    [router],
+    [router, hayOfertas],
   );
 
   const suscribirme = async (o: Tarjeta<PaqueteOfertado>, periodo: Periodo) => {
@@ -133,7 +143,7 @@ export function useCompraDeTienda(userId: string, actual?: PlanActualTienda) {
     if (!vivo.current) return;
     setRestaurando(false);
     if (!r.ok) return setAviso(r.error);
-    if (r.activa) return void (actual ? router.refresh() : esperarPlan());
+    if (r.activa) return void (actual ? router.refresh() : esperarPlan(undefined, true));
     setAviso("No encontramos compras para restaurar en esta cuenta de la tienda.");
   };
 
