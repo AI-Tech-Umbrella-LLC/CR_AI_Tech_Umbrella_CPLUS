@@ -1315,3 +1315,10 @@ html[data-m-teclado] .m-shell .mk-fd {
     sans-serif;
   cursor: pointer;
 }
+/* El campo de dinero ya marca el foco en su caja (`.m-money:focus-within`); dentro de la hoja, el
+   anillo del campo suelto se sumaba por dentro y se veían dos. */
+.m-shell .mkv-hoja-form .m-money-inp:focus,
+.m-shell .mkv-hoja-form .m-money-inp:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
