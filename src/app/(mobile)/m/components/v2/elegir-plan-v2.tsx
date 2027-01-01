@@ -217,6 +217,27 @@ export function ElegirPlanV2({
                     {aviso}
                   </p>
                 ) : null}
+                {/* Arriba del botón y no al pie: ahí estaba la barra de la app, y un segundo toque en
+                    «Flujo» al caer en esta pantalla restauraba compras. */}
+                <div
+                  className="mk-r mkv-pie-enlaces"
+                  style={{ justifyContent: "center", flexWrap: "wrap", gap: "0 18px" }}
+                >
+                  <button
+                    type="button"
+                    className="mk-lk mkv-enlace"
+                    disabled={ocupado || fase === "cargando"}
+                    onClick={() => void tienda.restaurarCompras()}
+                  >
+                    {restaurando ? "Restaurando…" : "Restaurar compras"}
+                  </button>
+                  <Link className="mk-lk mkv-enlace" href="/terminos">
+                    Términos
+                  </Link>
+                  <Link className="mk-lk mkv-enlace" href="/privacidad">
+                    Privacidad
+                  </Link>
+                </div>
                 {lista ? (
                   <>
                     <button
@@ -244,25 +265,6 @@ export function ElegirPlanV2({
                     </p>
                   </>
                 ) : null}
-                <div
-                  className="mk-r"
-                  style={{ justifyContent: "center", flexWrap: "wrap", gap: "0 18px" }}
-                >
-                  <button
-                    type="button"
-                    className="mk-lk mkv-enlace"
-                    disabled={ocupado || fase === "cargando"}
-                    onClick={() => void tienda.restaurarCompras()}
-                  >
-                    {restaurando ? "Restaurando…" : "Restaurar compras"}
-                  </button>
-                  <Link className="mk-lk mkv-enlace" href="/terminos">
-                    Términos
-                  </Link>
-                  <Link className="mk-lk mkv-enlace" href="/privacidad">
-                    Privacidad
-                  </Link>
-                </div>
               </div>
             )}
           </>

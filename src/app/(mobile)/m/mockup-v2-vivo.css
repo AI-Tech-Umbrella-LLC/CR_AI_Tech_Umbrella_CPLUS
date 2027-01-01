@@ -902,6 +902,15 @@ body:has(.legal-accept-bar) .m-shell [data-elegir-plan] > .mk-sc {
 body:has(.legal-accept-bar) .m-shell .mkv-pie-plan {
   padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
 }
+/* Sin el botón debajo (cargando o sin ofertas) se reserva su lugar: los enlaces quedan a la misma
+   altura, por encima de donde estaba la barra de la app. */
+.m-shell .mkv-pie-enlaces:last-child {
+  margin-bottom: 103px;
+}
+/* Ya miden 44 px: la zona de toque extra de `.mk-lk` pisaba el borde del botón de suscribirse. */
+.m-shell .mkv-pie-enlaces .mkv-enlace::after {
+  inset: 0 -8px;
+}
 .m-shell .mkv-plan-letra {
   font-size: 12.5px;
   min-height: 35px;

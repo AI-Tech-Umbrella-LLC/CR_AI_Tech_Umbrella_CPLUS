@@ -2,6 +2,8 @@
  * «Elegí tu plan» (/m/sin-plan con las suscripciones abiertas): lo que se promete sale de la tienda.
  * Sin prueba gratis de la tienda no se habla de prueba, y el precio es siempre el suyo.
  */
+import { readFileSync } from "node:fs";
+
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -69,6 +71,41 @@ describe("la lista", () => {
       expect(html).toContain('href="/privacidad"');
       expect(html).not.toMatch(/stripe|suscripcion|USD/i);
     }
+  });
+});
+
+describe("«Restaurar compras» no queda donde estaba la barra de la app", () => {
+  // Un segundo toque en «Flujo» al caer en esta pantalla restauraba compras.
+  const css = (archivo: string) => readFileSync(`src/app/(mobile)/m/${archivo}`, "utf8");
+  const px = (hoja: string, regla: RegExp) => Number(regla.exec(hoja)?.[1]);
+
+  it("con planes, va arriba del botón que compra", () => {
+    const html = pintar();
+    expect(html.indexOf("Restaurar compras")).toBeGreaterThan(0);
+    expect(html.indexOf("Restaurar compras")).toBeLessThan(
+      html.indexOf("Elegí un plan para seguir"),
+    );
+  });
+
+  it("su zona de toque no pisa el botón de abajo", () => {
+    expect(css("mockup-v2-vivo.css")).toMatch(
+      /\.mkv-pie-enlaces \.mkv-enlace::after \{\s*inset: 0 -8px;/,
+    );
+  });
+
+  it("sin el botón debajo, el pie le guarda un lugar más alto que la barra", () => {
+    for (const fase of ["cargando", "sin-ofertas"]) {
+      tienda.fase = fase;
+      expect(pintar()).toMatch(/mkv-pie-enlaces"[^>]*>(?:(?!<\/div>).)*<\/div><\/div><\/main>/);
+    }
+    const barra = css("shell-v2-movil.css");
+    const alto = px(barra, /\.ms2-barra \{[^}]*?\n {2}height: (\d+)px/);
+    const abajo = px(barra, /\.ms2-barra \{[^}]*?\n {2}bottom: calc\((\d+)px/);
+    const reservado = px(
+      css("mockup-v2-vivo.css"),
+      /\.mkv-pie-enlaces:last-child \{\s*margin-bottom: (\d+)px/,
+    );
+    expect(reservado).toBeGreaterThanOrEqual(alto + abajo);
   });
 });
 
