@@ -89,7 +89,7 @@ describe("el plan no llega", () => {
       fase: "lista",
       ocupado: false,
       aviso:
-        "No encontramos una suscripción activa en esta cuenta de la tienda. Elegí un plan para seguir.",
+        "Todavía no vemos tu plan activo. Si ya tenés una suscripción, esperá unos minutos y tocá «Restaurar compras». Si no, elegí un plan.",
     });
     expect(router.replace).not.toHaveBeenCalled();
   });
