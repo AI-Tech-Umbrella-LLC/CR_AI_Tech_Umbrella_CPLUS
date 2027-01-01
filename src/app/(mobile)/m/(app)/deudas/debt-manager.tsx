@@ -40,6 +40,7 @@ import {
   mAmount,
   mAmountScale,
 } from "../../components/content-kit";
+import { valoresDeDeuda } from "../../lib/deuda-editable";
 import { DebtForm, type DebtValues } from "./debt-form";
 
 /**
@@ -105,33 +106,6 @@ function viaLabel(source: string | null | undefined): string {
     default:
       return "";
   }
-}
-
-/** Debt (crudo) → DebtValues para precargar el form de edición (null → undefined). */
-function toValues(d: Debt): DebtValues {
-  return {
-    name: d.name,
-    debtType: d.debtType ?? undefined,
-    bank: d.bank ?? undefined,
-    balance: d.balance,
-    originalAmount: d.originalAmount ?? undefined,
-    currentPayment: d.currentPayment,
-    minPayment: d.minPayment,
-    apr: d.apr ?? undefined,
-    termMonths: d.termMonths ?? undefined,
-    currency: d.currency,
-    delinquency: d.delinquency ?? undefined,
-    stress: d.stress ?? undefined,
-    rateType: d.rateType ?? undefined,
-    rateIndex: d.rateIndex ?? undefined,
-    rateSpread: d.rateSpread ?? undefined,
-    introFixedMonths: d.introFixedMonths ?? undefined,
-    introApr: d.introApr ?? undefined,
-    startDate: d.startDate ?? undefined,
-    extraMonthly: d.extraMonthly ?? undefined,
-    insurance: d.insurance ?? undefined,
-    notes: d.notes ?? undefined,
-  };
 }
 
 export function DebtManager({
@@ -372,7 +346,7 @@ export function DebtManager({
       <BottomSheet open={!!editing} onClose={() => setEditing(null)} title="Editar deuda">
         {editing ? (
           <DebtForm
-            initial={toValues(editing)}
+            initial={valoresDeDeuda(editing)}
             action={(v: DebtValues) => editDebtAction(editing.id, v)}
             submitLabel="Guardar cambios"
             successMessage="Deuda actualizada"
