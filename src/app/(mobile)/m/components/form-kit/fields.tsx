@@ -69,6 +69,8 @@ export function TextField({
       <input
         className="m-inp"
         type={type}
+        // El rótulo se ve en un <div> (`Field`): sin esto el campo no tiene nombre para un lector.
+        aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
