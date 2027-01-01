@@ -702,8 +702,20 @@ test("Flujo · Ingresos v2 es el mockup: lo recibido, de dónde viene, cada fuen
     .analyze();
   expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
 
-  // Agregar, editar y marcar recibida una fuente sigue a un toque: la pantalla anterior.
-  await flujo.getByRole("link", { name: "Administrar fuentes" }).click();
+  // Agregar una fuente es una hoja; la moneda, la fecha y el activo, tras «Más datos» (ola 2).
+  await flujo.getByRole("button", { name: "Agregar fuente" }).click();
+  const nueva = page.getByRole("dialog", { name: "Nueva fuente de ingreso" });
+  await expect(nueva.getByLabel("Nombre")).toBeVisible();
+  await expect(nueva.getByLabel("Fecha")).toHaveCount(0);
+  await nueva.getByRole("button", { name: /^Más datos/ }).click();
+  await expect(nueva.getByLabel("Fecha")).toBeVisible();
+  const enHoja = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(TAGS).analyze();
+  expect(enHoja.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(nueva).toHaveCount(0);
+
+  // Cambiar la frecuencia y copiar las del mes anterior siguen a un toque: la pantalla anterior.
+  await flujo.getByRole("link", { name: "Frecuencia y copiar del mes" }).click();
   await page.waitForURL(/\/m\/ingresos\?administrar=1$/, { timeout: 20_000 });
   await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
   await ctx.close();
