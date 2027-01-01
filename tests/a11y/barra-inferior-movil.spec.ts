@@ -538,7 +538,7 @@ test("Flujo · Resumen v2 es el mockup: balance, avances, seis meses, compromiso
   await expect(flujo.locator("[data-flujo-resumen-v2]")).toBeVisible();
 
   // La cabecera del mockup: el día del mes, el título y las vistas con «Resumen» marcada.
-  await expect(flujo.locator(".mk-ey")).toHaveText(/^Día \d+ de \d+$/);
+  await expect(flujo.locator(".mk-hd .mk-ey")).toHaveText(/^Día \d+ de \d+$/);
   await expect(flujo.locator(".mk-h1")).toHaveText("Flujo");
   const vistas = flujo.locator('nav[aria-label="Vistas de Flujo"] a');
   await expect(vistas.first()).toHaveText("Resumen");
@@ -609,10 +609,15 @@ test("Flujo · Resumen v2 es el mockup: balance, avances, seis meses, compromiso
     .analyze();
   expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
 
+  // El mes en números y la lectura de la base están en la v2 (ola 1 del doc 24), sin enlace a la
+  // pantalla anterior.
+  await expect(flujo.locator("[data-lectura-del-mes-v2]")).toBeVisible();
+  await expect(flujo.locator('a[href*="administrar=1"]')).toHaveCount(0);
+
   // Un mes cerrado no habla de «hoy» ni lista compromisos; y se vuelve al mes en curso.
   await selector.getByRole("button", { name: "Mes anterior" }).click();
   await page.waitForURL(/\/m\/mi-base-financiera\?mes=\d{4}-\d{2}$/, { timeout: 20_000 });
-  await expect(flujo.locator(".mk-ey")).toHaveText("Mes cerrado");
+  await expect(flujo.locator(".mk-hd .mk-ey")).toHaveText("Mes cerrado");
   await expect(flujo.locator(".mk-hero .mk-lb")).toHaveText(/^Balance de [a-z]+$/);
   await expect(flujo.locator("[data-avances] .mk-bar u")).toHaveCount(0);
   await expect(flujo.locator("[data-compromisos]")).toHaveCount(0);
@@ -620,7 +625,7 @@ test("Flujo · Resumen v2 es el mockup: balance, avances, seis meses, compromiso
   await expect(siguiente).toBeEnabled();
   await siguiente.click();
   await page.waitForURL(/\/m\/mi-base-financiera$/, { timeout: 20_000 });
-  await expect(flujo.locator(".mk-ey")).toHaveText(/^Día \d+ de \d+$/);
+  await expect(flujo.locator(".mk-hd .mk-ey")).toHaveText(/^Día \d+ de \d+$/);
   await ctx.close();
 });
 
@@ -2245,7 +2250,14 @@ test("Cuenta v2 es el mockup: quién es, las ocho secciones y cerrar sesión", a
   const biometria = cuenta.getByRole("button", { name: "Pedir Face ID al abrir" });
   await expect(biometria).toBeDisabled();
   await expect(biometria).toHaveAttribute("aria-pressed", "false");
+  // La contraseña se cambia en el lugar, sin hoja (ola 1 del doc 24); «Cancelar» la cierra.
+  await cuenta.getByRole("button", { name: /^Cambiar contraseña/ }).click();
+  const enElLugar = cuenta.locator("[data-contrasena-en-el-lugar]");
+  await expect(enElLugar.getByLabel("Nueva contraseña")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Cambiar contraseña" })).toHaveCount(0);
   await axeSinNada();
+  await enElLugar.getByRole("button", { name: "Cancelar" }).click();
+  await expect(enElLugar).toHaveCount(0);
 
   // Ayuda y legal (ola 1 del doc 24): lo legal, tus datos y, al final, borrar.
   await abrirSeccion("Ayuda y legal", "ayuda-y-legal");
