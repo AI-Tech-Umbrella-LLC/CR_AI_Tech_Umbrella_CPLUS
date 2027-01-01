@@ -37,8 +37,12 @@ test("login → dashboard → crear gasto → patrimonio → chat multilínea", 
   }
 
   // 2) Dashboard carga con datos (streaming incluido).
-  // El rediseño (panel pilares Norte) muestra el pilar "Flujo del mes".
-  await expect(page.getByText("Flujo del mes")).toBeVisible({ timeout: 20_000 });
+  // La tarjeta «Flujo del mes», que está siempre. El texto suelto no alcanza: en un mes sin
+  // presupuesto el titular también se llama así, y es lo que hay la mañana del día 1, cuando la
+  // siembra (último mediodía) todavía es del mes anterior.
+  await expect(page.getByRole("link", { name: /^Flujo del mes/ })).toBeVisible({
+    timeout: 20_000,
+  });
 
   // 3) Crear un gasto desde el tab Gastos (frascos) — ahora usa el mismo composer
   //    que Transacciones (bloqueado a gasto). Comercio + monto → Guardar.
