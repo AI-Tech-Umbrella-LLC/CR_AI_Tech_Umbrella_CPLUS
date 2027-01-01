@@ -146,7 +146,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     },
   });
 
-  // IMPORTANTE: revalida el token con el servidor de Auth (getUser), y reintenta una vez si ese
+  // IMPORTANTE: revalida el token con el servidor de Auth (getUser), y reintenta si ese
   // servidor no pudo contestar, para no tratar una falla pasajera como «sin sesión».
   const user = await leerUsuario(supabase.auth);
 
