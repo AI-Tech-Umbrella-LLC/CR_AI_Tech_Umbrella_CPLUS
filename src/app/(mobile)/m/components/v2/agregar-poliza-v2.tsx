@@ -74,6 +74,7 @@ export function AgregarPolizaV2({ hrefAgregar }: { hrefAgregar: string }) {
       });
       const cuerpo = (await res.json().catch(() => null)) as {
         poliza?: PolizaEscaneada;
+        aviso?: string | null;
         error?: { message?: string };
       } | null;
       if (!res.ok || !cuerpo?.poliza)
@@ -84,6 +85,11 @@ export function AgregarPolizaV2({ hrefAgregar }: { hrefAgregar: string }) {
           "mal",
         );
       dejarPolizaPendiente(cuerpo.poliza);
+      // El plazo de los derechos de plan (PR 6): el aviso se lee antes de ir a la póliza.
+      if (cuerpo.aviso) {
+        avisar(cuerpo.aviso);
+        await new Promise((r) => setTimeout(r, 2600));
+      }
       setAbierta(false);
       router.push(hrefAgregar);
     } catch {

@@ -8,10 +8,12 @@ const e = vi.hoisted(() => ({
 const assertTokenBudget = vi.hoisted(() => vi.fn(async () => {}));
 const recordUsage = vi.hoisted(() => vi.fn(async () => {}));
 const exigirPermisoIA = vi.hoisted(() => vi.fn(async () => {}));
+const assertDerechoConPlazo = vi.hoisted(() => vi.fn(async (): Promise<string | null> => null));
 
 vi.mock("@/lib/ai/usage", () => ({ assertTokenBudget, recordUsage }));
 vi.mock("@/lib/ai/permiso/candado", () => ({ DE_LA_SESION: { tipo: "sesion" }, exigirPermisoIA }));
 vi.mock("@/lib/auth/session", () => ({ isSupabaseConfigured: () => true }));
+vi.mock("@/lib/auth/feature-gate", () => ({ assertDerechoConPlazo }));
 vi.mock("@/lib/auth/effective-plan", () => ({ readEffectivePlan: async () => e.plan }));
 vi.mock("@/lib/supabase/service-role", () => ({
   createServiceRoleClient: () => ({
@@ -39,6 +41,7 @@ beforeEach(() => {
   reservado(1);
   assertTokenBudget.mockClear();
   recordUsage.mockClear();
+  assertDerechoConPlazo.mockClear();
 });
 
 describe("el tope de cada plan", () => {
@@ -77,6 +80,24 @@ describe("escanearConCupo", () => {
     expect(cierre()).toMatchObject({ p_titular: "dueno", p_resultado: "leido", p_tokens: 1000 });
     expect(assertTokenBudget).not.toHaveBeenCalled();
     expect(recordUsage).not.toHaveBeenCalled();
+  });
+
+  it("el escaneo es un derecho del plan: pregunta por receipt_scanner antes de apartar cupo", async () => {
+    await escanearConCupo("u", leer());
+    expect(assertDerechoConPlazo).toHaveBeenCalledWith("receipt_scanner");
+  });
+
+  it("en el plazo del plan, el aviso del plan llega junto al del cupo", async () => {
+    assertDerechoConPlazo.mockResolvedValueOnce("Aviso del plan.");
+    const r = await escanearConCupo("u", leer());
+    expect(r.aviso).toMatch(/^Aviso del plan\./);
+  });
+
+  it("pasado el plazo, no aparta cupo ni llama a la IA", async () => {
+    assertDerechoConPlazo.mockRejectedValueOnce(new AppError("FORBIDDEN"));
+    const l = leer();
+    await expect(escanearConCupo("u", l)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(e.rpc).toEqual([]);
   });
 
   it.each([
