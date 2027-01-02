@@ -30,6 +30,7 @@ const marca = vi.hoisted(
 );
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/m",
   redirect: (destino: string) => {
     throw new Error(`redirect ${destino}`);
   },
