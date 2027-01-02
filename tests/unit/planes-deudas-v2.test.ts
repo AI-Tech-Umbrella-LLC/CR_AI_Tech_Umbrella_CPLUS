@@ -411,9 +411,10 @@ describe("la pantalla y su cableado", () => {
     expect(componente).toContain('d="M0 14H318M0 62H318M0 110H318"');
   });
 
-  it("con la bandera apagada la página es la de siempre; administrar sigue a un toque", () => {
+  it("con la bandera apagada la página es la de siempre; los pagos y la calculadora siguen a un toque", () => {
     expect(pagina).toMatch(/if \(mShellV2Enabled\(\) && !administrar\) \{/);
-    expect(componente).toContain("Administrar deudas");
+    expect(componente).toContain("Pagos y calculadora");
+    expect(componente).not.toContain("Administrar deudas");
   });
 
   it("los datos se componen de lo que ya calcula la app; nada se simula de nuevo", () => {

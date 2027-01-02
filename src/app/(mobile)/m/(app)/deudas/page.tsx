@@ -59,9 +59,9 @@ export default async function MobileDeudas({
 }: {
   searchParams: Promise<{ administrar?: string }>;
 }) {
-  // Shell v2 (decisión 20): Planes · Deudas ES el mockup `Planes-Deudas.dc.html`. La pantalla
-  // anterior queda detrás de «Administrar deudas»: ahí se registran y se editan, se les anota un
-  // pago y está la calculadora.
+  // Shell v2 (decisión 20): Planes · Deudas ES el mockup `Planes-Deudas.dc.html`. Agregar, editar,
+  // borrar y anotar un pago van en hojas (ola 2 del doc 24); la pantalla anterior queda detrás de
+  // «Pagos y calculadora».
   const { administrar } = await searchParams;
   await exigirSesionMovil();
   if (mShellV2Enabled() && !administrar) {
