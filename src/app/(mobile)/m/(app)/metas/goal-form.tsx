@@ -100,13 +100,20 @@ export function GoalForm({
   submitLabel,
   successMessage,
   onSuccess,
+  compacto = false,
 }: {
   initial?: Partial<GoalValues>;
   action: (raw: GoalValues) => Promise<ActionResult>;
   submitLabel: string;
   successMessage: string;
   onSuccess: () => void;
+  /**
+   * La hoja v2 (ola 2 del doc 24): a la vista el tipo, el nombre, el objetivo y el aporte; el
+   * resto, tras «Más datos». Sin esto, el formulario de siempre con todos los campos.
+   */
+  compacto?: boolean;
 }) {
+  const [mas, setMas] = useState(false);
   const [name, setName] = useState(initial?.name ?? "");
   const [targetAmount, setTargetAmount] = useState<number | undefined>(
     initial?.targetAmount ?? undefined,
@@ -374,85 +381,100 @@ export function GoalForm({
         onChange={setMonthly}
         currency={cur}
       />
-      {!isSobre ? (
-        <DateField
-          name="targetDate"
-          label={isRecurring ? "Primer reinicio (opcional)" : "Fecha límite (opcional)"}
-          value={targetDate}
-          onChange={setTargetDate}
-        />
+      {compacto ? (
+        <button
+          type="button"
+          className="mkv-mas-datos"
+          aria-expanded={mas}
+          onClick={() => setMas(!mas)}
+        >
+          Más datos
+          <span className="mk-note">{mas ? "Ocultar" : "Opcional"}</span>
+        </button>
       ) : null}
-      {!isDefense && !isSobre ? (
-        <SheetSelect
-          name="recurrence"
-          label="Recurrencia"
-          value={recurrence}
-          onChange={setRecurrence}
-          options={RECUR_OPTS}
-          sheetTitle="Recurrencia del frasco"
-        />
-      ) : null}
-      {!isDefense ? (
+      {!compacto || mas ? (
         <>
-          <SheetSelect
-            name="defaultCategoryId"
-            label="Categoría (frasco)"
-            value={defaultCategoryId}
-            onChange={setDefaultCategoryId}
-            options={catOptions}
-            placeholder="Sin categoría"
-            sheetTitle="Frasco al que pertenece el ahorro"
-          />
-          <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
-            <div style={{ flex: 1 }}>
-              <TextField
-                name="newCat"
-                label="Crear frasco nuevo (opcional)"
-                value={newCatName}
-                onChange={setNewCatName}
-                placeholder="Ej.: Estilo de vida"
-                maxLength={60}
+          {!isSobre ? (
+            <DateField
+              name="targetDate"
+              label={isRecurring ? "Primer reinicio (opcional)" : "Fecha límite (opcional)"}
+              value={targetDate}
+              onChange={setTargetDate}
+            />
+          ) : null}
+          {!isDefense && !isSobre ? (
+            <SheetSelect
+              name="recurrence"
+              label="Recurrencia"
+              value={recurrence}
+              onChange={setRecurrence}
+              options={RECUR_OPTS}
+              sheetTitle="Recurrencia del frasco"
+            />
+          ) : null}
+          {!isDefense ? (
+            <>
+              <SheetSelect
+                name="defaultCategoryId"
+                label="Categoría (frasco)"
+                value={defaultCategoryId}
+                onChange={setDefaultCategoryId}
+                options={catOptions}
+                placeholder="Sin categoría"
+                sheetTitle="Frasco al que pertenece el ahorro"
               />
-            </div>
-            <button
-              type="button"
-              className="m-btn m-btn-secondary"
-              style={{ minHeight: 44, fontSize: 13, paddingInline: 16, marginBottom: 2 }}
-              disabled={newCatPending || !newCatName.trim()}
-              onClick={() => void createInlineCategory()}
-            >
-              {newCatPending ? "…" : "Crear"}
-            </button>
+              <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+                <div style={{ flex: 1 }}>
+                  <TextField
+                    name="newCat"
+                    label="Crear frasco nuevo (opcional)"
+                    value={newCatName}
+                    onChange={setNewCatName}
+                    placeholder="Ej.: Estilo de vida"
+                    maxLength={60}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="m-btn m-btn-secondary"
+                  style={{ minHeight: 44, fontSize: 13, paddingInline: 16, marginBottom: 2 }}
+                  disabled={newCatPending || !newCatName.trim()}
+                  onClick={() => void createInlineCategory()}
+                >
+                  {newCatPending ? "…" : "Crear"}
+                </button>
+              </div>
+            </>
+          ) : null}
+          <TextField
+            name="storedIn"
+            label="Referencia (banco / cuenta)"
+            value={storedIn}
+            onChange={setStoredIn}
+            placeholder="Ej.: BAC ahorros ···1234"
+            maxLength={120}
+          />
+          <div className="muted" style={{ fontSize: 12, marginTop: -4, lineHeight: 1.4 }}>
+            Dónde está guardado (solo referencia). También ayuda a estimar qué tan líquido es este
+            ahorro.
           </div>
+          <Segmented
+            name="priority"
+            label="Prioridad"
+            value={priority}
+            onChange={setPriority}
+            options={PRIORITY_OPTS}
+          />
+          <SheetSelect
+            name="currency"
+            label="Moneda"
+            value={cur}
+            onChange={setCur}
+            options={CUR_OPTS}
+            sheetTitle="Moneda"
+          />
         </>
       ) : null}
-      <TextField
-        name="storedIn"
-        label="Referencia (banco / cuenta)"
-        value={storedIn}
-        onChange={setStoredIn}
-        placeholder="Ej.: BAC ahorros ···1234"
-        maxLength={120}
-      />
-      <div className="muted" style={{ fontSize: 12, marginTop: -4, lineHeight: 1.4 }}>
-        Dónde está guardado (solo referencia). También ayuda a estimar qué tan líquido es este
-        ahorro.
-      </div>
-      <Segmented
-        name="priority"
-        label="Prioridad"
-        value={priority}
-        onChange={setPriority}
-        options={PRIORITY_OPTS}
-      />
-      <SheetSelect
-        name="currency"
-        label="Moneda"
-        value={cur}
-        onChange={setCur}
-        options={CUR_OPTS}
-        sheetTitle="Moneda"
-      />
     </FormShell>
   );
 }

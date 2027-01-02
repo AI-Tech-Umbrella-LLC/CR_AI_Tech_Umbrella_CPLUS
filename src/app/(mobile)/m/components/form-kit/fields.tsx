@@ -69,6 +69,8 @@ export function TextField({
       <input
         className="m-inp"
         type={type}
+        // El rótulo se ve en un <div> (`Field`): sin esto el campo no tiene nombre para un lector.
+        aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -160,6 +162,7 @@ export function MoneyField({
         <input
           className="m-inp m-money-inp"
           type="text"
+          aria-label={label}
           inputMode="decimal"
           // Le dice al navegador con qué convención se escriben los números acá: en
           // es-CR el decimal es la coma.
@@ -193,6 +196,7 @@ export function DateField({
       <input
         className="m-inp"
         type="date"
+        aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -223,6 +227,7 @@ export function MonthField({
       <input
         className="m-inp"
         type="month"
+        aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />

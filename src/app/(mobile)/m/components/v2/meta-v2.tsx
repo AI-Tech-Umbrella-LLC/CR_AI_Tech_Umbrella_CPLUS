@@ -9,6 +9,7 @@ import {
   addGoalContributionAction,
   editGoalAction,
   getPagoContextAction,
+  removeGoalAction,
   withdrawGoalAction,
 } from "@/modules/control/api/actions";
 import { montoSugerido, textoAvanceMes } from "@/modules/control/engine/pago-vinculado";
@@ -36,7 +37,8 @@ const MODOS: { id: Modo; texto: string }[] = [
 /**
  * Una meta de Planes · Metas: la tarjeta del mockup (anillo, nombre, «₡510.000 de ₡600.000» y la
  * nota) y, al tocarla, su hoja: aportarle, retirarle o corregirla, con las acciones de siempre y
- * en la moneda propia de la meta. Crear una meta nueva o borrarla sigue en «Administrar metas».
+ * en la moneda propia de la meta. Borrarla también, con la confirmación en la misma hoja (ola 2
+ * del doc 24, aprobada por Memo el 1-ene).
  */
 export function MetaV2({
   tarjeta,
@@ -52,6 +54,7 @@ export function MetaV2({
   const [pendiente, iniciar] = useTransition();
   const [abierta, setAbierta] = useState(false);
   const [modo, setModo] = useState<Modo>("aportar");
+  const [borrando, setBorrando] = useState(false);
   const fmt = (n: number) => formatMoney(n, meta.currency, 0);
 
   const [aporte, setAporte] = useState("");
@@ -88,6 +91,20 @@ export function MetaV2({
         setAporte("");
         setRetiro("");
         setNota("");
+        router.refresh();
+      }
+    });
+
+  const borrar = () =>
+    iniciar(async () => {
+      const res = await removeGoalAction(meta.id);
+      avisar(
+        res.ok ? "Meta eliminada" : (res.message ?? "No se pudo eliminar. Probá de nuevo."),
+        res.ok ? "bien" : "mal",
+      );
+      if (res.ok) {
+        setAbierta(false);
+        setBorrando(false);
         router.refresh();
       }
     });
@@ -160,7 +177,14 @@ export function MetaV2({
         </span>
       </button>
 
-      <HojaV2 abierta={abierta} titulo={meta.name} alCerrar={() => setAbierta(false)}>
+      <HojaV2
+        abierta={abierta}
+        titulo={meta.name}
+        alCerrar={() => {
+          setAbierta(false);
+          setBorrando(false);
+        }}
+      >
         <span className="mk-note" data-ahorrado>
           Ahorrado: {fmt(meta.currentAmount)}
           {meta.kind !== "sobre" && meta.targetAmount > 0 ? ` de ${fmt(meta.targetAmount)}` : ""}
@@ -258,6 +282,38 @@ export function MetaV2({
         >
           {etiqueta}
         </button>
+
+        {borrando ? (
+          <div className="mk-card" style={{ gap: 10 }} data-borrar-meta>
+            <b>¿Eliminar «{meta.name}»?</b>
+            <span className="mk-sub">
+              {meta.currentAmount > 0
+                ? `Tiene ${fmt(meta.currentAmount)} en aportes acumulados: se pierde ese historial. No se puede deshacer.`
+                : "No se puede deshacer."}
+            </span>
+            <div className="mk-g2">
+              <button type="button" className="mk-btn mk-sec" onClick={() => setBorrando(false)}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="mk-btn mkv-borrar"
+                disabled={pendiente}
+                onClick={borrar}
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mk-rows">
+            <button type="button" className="mk-row" onClick={() => setBorrando(true)}>
+              <span className="mk-t">
+                <b className="mk-tn">Eliminar meta</b>
+              </span>
+            </button>
+          </div>
+        )}
       </HojaV2>
       {aviso}
     </>

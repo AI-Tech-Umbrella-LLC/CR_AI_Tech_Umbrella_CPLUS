@@ -40,9 +40,9 @@ export default async function MobileMetas({
 }: {
   searchParams: Promise<{ administrar?: string }>;
 }) {
-  // Shell v2 (decisión 20): Planes · Metas ES el mockup `Planes-Metas.dc.html`. La pantalla
-  // anterior queda detrás de «Administrar metas»: ahí se crean y se editan, se les aporta y se
-  // les retira.
+  // Shell v2 (decisión 20): Planes · Metas ES el mockup `Planes-Metas.dc.html`. Crear, aportar,
+  // retirar, corregir y borrar van en hojas (ola 2 del doc 24); la pantalla anterior queda detrás
+  // de «Gastar y movimientos».
   const { administrar } = await searchParams;
   if (mShellV2Enabled() && !administrar) {
     const fmtDe = (moneda: string) => (n: number) => formatMoney(n, moneda, 0);

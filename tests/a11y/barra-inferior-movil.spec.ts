@@ -538,7 +538,7 @@ test("Flujo · Resumen v2 es el mockup: balance, avances, seis meses, compromiso
   await expect(flujo.locator("[data-flujo-resumen-v2]")).toBeVisible();
 
   // La cabecera del mockup: el día del mes, el título y las vistas con «Resumen» marcada.
-  await expect(flujo.locator(".mk-ey")).toHaveText(/^Día \d+ de \d+$/);
+  await expect(flujo.locator(".mk-hd .mk-ey")).toHaveText(/^Día \d+ de \d+$/);
   await expect(flujo.locator(".mk-h1")).toHaveText("Flujo");
   const vistas = flujo.locator('nav[aria-label="Vistas de Flujo"] a');
   await expect(vistas.first()).toHaveText("Resumen");
@@ -609,10 +609,15 @@ test("Flujo · Resumen v2 es el mockup: balance, avances, seis meses, compromiso
     .analyze();
   expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
 
+  // El mes en números y la lectura de la base están en la v2 (ola 1 del doc 24), sin enlace a la
+  // pantalla anterior.
+  await expect(flujo.locator("[data-lectura-del-mes-v2]")).toBeVisible();
+  await expect(flujo.locator('a[href*="administrar=1"]')).toHaveCount(0);
+
   // Un mes cerrado no habla de «hoy» ni lista compromisos; y se vuelve al mes en curso.
   await selector.getByRole("button", { name: "Mes anterior" }).click();
   await page.waitForURL(/\/m\/mi-base-financiera\?mes=\d{4}-\d{2}$/, { timeout: 20_000 });
-  await expect(flujo.locator(".mk-ey")).toHaveText("Mes cerrado");
+  await expect(flujo.locator(".mk-hd .mk-ey")).toHaveText("Mes cerrado");
   await expect(flujo.locator(".mk-hero .mk-lb")).toHaveText(/^Balance de [a-z]+$/);
   await expect(flujo.locator("[data-avances] .mk-bar u")).toHaveCount(0);
   await expect(flujo.locator("[data-compromisos]")).toHaveCount(0);
@@ -620,7 +625,7 @@ test("Flujo · Resumen v2 es el mockup: balance, avances, seis meses, compromiso
   await expect(siguiente).toBeEnabled();
   await siguiente.click();
   await page.waitForURL(/\/m\/mi-base-financiera$/, { timeout: 20_000 });
-  await expect(flujo.locator(".mk-ey")).toHaveText(/^Día \d+ de \d+$/);
+  await expect(flujo.locator(".mk-hd .mk-ey")).toHaveText(/^Día \d+ de \d+$/);
   await ctx.close();
 });
 
@@ -1202,8 +1207,21 @@ test("Planes · Metas v2 es el mockup: lo ahorrado, un anillo por meta y el simu
     .analyze();
   expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
 
-  // Crear, editar, aportar y retirar siguen a un toque: la pantalla anterior.
-  await planes.getByRole("link", { name: "Administrar metas" }).click();
+  // Agregar una meta es una hoja con lo indispensable; lo demás, tras «Más datos» (ola 2 del doc 24).
+  await planes.getByRole("button", { name: "Agregar meta" }).click();
+  const nueva = page.getByRole("dialog", { name: "Nueva meta" });
+  await expect(nueva.getByLabel("Nombre")).toBeVisible();
+  await expect(nueva.getByLabel("Aporte mensual")).toBeVisible();
+  await expect(nueva.getByLabel("Referencia (banco / cuenta)")).toHaveCount(0);
+  await nueva.getByRole("button", { name: /^Más datos/ }).click();
+  await expect(nueva.getByLabel("Referencia (banco / cuenta)")).toBeVisible();
+  const enHoja = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(TAGS).analyze();
+  expect(enHoja.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(nueva).toHaveCount(0);
+
+  // Gastar del frasco y sus movimientos siguen a un toque: la pantalla anterior.
+  await planes.getByRole("link", { name: "Gastar y movimientos" }).click();
   await page.waitForURL(/\/m\/metas\?administrar=1$/, { timeout: 20_000 });
   await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
   await ctx.close();
@@ -1286,8 +1304,21 @@ test("Planes · Deudas v2 es el mockup: cuándo queda libre, cómo baja y cada d
     .analyze();
   expect(r.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
 
-  // Registrar, editar, anotar un pago y la calculadora siguen a un toque: la pantalla anterior.
-  await planes.getByRole("link", { name: "Administrar deudas" }).click();
+  // Agregar una deuda es una hoja con lo indispensable; lo demás, tras «Más datos» (ola 2 del doc 24).
+  await planes.getByRole("button", { name: "Agregar deuda" }).click();
+  const nueva = page.getByRole("dialog", { name: "Nueva deuda" });
+  await expect(nueva.getByLabel("Nombre")).toBeVisible();
+  await expect(nueva.getByLabel("Saldo actual")).toBeVisible();
+  await expect(nueva.getByLabel("Plazo en meses (opcional)")).toHaveCount(0);
+  await nueva.getByRole("button", { name: /^Más datos/ }).click();
+  await expect(nueva.getByLabel("Plazo en meses (opcional)")).toBeVisible();
+  const enHoja = await new AxeBuilder({ page }).include('[role="dialog"]').withTags(TAGS).analyze();
+  expect(enHoja.violations.map((v) => `${v.id}(${v.nodes.length})`)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(nueva).toHaveCount(0);
+
+  // Los pagos anteriores y la calculadora siguen a un toque: la pantalla anterior.
+  await planes.getByRole("link", { name: "Pagos y calculadora" }).click();
   await page.waitForURL(/\/m\/deudas\?administrar=1$/, { timeout: 20_000 });
   await expect(page.locator(".m-shell [data-pantalla-v2]")).toHaveCount(0);
   await ctx.close();
@@ -2245,7 +2276,14 @@ test("Cuenta v2 es el mockup: quién es, las ocho secciones y cerrar sesión", a
   const biometria = cuenta.getByRole("button", { name: "Pedir Face ID al abrir" });
   await expect(biometria).toBeDisabled();
   await expect(biometria).toHaveAttribute("aria-pressed", "false");
+  // La contraseña se cambia en el lugar, sin hoja (ola 1 del doc 24); «Cancelar» la cierra.
+  await cuenta.getByRole("button", { name: /^Cambiar contraseña/ }).click();
+  const enElLugar = cuenta.locator("[data-contrasena-en-el-lugar]");
+  await expect(enElLugar.getByLabel("Nueva contraseña")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Cambiar contraseña" })).toHaveCount(0);
   await axeSinNada();
+  await enElLugar.getByRole("button", { name: "Cancelar" }).click();
+  await expect(enElLugar).toHaveCount(0);
 
   // Ayuda y legal (ola 1 del doc 24): lo legal, tus datos y, al final, borrar.
   await abrirSeccion("Ayuda y legal", "ayuda-y-legal");

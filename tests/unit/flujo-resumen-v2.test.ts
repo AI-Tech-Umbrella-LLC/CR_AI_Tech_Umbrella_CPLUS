@@ -349,8 +349,12 @@ describe("la pantalla es el mockup, y solo con el shell v2", () => {
     expect(pagina).toMatch(
       /if \(mShellV2Enabled\(\) && !administrar && \(await materializarMes\(\)\)\) \{/,
     );
-    // El presupuesto línea por línea y la liquidez siguen a un toque.
-    expect(componente).toContain("Presupuesto y liquidez");
+    // La lectura del mes ya está en la v2 y se lee sin escribir (ola 1 del doc 24): sin enlace a la
+    // pantalla anterior y sin la vista completa, que materializa y guarda la foto otra vez.
+    expect(componente).toContain("<LecturaDelMesV2 datos={lectura} />");
+    expect(componente).not.toContain("Presupuesto y liquidez");
+    expect(pagina).toContain("leerLecturaDelMes(mes)");
+    expect(pagina.indexOf("loadBaseView(")).toBeGreaterThan(pagina.indexOf("getFlujoResumenV2("));
     expect(pagina).toContain("<LiquidityManager");
     const primero = pagina.indexOf("await materializarMes()");
     expect(primero).toBeGreaterThan(0);

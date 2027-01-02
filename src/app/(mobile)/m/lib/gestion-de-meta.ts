@@ -1,6 +1,6 @@
 /**
  * Planes · Metas de `/m` v2: aportarle a una meta, retirarle y corregirla desde su hoja, sin ir a
- * «Administrar metas». Puro; arma lo que se les manda a las acciones de siempre
+ * la pantalla de siempre. Puro; arma lo que se les manda a las acciones de siempre
  * (`addGoalContributionAction`, `withdrawGoalAction`, `editGoalAction`).
  *
  * Todo va en la moneda PROPIA de la meta (`currency`), no en la de visualización: la tarjeta
