@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import type { PlanesDeudasDatos } from "../../lib/planes-deudas-datos";
+import { AgregarDeudaV2 } from "./agregar-deuda-v2";
 import { DeudaV2 } from "./deuda-v2";
 import { AyudaV2 } from "./ayuda-v2";
 import { IconoV2, PantallaV2 } from "./pantalla-v2";
@@ -23,12 +24,12 @@ export function PlanesDeudasV2({
   datos: PlanesDeudasDatos;
   /** La inicial de la persona, para el botón de cuenta. */
   inicial: string;
-  /** Donde se registran y se editan las deudas, y se les anota un pago. */
+  /** La pantalla de siempre: los pagos anteriores de cada deuda y la calculadora. */
   hrefAdministrar: string;
   /** El chip «¿Por qué…?» de hoy, si toca (`capsulasEnabled`). */
   capsula?: ReactNode;
 }) {
-  const { vm, pagables, hoyISO } = datos;
+  const { vm, pagables, editables, hoyISO } = datos;
   const tono = vm.veredicto.tono;
   const g = vm.grafico;
   return (
@@ -104,7 +105,13 @@ export function PlanesDeudasV2({
           {vm.deudas.map((d) =>
             pagables?.[d.id] && hoyISO ? (
               // Con la deuda guardada a mano, el renglón se toca y abre su hoja de pago.
-              <DeudaV2 key={d.id} fila={d} deuda={pagables[d.id]!} hoyISO={hoyISO} />
+              <DeudaV2
+                key={d.id}
+                fila={d}
+                deuda={pagables[d.id]!}
+                hoyISO={hoyISO}
+                editable={editables?.[d.id]}
+              />
             ) : (
               <div className="mk-col" style={{ gap: 8 }} key={d.id} data-deuda={d.id}>
                 <div className="mk-r mk-sp">
@@ -139,12 +146,13 @@ export function PlanesDeudasV2({
 
       {capsula}
 
-      {/* Lo que el mockup no dibuja y la app ya hacía: registrar, editar o borrar una deuda, sus
-          pagos anteriores, la calculadora. Queda a un toque, como píldora del mismo mockup
-          (anotarle un pago está en la hoja de cada deuda). */}
-      <div className="mk-r" style={{ justifyContent: "center" }}>
+      {/* Agregar una deuda, en su hoja (ola 2 del doc 24); editarla, borrarla o anotarle un pago,
+          en la hoja de cada una. Los pagos anteriores y la calculadora siguen en la pantalla de
+          siempre, a un toque. */}
+      <div className="mk-r" style={{ justifyContent: "center", flexWrap: "wrap" }}>
+        <AgregarDeudaV2 />
         <Link className="mk-pl" href={hrefAdministrar}>
-          Administrar deudas
+          Pagos y calculadora
         </Link>
       </div>
     </PantallaV2>

@@ -1,6 +1,6 @@
 /**
  * Flujo · Ingresos de `/m` v2: anotar lo recibido de una fuente y corregir su nombre o su monto
- * esperado desde su renglón, sin ir a «Administrar fuentes». Puro; arma lo que se les manda a
+ * esperado desde su renglón, sin ir a la pantalla de siempre. Puro; arma lo que se les manda a
  * `receivePartialIncomeAction` y `updateIncomeSourceAction`.
  *
  * Todo en la moneda PROPIA de la fuente (la línea de presupuesto), no en la de visualización.

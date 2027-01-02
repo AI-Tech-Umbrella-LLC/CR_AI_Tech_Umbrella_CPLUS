@@ -57,6 +57,7 @@ import {
 import { MSectionHeader, MContentCard, MDataRow, MChip } from "../../components/content-kit";
 import { AppLockToggle } from "../../components/app-lock-toggle";
 import { isNativeApp, checkBiometryAvailable, verifyIdentity } from "../../lib/app-lock";
+import { rutaDeSeccion } from "../../lib/cuenta-secciones";
 import { DeleteAccountButton } from "@/modules/account/components/delete-account-button";
 import { ExportDataButton } from "@/modules/account/components/export-data-button";
 
@@ -149,6 +150,8 @@ export function ConfiguracionManager({
   const ver = (b: BloqueDeConfiguracion) => todo || bloques.includes(b);
   const { mode: themeMode, setMode: setThemeMode } = useThemeMode();
   const [danger, setDanger] = useState<0 | 1 | 2>(0);
+  // En la sección Seguridad la contraseña se cambia en el lugar, sin hoja (ola 1 del doc 24).
+  const [contrasenaAbierta, setContrasenaAbierta] = useState(false);
   const walletVisible = useWalletVisible();
   const filaContrasena = (
     <MDataRow
@@ -169,7 +172,7 @@ export function ConfiguracionManager({
       title="Cambiar contraseña"
       subtitle="Actualiza tu contraseña"
       chevron
-      onClick={() => setSheet("password")}
+      onClick={() => (todo ? setSheet("password") : setContrasenaAbierta(true))}
       ariaLabel={todo ? "Cambiar contraseña" : undefined}
     />
   );
@@ -347,7 +350,23 @@ export function ConfiguracionManager({
         </>
       ) : null}
       {!todo && ver("contrasena") ? (
-        <MContentCard style={{ marginBottom: 14 }}>{filaContrasena}</MContentCard>
+        contrasenaAbierta ? (
+          <MContentCard style={{ marginBottom: 14 }}>
+            <div data-contrasena-en-el-lugar>
+              <PasswordSheet volverA={rutaDeSeccion("seguridad")} />
+              <button
+                type="button"
+                className="m-btn m-btn-block m-btn-ghost"
+                style={{ marginTop: 8 }}
+                onClick={() => setContrasenaAbierta(false)}
+              >
+                Cancelar
+              </button>
+            </div>
+          </MContentCard>
+        ) : (
+          <MContentCard style={{ marginBottom: 14 }}>{filaContrasena}</MContentCard>
+        )
       ) : null}
       {!todo && ver("probar-correo") ? (
         <MContentCard style={{ marginBottom: 14 }}>
@@ -503,7 +522,7 @@ export function ConfiguracionManager({
  * hace que al éxito el redirect vuelva a /m/perfil en vez de saltar a la web. FormShell pinta
  * los fieldErrors del schema ("Las contraseñas no coinciden", reglas de contraseña) inline.
  */
-function PasswordSheet() {
+function PasswordSheet({ volverA = "/m/perfil" }: { volverA?: string }) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
 
@@ -511,7 +530,7 @@ function PasswordSheet() {
     const fd = new FormData();
     fd.set("password", v.password);
     fd.set("confirm", v.confirm);
-    fd.set("next", "/m/perfil"); // interno: al terminar, regresa al perfil móvil
+    fd.set("next", volverA); // interno: al terminar, regresa a Cuenta (o a su sección)
     // Sin enlace de por medio: si la sesión venció, la acción dice «Tu sesión venció. Volvé a
     // entrar.» y no «El enlace pudo expirar».
     fd.set("origen", "cuenta");

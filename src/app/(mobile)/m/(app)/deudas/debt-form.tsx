@@ -51,13 +51,20 @@ export function DebtForm({
   submitLabel,
   successMessage,
   onSuccess,
+  compacto = false,
 }: {
   initial?: DebtValues;
   action: (raw: DebtValues) => Promise<ActionResult>;
   submitLabel: string;
   successMessage: string;
   onSuccess: () => void;
+  /**
+   * La hoja v2 (ola 2 del doc 24): a la vista solo nombre, saldo, cuota y tasa; el resto, tras
+   * «Más datos». Sin esto, el formulario de siempre con todos los campos.
+   */
+  compacto?: boolean;
 }) {
+  const [mas, setMas] = useState(false);
   const [name, setName] = useState(initial?.name ?? "");
   const [debtType, setDebtType] = useState(initial?.debtType ?? "");
   const [bank, setBank] = useState(initial?.bank ?? "");
@@ -116,81 +123,176 @@ export function DebtForm({
       successMessage={successMessage}
       onSuccess={onSuccess}
     >
-      <TextField
-        name="name"
-        label="Nombre"
-        value={name}
-        onChange={setName}
-        placeholder="Tarjeta Visa, préstamo del auto…"
-        maxLength={120}
-        autoFocus
-      />
-      <TextField
-        name="debtType"
-        label="Tipo (opcional)"
-        value={debtType}
-        onChange={setDebtType}
-        placeholder="Tarjeta, préstamo personal, hipoteca…"
-        maxLength={40}
-      />
-      <TextField
-        name="bank"
-        label="Banco / acreedor (opcional)"
-        value={bank}
-        onChange={setBank}
-        placeholder="BAC, BCR, Nu…"
-        maxLength={80}
-      />
-      <MoneyField
-        name="balance"
-        label="Saldo actual"
-        value={balance}
-        onChange={setBalance}
-        currency={cur}
-      />
-      <MoneyField
-        name="originalAmount"
-        label="Monto original (opcional)"
-        value={originalAmount}
-        onChange={setOriginal}
-        currency={cur}
-      />
-      <MoneyField
-        name="currentPayment"
-        label="Cuota mensual (opcional)"
-        value={currentPayment}
-        onChange={setCurrentPayment}
-        currency={cur}
-      />
-      <MoneyField
-        name="minPayment"
-        label="Pago mínimo (opcional)"
-        value={minPayment}
-        onChange={setMinPayment}
-        currency={cur}
-      />
-      <TextField
-        name="apr"
-        label="Tasa anual TAE % (opcional)"
-        value={apr}
-        onChange={setApr}
-        placeholder="24.9"
-      />
-      <TextField
-        name="termMonths"
-        label="Plazo en meses (opcional)"
-        value={termMonths}
-        onChange={setTerm}
-        placeholder="36"
-      />
-      <SheetSelect
-        name="currency"
-        label="Moneda"
-        value={cur}
-        onChange={setCur}
-        options={CUR_OPTS}
-        sheetTitle="Moneda"
-      />
+      {compacto ? (
+        <>
+          <TextField
+            name="name"
+            label="Nombre"
+            value={name}
+            onChange={setName}
+            placeholder="Tarjeta Visa, préstamo del auto…"
+            maxLength={120}
+            autoFocus
+          />
+          <MoneyField
+            name="balance"
+            label="Saldo actual"
+            value={balance}
+            onChange={setBalance}
+            currency={cur}
+          />
+          <MoneyField
+            name="currentPayment"
+            label="Cuota mensual (opcional)"
+            value={currentPayment}
+            onChange={setCurrentPayment}
+            currency={cur}
+          />
+          <TextField
+            name="apr"
+            label="Tasa anual TAE % (opcional)"
+            value={apr}
+            onChange={setApr}
+            placeholder="24.9"
+          />
+          <button
+            type="button"
+            className="mkv-mas-datos"
+            aria-expanded={mas}
+            onClick={() => setMas(!mas)}
+          >
+            Más datos
+            <span className="mk-note">{mas ? "Ocultar" : "Opcional"}</span>
+          </button>
+          {mas ? (
+            <>
+              <TextField
+                name="debtType"
+                label="Tipo (opcional)"
+                value={debtType}
+                onChange={setDebtType}
+                placeholder="Tarjeta, préstamo personal, hipoteca…"
+                maxLength={40}
+              />
+              <TextField
+                name="bank"
+                label="Banco / acreedor (opcional)"
+                value={bank}
+                onChange={setBank}
+                placeholder="BAC, BCR, Nu…"
+                maxLength={80}
+              />
+              <MoneyField
+                name="originalAmount"
+                label="Monto original (opcional)"
+                value={originalAmount}
+                onChange={setOriginal}
+                currency={cur}
+              />
+              <MoneyField
+                name="minPayment"
+                label="Pago mínimo (opcional)"
+                value={minPayment}
+                onChange={setMinPayment}
+                currency={cur}
+              />
+              <TextField
+                name="termMonths"
+                label="Plazo en meses (opcional)"
+                value={termMonths}
+                onChange={setTerm}
+                placeholder="36"
+              />
+              <SheetSelect
+                name="currency"
+                label="Moneda"
+                value={cur}
+                onChange={setCur}
+                options={CUR_OPTS}
+                sheetTitle="Moneda"
+              />
+            </>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <TextField
+            name="name"
+            label="Nombre"
+            value={name}
+            onChange={setName}
+            placeholder="Tarjeta Visa, préstamo del auto…"
+            maxLength={120}
+            autoFocus
+          />
+          <TextField
+            name="debtType"
+            label="Tipo (opcional)"
+            value={debtType}
+            onChange={setDebtType}
+            placeholder="Tarjeta, préstamo personal, hipoteca…"
+            maxLength={40}
+          />
+          <TextField
+            name="bank"
+            label="Banco / acreedor (opcional)"
+            value={bank}
+            onChange={setBank}
+            placeholder="BAC, BCR, Nu…"
+            maxLength={80}
+          />
+          <MoneyField
+            name="balance"
+            label="Saldo actual"
+            value={balance}
+            onChange={setBalance}
+            currency={cur}
+          />
+          <MoneyField
+            name="originalAmount"
+            label="Monto original (opcional)"
+            value={originalAmount}
+            onChange={setOriginal}
+            currency={cur}
+          />
+          <MoneyField
+            name="currentPayment"
+            label="Cuota mensual (opcional)"
+            value={currentPayment}
+            onChange={setCurrentPayment}
+            currency={cur}
+          />
+          <MoneyField
+            name="minPayment"
+            label="Pago mínimo (opcional)"
+            value={minPayment}
+            onChange={setMinPayment}
+            currency={cur}
+          />
+          <TextField
+            name="apr"
+            label="Tasa anual TAE % (opcional)"
+            value={apr}
+            onChange={setApr}
+            placeholder="24.9"
+          />
+          <TextField
+            name="termMonths"
+            label="Plazo en meses (opcional)"
+            value={termMonths}
+            onChange={setTerm}
+            placeholder="36"
+          />
+          <SheetSelect
+            name="currency"
+            label="Moneda"
+            value={cur}
+            onChange={setCur}
+            options={CUR_OPTS}
+            sheetTitle="Moneda"
+          />
+        </>
+      )}
     </FormShell>
   );
 }

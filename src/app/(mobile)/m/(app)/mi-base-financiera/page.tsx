@@ -1,5 +1,6 @@
 import { loadBaseView } from "@/modules/financial-base/services/base-view";
 import { getLiquidityBalance } from "@/modules/financial-base/services/liquidity-service";
+import { leerLecturaDelMes } from "@/modules/financial-base/services/lectura-del-mes";
 import { materializarMes } from "@/modules/financial-base/services/materializar-mes";
 import { computeV2Totals } from "@/modules/financial-base/engine/base-v2";
 import type { FinancialPressure } from "@/modules/financial-base/types";
@@ -10,6 +11,7 @@ import { HomeAddLauncher } from "../../components/home-add-launcher";
 import { MobileHeader } from "../../components/mobile-header";
 import { FlujoResumenV2 } from "../../components/v2/flujo-resumen-v2";
 import { getFlujoResumenV2 } from "../../lib/flujo-resumen-datos";
+import { lecturaDelMesDe } from "../../lib/lectura-del-mes-v2";
 import {
   MContentCard,
   MSectionHeader,
@@ -79,9 +81,11 @@ export default async function MobileMiBase({
   // cuenta con eso. De la vista completa solo usaba la liquidez: la pide sola.
   const { mes, administrar } = await searchParams;
   if (mShellV2Enabled() && !administrar && (await materializarMes())) {
-    const [{ vm, selector, moneda }, liquidez] = await Promise.all([
+    const [{ vm, selector, moneda }, liquidez, lectura] = await Promise.all([
       getFlujoResumenV2(mes, RUTA),
       getLiquidityBalance(),
+      // Solo lectura: el mes ya está materializado (ola 1 del doc 24).
+      leerLecturaDelMes(mes).catch(() => null),
     ]);
     const recurrentes = NUCLEOS.find((n) => n.id === "flujo")?.tabs.find(
       (t) => t.id === "recurrentes",
@@ -93,7 +97,7 @@ export default async function MobileMiBase({
           selector={selector}
           fmt={(n) => formatMoney(n, moneda, 0)}
           hrefRecurrentes={recurrentes?.hrefM ?? null}
-          hrefAdministrar={`${RUTA}?administrar=1`}
+          lectura={lectura ? lecturaDelMesDe(lectura) : null}
           liquidez={{
             saldo: liquidez.balance,
             moneda: liquidez.currency,

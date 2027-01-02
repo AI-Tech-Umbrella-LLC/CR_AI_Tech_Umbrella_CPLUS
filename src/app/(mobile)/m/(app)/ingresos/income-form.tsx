@@ -99,6 +99,7 @@ export function IncomeSourceForm({
   successMessage,
   onSuccess,
   allowPassiveStub = false,
+  compacto = false,
 }: {
   initial?: IncomeSourceValues;
   incomeTree: CategoryNode[];
@@ -108,7 +109,14 @@ export function IncomeSourceForm({
   onSuccess: () => void;
   /** Habilita el sub-flujo "de un activo" (solo en alta). */
   allowPassiveStub?: boolean;
+  /**
+   * La hoja v2 (ola 2 del doc 24): la moneda, la fecha y el activo de una renta van tras «Más
+   * datos»; el resto, a la vista. Sin esto, el formulario de siempre.
+   */
+  compacto?: boolean;
 }) {
+  const [mas, setMas] = useState(false);
+  const verMas = !compacto || mas;
   const [name, setName] = useState(initial?.name ?? "");
   const [amount, setAmount] = useState<number | undefined>(initial?.amount);
   // ALTA: la PRINCIPAL del contexto (importe libre); edición: la nativa del ítem. Antes
@@ -250,15 +258,19 @@ export function IncomeSourceForm({
         note={preview}
         hint={recurrent ? ayudaMonto(freqEfectiva) : null}
       />
-      <SheetSelect
-        name="currency"
-        label="Moneda"
-        value={cur}
-        onChange={setCur}
-        options={CUR_OPTS}
-        sheetTitle="Moneda"
-      />
-      <DateField name="occurredOn" label="Fecha" value={date} onChange={setDate} />
+      {!compacto ? (
+        <>
+          <SheetSelect
+            name="currency"
+            label="Moneda"
+            value={cur}
+            onChange={setCur}
+            options={CUR_OPTS}
+            sheetTitle="Moneda"
+          />
+          <DateField name="occurredOn" label="Fecha" value={date} onChange={setDate} />
+        </>
+      ) : null}
       <Segmented
         name="incomeType"
         label="Tipo de ingreso"
@@ -310,7 +322,32 @@ export function IncomeSourceForm({
         />
       ) : null}
 
-      {allowPassiveStub && incomeType === "pasivo" ? (
+      {compacto ? (
+        <button
+          type="button"
+          className="mkv-mas-datos"
+          aria-expanded={mas}
+          onClick={() => setMas(!mas)}
+        >
+          Más datos
+          <span className="mk-note">{mas ? "Ocultar" : "Opcional"}</span>
+        </button>
+      ) : null}
+      {compacto && mas ? (
+        <>
+          <SheetSelect
+            name="currency"
+            label="Moneda"
+            value={cur}
+            onChange={setCur}
+            options={CUR_OPTS}
+            sheetTitle="Moneda"
+          />
+          <DateField name="occurredOn" label="Fecha" value={date} onChange={setDate} />
+        </>
+      ) : null}
+
+      {verMas && allowPassiveStub && incomeType === "pasivo" ? (
         <Toggle
           name="fromAsset"
           label="¿Es renta o dividendos de un activo?"
@@ -320,7 +357,7 @@ export function IncomeSourceForm({
         />
       ) : null}
 
-      {stubActive ? (
+      {verMas && stubActive ? (
         <>
           <Segmented
             name="subtype"

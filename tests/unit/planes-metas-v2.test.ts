@@ -296,10 +296,11 @@ describe("la pantalla y su cableado", () => {
     expect(simulador).toContain("height: 44");
   });
 
-  it("con la bandera apagada la página es la de siempre; administrar sigue a un toque", () => {
+  it("con la bandera apagada la página es la de siempre; gastar y los movimientos siguen a un toque", () => {
     expect(pagina).toMatch(/if \(mShellV2Enabled\(\) && !administrar\) \{/);
     expect(pagina).toContain("<GoalManager");
-    expect(componente).toContain("Administrar metas");
+    expect(componente).toContain("Gastar y movimientos");
+    expect(componente).not.toContain("Administrar metas");
   });
 
   it("los datos se componen de lo que ya calcula la app; nada se decide de nuevo", () => {

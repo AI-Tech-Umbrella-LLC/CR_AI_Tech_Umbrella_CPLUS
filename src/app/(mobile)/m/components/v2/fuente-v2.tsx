@@ -6,6 +6,7 @@ import { useState, useTransition, type ReactNode } from "react";
 
 // Ruta directa y no el barrel: componente de cliente, y el barrel re-exporta servicios.
 import {
+  deleteIncomeSourceAction,
   receivePartialIncomeAction,
   updateIncomeSourceAction,
 } from "@/modules/financial-base/api/v2-actions";
@@ -29,7 +30,8 @@ type Modo = "recibido" | "editar";
  * Un renglón de fuente de Flujo · Ingresos que se toca: el mismo renglón del mockup (`children`)
  * y, al tocarlo, su hoja para anotar lo recibido (`receivePartialIncomeAction`, precargado con lo
  * que falta) o corregir su nombre y lo esperado (`updateIncomeSourceAction`), en la moneda de la
- * fuente. Agregar una fuente, borrarla o cambiar su frecuencia sigue en «Administrar fuentes».
+ * fuente. Borrarla también, con la confirmación en la misma hoja (ola 2 del doc 24, aprobada por
+ * Memo el 1-ene). Cambiar su frecuencia sigue en la pantalla de siempre.
  */
 export function FuenteV2({
   fuente,
@@ -45,6 +47,20 @@ export function FuenteV2({
   const [pendiente, iniciar] = useTransition();
   const [abierta, setAbierta] = useState(false);
   const [modo, setModo] = useState<Modo>("recibido");
+  const [borrando, setBorrando] = useState(false);
+  const borrar = () =>
+    iniciar(async () => {
+      const res = await deleteIncomeSourceAction(fuente.id);
+      avisar(
+        res.ok ? "Fuente eliminada" : (res.message ?? "No se pudo eliminar. Probá de nuevo."),
+        res.ok ? "bien" : "mal",
+      );
+      if (res.ok) {
+        setAbierta(false);
+        setBorrando(false);
+        router.refresh();
+      }
+    });
   const [monto, setMonto] = useState(() => recibidoSugerido(fuente));
   const [fecha, setFecha] = useState(hoyISO);
   const [cambios, setCambios] = useState<CambiosDeFuente>(() => cambiosIniciales(fuente));
@@ -61,7 +77,7 @@ export function FuenteV2({
       avisar(
         res.ok
           ? res.fueraDeFase
-            ? `${exito}. Revisá la línea de este mes en «Administrar fuentes».`
+            ? `${exito}. Revisá la línea de este mes en «Frecuencia y copiar del mes».`
             : exito
           : (res.message ?? "No se pudo guardar. Probá de nuevo."),
         res.ok ? "bien" : "mal",
@@ -105,7 +121,14 @@ export function FuenteV2({
       >
         {children}
       </button>
-      <HojaV2 abierta={abierta} titulo={fuente.name} alCerrar={() => setAbierta(false)}>
+      <HojaV2
+        abierta={abierta}
+        titulo={fuente.name}
+        alCerrar={() => {
+          setAbierta(false);
+          setBorrando(false);
+        }}
+      >
         <span className="mk-note">
           Recibido {fmt(fuente.recibido)} de {fmt(fuente.amount)} este mes.
         </span>
@@ -168,7 +191,7 @@ export function FuenteV2({
               />
             </label>
             <span className="mk-note">
-              La frecuencia y la fecha de cobro se cambian en «Administrar fuentes».
+              La frecuencia y la fecha de cobro se cambian en «Frecuencia y copiar del mes».
             </span>
           </>
         )}
@@ -180,6 +203,36 @@ export function FuenteV2({
         >
           {recibiendo ? "Registrar ingreso" : "Guardar cambios"}
         </button>
+
+        {borrando ? (
+          <div className="mk-card" style={{ gap: 10 }} data-borrar-fuente>
+            <b>¿Eliminar «{fuente.name}»?</b>
+            <span className="mk-sub">
+              Se elimina la fuente. Los movimientos ya recibidos no se borran.
+            </span>
+            <div className="mk-g2">
+              <button type="button" className="mk-btn mk-sec" onClick={() => setBorrando(false)}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="mk-btn mkv-borrar"
+                disabled={pendiente}
+                onClick={borrar}
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mk-rows">
+            <button type="button" className="mk-row" onClick={() => setBorrando(true)}>
+              <span className="mk-t">
+                <b className="mk-tn">Eliminar fuente</b>
+              </span>
+            </button>
+          </div>
+        )}
       </HojaV2>
       {aviso}
     </>
